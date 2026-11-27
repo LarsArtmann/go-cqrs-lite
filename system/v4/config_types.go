@@ -6,6 +6,7 @@ import (
 	"github.com/larsartmann/go-cqrs-lite/metaengine/projectionadapter/v4"
 	"github.com/larsartmann/go-cqrs-lite/metaengine/v4"
 	"github.com/larsartmann/go-cqrs-lite/projectionhost/v4"
+	"github.com/larsartmann/go-cqrs-lite/query/v4"
 	"github.com/larsartmann/go-cqrs-lite/schema/v4"
 )
 
@@ -107,6 +108,23 @@ type DomainConfig struct {
 
 	// Middleware is command-level domain middleware (validation, authz, etc.).
 	Middleware []command.Middleware
+
+	// QueryAudit records every dispatched query into the system's query
+	// audit store ([System.QueryStore]) through go-cqrs-lite's native
+	// query.AuditMiddleware. Each record carries the query's type, request
+	// ID, time, and metadata (user, actor, device key, correlation): the
+	// "who read what" trail a usage analysis starts from, readable per user
+	// with query.ForUser. The recorder is the outermost query middleware, so
+	// a query is recorded even when middleware added in Queries rejects it,
+	// and a failed save is logged without failing the read.
+	//
+	// The zero value (query.AuditOff) records nothing, which is the v4
+	// default: recording adds a durable write to every read, so it is the
+	// consumer's call. query.AuditMetadata keeps no payload;
+	// query.AuditFull also records what was asked, for a query that
+	// implements query.PayloadCarrier. A deployment without a query store
+	// records nothing at any level.
+	QueryAudit query.AuditLevel
 
 	// ProjectionHostOptions configures the projection host (batch size, DLQ,
 	// logger, restart policy, etc.). These are applied when the System creates

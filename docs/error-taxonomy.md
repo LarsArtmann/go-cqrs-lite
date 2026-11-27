@@ -477,6 +477,7 @@ errorfamily.Classify(err) // => Conflict
 | ErrHandlerNotFound  | Rejection      | `query.handler_not_found`  |
 | -                   | Rejection      | `query.invalid_page`       |
 | -                   | Rejection      | `query.invalid_page_size`  |
+| ErrJournalRequired  | Rejection      | `query.journal_required`   |
 | ErrQueryNotFound    | Rejection      | `query.not_found`          |
 | ErrStoreClosed      | Infrastructure | `query.store_closed`       |
 | ErrTypeAssertion    | Rejection      | `query.type_assertion`     |
@@ -485,8 +486,8 @@ errorfamily.Classify(err) // => Conflict
 | -                   | Corruption     | `query.typed_store.encode` |
 | -                   | Infrastructure | `query.typed_store.load`   |
 
-- Unreferenced named errors (dead-sentinel candidates): `ErrDispatcherClosed`, `ErrDuplicateQuery`, `ErrQueryNotFound`, `ErrStoreClosed`, `ErrTypeAssertion`
-- 6 of 13 codes are inline mints (no named sentinel)
+- Unreferenced named errors (dead-sentinel candidates): `ErrDispatcherClosed`, `ErrDuplicateQuery`, `ErrJournalRequired`, `ErrQueryNotFound`, `ErrStoreClosed`, `ErrTypeAssertion`
+- 6 of 14 codes are inline mints (no named sentinel)
 
 ### storage/v4/view
 

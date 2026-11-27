@@ -307,6 +307,11 @@ func New(
 		})
 	}
 
+	// The query recorder goes on before the Queries callback below adds any
+	// query middleware, so it stays outermost and a rejected query is still
+	// recorded.
+	sys.installQueryAudit(domain.QueryAudit)
+
 	// Register domain middleware.
 	sys.UseCommandMiddleware(domain.Middleware...)
 

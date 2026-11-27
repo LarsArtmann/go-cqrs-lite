@@ -113,3 +113,17 @@ func (a *QueryAdapter) ReadQueriesFrom(
 }
 
 func (a *QueryAdapter) Close() error { return nil }
+
+// installQueryAudit makes the system's own query store a written one: it
+// installs the native query.AuditMiddleware as the outermost query middleware
+// when the consumer asked for recording (DomainConfig.QueryAudit) and the
+// deployment built a query store. Without it the store is a passive sink
+// nothing writes to (cqrs-lint B033 names that surface). The middleware takes
+// a nil logger as slog.Default.
+func (s *System) installQueryAudit(level query.AuditLevel) {
+	if level == query.AuditOff || s.queryStore == nil {
+		return
+	}
+
+	s.qryDisp.Use(query.AuditMiddleware(s.queryStore, level, nil))
+}

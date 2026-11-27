@@ -1,6 +1,6 @@
 package main
 
-// Recipe catalog, part B4: recipes.md §2.47–§2.52 (the tail of section 2,
+// Recipe catalog, part B4: recipes.md §2.47–§2.53 (the tail of section 2,
 // split out of part B3 to keep files under the 350-line file cap).
 
 var recipeCatalogB4 = map[string]recipeSpec{
@@ -151,6 +151,19 @@ var recipeCatalogB4 = map[string]recipeSpec{
 			"var r *http.Request\n" +
 			"var allNotes []Note\n",
 		errFunc: true,
+	},
+	"### 2.53 The Query Audit Trail — record every read, read it by user (system + query) #1": {
+		wholeProgram: true,
+	},
+	"### 2.53 The Query Audit Trail — record every read, read it by user (system + query) #2": {
+		imports: []string{
+			`"context"`,
+			`"fmt"`,
+			`"time"`,
+			`"github.com/larsartmann/go-cqrs-lite/metaengine/v4"`,
+			`"github.com/larsartmann/go-cqrs-lite/system/v4"`,
+		},
+		trailers: "_ = TrimQueryLogBefore",
 	},
 }
 

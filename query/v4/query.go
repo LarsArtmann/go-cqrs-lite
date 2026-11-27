@@ -75,6 +75,22 @@ func WithRequestID(v id.RequestID) Option {
 	return func(q *BasicQuery) { q.metadata.RequestID = v }
 }
 
+// MetadataKeyClientID is the custom metadata key that carries the device
+// key: the stable ID of the browser or device a query was issued from. It
+// equals the event side's client-ID key, so one device maps to the same key
+// on events and on queries; the constant is query-local so stamping a query
+// needs no event import (ADR-0031).
+const MetadataKeyClientID MetadataKey = "client.id"
+
+// WithClientID sets the device key the query was issued from. Transports
+// stamp it from the request so an anonymous read still maps to a device. A
+// zero ID stamps an empty value; transports skip the option for those.
+func WithClientID(v id.ClientID) Option {
+	return func(q *BasicQuery) {
+		q.metadata = q.metadata.WithCustom(MetadataKeyClientID, v.String())
+	}
+}
+
 // WithCustomMetadata sets a custom metadata key-value pair on the query.
 // Multiple calls accumulate. Used by transport adapters to carry wire-level
 // metadata (e.g. gRPC payload, correlation context).

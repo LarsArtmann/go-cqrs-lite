@@ -4679,9 +4679,12 @@ prometheus/v4/var ErrNotGatherer
 query/v4/const AuditFull
 query/v4/const AuditMetadata
 query/v4/const AuditOff
+query/v4/const MetadataKeyClientID
 query/v4/func AsRecord
 query/v4/func AuditMiddleware
 query/v4/func DispatchTyped
+query/v4/func ForActor
+query/v4/func ForUser
 query/v4/func New
 query/v4/func NewDispatcher
 query/v4/func NewPaginatedResult
@@ -4692,6 +4695,7 @@ query/v4/func ParseType
 query/v4/func RegisterTyped
 query/v4/func WithActor
 query/v4/func WithCausationID
+query/v4/func WithClientID
 query/v4/func WithCorrelationID
 query/v4/func WithCustomMetadata
 query/v4/func WithQueryID
@@ -4749,6 +4753,7 @@ query/v4/var ErrDispatcherClosed
 query/v4/var ErrDuplicateQuery
 query/v4/var ErrEmptyQueryType
 query/v4/var ErrHandlerNotFound
+query/v4/var ErrJournalRequired
 query/v4/var ErrQueryNotFound
 query/v4/var ErrStoreClosed
 query/v4/var ErrTypeAssertion

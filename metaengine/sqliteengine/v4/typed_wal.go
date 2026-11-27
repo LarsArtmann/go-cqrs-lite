@@ -23,6 +23,12 @@ import (
 // (base64-decoded raw bytes, unix nanos) but stay NULL on backfilled legacy
 // rows — SQLite has no base64 or sub-second-epoch functions — and readers
 // fall back to the envelope for those rows.
+//
+// occurred_at is the one typed column that is not event-only: it is the
+// row's time for ANY dated envelope (an event's occurred_at, or a
+// command/query audit record's received_at), because JournalSweeper keeps
+// every row without one. Audit rows written before 2026-11-26 carry NULL
+// and stay unswept.
 type typedStreamRow struct {
 	eventID       *string
 	streamType    *string
@@ -36,8 +42,10 @@ type typedStreamRow struct {
 
 // extractTypedStreamRow best-effort parses a stream-log value as the system
 // event envelope. ok=false for anything else (command envelopes, foreign
-// rows, plain strings) — those rows keep NULL typed columns and never trip
-// the partial unique indexes.
+// rows, plain strings) — those rows keep NULL identity columns and never trip
+// the partial unique indexes. occurred_at is the exception on both sides: a
+// non-event envelope that carries a time (the audit records' received_at)
+// still gets it, so an audit row can age out through JournalSweeper.
 func extractTypedStreamRow(encoded string) (typedStreamRow, bool) {
 	var env struct {
 		ID            string `json:"id"`
@@ -48,13 +56,20 @@ func extractTypedStreamRow(encoded string) (typedStreamRow, bool) {
 		Encoding      string `json:"encoding"`
 		Metadata      []byte `json:"metadata"`
 		OccurredAt    string `json:"occurred_at"`
+		ReceivedAt    string `json:"received_at"`
 	}
 
 	if err := json.Unmarshal([]byte(encoded), &env); err != nil {
 		return typedStreamRow{}, false
 	}
 
+	occurredAt := envelopeUnixNano(env.OccurredAt, env.ReceivedAt)
+
 	if env.ID == "" || env.StreamType == "" || env.Version == 0 {
+		if occurredAt != nil {
+			return typedStreamRow{occurredAt: occurredAt}, false
+		}
+
 		return typedStreamRow{}, false
 	}
 
@@ -68,6 +83,7 @@ func extractTypedStreamRow(encoded string) (typedStreamRow, bool) {
 		encoding:   &enc,
 		payload:    env.Payload,
 		metadata:   env.Metadata,
+		occurredAt: occurredAt,
 	}
 
 	if env.SchemaVersion != 0 {
@@ -80,12 +96,26 @@ func extractTypedStreamRow(encoded string) (typedStreamRow, bool) {
 	// corrupt the column whenever the raw bytes are coincidentally valid
 	// base64 (found by the A11 pins, 2026-10-23).
 
-	if t, err := time.Parse(time.RFC3339Nano, env.OccurredAt); err == nil {
-		nanos := t.UnixNano()
-		row.occurredAt = &nanos
+	return row, true
+}
+
+// envelopeUnixNano resolves an envelope's row time from the first stamp that
+// parses as RFC3339: an event's occurred_at, else an audit record's
+// received_at. nil when the envelope carries no usable time.
+func envelopeUnixNano(stamps ...string) *int64 {
+	for _, stamp := range stamps {
+		if stamp == "" {
+			continue
+		}
+
+		if t, err := time.Parse(time.RFC3339Nano, stamp); err == nil {
+			nanos := t.UnixNano()
+
+			return &nanos
+		}
 	}
 
-	return row, true
+	return nil
 }
 
 // typedStreamColumns is the ordered list of typed columns added to

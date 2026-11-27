@@ -34,6 +34,14 @@ var ErrStoreClosed error = errorfamily.NewInfrastructure(
 	"query store is closed",
 )
 
+// ErrJournalRequired is returned by the journal readers (ForUser, ForActor)
+// when no journal was supplied. Reading "the queries of user U" without a
+// journal is a wiring mistake, not an empty result.
+var ErrJournalRequired error = errorfamily.NewRejection(
+	"query.journal_required",
+	"query journal is required (got nil)",
+)
+
 // ErrQueryNotFound is returned when a query is not found in the store.
 var ErrQueryNotFound error = errorfamily.NewRejection(
 	"query.not_found",

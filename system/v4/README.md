@@ -473,9 +473,56 @@ separator (koanf convention). Env overrides win over YAML.
 | `ProjectionTypeDecoder`  | Recommended: typed event decoder with stream ID access.                                                                                 |
 | `ProjectionEventDecoder` | Full event context decoder for projection fold handlers.                                                                                |
 | `Middleware`             | Command-level domain middleware (validation, authz, etc.).                                                                              |
+| `QueryAudit`             | `query.AuditLevel`: records every dispatched query into `QueryStore()` through the native `query.AuditMiddleware` (off by default).     |
 | `ProjectionHostOptions`  | Projection host options (batch size, DLQ, restart policy, etc.).                                                                        |
 | `CheckpointStore`        | Persistent checkpoint store. If nil, in-memory (lost on restart).                                                                       |
 | `ShutdownDependencies`   | Ordering constraints for `Close()` (engine names only; projection host always closes first).                                            |
+
+#### The query audit trail
+
+`New` builds a durable query store on every deployment with a
+source-of-truth (`QueryStore()`), and `system.Standard` gives it a dedicated
+`queries` instance. Nothing writes to it until the consumer says so:
+`DomainConfig.QueryAudit` installs go-cqrs-lite's native
+`query.AuditMiddleware` as the outermost query middleware, before `Queries`
+adds any, so a query is recorded even when domain middleware rejects it.
+`query.AuditMetadata` records the type, request ID, time, and the metadata a
+transport stamped (user, actor, device key, correlation);
+`query.AuditFull` also records what was asked. Off by default: recording adds
+a durable write to every read, and a deployment without a query store records
+nothing at any level.
+
+```go
+sys, err := system.New(ctx, system.DomainConfig{
+    // One line turns the query log into a written one.
+    QueryAudit: query.AuditMetadata,
+    Queries: func(sys *system.System) {
+        _ = sys.QueryDispatcher().Register("catalog.search", searchHandler)
+    },
+}, deploy)
+```
+
+Read it with `query.ForUser(ctx, journal, userID)` or `query.ForActor`,
+where `journal` is the store's `query.QueryJournal`. On an engine with a
+sweeper (SQLite, Turso) the audit records age out through
+`metaengine.JournalSweeper`; the SQLite typed WAL stamps each audit row with
+the record's `received_at` since 2026-11-26 (rows written before stay
+unswept). Audit records have no snapshots, so the snapshot collection is
+empty:
+
+```go
+// TrimQueryLogBefore cuts the query audit log by age.
+func TrimQueryLogBefore(ctx context.Context, sys *system.System, cutoff time.Time) (int64, error) {
+    queries := sys.QueryStore().(*system.QueryAdapter)
+
+    sweeper, ok := queries.Backend.(metaengine.JournalSweeper)
+    if !ok {
+        return 0, fmt.Errorf("engine %T cannot sweep the journal", queries.Backend)
+    }
+
+    return sweeper.TrimJournalBefore(ctx, queries.Collection, "", cutoff)
+}
+```
 
 #### Declaring projections
 

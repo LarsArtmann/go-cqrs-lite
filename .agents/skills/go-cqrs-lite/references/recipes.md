@@ -57,6 +57,10 @@
 > - [§2.47 Bind a system Query to an HTTP endpoint](#247-bind-a-system-query-to-an-http-endpoint--etag-server-timing-safe-errors-system--go-etag--httputil)
 > - [§2.48 Publish a Self-Contained Architecture Reference](#248-publish-a-self-contained-architecture-reference-catalogarchitecture)
 > - [§2.49 Pin Your Engine's Stored Bytes](#249-pin-your-engines-stored-bytes-sqliteengine--pebbleengine--bboltengine--badgerengine)
+> - [§2.50 Per-Group Caps — keep the newest N rows PER owner](#250-per-group-caps--keep-the-newest-n-rows-per-owner-withcappergroup-adr-0164)
+> - [§2.51 The Deployment Ladder — same preset from Go, CUE, or NixOS](#251-the-deployment-ladder--same-preset-from-go-cue-or-nixos-systemstandard-adr-0165)
+> - [§2.52 Search: fields declared once, one call](#252-search-fields-declared-once-one-call-searchv4)
+> - [§2.53 The Query Audit Trail — record every read, read it by user](#253-the-query-audit-trail--record-every-read-read-it-by-user-system--query)
 
 ### 2.0 Bundle Presets — one-call infrastructure wiring
 
@@ -3960,3 +3964,111 @@ What the contract holds:
 Deprecated path: `kv.OpLike` with a hand-built `%needle%` pattern
 (readmodels, SQL-backed views). It escapes nothing, folds case for ASCII only
 and ranks nothing. Move to `search/v4`.
+
+### 2.53 The Query Audit Trail — record every read, read it by user (system + query)
+
+`system.New` builds a durable query store on every deployment with a
+source-of-truth, and `system.Standard` gives it a dedicated `queries`
+instance. Nothing writes to it until the consumer says so: one
+`DomainConfig` field installs the native `query.AuditMiddleware` as the
+outermost query middleware, before `Queries` adds any, so a query is
+recorded even when domain middleware rejects it. Off by default, because
+recording adds a durable write to every read. `query.AuditMetadata` keeps the
+type, request ID, time, and the metadata a transport stamped (user, actor,
+device key, correlation); `query.AuditFull` also keeps what was asked.
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/larsartmann/go-cqrs-lite/id/v4"
+	_ "github.com/larsartmann/go-cqrs-lite/metaengine/sqliteengine/v4"
+	"github.com/larsartmann/go-cqrs-lite/query/v4"
+	"github.com/larsartmann/go-cqrs-lite/system/v4"
+)
+
+func main() {
+	ctx := context.Background()
+
+	sys, err := system.New(ctx,
+		system.DomainConfig{
+			// One line turns the query log into a written one.
+			QueryAudit: query.AuditMetadata, // query.AuditFull also keeps what was asked
+			Queries: func(sys *system.System) {
+				_ = sys.QueryDispatcher().Register("catalog.search", func(context.Context, query.Query) (any, error) {
+					return 7, nil
+				})
+			},
+		},
+		system.Standard(system.DeploymentConfig{
+			Engines: map[string]system.EngineConfig{
+				"primary": {Driver: "sqlite", DSN: "file:catalog.db"},
+			},
+		}))
+	if err != nil {
+		panic(err)
+	}
+
+	defer sys.Close()
+
+	user := id.NewUserID()
+
+	search, err := query.New("catalog.search",
+		query.WithUserID(user),
+		query.WithClientID(id.NewClientID()), // the browser's device key
+	)
+	if err != nil {
+		panic(err)
+	}
+
+	if _, err := sys.QueryDispatcher().Dispatch(ctx, search); err != nil {
+		panic(err)
+	}
+
+	// "What did this user read?" — journal order, one scan of the query log.
+	journal, ok := sys.QueryStore().(query.QueryJournal)
+	if !ok {
+		panic("the system's query store cannot list its trail")
+	}
+
+	theirs, err := query.ForUser(ctx, journal, user)
+	if err != nil {
+		panic(err)
+	}
+
+	for _, record := range theirs {
+		fmt.Println(record.Type(), record.ReceivedAt(), record.Metadata().UserID)
+	}
+}
+```
+
+`query.ForActor(ctx, journal, actorID)` is the actor-side twin (in `core/v5`
+it takes the structural `record.Actor`). Both cost one scan of the query log
+(about 20 µs per record on SQLite, measured 2026-11-26); a query log that
+outgrows tens of thousands of records should move to subject-keyed streams.
+
+Audit records are not events and not domain data, so they expire on their
+own schedule. On an engine with a sweeper (SQLite, Turso) cut them by age
+through `metaengine.JournalSweeper`; the SQLite typed WAL stamps each audit
+row with the record's `received_at` since 2026-11-26 (rows written before
+stay unswept). Audit records have no snapshots, so the snapshot collection is
+empty:
+
+```go
+// TrimQueryLogBefore cuts the query audit log by age.
+func TrimQueryLogBefore(ctx context.Context, sys *system.System, cutoff time.Time) (int64, error) {
+	queries := sys.QueryStore().(*system.QueryAdapter)
+
+	sweeper, ok := queries.Backend.(metaengine.JournalSweeper)
+	if !ok {
+		return 0, fmt.Errorf("engine %T cannot sweep the journal", queries.Backend)
+	}
+
+	return sweeper.TrimJournalBefore(ctx, queries.Collection, "", cutoff)
+}
+```
+
+The command audit log is cut the same way over `sys.CommandStore()`.
