@@ -1835,9 +1835,12 @@ core/v5/metadata/type CustomData
 core/v5/query/const AuditFull
 core/v5/query/const AuditMetadata
 core/v5/query/const AuditOff
+core/v5/query/const MetadataKeyClientID
 core/v5/query/func AsRecord
 core/v5/query/func AuditMiddleware
 core/v5/query/func DispatchTyped
+core/v5/query/func ForActor
+core/v5/query/func ForUser
 core/v5/query/func New
 core/v5/query/func NewDispatcher
 core/v5/query/func NewPaginatedResult
@@ -1848,6 +1851,7 @@ core/v5/query/func ParseType
 core/v5/query/func RegisterTyped
 core/v5/query/func WithActor
 core/v5/query/func WithCausationID
+core/v5/query/func WithClientID
 core/v5/query/func WithCorrelationID
 core/v5/query/func WithCustomMetadata
 core/v5/query/func WithQueryID
@@ -1905,6 +1909,7 @@ core/v5/query/var ErrDispatcherClosed
 core/v5/query/var ErrDuplicateQuery
 core/v5/query/var ErrEmptyQueryType
 core/v5/query/var ErrHandlerNotFound
+core/v5/query/var ErrJournalRequired
 core/v5/query/var ErrQueryNotFound
 core/v5/query/var ErrStoreClosed
 core/v5/query/var ErrTypeAssertion
