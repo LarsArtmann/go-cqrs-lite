@@ -262,6 +262,36 @@ on a typo'd driver.
 
 These are **non-negotiable** rules. Violating them breaks the library's contracts.
 
+### 3.0 Non-negotiable defaults (owner policy, 2026-11-28)
+
+**The default is the best architecture this library offers. A deployment that falls back to less does so explicitly, with a reason the owner has accepted.** "It is only a local tool" is not a reason. This section outranks every shortcut suggested later in this file.
+
+Five reasons are refused. Each was found written into fleet `.cqrs-lint.json` files by earlier sessions, and the owner rejected all five:
+
+| Refused reason                                                   | What is true instead                                                                                            |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| "localhost", "local-only", "behind loopback"                     | Not an argument against signing or encryption                                                                   |
+| "single-user", "single-operator", "single-process"               | Not an argument either                                                                                          |
+| "protected by full-disk encryption (LUKS, FDE)"                  | No deployment has it. Never assume it                                                                           |
+| "every event is schema v1, upcasters come with the first change" | Declare schemas from day one (3.9b). An undeclared event type is a gap the next agent overwrites                |
+| "dispatch is synchronous, nothing is redelivered"                | That is a gap to close, not a reason. Durable, at-least-once dispatch with idempotency is the default direction |
+
+The defaults and where they stand today:
+
+| Default                                                  | Today                                                                                                                                              | What to do now                                                                                                                                                       |
+| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Durable, at-least-once command dispatch with idempotency | The pieces exist (`queue/`, `commandlifecycle/`, `middleware.CommandIdempotency`, `metaengine.DedupStore`); `system.New` does not compose them yet | Wire them; the execution plan is linked below                                                                                                                        |
+| Event signing                                            | `signing/`                                                                                                                                         | Sign on write, verify on read. No deployment is exempt                                                                                                               |
+| Encryption at rest                                       | `encryption/`: payload AEAD, key IDs on the envelope, a key resolver for snapshot state                                                            | Encrypt payloads. Keys come from a provisioned secret file, never from a command line                                                                                |
+| OTel tracing and Prometheus metrics                      | `otel/`, `prometheus/`                                                                                                                             | Instrument the command, query and event paths and expose a metrics endpoint                                                                                          |
+| Catalog docs                                             | `catalog/`, `systemcatalog/`                                                                                                                       | Generate AsyncAPI, OpenAPI, D2 and EventCatalog. A generated catalog replaces a hand-written one; it is not kept beside it                                           |
+| Schema declarations for every event type                 | `DomainConfig.Schema`, `system.SchemaEvent`                                                                                                        | Declare every event type with its current version                                                                                                                    |
+| cqrs-lint                                                | `.cqrs-lint.json`                                                                                                                                  | Never disable one of these rules with a refused reason. A disable carries a `rules.disable-reasons` entry or a `scorecard.waivers` entry with a real revisit trigger |
+
+Libraries, wrappers, adapters and fixtures are included: "everywhere" means everywhere. Inside `system`, a fallback from a default has to be acknowledged by name in `DeploymentConfig.AcknowledgeWarnings` once the fallback diagnostics land; until then it is a row in the repo's own docs that names the owner's acceptance.
+
+Execution plan with every task: [2026-11-28 SUPERB plan](../../../../docs/planning/2026-11-28_19-00_SUPERB-default-best-architecture-lint-policy-lock-system-defaults-keys-fleet-pareto-plan.md).
+
 ### 3.1 Tombstone over delete — NEVER call Delete
 
 There is **no `Delete` on Store**. Soft-delete by emitting a domain event
