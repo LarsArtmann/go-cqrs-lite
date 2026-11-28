@@ -2,6 +2,7 @@ package otel
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"go.opentelemetry.io/otel/codes"
@@ -29,9 +30,27 @@ func StartSpan(
 }
 
 // RecordError records an error on the span and sets the span status to Error.
+// Caller cancellation is not a failure: when errors.Is(err, context.Canceled)
+// matches through the wrap chain, the span keeps its Unset status and instead
+// gains the AttrCanceled attribute plus a "canceled" event carrying the error
+// message. context.DeadlineExceeded is NOT exempt — a timeout is a real
+// failure and still records Error.
 func RecordError(span trace.Span, err error) {
+	if errors.Is(err, context.Canceled) {
+		recordCancellation(span, err)
+
+		return
+	}
+
 	span.RecordError(err)
 	span.SetStatus(codes.Error, err.Error())
+}
+
+const eventCanceled = "canceled"
+
+func recordCancellation(span trace.Span, err error) {
+	span.SetAttributes(AttrBool(AttrCanceled, true))
+	span.AddEvent(eventCanceled, trace.WithAttributes(AttrString("message", err.Error())))
 }
 
 // EndWithError ends the span, recording the error if non-nil.

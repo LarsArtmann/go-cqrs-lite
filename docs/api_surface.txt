@@ -4515,6 +4515,7 @@ otel/v4/const AttrAggregateCount
 otel/v4/const AttrAggregateID
 otel/v4/const AttrAggregateType
 otel/v4/const AttrAggregateVersion
+otel/v4/const AttrCanceled
 otel/v4/const AttrCommandType
 otel/v4/const AttrEventCount
 otel/v4/const AttrEventType

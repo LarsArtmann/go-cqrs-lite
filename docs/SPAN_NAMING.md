@@ -82,6 +82,7 @@ All spans use the `cqrs.*` attribute namespace:
 | `cqrs.aggregate.version` | `5`                         | Store spans              |
 | `cqrs.event.count`       | `3`                         | Batch publish/save spans |
 | `cqrs.status`            | `success`, `error`          | Metrics spans            |
+| `cqrs.canceled`          | `true`                      | Caller-canceled spans    |
 | `cqrs.projection.name`   | `users`                     | Replay spans             |
 
 Storage-engine spans additionally carry the OTel database semantic
@@ -97,7 +98,12 @@ OTel-native APMs can group spans by backend. The SQL store's dialect-aware
 4. **Retry attempts are children.** Each retry creates a child span
    (`retry.attempt.N`) under the parent operation span.
 5. **Error recording.** All spans call `cqrsotel.RecordError(span, err)` on
-   error paths, setting the OTel error status.
+   error paths, setting the OTel error status. Caller cancellation is the one
+   exception: an error matching `context.Canceled` through the wrap chain
+   leaves the status Unset and records `cqrs.canceled=true` plus a `canceled`
+   event carrying the error message instead — the caller withdrew, the
+   operation did not fail. `context.DeadlineExceeded` is not exempt and still
+   records Error.
 6. **No dynamic span names.** Span names must be static strings for
    cardinality control. Dynamic values go in attributes.
 

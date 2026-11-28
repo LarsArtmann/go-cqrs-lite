@@ -2,6 +2,7 @@ package middleware
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	"github.com/samber/lo"
@@ -14,6 +15,7 @@ import (
 	"github.com/larsartmann/go-cqrs-lite/event/v4/eventtest"
 	"github.com/larsartmann/go-cqrs-lite/id/v4"
 	cqrsotel "github.com/larsartmann/go-cqrs-lite/otel/v4"
+	"github.com/larsartmann/go-cqrs-lite/query/v4"
 )
 
 func testTracerWithRecorder() (trace.Tracer, *tracetest.SpanRecorder) {
@@ -206,6 +208,32 @@ func TestQueryTracing_Error(t *testing.T) {
 	assertSpanStatusError(t, span)
 }
 
+func TestQueryTracing_Canceled(t *testing.T) {
+	t.Parallel()
+
+	tracer, recorder := testTracerWithRecorder()
+	mw := QueryTracing(tracer)
+	handler := mw(canceledQueryHandler)
+
+	_, err := handler(context.Background(), &testQuery{})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("expected context.Canceled to propagate unchanged, got %v", err)
+	}
+
+	spans := recorder.Ended()
+	eventtest.AssertLenFatal(t, "spans", spans, 1)
+
+	span := spans[0]
+	if span.Name() != "query.handle" {
+		t.Errorf("expected span name 'query.handle', got %s", span.Name())
+	}
+
+	attrs := attributeMap(span.Attributes())
+	if attrs[cqrsotel.AttrMessageKind] != "query" {
+		t.Errorf("expected message.kind 'query', got %v", attrs[cqrsotel.AttrMessageKind])
+	}
+}
+
 func TestEventPublishTracing_Success(t *testing.T) {
 	t.Parallel()
 
@@ -274,6 +302,10 @@ func TestEventPublishTracing_Error(t *testing.T) {
 
 	span := spans[0]
 	assertSpanStatusError(t, span)
+}
+
+func canceledQueryHandler(_ context.Context, _ query.Query) (any, error) {
+	return nil, context.Canceled
 }
 
 func assertSpanStatusUnset(t *testing.T, span sdktrace.ReadOnlySpan) {

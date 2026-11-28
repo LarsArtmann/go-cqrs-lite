@@ -50,6 +50,10 @@ const (
 	// AttrStatus indicates operation result: "success" or "error".
 	AttrStatus = "cqrs.status"
 
+	// AttrCanceled marks caller-withdrawal endings: bool, true when the
+	// operation ended because its caller withdrew (context.Canceled).
+	AttrCanceled = "cqrs.canceled"
+
 	// StatusSuccess is the value for successful operations.
 	StatusSuccess = "success"
 
