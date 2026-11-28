@@ -607,3 +607,4 @@ Reading order for a session that picks this up cold: M01 and M03 (record), then 
 | M03  | pending | next in W0                                                                                                                                                                                       |
 | M02  | pending | after M03                                                                                                                                                                                        |
 | M03  | done    | ADR-0170 written and indexed (ADR-0169 was taken by the search ADR on 2026-11-28, so this plan's ADR numbers moved by one: policy 0170, system defaults 0171, keys 0172); ADR gate green; pushed |
+| M12  | done    | `presets.go`, the README table, `init_test.go` and four analyzer tests pin the new contract; cqrs-lint suite green (root package 275 s, analyzer 2.4 s); self-lint green; api golden unchanged   |

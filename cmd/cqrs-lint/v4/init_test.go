@@ -97,18 +97,19 @@ func TestGenerateInitConfigUnknownPresetErrors(t *testing.T) {
 	}
 }
 
-// TestGenerateInitConfigLocalCLIIncludesMinSeverity verifies that the local-cli
-// preset's recommended min-severity ("warning") is baked into the generated
-// config, while presets without a severity recommendation omit the key.
-func TestGenerateInitConfigLocalCLIIncludesMinSeverity(t *testing.T) {
+// TestGenerateInitConfigPresetsSetNoSeverityFloor verifies that no preset
+// hides findings behind a severity floor. Until ADR-0170 (2026-11-28) the
+// local-cli preset wrote min-severity "warning", which silenced every info
+// finding for local tools.
+func TestGenerateInitConfigPresetsSetNoSeverityFloor(t *testing.T) {
 	t.Parallel()
 
 	content, err := generateInitConfig("local-cli")
 	if err != nil {
 		t.Fatalf("generateInitConfig(local-cli) failed: %v", err)
 	}
-	if !strings.Contains(content, `"min-severity": "warning"`) {
-		t.Errorf("local-cli config should include min-severity: warning\ngot: %s", content)
+	if strings.Contains(content, "min-severity") {
+		t.Errorf("local-cli config should NOT include min-severity\ngot: %s", content)
 	}
 
 	// Presets without a severity floor should NOT include min-severity.

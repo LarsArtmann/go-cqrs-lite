@@ -159,11 +159,10 @@ func TestResolveFeatureProfile_PresetThenOverride(t *testing.T) {
 		Store:       StoreSQLite,
 		CommandFlow: CommandFlowCommands,
 		HasServer:   true,
-		Tracing:     TracingOn,
+		Tracing:     TracingOff,
 	}
 
-	// Preset local-cli sets Server=false, Tracing=off.
-	// Explicit override sets Server=true.
+	// Preset local-cli sets Server=false. Explicit override sets Server=true.
 	serverTrue := true
 	cfg := ConfigFeatures{
 		Server: &serverTrue,
@@ -174,8 +173,9 @@ func TestResolveFeatureProfile_PresetThenOverride(t *testing.T) {
 	if !resolved.HasServer {
 		t.Error("explicit Features.Server should override preset local-cli's Server=false")
 	}
+	// Since ADR-0170 no preset pins Tracing: the detected value stands.
 	if resolved.Tracing != TracingOff {
-		t.Errorf("preset local-cli Tracing=off should apply, got %s", resolved.Tracing)
+		t.Errorf("preset local-cli must not touch Tracing, detected off should stand, got %s", resolved.Tracing)
 	}
 }
 
@@ -192,8 +192,9 @@ func TestResolveFeatureProfile_PresetLocalCLI(t *testing.T) {
 	if resolved.HasServer {
 		t.Error("preset local-cli should force HasServer=false")
 	}
-	if resolved.Tracing != TracingOff {
-		t.Errorf("preset local-cli should force Tracing=off, got %s", resolved.Tracing)
+	// ADR-0170: a local tool is held to the same defaults; tracing stays as detected.
+	if resolved.Tracing != TracingOn {
+		t.Errorf("preset local-cli must not force Tracing=off, got %s", resolved.Tracing)
 	}
 }
 
@@ -207,33 +208,46 @@ func TestResolveFeatureProfile_PresetLibrary(t *testing.T) {
 
 	resolved := ResolveFeatureProfile(ConfigFeatures{}, PresetLibrary, detected)
 
-	if resolved.CommandFlow != CommandFlowReadOnly {
-		t.Errorf("preset library should force CommandFlow=read-only, got %s", resolved.CommandFlow)
+	if resolved.HasServer {
+		t.Error("preset library should force HasServer=false")
 	}
-	if resolved.Snapshot != SnapshotOff {
-		t.Errorf("preset library should force Snapshot=off, got %s", resolved.Snapshot)
+	// ADR-0170: command flow and snapshots stay as detected, so idempotency
+	// and snapshot rules stay armed for a library that dispatches commands.
+	if resolved.CommandFlow != CommandFlowCommands {
+		t.Errorf("preset library must not force CommandFlow=read-only, got %s", resolved.CommandFlow)
+	}
+	if resolved.Snapshot != SnapshotOn {
+		t.Errorf("preset library must not force Snapshot=off, got %s", resolved.Snapshot)
 	}
 }
 
-func TestPresetLibrary_DisablesAdoptionAndSecurityFalsePositives(t *testing.T) {
+// TestPresetLibrary_KeepsOwnerPolicyRulesArmed pins ADR-0170: a library's own
+// journals, dispatch and documentation are held to the same defaults as an
+// application's. The preset keeps structural exceptions only.
+func TestPresetLibrary_KeepsOwnerPolicyRulesArmed(t *testing.T) {
 	t.Parallel()
 
-	// A library/SDK defines types and infrastructure but cannot force its
-	// consumers to adopt catalog docs, encryption, signing, or relational
-	// projections. These rules are inherent false-positives for library code
-	// and must be in the preset's disable list so consumers don't have to
-	// suppress them one-by-one.
 	def := PresetDefinitions[PresetLibrary]
 
 	wantDisabled := []string{
-		"E003", "E016", // domain-package mixing
-		"F002", "F006", "F010", "F011", // adoption coaching (consumer's job)
+		"E003", "E016", // domain-package mixing (E016 is server-mode)
+		"F010", "F011", // adoption coaching (consumer's job)
 		"F015", "F022", // metaengine coaching (consumer's deployment choice)
-		"S002", "S003", // security middleware (consumer wires it)
+		"V007", // v5-removed-API self-reference (compat surface)
 	}
 	for _, rule := range wantDisabled {
 		if !slices.Contains(def.Rules.Disable, rule) {
-			t.Errorf("library preset should disable %s (inherent library false-positive)", rule)
+			t.Errorf("library preset should disable %s (structural exception)", rule)
+		}
+	}
+
+	mustStayArmed := []string{
+		"F002", "F003", "F004", "F005", "F007", "F032", // catalog, tracing, metrics, schema, idempotency
+		"F006", "S002", "S003", "S006", // encryption and signing
+	}
+	for _, rule := range mustStayArmed {
+		if slices.Contains(def.Rules.Disable, rule) {
+			t.Errorf("library preset must keep %s armed (ADR-0170: everywhere means everywhere)", rule)
 		}
 	}
 }
