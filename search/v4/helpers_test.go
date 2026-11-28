@@ -49,6 +49,14 @@ func TestFTS5Query(t *testing.T) {
 		{"too long by runes", strings.Repeat("ü", 257), false, "", search.ErrQueryTooLong},
 		{"too long", strings.Repeat("a", 300), false, "", search.ErrQueryTooLong},
 		{"non-ascii counts runes", "ü", false, `"ü"`, nil},
+		{"at the limit by runes", strings.Repeat("ü", 256), false, `"` + strings.Repeat("ü", 256) + `"`, nil},
+		{"soft control character", "a\x01b", false, "", search.ErrQueryInvalid},
+		{"lone quote is a quoted term", `"`, false, `""""`, nil},
+		{"empty quoted word next to a word", `"" pay`, false, `"""""" AND "pay"`, nil},
+		{"operator syntax is only words", "a OR b", false, `"a" AND "OR" AND "b"`, nil},
+		{"phrase doubles embedded quotes", `say "hi"`, true, `"say ""hi"""`, nil},
+		{"phrase keeps its words in order", "  big \n invoice ", true, `"big invoice"`, nil},
+		{"too long in phrase mode", strings.Repeat("a ", 130), true, "", search.ErrQueryTooLong},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
