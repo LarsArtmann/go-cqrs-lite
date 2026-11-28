@@ -272,5 +272,6 @@ watermill/     — Watermill protocol adapter
 | [0167](0167-idempotency-retirement-system-dedup-facade.md) | Retire idempotency/{kvstore,sqlstore} — dedup moves behind system over metaengine.DedupStore | 2026-11-15 | Proposed |
 | [0168](0168-cqrs-gen-derives-message-wiring.md) | cqrs-gen derives message wiring for the composition root | 2026-11-26 | Accepted |
 | [0169](0169-search-ladder-and-operator-embedder.md) | Search is a ladder of kinds, and embeddings belong to the operator | 2026-11-28 | Accepted |
+| [0170](0170-owner-policy-defaults-and-fallback.md) | Owner policy: the best architecture is the default, and a fallback needs an accepted reason | 2026-11-28 | Accepted |
 
 > **Note:** ADRs 0036, 0041, and 0138 were never assigned (gaps in numbering).

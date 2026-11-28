@@ -73,7 +73,7 @@ Sorted by wave, then importance, then effort. `Imp` = impact 1 to 5. `Est` = min
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --- | --- | --------------- | ------------------------------------------------------------------------ |
 | M00 | Write this plan with both task tables and the execution graph                                                                                                                                                                                 | 5   | 60  | none            | file exists, `dprint check` green, §10 opened                            |
 | M01 | Skill references: add "Non-negotiable defaults (owner policy 2026-11-28)" to `references/core.md` conventions and a pointer in `SKILL.md`; no Go fences                                                                                       | 5   | 30  | M00             | `cmd/doc-check` exit 0                                                   |
-| M03 | ADR-0169 "Owner policy: best architecture by default, fallback by acknowledgement": both ruling batches verbatim, the five refuted reason classes, D1 to D5, pointers to ADR-0170 and ADR-0171                                                | 4   | 60  | M00             | `nix run .#check-adr-numbering` green, index row present                 |
+| M03 | ADR-0170 "Owner policy: best architecture by default, fallback by acknowledgement": both ruling batches verbatim, the five refuted reason classes, D1 to D5, pointers to ADR-0171 and ADR-0172                                                | 4   | 60  | M00             | `nix run .#check-adr-numbering` green, index row present                 |
 | M02 | Harvest this plan into TODO_LIST.md and ROADMAP.md; dedupe against the 2026-11-17 and 2026-11-18 idempotency and linter plans and the D3 dedup-durability decision                                                                            | 4   | 60  | M00             | every M-ID has a home or an explicit "stays here"                        |
 | M04 | Commit protocol for a shared dirty tree: own paths only, never a stash of another session's files, push from a temporary worktree on `origin/master` when local is behind                                                                     | 3   | 20  | M00             | written into §7 and used for every commit below                          |
 | M10 | cqrs-lint locked rule set: F003, F004, F005, F007, F032, S002, S003, S006, D013, E021 cannot be disabled by a project config without an owner waiver; finding at `error`; unexported table, config key for waivers                            | 5   | 90  | M03             | unit tests for locked, waived and free rules; suite green                |
@@ -88,7 +88,7 @@ Sorted by wave, then importance, then effort. `Imp` = impact 1 to 5. `Est` = min
 | M19 | `exclude` parity: BuildFlow's embedded path honors the key or the CLI rejects it                                                                                                                                                              | 2   | 45  | M00             | both paths agree in a test                                               |
 | M20 | Strict config validation and a published JSON Schema for the 12 top-level and 6 rule-level keys in use; unknown keys fail loudly                                                                                                              | 3   | 60  | M10             | the fleet's 32 configs load with zero surprises                          |
 | M21 | Release cqrs-lint, bump pins, run the fleet gates and record the expected red list (21 repos by design)                                                                                                                                       | 4   | 60  | M10 to M20      | tag exists; red list in the execution log                                |
-| M30 | ADR-0170 "system.New defaults: durable dispatch, observability, signing, encryption, catalog; fallback by acknowledgement"; v4 opt-in, v5 on                                                                                                  | 5   | 60  | M03             | ADR gate green                                                           |
+| M30 | ADR-0171 "system.New defaults: durable dispatch, observability, signing, encryption, catalog; fallback by acknowledgement"; v4 opt-in, v5 on                                                                                                  | 5   | 60  | M03             | ADR gate green                                                           |
 | M31 | Fallback control: every fallback from a default emits a WARN+OVERRIDE diagnostic with a stable `rule:target` name that `AcknowledgeWarnings` must list; exposed in `ScreamReport()` and Doctor                                                | 5   | 60  | M30             | test: unacknowledged fallback is reported, acknowledged one is not       |
 | M32 | Schema declarations loud: empty `DomainConfig.Schema` emits WARN+OVERRIDE `schema:undeclared`                                                                                                                                                 | 5   | 40  | M31             | system suite green; existing tests updated, not suppressed               |
 | M33 | System-first command lifecycle: a `DomainConfig` setting makes `New` build the recorder from the system's own store and plan the lifecycle projections; evaluate `ProjectionHost()` as the alternative                                        | 4   | 60  | M30             | a system-first test records received, completed and dead-lettered events |
@@ -102,12 +102,12 @@ Sorted by wave, then importance, then effort. `Imp` = impact 1 to 5. `Est` = min
 | M41 | Encryption option: payload AEAD on write, keyring decrypt on read, for events, commands, queries and snapshots                                                                                                                                | 5   | 75  | M51, M52        | round trip and rotation tests                                            |
 | M42 | Catalog by default: the running `System` exposes its catalog; a command renders AsyncAPI, OpenAPI, D2 and EventCatalog; quality bar = replaces index's hand-authored OpenAPI                                                                  | 4   | 90  | M30             | index's routes render from the generated output                          |
 | M43 | Docs and gates for W2: recipes per option, FEATURES and CHANGELOG rows, api golden per change, `check-untested-exports`                                                                                                                       | 3   | 60  | M31 to M42      | `#verify-fast` green                                                     |
-| M50 | ADR-0171 "Journal encryption keys": per-journal key with a key ID, provisioned as a secret file, key-beside-data as acknowledged fallback, rotation and restore                                                                               | 5   | 60  | M30             | ADR gate green                                                           |
+| M50 | ADR-0172 "Journal encryption keys": per-journal key with a key ID, provisioned as a secret file, key-beside-data as acknowledged fallback, rotation and restore                                                                               | 5   | 60  | M30             | ADR gate green                                                           |
 | M51 | `encryption/v4`: keyring decrypt middleware for events (resolver by key ID) next to the single-key one                                                                                                                                        | 5   | 60  | M00             | rotation test: old events read after the active key rotates              |
 | M52 | Key source: load a key from a file path, generate a new key to a file with 0600; never a key value on a command line or in an env value                                                                                                       | 5   | 60  | M50             | tests; SystemNix rule quoted in the doc comment                          |
 | M53 | SystemNix: per-app sops secret plus `Environment` path wiring pattern; crm first                                                                                                                                                              | 4   | 45  | M52             | crm service reads its key path; `sops-key-audit` green                   |
 | M54 | pbx-artmann: runtime file plus `_secret` wiring and `secretCheck` for webphone; the push-secrets entry is user-run                                                                                                                            | 4   | 45  | M52             | config renders in an eval test                                           |
-| M55 | Spike: engine-level at-rest encryption (turso `WithEncryption`) against payload-only for read models; single-key rotation gap                                                                                                                 | 4   | 90  | M50             | note in ADR-0171 deciding D3                                             |
+| M55 | Spike: engine-level at-rest encryption (turso `WithEncryption`) against payload-only for read models; single-key rotation gap                                                                                                                 | 4   | 90  | M50             | note in ADR-0172 deciding D3                                             |
 | M56 | Rotation and restore drill: rotate the active key, read old events, restore a backup without and with the key                                                                                                                                 | 4   | 60  | M51, M52        | drill recorded in the execution log                                      |
 | M60 | Cut `system/v5`: options on by default, fallbacks behind `AcknowledgeWarnings`                                                                                                                                                                | 4   | 100 | M38 to M43      | v5 module builds and tests standalone                                    |
 | M61 | `cqrs-upgrade --to-v5` slice for the system defaults                                                                                                                                                                                          | 3   | 100 | M60             | codemod test on a fixture app                                            |
@@ -148,7 +148,7 @@ Sorted by wave and dependency order. `Est` = minutes. A step ends with a green c
 | M01·e | Run `cmd/doc-check` over SKILL.md, the references and AGENTS.md                                                                               | 8   | M01·d         |
 | M03·a | Read ADR-0168 and its index row for format                                                                                                    | 6   | M00           |
 | M03·b | Draft: rulings verbatim, five refuted reason classes, scope                                                                                   | 12  | M03·a         |
-| M03·c | Draft: D1 to D5 with recommendations, pointers to ADR-0170 and ADR-0171                                                                       | 12  | M03·b         |
+| M03·c | Draft: D1 to D5 with recommendations, pointers to ADR-0171 and ADR-0172                                                                       | 12  | M03·b         |
 | M03·d | Write the ADR file with the next free number                                                                                                  | 12  | M03·c         |
 | M03·e | Add the index row; run `nix run .#check-adr-numbering`                                                                                        | 6   | M03·d         |
 | M02·a | Load the HARVEST rules of the docs-health skill                                                                                               | 10  | M00           |
@@ -301,7 +301,7 @@ Sorted by wave and dependency order. `Est` = minutes. A step ends with a green c
 | M50·b | Draft the key hierarchy: one key per journal, key ID in the envelope, active plus retired keys | 12  | M50·a           |
 | M50·c | Draft provisioning per system: sops-nix path, pbx runtime file, user file on laptops           | 12  | M50·b           |
 | M50·d | Draft rotation, restore and the acknowledged key-beside-data fallback                          | 12  | M50·c           |
-| M50·e | Write ADR-0171; index row; ADR gate                                                            | 10  | M50·d           |
+| M50·e | Write ADR-0172; index row; ADR gate                                                            | 10  | M50·d           |
 | M51·a | Read `DecryptMiddleware` and `KeyResolver`                                                     | 10  | M00             |
 | M51·b | Keyring decrypt middleware: resolve the decrypter by the key ID of the envelope                | 12  | M51·a           |
 | M51·c | Test: events written under an old key read after the active key rotates                        | 12  | M51·b           |
@@ -327,7 +327,7 @@ Sorted by wave and dependency order. `Est` = minutes. A step ends with a green c
 | M55·b | Measure write throughput with and without encryption                                           | 12  | M55·a           |
 | M55·c | Compare coverage: payload-only leaves read models in plaintext                                 | 12  | M55·b           |
 | M55·d | Note the single-key rotation gap of the engine option                                          | 12  | M55·c           |
-| M55·e | Record the D3 decision in ADR-0171                                                             | 8   | M55·d           |
+| M55·e | Record the D3 decision in ADR-0172                                                             | 8   | M55·d           |
 | M56·a | Rotate the active key                                                                          | 12  | M51, M52        |
 | M56·b | Read events written under the old key                                                          | 8   | M56·a           |
 | M56·c | Restore a backup without the key: must fail                                                    | 12  | M56·b           |
@@ -411,7 +411,7 @@ graph TD
     subgraph W0["W0 record"]
         M00[M00 plan]
         M01[M01 skill policy]
-        M03[M03 ADR-0169]
+        M03[M03 ADR-0170]
         M02[M02 harvest]
     end
     subgraph W1["W1 cqrs-lint: policy made mechanical"]
@@ -429,7 +429,7 @@ graph TD
         M21[M21 release and pin bump]
     end
     subgraph W2["W2 system v4 opt-in defaults"]
-        M30[M30 ADR-0170]
+        M30[M30 ADR-0171]
         M31[M31 fallback control]
         M32[M32 schema loud]
         M33[M33 lifecycle wiring]
@@ -445,7 +445,7 @@ graph TD
         M43[M43 docs and gates]
     end
     subgraph W3["W3 keys"]
-        M50[M50 ADR-0171]
+        M50[M50 ADR-0172]
         M51[M51 keyring decrypt]
         M52[M52 key source]
         M53[M53 SystemNix]
@@ -599,10 +599,11 @@ Reading order for a session that picks this up cold: M01 and M03 (record), then 
 
 ## 10. Execution log
 
-| Task | State   | Receipt                                                                                                                                                           |
-| ---- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| M00  | done    | this file; `dprint check` green after formatting                                                                                                                  |
-| M01  | done    | `core.md` §3.0 and the `SKILL.md` pointer; `cmd/doc-check` rc 0, 1421 references valid                                                                            |
-| M04  | done    | protocol in §7; used for the first commit: own paths only, README staged as HEAD plus the own row while another session's row sat uncommitted in the working copy |
-| M03  | pending | next in W0                                                                                                                                                        |
-| M02  | pending | after M03                                                                                                                                                         |
+| Task | State   | Receipt                                                                                                                                                                                          |
+| ---- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| M00  | done    | this file; `dprint check` green after formatting                                                                                                                                                 |
+| M01  | done    | `core.md` §3.0 and the `SKILL.md` pointer; `cmd/doc-check` rc 0, 1421 references valid                                                                                                           |
+| M04  | done    | protocol in §7; used for the first commit: own paths only, README staged as HEAD plus the own row while another session's row sat uncommitted in the working copy                                |
+| M03  | pending | next in W0                                                                                                                                                                                       |
+| M02  | pending | after M03                                                                                                                                                                                        |
+| M03  | done    | ADR-0170 written and indexed (ADR-0169 was taken by the search ADR on 2026-11-28, so this plan's ADR numbers moved by one: policy 0170, system defaults 0171, keys 0172); ADR gate green; pushed |
