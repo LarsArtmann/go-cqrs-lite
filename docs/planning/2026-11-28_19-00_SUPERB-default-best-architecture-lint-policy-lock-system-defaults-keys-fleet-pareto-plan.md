@@ -571,6 +571,7 @@ Reading order for a session that picks this up cold: M01 and M03 (record), then 
 3. When local `master` is behind `origin/master` and the tree is dirty: fetch; `git worktree add --detach <tmp> origin/master`; re-apply the same files there (the README row through `scripts/add-status-row.sh`); run the touched module's tests there; commit; `git push origin HEAD:master`; remove the worktree. The local commit stays and is dropped as a duplicate at the next rebase.
 4. Never `--no-verify`. Never force push.
 5. Authored commits at task boundaries are authorized (AGENTS.md ground rule 4).
+6. Verify a commit before it leaves the machine: `git show --stat HEAD` lists only the intended files and no deletion. Build it safely when the tree is shared: `git write-tree`, check `git diff-tree -r --name-status <parent> <tree>` (intended files only, zero deletions), `git commit-tree`, `git update-ref HEAD`. On 2026-11-28 a `git commit` through the pre-commit hook in a linked worktree, while another session ran a branch sync that sets `core.bare` on the shared config, produced a commit with 7,306 deletions from an index of 109 entries. It was caught by reading the commit output and discarded with `git reset --mixed` before any push.
 
 ---
 
@@ -608,3 +609,5 @@ Reading order for a session that picks this up cold: M01 and M03 (record), then 
 | M02  | pending | after M03                                                                                                                                                                                        |
 | M03  | done    | ADR-0170 written and indexed (ADR-0169 was taken by the search ADR on 2026-11-28, so this plan's ADR numbers moved by one: policy 0170, system defaults 0171, keys 0172); ADR gate green; pushed |
 | M12  | done    | `presets.go`, the README table, `init_test.go` and four analyzer tests pin the new contract; cqrs-lint suite green (root package 275 s, analyzer 2.4 s); self-lint green; api golden unchanged   |
+
+| incident | closed | Gutted-tree commit in the linked worktree during M12 (7,306 deletions, never pushed): discarded with a mixed reset, the commit rebuilt from a verified tree. The other session's branch sync finished on its own; the main checkout is consistent |
