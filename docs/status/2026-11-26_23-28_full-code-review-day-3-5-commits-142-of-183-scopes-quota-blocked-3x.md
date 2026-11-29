@@ -20,29 +20,29 @@ Dgraph reverse-edge test on a live server; anything on origin (nothing was pushe
 
 ## Numbers at a glance
 
-| Area                                   | State                                                                                        |
-| -------------------------------------- | -------------------------------------------------------------------------------------------- |
-| Commits on local `master` since base   | 24 (20 from this review, 4 from the other session), none pushed                             |
-| Review scopes                          | 142 of 183 complete (78 percent); 41 remain                                                  |
-| Findings                               | 2,051: P0 4, P1 134, P2 940, P3 973                                                           |
-| P0/P1 decided by a second reader        | 106 rows: 92 fixed, 12 parked for the owner, 2 false positives                                |
-| P0/P1 not yet re-verified              | 55 (1 P0, 54 P1) in 23 module groups                                                          |
-| Fixer batches with a verdict file      | 15 (10 on day 2, 5 today)                                                                     |
-| Commits of this day                    | 5: `063b10cd7`, `4154a631e`, `25ce60bee`, `d0a91edaa`, `cf93d419f`                            |
-| Work that landed under foreign commits | 3 batches (parts of 2, all of 1)                                                              |
-| Provider quota burnouts today          | 3 (about 07:40, 13:30 and 18:40 CET), about 6 hours of dead time                             |
+| Area                                   | State                                                              |
+| -------------------------------------- | ------------------------------------------------------------------ |
+| Commits on local `master` since base   | 24 (20 from this review, 4 from the other session), none pushed    |
+| Review scopes                          | 142 of 183 complete (78 percent); 41 remain                        |
+| Findings                               | 2,051: P0 4, P1 134, P2 940, P3 973                                |
+| P0/P1 decided by a second reader       | 106 rows: 92 fixed, 12 parked for the owner, 2 false positives     |
+| P0/P1 not yet re-verified              | 55 (1 P0, 54 P1) in 23 module groups                               |
+| Fixer batches with a verdict file      | 15 (10 on day 2, 5 today)                                          |
+| Commits of this day                    | 5: `063b10cd7`, `4154a631e`, `25ce60bee`, `d0a91edaa`, `cf93d419f` |
+| Work that landed under foreign commits | 3 batches (parts of 2, all of 1)                                   |
+| Provider quota burnouts today          | 3 (about 07:40, 13:30 and 18:40 CET), about 6 hours of dead time   |
 
 ## a) Fully done
 
 **Fixer batches, each fix proven by a test that failed before and passes after.**
 
-| Batch        | Findings | Result                                                 | Where it landed                                                                                       |
-| ------------ | -------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
-| cqrs-lint-1  | 8        | 8 fixed                                                | `063b10cd7`; its first 18 files were swept into the other session's `0b4d58409`                        |
-| lint-dupl-1  | 13       | 8 lint findings and 5 clone groups fixed               | all 16 files swept into `87efe5539`; scoped lint clean in 7 of 7 modules                               |
-| engines-3    | 8        | 7 fixed, 1 disproved on a live Dgraph server           | `25ce60bee`                                                                                           |
-| storage-1    | 9        | 8 fixed, 1 parked                                      | `cf93d419f` (13 files); the 4 SQLite engine files were swept into `1874eb472`                          |
-| engines-4    | 8        | 8 fixed per verdict lines, final gates not run         | uncommitted: staged by the other session; the commit is the next step after this report                |
+| Batch       | Findings | Result                                         | Where it landed                                                                         |
+| ----------- | -------- | ---------------------------------------------- | --------------------------------------------------------------------------------------- |
+| cqrs-lint-1 | 8        | 8 fixed                                        | `063b10cd7`; its first 18 files were swept into the other session's `0b4d58409`         |
+| lint-dupl-1 | 13       | 8 lint findings and 5 clone groups fixed       | all 16 files swept into `87efe5539`; scoped lint clean in 7 of 7 modules                |
+| engines-3   | 8        | 7 fixed, 1 disproved on a live Dgraph server   | `25ce60bee`                                                                             |
+| storage-1   | 9        | 8 fixed, 1 parked                              | `cf93d419f` (13 files); the 4 SQLite engine files were swept into `1874eb472`           |
+| engines-4   | 8        | 8 fixed per verdict lines, final gates not run | uncommitted: staged by the other session; the commit is the next step after this report |
 
 **What those fixes are.**
 
@@ -75,15 +75,15 @@ shared tree. Vet and tests passed in all 59 modules that require metaengine, plu
 
 **Gates aligned with the committed tree** (`4154a631e`, `d0a91edaa`).
 
-| Gate                    | Was red because                                                                 | Now                                             |
-| ----------------------- | ------------------------------------------------------------------------------- | ----------------------------------------------- |
-| module-layer budgets    | four budgets lagged the committed dependency graph                              | 10, 27, 12 and 4, each comment names the reason |
-| api-stability-sync      | `scratch/counterkey` was untracked                                               | excluded as a repro module                      |
-| rule-count              | two rules landed on 2026-11-25 without the count                                 | 219 in FEATURES, ROADMAP, domain language       |
-| doc-links               | one research doc linked to a file outside the repository                         | plain text instead of the link                  |
-| canonical status index  | three reports of 2026-11-23 had no row                                           | rows added in chronological order               |
+| Gate                        | Was red because                                                                         | Now                                                                    |
+| --------------------------- | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| module-layer budgets        | four budgets lagged the committed dependency graph                                      | 10, 27, 12 and 4, each comment names the reason                        |
+| api-stability-sync          | `scratch/counterkey` was untracked                                                      | excluded as a repro module                                             |
+| rule-count                  | two rules landed on 2026-11-25 without the count                                        | 219 in FEATURES, ROADMAP, domain language                              |
+| doc-links                   | one research doc linked to a file outside the repository                                | plain text instead of the link                                         |
+| canonical status index      | three reports of 2026-11-23 had no row                                                  | rows added in chronological order                                      |
 | go-version, canonical-facts | `go.work` and three cqrs-lint fixtures stayed at `go 1.27.2` after the minor-form sweep | all at `go 1.27` (`go.work` came with the other session's `66263023f`) |
-| cqrs-lint suite         | the other session changed the B004 text without re-pinning the taskmanager golden | one golden line re-pinned                       |
+| cqrs-lint suite             | the other session changed the B004 text without re-pinning the taskmanager golden       | one golden line re-pinned                                              |
 
 **Paperwork done:** CHANGELOG `[Unreleased]` rows and FEATURES rows for every fix through the
 cqrs-lint batch, the changelog symbol gate green (50 citations).

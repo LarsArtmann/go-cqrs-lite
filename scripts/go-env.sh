@@ -16,9 +16,10 @@
 #   source /home/lars/projects/go-cqrs-lite/scripts/go-env.sh
 #
 # Behavior: overrides GOTOOLCHAIN (local -> auto), forces the cache chain
-# onto go's real defaults under ~/.cache and ~/go (the ambient session env
-# exports /mnt/buildcache paths), echoes one line per
-# variable it actually changed (silent when the env is already correct).
+# (GOCACHE/GOLANGCI_LINT_CACHE via the ~/.cache symlinks, GOMODCACHE + build
+# scratch on /mnt/buildcache — THE standard Go cache since 2026-11-29),
+# echoes one line per variable it actually changed (silent when the env is
+# already correct).
 # GOFLAGS/GOWORK are deliberately NOT set here — the GOWORK decision table
 # (docs/agents/gowork-modes.md) is per-command-class, not ambient.
 
@@ -45,24 +46,32 @@ go_env_set() {
 # older than the workspace contract (1.27.1) — the false-fail class.
 go_env_set GOTOOLCHAIN auto
 
-# Cache chain pinned to go's REAL defaults (retargeted 2026-10-28, SystemNix
-# docs/todo/storage.md row 184): the ambient session env exports
-# /mnt/buildcache paths (87% full — the 2026-09-22 ENOSPC class), so the
-# defaults must be FORCED, never left to the ambient env. The old
+# Cache chain, FORCED (never left to the ambient env; retargeted 2026-10-28,
+# SystemNix docs/todo/storage.md row 184 — the old
 # /home/lars/projects/.gocache-disk chain churned the snapshotted QLC root
-# subvol; ~/.cache is the unsnapshotted @cache-home subvol. GOLANGCI_LINT_CACHE
+# subvol; ~/.cache is the unsnapshotted @cache-home subvol). Since the
+# 2026-11-29 owner directive "/mnt/buildcache is THE standard cache for ALL
+# Go projects": GOCACHE/GOLANGCI_LINT_CACHE resolve there through the
+# ~/.cache symlinks (go's own default dirs on hosts without them), and
+# GOMODCACHE is /mnt/buildcache/go-mod wherever it exists — probe-then-set
+# keeps foreign hosts (CI runners) on go's real default. GOLANGCI_LINT_CACHE
 # must stay explicit: golangci derives it from GOCACHE's parent otherwise and
 # lands on /mnt/buildcache (ambient bleed).
 go_env_set GOCACHE "$HOME/.cache/go-build"
-go_env_set GOMODCACHE "$HOME/go/pkg/mod"
+if [ -d /mnt/buildcache/go-mod ]; then
+	go_env_set GOMODCACHE /mnt/buildcache/go-mod
+else
+	go_env_set GOMODCACHE "$HOME/go/pkg/mod"
+fi
 go_env_set GOPATH "$HOME/go"
 go_env_set GOLANGCI_LINT_CACHE "$HOME/.cache/golangci-lint"
 
-# Build scratch stays off the shared 48G /tmp tmpfs (the ENOSPC link-job
-# class) and off /mnt/buildcache: a private dir under unsnapshotted
-# ~/.cache. go does NOT create GOTMPDIR itself, so probe-then-set with a
-# system-tmp fallback keeps foreign hosts (CI runners) working.
-cqrs_tmpdir="$HOME/.cache/go-tmp"
+# Build scratch is THE standard Go scratch dir /mnt/buildcache/go-tmp (same
+# 2026-11-29 directive: no private ~/.cache tree per project), off the shared
+# 48G /tmp tmpfs (the ENOSPC link-job class). go does NOT create GOTMPDIR
+# itself, so probe-then-set with a system-tmp fallback keeps foreign hosts
+# (CI runners) working.
+cqrs_tmpdir=/mnt/buildcache/go-tmp
 if mkdir -p "$cqrs_tmpdir" 2>/dev/null && [ -w "$cqrs_tmpdir" ]; then
 	go_env_set GOTMPDIR "$cqrs_tmpdir"
 	go_env_set TMPDIR "$cqrs_tmpdir"

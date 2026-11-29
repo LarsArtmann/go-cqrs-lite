@@ -83,9 +83,11 @@ func autoInferFilters(
 		}
 
 		// Strategy 1: exact name match → FilterEq.
+		// The column names the stored JSON document (json tag when there is
+		// one); the value is still read from the input by its Go field name.
 		if dst, ok := resultFields[f.Name]; ok && f.Type.AssignableTo(dst.Type) {
 			cfg.filterAccessors = append(cfg.filterAccessors, filterAccessor{
-				spec: &FilterSpec{Column: f.Name, Op: FilterEq},
+				spec: &FilterSpec{Column: columnNameFor(dst, f.Name), Op: FilterEq, InputColumn: f.Name},
 			})
 
 			continue
@@ -104,7 +106,7 @@ func autoInferFilters(
 
 		cfg.filterAccessors = append(cfg.filterAccessors, filterAccessor{
 			spec: &FilterSpec{
-				Column:      baseName,
+				Column:      columnNameFor(dst, baseName),
 				Op:          op,
 				InputColumn: f.Name,
 			},
@@ -112,6 +114,16 @@ func autoInferFilters(
 	}
 
 	return cfg
+}
+
+// columnNameFor is the engine column of a result field: its json name when
+// the tag differs from the Go name, else the Go name.
+func columnNameFor(field dstFieldEntry, goName string) string {
+	if field.jsonName != "" {
+		return field.jsonName
+	}
+
+	return goName
 }
 
 // isMetaFieldName returns true for pagination/metadata field names that

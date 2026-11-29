@@ -7,14 +7,15 @@ import (
 
 // MultiGroupedAggregate computes multiple aggregates grouped by a column in
 // one SQL pass. Each returned row has the group key plus a Values map keyed
-// by each spec's Alias. Pushed down when the engine supports it.
+// by each spec's Alias. Pushed down when the engine supports it; a call
+// carrying [WithOr] groups is computed in Go from every matching row.
 func (r *TypedReader[V]) MultiGroupedAggregate(
 	ctx context.Context,
 	specs []AggregateSpec,
 	groupBy string,
 	opts ...ScanOption,
 ) ([]GroupedAggregateRow, error) {
-	filters, err := r.aggregateFilters(opts...)
+	filters, goOnly, err := r.aggregateFilters(opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -25,7 +26,7 @@ func (r *TypedReader[V]) MultiGroupedAggregate(
 	}
 
 	eng, ok := r.store.collectionEngine(r.collection)
-	if ok {
+	if ok && !goOnly {
 		if mgr, ok := eng.(MultiGroupedAggregateReader); ok {
 			return mgr.MultiGroupedAggregate(
 				ctx,
@@ -37,7 +38,7 @@ func (r *TypedReader[V]) MultiGroupedAggregate(
 		}
 	}
 
-	rows, err := r.Scan(ctx, opts...)
+	rows, err := r.Scan(ctx, aggregateFallbackOpts(opts, goOnly)...)
 	if err != nil {
 		return nil, err
 	}

@@ -25,6 +25,7 @@ func (e *ImmutableEvent) Clone() *ImmutableEvent {
 		version:       e.version,
 		schemaVersion: e.schemaVersion,
 		encoding:      e.encoding,
+		cause:         e.cause,
 		payload:       slices.Clone(e.payload),
 		metadata:      e.Metadata(),
 		occurredAt:    e.occurredAt,

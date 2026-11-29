@@ -596,7 +596,7 @@ jobs:
   # type-checked and linted like everything else. Resolves each hit to its
   # module root (some tagged files live in nested packages).
   integration-tag-lint:
-    name: "Lint integration-tagged files (build tag: integration/v4)"
+    name: "Lint integration-tagged files (build tag: integration)"
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -615,8 +615,8 @@ jobs:
           done < <(find . -name '*_integration_test.go' -not -path './vendor/*' -not -path './.git/*') |
             sort -u |
             while IFS= read -r mod; do
-              echo "==> Linting $mod (tags: integration/v4)"
-              nix run .#lint-module -- "$mod" integration/v4
+              echo "==> Linting $mod (tags: integration)"
+              nix run .#lint-module -- "$mod" integration
             done
 
     timeout-minutes: 25
@@ -870,10 +870,10 @@ jobs:
           # The relational test (storage/v4/relational/pg_test.go) was previously
           # gated behind a postgres_integration tag that CI never passed — now
           # unified under -tags=integration.
-          cd storage/v4 && GOWORK=off go test -tags=integration/v4 -v -count=1 \
+          cd storage/v4 && GOWORK=off go test -tags="integration -v -count=1 \
             -run TestPostgres ./...
           # stack/postgres/v4 uses pgx directly (PgxListener + PostgresBus wiring).
-          # -tags=integration/v4 enables the LISTEN/NOTIFY round-trip tests that
+          # -tags="integration enables the LISTEN/NOTIFY round-trip tests that
           # validate the full preset against a real Postgres instance.
           #
           # Locally (without POSTGRES_TEST_DSN), testcontainers-go spins up a
@@ -881,7 +881,7 @@ jobs:
           # storage/v4 is TWO levels deep, so the next cd needs two ups — the
           # /v4 reorganization moved modules but left this one-up path behind
           # (cd: ../stack/postgres/v4 resolved to storage/stack/postgres/v4).
-          cd ../../stack/postgres/v4 && GOWORK=off go test -tags=integration/v4 -v -count=1 ./...
+          cd ../../stack/postgres/v4 && GOWORK=off go test -tags="integration -v -count=1 ./...
 
     timeout-minutes: 15
   turso-sync:

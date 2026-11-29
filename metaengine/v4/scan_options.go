@@ -96,8 +96,13 @@ func WithSortColumns(cols ...SortColumn) ScanOption {
 // group: at least one filter in the group must match. Multiple WithOr calls
 // are ANDed together (and with WithFilter conditions).
 //
-// On pushdown engines, OR groups generate SQL: AND (cond1 OR cond2 ...).
-// On closure-based engines, they are evaluated in Go.
+// OR groups are never pushed down: no engine interface takes them. Scan and
+// ScanPage therefore read through the engine's closure scan (every row of the
+// collection is decoded and the groups are evaluated in Go) on every engine,
+// and Count, Sum, Min, Max, Avg, Distinct, Grouped*, MultiAggregate and
+// MultiGroupedAggregate skip their SQL aggregate and compute in Go from all
+// matching rows (the scan limit does not apply to them). [TypedReader.Explain]
+// shows only the AND filters for such a scan.
 func WithOr(filters ...FilterSpec) ScanOption {
 	return func(c *scanConfig) {
 		if len(filters) > 0 {

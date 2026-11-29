@@ -8,13 +8,13 @@ import (
 // Distinct returns the unique values of a column across matching rows.
 // When the engine implements DistinctReader, the dedup is pushed into SQL
 // (SELECT DISTINCT) — zero rows loaded for dedup. Otherwise falls back to
-// Scan + Go-side dedup.
+// Scan + Go-side dedup, as does every call carrying [WithOr] groups.
 func (r *TypedReader[V]) Distinct(
 	ctx context.Context,
 	column string,
 	opts ...ScanOption,
 ) ([]any, error) {
-	filters, err := r.aggregateFilters(opts...)
+	filters, goOnly, err := r.aggregateFilters(opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -25,13 +25,13 @@ func (r *TypedReader[V]) Distinct(
 	}
 
 	eng, ok := r.store.collectionEngine(r.collection)
-	if ok {
+	if ok && !goOnly {
 		if dr, ok := eng.(DistinctReader); ok {
 			return dr.DistinctValues(ctx, r.collection, column, filters) //nolint:wrapcheck
 		}
 	}
 
-	rows, err := r.Scan(ctx, opts...)
+	rows, err := r.Scan(ctx, aggregateFallbackOpts(opts, goOnly)...)
 	if err != nil {
 		return nil, err
 	}
@@ -140,7 +140,7 @@ func (r *TypedReader[V]) groupedAggregatePushdown(
 	column, groupBy string,
 	opts ...ScanOption,
 ) (map[string]float64, error) {
-	filters, err := r.aggregateFilters(opts...)
+	filters, goOnly, err := r.aggregateFilters(opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -151,7 +151,7 @@ func (r *TypedReader[V]) groupedAggregatePushdown(
 	}
 
 	eng, ok := r.store.collectionEngine(r.collection)
-	if ok {
+	if ok && !goOnly {
 		if gr, ok := eng.(GroupedAggregateReader); ok {
 			return gr.GroupedAggregate(
 				ctx,
@@ -164,7 +164,7 @@ func (r *TypedReader[V]) groupedAggregatePushdown(
 		}
 	}
 
-	rows, err := r.Scan(ctx, opts...)
+	rows, err := r.Scan(ctx, aggregateFallbackOpts(opts, goOnly)...)
 	if err != nil {
 		return nil, err
 	}
@@ -227,7 +227,7 @@ func (r *TypedReader[V]) MultiAggregate(
 	specs []AggregateSpec,
 	opts ...ScanOption,
 ) (map[string]float64, error) {
-	filters, err := r.aggregateFilters(opts...)
+	filters, goOnly, err := r.aggregateFilters(opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -238,7 +238,7 @@ func (r *TypedReader[V]) MultiAggregate(
 	}
 
 	eng, ok := r.store.collectionEngine(r.collection)
-	if ok {
+	if ok && !goOnly {
 		if mr, ok := eng.(MultiAggregateReader); ok {
 			return mr.MultiAggregate(ctx, r.collection, specs, filters) //nolint:wrapcheck
 		}

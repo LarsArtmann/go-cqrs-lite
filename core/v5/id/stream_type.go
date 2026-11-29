@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	errorfamily "github.com/larsartmann/go-error-family"
 )
@@ -32,6 +33,13 @@ func ParseStreamType(s string) (StreamType, error) {
 	}
 
 	// art-dupl:accept ADR-0152 v5 copy-forward twin of the v4 train (region start moved by the v4 UTF-8 boundary fix); removed with v4 in T26
+	if !utf8.ValidString(s) {
+		return "", errorfamily.NewRejection(
+			"id.stream_type_not_utf8",
+			"stream type must be valid UTF-8",
+		)
+	}
+
 	return StreamType(s), nil
 }
 

@@ -201,9 +201,9 @@ type Config struct {
 	// Strict causes the benchmark to fail when any phase is skipped, whether
 	// by a config skip flag or because the bundle lacked a required component
 	// (e.g. no MetaEngine, no SnapshotStore). Without Strict, skips are
-	// silently allowed and recorded in Result.Warnings/SkippedPhases. With
-	// Strict, the run returns ErrSkippedPhases so CI gates catch missing
-	// coverage immediately.
+	// allowed and recorded in Result.Warnings/SkippedPhases. With Strict,
+	// the run returns [ErrStrictSkip] so CI gates catch missing coverage
+	// immediately.
 	Strict bool
 
 	// Repeat runs the benchmark N times and reports the median result with

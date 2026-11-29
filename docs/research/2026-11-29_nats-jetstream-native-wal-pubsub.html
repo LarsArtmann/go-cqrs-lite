@@ -1,0 +1,3273 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>NATS JetStream as a native WAL and Pub/Sub — go-cqrs-lite</title>
+    <style>
+      /* =========================================================================
+         BAUHAUS LIGHT — Editorial template
+         Design language: form follows function. Primary colors on warm paper.
+         Zero external dependencies: system fonts, no CDN, no build step.
+         Token architecture: see references/bauhaus-tokens.md
+         ========================================================================= */
+
+      :root {
+        /* --- Primitive palette (Bauhaus Light) --- */
+        --color-paper: #f4f4f0;
+        --color-paper-2: #ffffff;
+        --color-paper-3: #e8e8e2;
+        --color-ink: #111111;
+        --color-red: #e63946;
+        --color-blue: #1d3557;
+        --color-yellow: #f4d35e;
+        --color-hairline: rgba(17, 17, 17, 0.14);
+        --color-hairline-strong: rgba(17, 17, 17, 0.3);
+
+        /* --- Semantic layer (shared vocabulary with dark template) --- */
+        --surface: var(--color-paper);
+        --surface-raised: var(--color-paper-2);
+        --surface-sunken: var(--color-paper-3);
+        --text: var(--color-ink);
+        --text-muted: rgba(17, 17, 17, 0.72);
+        --text-faint: rgba(17, 17, 17, 0.5);
+        --border: var(--color-hairline);
+        --border-strong: var(--color-hairline-strong);
+        --accent: var(--color-red);
+        --problem: var(--color-red);
+        --solution: var(--color-blue);
+        --warning: var(--color-yellow);
+
+        /* --- Backward-compatible aliases (do not break consumer skills) --- */
+        --bg: var(--surface);
+        --bg-elevated: var(--surface-raised);
+        --bg-sunken: var(--surface-sunken);
+        --bg-card: var(--surface-raised);
+        --bg-code: var(--surface-sunken);
+        --ink: var(--text);
+        --ink-secondary: var(--text-muted);
+        --ink-muted: var(--text-faint);
+        --rose: var(--problem);
+        --rose-glow: color-mix(in srgb, var(--problem) 15%, transparent);
+        --emerald: var(--solution);
+        --emerald-glow: color-mix(in srgb, var(--solution) 15%, transparent);
+        --amber: var(--warning);
+        --amber-glow: color-mix(in srgb, var(--warning) 15%, transparent);
+        --amber-light: color-mix(in srgb, var(--warning) 22%, transparent);
+        --coral: var(--problem);
+        --coral-light: color-mix(in srgb, var(--problem) 12%, transparent);
+        --teal: var(--solution);
+        --teal-light: color-mix(in srgb, var(--solution) 12%, transparent);
+
+        /* --- Shape --- */
+        --radius: 0px;
+        --radius-sm: 0px;
+
+        /* --- Type stacks (system only — zero external fonts) --- */
+        --font-heading:
+          ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+          "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        --font-body:
+          ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+          "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        --font-mono:
+          ui-monospace, "Cascadia Code", "Source Code Pro", "JetBrains Mono",
+          Menlo, Consolas, monospace;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+        *,
+        *::before,
+        *::after {
+          transition-duration: 0.01ms !important;
+          animation-duration: 0.01ms !important;
+        }
+      }
+      section[id],
+      [id] {
+        scroll-margin-top: 60px;
+      }
+
+      body {
+        background: var(--surface);
+        color: var(--text);
+        font-family: var(--font-body);
+        font-size: 16px;
+        line-height: 1.65;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+      }
+
+      /* --- Accessibility: keyboard focus --- */
+      :focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      a:focus-visible {
+        outline-offset: -1px;
+      }
+
+      /* --- Full-bleed top bar --- */
+      .top-bar {
+        background: var(--text);
+        color: var(--surface);
+        padding: 0.6rem 2rem;
+        font-family: var(--font-mono);
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      /* --- Layout: optional sticky sidebar TOC --- */
+      .layout {
+        display: flex;
+        gap: 2.5rem;
+        padding: 2rem;
+      }
+      .sidebar {
+        width: 220px;
+        flex-shrink: 0;
+        position: sticky;
+        top: 1rem;
+        align-self: flex-start;
+        height: calc(100vh - 2rem);
+        overflow-y: auto;
+        display: none;
+      }
+      .sidebar nav {
+        display: flex;
+        flex-direction: column;
+        gap: 0;
+      }
+      .sidebar .label {
+        font-family: var(--font-mono);
+        font-size: 0.68rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.14em;
+        color: var(--accent);
+        margin-bottom: 0.75rem;
+        padding-bottom: 0.4rem;
+        border-bottom: 2px solid var(--text);
+      }
+      .sidebar a {
+        font-size: 0.86rem;
+        color: var(--text);
+        text-decoration: none;
+        padding: 0.5rem 0.75rem;
+        border-left: 4px solid transparent;
+        font-weight: 600;
+        transition: all 0.15s ease;
+        line-height: 1.4;
+      }
+      .sidebar a:hover,
+      .sidebar a.active {
+        border-left-color: var(--accent);
+        background: color-mix(in srgb, var(--accent) 8%, transparent);
+        color: var(--accent);
+      }
+      .main {
+        flex: 1;
+        min-width: 0;
+      }
+
+      /* --- Headings --- */
+      h1,
+      h2,
+      h3,
+      h4 {
+        font-family: var(--font-heading);
+        font-weight: 900;
+        letter-spacing: -0.02em;
+        color: var(--text);
+      }
+      h1 {
+        font-size: clamp(1.9rem, 4.5vw, 2.8rem);
+        line-height: 1.05;
+        margin: 0 0 0.6rem;
+      }
+      h2 {
+        font-size: 1.5rem;
+        margin: 2.5rem 0 1rem;
+        padding-bottom: 0.4rem;
+        border-bottom: 3px solid var(--text);
+        display: flex;
+        align-items: baseline;
+        gap: 0.7rem;
+      }
+      h2 .num {
+        font-family: var(--font-mono);
+        font-size: 0.82rem;
+        color: var(--accent);
+        font-weight: 700;
+        letter-spacing: 0.04em;
+      }
+      h3 {
+        font-size: 1.15rem;
+        margin: 0 0 0.4rem;
+        font-weight: 700;
+      }
+      h4 {
+        font-size: 1rem;
+        margin: 0 0 0.3rem;
+        font-weight: 700;
+      }
+      p {
+        margin: 0 0 1rem;
+      }
+
+      /* --- Hero --- */
+      .hero {
+        padding: 1.5rem 0 2rem;
+        margin-bottom: 1.5rem;
+        border-bottom: 3px solid var(--text);
+      }
+      .eyebrow {
+        font-family: var(--font-mono);
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.16em;
+        color: var(--accent);
+        margin-bottom: 0.9rem;
+      }
+      .subtitle {
+        font-size: 1.1rem;
+        color: var(--text-muted);
+        max-width: 70ch;
+        margin: 0 0 1rem;
+      }
+      .meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+      }
+      .tag {
+        display: inline-block;
+        font-family: var(--font-mono);
+        font-size: 0.7rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        padding: 0.25rem 0.6rem;
+        background: var(--surface-sunken);
+        color: var(--text);
+        border: 1px solid var(--border-strong);
+      }
+      .tag.amber {
+        background: var(--warning);
+        border-color: var(--warning);
+        color: var(--text);
+      }
+      .tag.teal {
+        background: var(--solution);
+        border-color: var(--solution);
+        color: var(--surface);
+      }
+
+      /* Bauhaus signature: geometric shape cluster (optional) */
+      .hero-shapes {
+        position: relative;
+        height: 90px;
+        margin-bottom: 1.2rem;
+      }
+      .hero-shapes .circle {
+        position: absolute;
+        top: 0;
+        right: 180px;
+        width: 64px;
+        height: 64px;
+        background: var(--problem);
+        border-radius: 50%;
+      }
+      .hero-shapes .square {
+        position: absolute;
+        top: 26px;
+        right: 90px;
+        width: 56px;
+        height: 56px;
+        background: var(--solution);
+      }
+      .hero-shapes .tri {
+        position: absolute;
+        top: 8px;
+        right: 0;
+        width: 0;
+        height: 0;
+        border-left: 32px solid transparent;
+        border-right: 32px solid transparent;
+        border-bottom: 56px solid var(--warning);
+      }
+      .hero-shapes .bar {
+        position: absolute;
+        bottom: 0;
+        right: 230px;
+        width: 100px;
+        height: 14px;
+        background: var(--text);
+      }
+
+      /* --- Scorecard / stat cards --- */
+      .scorecard,
+      .stat-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+        gap: 0;
+        margin: 1.5rem 0 2rem;
+        border: 3px solid var(--text);
+      }
+      .score-card,
+      .stat-card {
+        padding: 1.3rem 1rem;
+        text-align: center;
+        border-right: 3px solid var(--text);
+        background: var(--surface-raised);
+      }
+      .score-card:last-child,
+      .stat-card:last-child {
+        border-right: none;
+      }
+
+      .score,
+      .stat-value {
+        font-family: var(--font-heading);
+        font-size: 2.6rem;
+        font-weight: 900;
+        line-height: 1;
+        letter-spacing: -0.04em;
+      }
+      .score-card .label,
+      .stat-label {
+        font-family: var(--font-mono);
+        font-size: 0.62rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+        margin-top: 0.5rem;
+      }
+      /* Semantic state classes — no nth-child decoration, no !important */
+      .score-good,
+      .stat-good {
+        background: var(--solution);
+        color: var(--surface);
+      }
+      .score-warn,
+      .stat-warn {
+        background: var(--warning);
+        color: var(--text);
+      }
+      .score-bad,
+      .stat-bad {
+        background: var(--problem);
+        color: var(--surface);
+      }
+
+      /* --- General cards --- */
+      .card {
+        background: var(--surface-raised);
+        border: 2px solid var(--text);
+        padding: 1.2rem 1.4rem;
+        margin-bottom: 1rem;
+        border-left: 8px solid var(--border-strong);
+      }
+      .card-problem {
+        border-left-color: var(--problem);
+      }
+      .card-solution {
+        border-left-color: var(--solution);
+      }
+      .card-warning {
+        border-left-color: var(--warning);
+      }
+
+      /* --- Issue cards --- */
+      .issue {
+        background: var(--surface-raised);
+        border: 2px solid var(--text);
+        padding: 1.2rem 1.4rem;
+        margin-bottom: 1rem;
+        border-left: 8px solid var(--border-strong);
+      }
+      .issue-critical {
+        border-left-color: var(--problem);
+      }
+      .issue-important {
+        border-left-color: var(--warning);
+      }
+      .issue-nice {
+        border-left-color: var(--solution);
+      }
+      .issue h3 {
+        margin-bottom: 0.3rem;
+      }
+      .issue .where {
+        font-family: var(--font-mono);
+        font-size: 0.78rem;
+        color: var(--text-faint);
+        margin: 0.2rem 0 0.6rem;
+      }
+      .issue p:last-child {
+        margin-bottom: 0;
+      }
+
+      /* --- Severity badges --- */
+      .severity {
+        display: inline-block;
+        font-family: var(--font-mono);
+        font-size: 0.62rem;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        padding: 0.22rem 0.6rem;
+        margin-bottom: 0.6rem;
+        color: var(--surface);
+      }
+      .severity-critical {
+        background: var(--problem);
+      }
+      .severity-important {
+        background: var(--warning);
+        color: var(--text);
+      }
+      .severity-nice {
+        background: var(--solution);
+      }
+
+      /* --- Inline badges --- */
+      .badge {
+        display: inline-block;
+        font-family: var(--font-mono);
+        font-size: 0.62rem;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        padding: 0.2rem 0.55rem;
+        border: 1px solid var(--text);
+        color: var(--text);
+      }
+      .badge-critical {
+        background: var(--problem);
+        color: var(--surface);
+      }
+      .badge-high {
+        background: var(--warning);
+      }
+      .badge-medium {
+        background: var(--surface-sunken);
+      }
+      .badge-low {
+        background: var(--surface-raised);
+        color: var(--text-muted);
+      }
+      .badge-fixed {
+        background: var(--solution);
+        color: var(--surface);
+      }
+
+      /* --- Callouts --- */
+      .callout {
+        margin: 0.8rem 0 0;
+        padding: 0.8rem 1rem;
+        border: 1px solid var(--border-strong);
+        border-left: 4px solid var(--border-strong);
+        background: var(--surface-sunken);
+        font-size: 0.92rem;
+      }
+      .callout strong {
+        display: inline-block;
+        margin-right: 0.4rem;
+      }
+      .callout-teal,
+      .callout-solution {
+        border-left-color: var(--solution);
+        background: color-mix(
+          in srgb,
+          var(--solution) 10%,
+          var(--surface-raised)
+        );
+      }
+      .callout-amber,
+      .callout-warning {
+        border-left-color: var(--warning);
+        background: color-mix(
+          in srgb,
+          var(--warning) 18%,
+          var(--surface-raised)
+        );
+      }
+
+      /* --- Strengths --- */
+      .strengths {
+        display: grid;
+        gap: 0.5rem;
+        margin: 1rem 0 1.5rem;
+      }
+      .strength {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 0.9rem;
+        padding: 0.75rem 0;
+        border-bottom: 2px solid var(--border);
+      }
+      .strength .check {
+        font-family: var(--font-mono);
+        font-weight: 900;
+        color: var(--solution);
+        font-size: 1.3rem;
+        line-height: 1.3;
+      }
+      .strength .text strong {
+        display: block;
+        margin-bottom: 0.15rem;
+      }
+      .strength .text span {
+        color: var(--text-muted);
+        font-size: 0.92rem;
+      }
+
+      /* --- Tables --- */
+      .table-wrap {
+        overflow-x: auto;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 1rem 0 1.5rem;
+        font-size: 0.92rem;
+        border: 2px solid var(--text);
+      }
+      th {
+        text-align: left;
+        padding: 0.6rem 0.9rem;
+        background: var(--text);
+        color: var(--surface);
+        font-family: var(--font-mono);
+        font-size: 0.66rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        border-right: 1px solid var(--border-strong);
+      }
+      th:last-child {
+        border-right: none;
+      }
+      td {
+        padding: 0.6rem 0.9rem;
+        border-top: 1px solid var(--border);
+        border-right: 1px solid var(--border);
+      }
+      td:last-child {
+        border-right: none;
+      }
+      tr:nth-child(even) td {
+        background: var(--surface-sunken);
+      }
+      table.compare td.yes {
+        color: var(--solution);
+        font-weight: 700;
+      }
+      table.compare td.no {
+        color: var(--problem);
+        font-weight: 700;
+      }
+
+      /* --- Code blocks + syntax highlighting --- */
+      pre {
+        background: var(--text);
+        color: var(--surface);
+        padding: 1rem 1.2rem;
+        margin: 1rem 0;
+        font-family: var(--font-mono);
+        font-size: 0.82rem;
+        line-height: 1.65;
+        overflow-x: auto;
+        border: 2px solid var(--text);
+      }
+      code {
+        font-family: var(--font-mono);
+      }
+      p code,
+      li code,
+      td code {
+        font-size: 0.88em;
+        background: var(--surface-sunken);
+        padding: 0.1rem 0.35rem;
+      }
+      .tok-keyword {
+        color: var(--warning);
+      }
+      .tok-type {
+        color: var(--warning);
+      }
+      .tok-string {
+        color: #95e1d3;
+      }
+      .tok-comment {
+        color: rgba(244, 244, 240, 0.45);
+        font-style: italic;
+      }
+      .tok-func {
+        color: #6eb5ff;
+      }
+      .tok-number {
+        color: var(--warning);
+      }
+      .tok-generic {
+        color: var(--problem);
+      }
+      .tok-builtin {
+        color: #6eb5ff;
+      }
+      .tok-punct {
+        color: rgba(244, 244, 240, 0.7);
+      }
+      .tok-attr {
+        color: var(--warning);
+      }
+
+      /* --- Dependency tree / ASCII diagrams --- */
+      .dep-tree {
+        background: var(--surface-sunken);
+        border: 2px solid var(--text);
+        padding: 1rem 1.2rem;
+        margin: 1rem 0;
+        font-family: var(--font-mono);
+        font-size: 0.82rem;
+        line-height: 1.7;
+        white-space: pre;
+        overflow-x: auto;
+      }
+      .dep-tree .root {
+        color: var(--accent);
+        font-weight: 700;
+      }
+      .dep-tree .ok {
+        color: var(--solution);
+      }
+      .dep-tree .unwanted {
+        color: var(--problem);
+      }
+
+      /* --- Inline node-and-arrow diagrams --- */
+      .diagram {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 1rem;
+        margin: 1rem 0;
+        background: var(--surface-raised);
+        border: 2px solid var(--text);
+      }
+      .node {
+        display: inline-block;
+        padding: 0.4rem 0.75rem;
+        font-family: var(--font-mono);
+        font-size: 0.8rem;
+        font-weight: 700;
+        background: var(--surface-sunken);
+        border: 1px solid var(--text);
+      }
+      .node-core {
+        background: var(--accent);
+        color: var(--surface);
+      }
+      .node-problem {
+        background: var(--problem);
+        color: var(--surface);
+      }
+      .node-good {
+        background: var(--solution);
+        color: var(--surface);
+      }
+      .arrow {
+        color: var(--text-faint);
+        font-family: var(--font-mono);
+      }
+
+      /* --- Grids --- */
+      .grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1rem;
+        margin: 1rem 0;
+      }
+      .grid-3 {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1rem;
+        margin: 1rem 0;
+      }
+
+      /* --- Inline TOC --- */
+      .toc {
+        background: var(--surface-raised);
+        border: 2px solid var(--text);
+        border-left: 6px solid var(--accent);
+        padding: 1rem 1.3rem;
+        margin: 1rem 0 1.5rem;
+      }
+      .toc h3 {
+        margin-bottom: 0.5rem;
+      }
+      .toc ul {
+        list-style: none;
+        padding: 0;
+      }
+      .toc li {
+        margin: 0.25rem 0;
+      }
+      .toc a {
+        color: var(--text);
+        text-decoration: none;
+        font-size: 0.92rem;
+        font-weight: 600;
+      }
+      .toc a:hover {
+        color: var(--accent);
+      }
+
+      /* --- Migration / numbered steps --- */
+      .migration-step {
+        display: grid;
+        grid-template-columns: 56px 1fr;
+        gap: 1rem;
+        margin: 1rem 0;
+        padding: 1.1rem;
+        background: var(--surface-raised);
+        border: 2px solid var(--text);
+        border-left: 6px solid var(--accent);
+      }
+      .migration-num {
+        font-family: var(--font-mono);
+        font-weight: 900;
+        font-size: 1.8rem;
+        color: var(--accent);
+        line-height: 1;
+      }
+      .migration-content h4 {
+        margin-bottom: 0.2rem;
+      }
+      .migration-content p {
+        margin-bottom: 0;
+        color: var(--text-muted);
+        font-size: 0.94rem;
+      }
+
+      /* --- Before/After comparison --- */
+      .compare-header {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.75rem;
+        margin: 1rem 0 0.5rem;
+      }
+      .compare-before,
+      .compare-after {
+        font-family: var(--font-mono);
+        font-size: 0.7rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        padding: 0.4rem 0.7rem;
+        color: var(--surface);
+      }
+      .compare-before {
+        background: var(--problem);
+      }
+      .compare-after {
+        background: var(--solution);
+      }
+      .compare-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.75rem;
+        margin-bottom: 1rem;
+      }
+      .compare-row pre {
+        margin: 0;
+      }
+
+      /* --- Footer --- */
+      .footer {
+        margin-top: 2rem;
+        padding-top: 1rem;
+        border-top: 3px solid var(--text);
+        font-size: 0.82rem;
+        color: var(--text-muted);
+        font-family: var(--font-mono);
+      }
+
+      /* --- Responsive --- */
+      @media (min-width: 1024px) {
+        .sidebar {
+          display: block;
+        }
+      }
+      @media (max-width: 768px) {
+        .layout {
+          flex-direction: column;
+          padding: 1rem;
+        }
+        .top-bar {
+          padding: 0.6rem 1rem;
+          flex-wrap: wrap;
+          gap: 0.3rem;
+        }
+        .grid-2,
+        .grid-3 {
+          grid-template-columns: 1fr;
+        }
+        .compare-header,
+        .compare-row {
+          grid-template-columns: 1fr;
+        }
+        .scorecard,
+        .stat-grid {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .score-card:nth-child(2),
+        .stat-card:nth-child(2) {
+          border-right: none;
+        }
+        .score-card:nth-child(1),
+        .stat-card:nth-child(1),
+        .score-card:nth-child(2),
+        .stat-card:nth-child(2) {
+          border-bottom: 3px solid var(--text);
+        }
+        .migration-step {
+          grid-template-columns: 1fr;
+        }
+        .hero-shapes {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Full-bleed top bar (optional — remove for quieter reports) -->
+    <div class="top-bar">
+      <span>DEEP RESEARCH</span>
+      <span>2026-11-29</span>
+      <span>GO-CQRS-LITE &times; SYSTEMNIX &times; PBX-ARTMANN</span>
+    </div>
+
+    <div class="layout">
+      <!-- Sidebar TOC (hidden below 1024px; use inline .toc if you prefer) -->
+      <aside class="sidebar" data-nav>
+        <nav>
+          <div class="label">Contents</div>
+          <a href="#summary">Summary</a>
+          <a href="#question">01 &middot; The question, the method</a>
+          <a href="#today">02 &middot; What is not superb yet</a>
+          <a href="#mesh">03 &middot; The mesh as it exists</a>
+          <a href="#nats">04 &middot; NATS JetStream, verified</a>
+          <a href="#wal">05 &middot; JetStream as the WAL</a>
+          <a href="#pubsub">06 &middot; JetStream as the Pub/Sub</a>
+          <a href="#fleet">07 &middot; What it changes for the mesh</a>
+          <a href="#options">08 &middot; Options weighed</a>
+          <a href="#plan">09 &middot; Recommendation and plan</a>
+          <a href="#risks">10 &middot; Risks</a>
+          <a href="#sources">11 &middot; Sources &amp; verification</a>
+          <a href="#appendix-spike">Appendix A &middot; Executed spike</a>
+          <a href="#appendix-plan">Appendix B &middot; The 2026-05-29 plan</a>
+        </nav>
+      </aside>
+
+      <!-- Main content -->
+      <main class="main">
+        <!-- Hero -->
+        <header class="hero">
+          <!-- Optional Bauhaus signature: geometric shape cluster. Remove for quieter hero. -->
+          <div class="hero-shapes">
+            <div class="bar"></div>
+            <div class="circle"></div>
+            <div class="square"></div>
+            <div class="tri"></div>
+          </div>
+          <div class="eyebrow">
+            DEEP RESEARCH &middot; DECISION BRIEF &middot; 2026-11-29
+          </div>
+          <h1>NATS JetStream as a native WAL and Pub/Sub</h1>
+          <p class="subtitle">
+            Should go-cqrs-lite own its NATS integration &mdash; as the journal
+            (the WAL), as the transport, or both &mdash; and what would that buy
+            the data mesh on SystemNix and pbx-artmann? Answered from repo
+            evidence, fleet evidence, NATS primary sources, and a spike that was
+            actually executed: transport now, WAL later and journal-only.
+          </p>
+          <div class="meta">
+            <span class="tag amber">Scope: library + fleet</span>
+            <span class="tag">Executed on: nats-server v2.15.3, nats.go v1.55.0</span>
+            <span class="tag teal">Feeds: proposed decision D44</span>
+          </div>
+        </header>
+
+        <!-- Scorecard -->
+        <section id="scorecard" class="scorecard">
+          <div class="score-card score-good">
+            <div class="score">Now</div>
+            <div class="label">Native transport verdict</div>
+          </div>
+          <div class="score-card score-warn">
+            <div class="score">Later</div>
+            <div class="label">Native WAL verdict (journal-only, 3-node gate)</div>
+          </div>
+          <div class="score-card score-good">
+            <div class="score">16/16</div>
+            <div class="label">Spike checks passed, twice (two sync settings)</div>
+          </div>
+          <div class="score-card score-bad">
+            <div class="score">11</div>
+            <div class="label">Concrete library gaps found</div>
+          </div>
+          <div class="score-card">
+            <div class="score">1</div>
+            <div class="label">NATS server in the fleet today (R1, loopback)</div>
+          </div>
+        </section>
+
+        <!-- Summary -->
+        <section id="summary">
+          <h2><span class="num">00</span>Summary</h2>
+          <p>
+            <strong>Yes to NATS as the native transport, now.</strong> The fleet
+            has already decided this: ADR-0009 in the
+            <code>journal</code> repo made NATS JetStream the mesh transport on
+            2026-11-13, and two repos (<code>journal</code>,
+            <code>bank-sync</code>) each hand-rolled a JetStream client because
+            go-cqrs-lite offers nothing they could use. Inside the library,
+            <code>system.New</code> accepts only the <code>gochannel</code> bus
+            driver, a <code>publish: [nats]</code> target silently becomes an
+            in-process GoChannel bus, and the Watermill NATS plugin flattens
+            JetStream&rsquo;s subject tree into &ldquo;topic = stream = single
+            subject&rdquo;. That is the &ldquo;not superb&rdquo; feeling, made
+            concrete in &sect;02.
+          </p>
+          <p>
+            <strong>A qualified yes to NATS as the native WAL &mdash; later, and
+            only as a journal engine.</strong> JetStream has the real
+            primitives: a server-side compare-and-set per subject
+            (<code>Nats-Expected-Last-Subject-Sequence</code>), atomic batches
+            since server 2.12, Raft replication up to R=5, and O(1) resume by
+            stream sequence. A 16-check spike against an embedded server passed
+            every check, including a 32-way optimistic-concurrency race with
+            exactly one winner. But the same spike measured what that costs:
+            an atomic multi-event save has a median of roughly 34 ms on loopback
+            against 0.12 ms for a single conditional publish, and
+            <code>sync: always</code> (the only setting where an ack means
+            fsynced) pushes a single publish to 4&ndash;21 ms median even on
+            RAM-backed storage. JetStream also cannot host read models (its KV
+            is key-lookup only) and has no cross-stream transaction, so it can
+            never be more than the journal inside this library&rsquo;s engine
+            model.
+          </p>
+          <p>
+            <strong>No, for this fleet today.</strong> One NATS server exists,
+            on evo-x2, bound to loopback, without auth, at R=1. A single server
+            rejects R=3, the pbx host is &ldquo;disposable by design&rdquo;, the
+            MacBook roams, and every deployed go-cqrs-lite service is a
+            single-host SQLite single-writer. ADR-0009&rsquo;s second law reads
+            &ldquo;NATS is transport, never a store of record&rdquo;. A WAL on
+            that broker would be a second single copy on the same chassis with a
+            network hop per command.
+          </p>
+          <table class="compare">
+            <thead>
+              <tr>
+                <th>Question</th>
+                <th>Verdict</th>
+                <th>One-line reason</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Native JetStream transport</strong></td>
+                <td class="yes">Do now</td>
+                <td class="yes">The fleet runs it twice by hand; the library cannot express it</td>
+              </tr>
+              <tr>
+                <td><strong>Native JetStream WAL</strong> (journal-only engine)</td>
+                <td class="no">Design now, adopt at 3 always-on nodes</td>
+                <td class="no">Primitives proven; cost and single-node fleet say not yet</td>
+              </tr>
+              <tr>
+                <td><strong>JetStream as the whole store</strong> (events + read models, the 2026-05-29 plan)</td>
+                <td class="no">Decline</td>
+                <td class="no">KV cannot serve read models; no cross-ADT transaction (ADR-0142)</td>
+              </tr>
+              <tr>
+                <td><strong>Replace SQLite as the default journal</strong></td>
+                <td class="no">Decline</td>
+                <td class="no">A local file engine needs no broker; at R=1 the WAL adds a network hop and a second failure domain for no durability gain</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="callout callout-amber">
+            <strong>The bottom line</strong>
+            Ship the transport first: a small <code>natsio</code> module (a
+            Watermill backend that understands subjects, durable consumers and
+            the ADR-0009 seam laws) plus a bus-driver registry so
+            <code>driver: nats</code> becomes true instead of a comment. Design
+            the WAL as <code>metaengine/natsengine</code> behind the existing
+            <code>AtomicAppender</code> contract, benchmark it in a quiet
+            window, and do not adopt it until three always-on nodes exist. The
+            accounting kernel never moves: ADR-0009 keeps NATS off its critical
+            path on purpose.
+          </div>
+        </section>
+
+        <!-- 01 -->
+        <section id="question">
+          <h2><span class="num">01</span>The question, the method</h2>
+          <p>
+            The owner&rsquo;s framing: <em>&ldquo;some of the metaengine or
+            watermill implementations are just not superb yet. Maybe we should
+            make NATS and/or JetStream a native WAL &amp; Pub/Sub
+            implementation &mdash; how could it benefit data-mesh deployments
+            like SystemNix and pbx-artmann?&rdquo;</em> That is two questions.
+            &ldquo;WAL&rdquo; names the append-only event journal (the
+            <code>StreamLogBackend</code> + <code>AtomicAppender</code> side of
+            an engine); &ldquo;Pub/Sub&rdquo; names the delivery layer under
+            <code>event.Bus</code>.
+          </p>
+          <h3>Two different &ldquo;data meshes&rdquo;</h3>
+          <p>
+            The phrase means different things in the two repos, and the
+            difference decides the answer. In go-cqrs-lite,
+            &ldquo;data-mesh&rdquo; work (TODO_LIST &ldquo;Data-mesh &amp;
+            federation tail&rdquo;, 2026-09-24) is a <strong>catalog</strong>
+            mesh: a <code>DataProduct</code> is &ldquo;a curated, owned
+            dataset&rdquo; (<code>catalog/v4/types_resources.go:37</code>),
+            federated through the EventCatalog hub. In the fleet it is a
+            <strong>runtime</strong> mesh: ADR-0009&rsquo;s title is
+            &ldquo;Mesh transport is NATS JetStream over the x.v1 envelopes
+            &mdash; sovereignty via pub/sub, never a shared DB&rdquo;. This
+            report is about the runtime mesh; the catalog mesh only benefits
+            indirectly (the catalog can declare seams).
+          </p>
+          <h3>Method</h3>
+          <ul>
+            <li>
+              <strong>Repo evidence.</strong> Read the watermill module, the
+              system composition root, the metaengine stream-log contract, and
+              the ADRs that constrain the answer (0025, 0028, 0123, 0126, 0127,
+              0142, 0150). Every &ldquo;today&rdquo; symbol cited was checked
+              against source.
+            </li>
+            <li>
+              <strong>Fleet evidence.</strong> SystemNix and pbx-artmann were
+              swept by a read-only research pass; every quote used here was then
+              re-read at its cited line by this session.
+            </li>
+            <li>
+              <strong>Primary sources.</strong> nats-server v2.15.3 and nats.go
+              v1.55.0 source from the local module cache, docs.nats.io
+              (markdown endpoints, fetched 2026-11-29), GitHub Releases API,
+              nixpkgs module source.
+            </li>
+            <li>
+              <strong>Executed spike.</strong> 16 checks against an embedded
+              nats-server v2.15.3, run under both sync settings. Source and raw
+              output are in Appendix A.
+            </li>
+          </ul>
+          <h3>What this report did not do</h3>
+          <ul>
+            <li>No multi-node cluster, leaf-node, mirror or gateway run.</li>
+            <li>
+              No quiet-window benchmark: the latency numbers are spike
+              observations on a loaded development host, not gate numbers.
+            </li>
+            <li>No changes to SystemNix or pbx-artmann; their deployments are
+            described, not touched.</li>
+          </ul>
+        </section>
+
+        <!-- 02 -->
+        <section id="today">
+          <h2><span class="num">02</span>What is not superb yet</h2>
+          <p>
+            Eleven concrete gaps, each with the file and line that shows it.
+            They are ordered by how directly they block a NATS-backed mesh.
+          </p>
+
+          <div class="issue issue-critical" id="gap-1">
+            <span class="severity severity-critical">Gap 1 &middot; blocks the mesh</span>
+            <h3><code>system.New</code> rejects every bus driver but GoChannel</h3>
+            <div class="where">system/v4/bus.go:22-49</div>
+            <p>
+              <code>createEventBus</code> validates each entry of
+              <code>deployment.Buses</code> against a two-case switch
+              (<code>""</code> and <code>"gochannel"</code>) and returns
+              <code>ErrUnknownBusDriver</code> for anything else. The
+              <code>BusConfig.Driver</code> field comment advertises
+              <code>"gochannel", "nats", "redis"</code>
+              (system/v4/config_types.go:225) while the CUE schema says the
+              truth: <code>driver: "gochannel" (in-process; the only backend
+              today)</code> (system/v4/config.cue:79-80).
+            </p>
+          </div>
+
+          <div class="issue issue-critical" id="gap-2">
+            <span class="severity severity-critical">Gap 2 &middot; silent misconfiguration</span>
+            <h3><code>publish: [nats]</code> creates an in-process GoChannel bus named &ldquo;nats&rdquo;</h3>
+            <div class="where">system/v4/bus.go:69-105 (buildPublisher)</div>
+            <p>
+              For every <code>Publish</code> target, <code>buildPublisher</code>
+              calls <code>watermill.NewEventBus()</code> with no backend
+              argument &mdash; the GoChannel default &mdash; and registers it
+              under the operator&rsquo;s name. The operator writes
+              <code>publish: [local, nats]</code>, construction succeeds, and
+              no event ever leaves the process. A lying config is worse than a
+              missing feature.
+            </p>
+          </div>
+
+          <div class="issue issue-important" id="gap-3">
+            <span class="severity severity-important">Gap 3 &middot; plugin model</span>
+            <h3>The Watermill NATS plugin flattens JetStream&rsquo;s subject tree</h3>
+            <div class="where">
+              watermill-nats/v2@v2.2.0 pkg/jetstream/consumer.go:19-24 &middot;
+              config.go:1-2, 78-80
+            </div>
+            <p>
+              <code>defaultStreamConfigurator(topic)</code> returns
+              <code>StreamConfig{Name: topic, Subjects: []string{topic}}</code>:
+              the topic is the stream name and the only subject, so dotted
+              topics need the sanitizing workaround this repo carries in
+              <code>watermill/v4/broker_integration_nats_test.go:30-51</code>.
+              The package still calls itself &ldquo;a beta release and should
+              not be considered a stable API at this time&rdquo;, its default
+              initializer is <code>EphemeralConsumer()</code>, and it has no
+              notion of per-event-type subjects, wildcard filters or
+              server-side compare-and-set.
+            </p>
+          </div>
+
+          <div class="issue issue-important" id="gap-4">
+            <span class="severity severity-important">Gap 4 &middot; wire protocol</span>
+            <h3>All event types share one flat topic; filtering is client-side</h3>
+            <div class="where">watermill/v4/protocol.go:20-34 &middot; doc.go:76-93</div>
+            <p>
+              The bridge publishes every event to a single topic
+              (<code>cqrs.events</code>) and carries the type in the
+              <code>event_type</code> metadata field. On a subject-capable
+              broker that means every subscriber receives every event type and
+              discards most of them; the broker cannot route or filter.
+            </p>
+          </div>
+
+          <div class="issue issue-important" id="gap-5">
+            <span class="severity severity-important">Gap 5 &middot; dual write, single process</span>
+            <h3>Save then publish is two writes; projections only tail the local journal</h3>
+            <div class="where">
+              decider/v4/decider.go:157-165 &middot; system/v4/constructor.go:232-251
+            </div>
+            <p>
+              The repository calls <code>store.Save</code> and then
+              <code>publisher.Publish</code>; nothing makes the second write
+              follow from the first. The projection host is built on the
+              journal, not the bus (<code>projectionhost.New(journal, cpStore,
+              &hellip;)</code>), so projection workers cannot live in a second
+              process. <code>docs/design/distributed-projection-runner.md</code>
+              is &ldquo;Raw Idea &mdash; No Design Yet&rdquo; and claims a
+              <code>DistributedRunner</code> with <code>LeaderElection</code>
+              is &ldquo;already partially implemented&rdquo;; no such symbol
+              exists in the tree.
+            </p>
+          </div>
+
+          <div class="issue issue-important" id="gap-6">
+            <span class="severity severity-important">Gap 6 &middot; overstated guarantee</span>
+            <h3>&ldquo;Exactly-once&rdquo; is claimed for a 2-minute dedup window</h3>
+            <div class="where">watermill/v4/README.md:99-108 &middot; .agents/skills/watermill/SKILL.md:84, 103</div>
+            <p>
+              Current NATS documentation frames JetStream as at-least-once
+              (&ldquo;Core NATS delivers messages only to subscribers connected
+              at the moment of publication &mdash; at most once &hellip;
+              JetStream adds a persistence layer on top, giving you at-least-once
+              delivery&rdquo;) and warns that &ldquo;a retry that arrives after
+              [the two-minute window] also stores a second copy&rdquo;. The
+              fleet&rsquo;s ADR-0009 is closer to the truth: &ldquo;At-least-once
+              delivery + dedupe, never exactly-once.&rdquo;
+            </p>
+          </div>
+
+          <div class="issue issue-nice" id="gap-7">
+            <span class="severity severity-nice">Gap 7 &middot; dependency hygiene</span>
+            <h3>NATS is a test-only dependency that ships in every consumer&rsquo;s go.sum</h3>
+            <div class="where">watermill/v4/go.mod:7, 19 &middot; nats.go v1.54.0</div>
+            <p>
+              No production file in <code>watermill/v4</code> imports nats.go or
+              watermill-nats; only the two NATS test files do. The client pin
+              is two minors behind (v1.56.0, released 2026-11-17, &ldquo;fixes
+              security issues in how the client decides to use TLS and which
+              servers it takes from the cluster&rdquo;). bank-sync already
+              builds on v1.55.0.
+            </p>
+          </div>
+
+          <div class="issue issue-nice" id="gap-8">
+            <span class="severity severity-nice">Gap 8 &middot; CI and docs drift</span>
+            <h3>The NATS leg was silently broken for weeks; FEATURES still says no adapter exists</h3>
+            <div class="where">FEATURES.md:1390, 1590 &middot; TODO_LIST.md:135</div>
+            <p>
+              FEATURES records that the NATS broker leg &ldquo;had idled at a
+              wait-for-Ctrl+C prompt since it was added, running zero
+              tests&rdquo; until healed on 2026-11-22; the weekly canary that
+              would have caught it is still an open row. Row 1390 still says
+              &ldquo;NATS JetStream waits for a maintained adapter&rdquo;
+              although <code>TestNatsJetStreamRoundtrip</code> and
+              <code>#integration-nats</code> exist.
+            </p>
+          </div>
+
+          <div class="issue issue-important" id="gap-9">
+            <span class="severity severity-important">Gap 9 &middot; engines</span>
+            <h3>No engine is both replicated and strongly consistent</h3>
+            <div class="where">docs/adr/0150-engineconfig-singlewriter-advisory-lease.md:36-38 &middot; metaengine/irohengine/v4/README.md</div>
+            <p>
+              ADR-0150 ships a single-writer lease that is &ldquo;single-host
+              advisory lock only (NATS/raft tenancy is watermill/metaengine
+              routing territory)&rdquo;. The one replicated engine,
+              <code>irohengine</code>, is CRDT/eventual, covers Map/Set/Counter
+              writes only, and refuses claims and dedup by design. Nothing in
+              the engine roster can hold a journal across hosts.
+            </p>
+          </div>
+
+          <div class="issue issue-nice" id="gap-10">
+            <span class="severity severity-nice">Gap 10 &middot; tail cost</span>
+            <h3>Journal resume is O(afterSeq) on engines without seq tokens</h3>
+            <div class="where">metaengine/v4/engine.go:497-503 &middot; seq_seek.go:41-55</div>
+            <p>
+              <code>JournalReadFrom</code> is marked Deprecated: the
+              &ldquo;OFFSET skip re-walks every skipped row &mdash; O(afterSeq)
+              per call, quadratic total work for a polling tail follower&rdquo;.
+              <code>SeqSeekableStreamLog</code> exists as the fix and is
+              implemented by a subset of engines.
+            </p>
+          </div>
+
+          <div class="issue issue-nice" id="gap-11">
+            <span class="severity severity-nice">Gap 11 &middot; coaching</span>
+            <h3>cqrs-lint steers consumers toward a bus the composition root cannot wire</h3>
+            <div class="where">cmd/cqrs-lint/v4/pkg/analyzer/module_catalog_data.go:227-232</div>
+            <p>
+              The catalog describes watermill as &ldquo;Distributed event/command
+              bus (NATS, Redis, Kafka backends)&rdquo; with a production preset,
+              while Gaps 1 and 2 mean <code>system.New</code> cannot deliver
+              that promise.
+            </p>
+          </div>
+
+          <h3>&diams; What is already excellent</h3>
+          <div class="strengths">
+            <div class="strength">
+              <div class="check">+</div>
+              <div class="text">
+                <strong>The engine contract is compare-and-set ready</strong>
+                <span
+                  ><code>AtomicAppender.StreamAppendExpected(ctx, collection,
+                  streamID, expectedVersion, values)</code> returning
+                  <code>ErrVersionConflict</code> (metaengine/v4/engine.go:512-526)
+                  is exactly the shape a JetStream backend can implement; the
+                  adapter never changes.</span
+                >
+              </div>
+            </div>
+            <div class="strength">
+              <div class="check">+</div>
+              <div class="text">
+                <strong>Sequence tokens are already a first-class concept</strong>
+                <span
+                  ><code>SeqSeekableStreamLog</code>
+                  (metaengine/v4/seq_seek.go:41-55) wants &ldquo;strictly
+                  increasing&rdquo; resume tokens; a JetStream stream sequence
+                  is that token for free.</span
+                >
+              </div>
+            </div>
+            <div class="strength">
+              <div class="check">+</div>
+              <div class="text">
+                <strong>Real-broker test infrastructure exists</strong>
+                <span
+                  ><code>scripts/ephemeral-nats.sh</code>,
+                  <code>#integration-nats</code> (flake.nix:2136-2139), a
+                  roundtrip test and a broker-edge suite. The new work plugs
+                  into an existing leg.</span
+                >
+              </div>
+            </div>
+            <div class="strength">
+              <div class="check">+</div>
+              <div class="text">
+                <strong>ADR-0142&rsquo;s refusal discipline</strong>
+                <span
+                  >An engine may ship partial coverage if its
+                  <code>Profile()</code> records every missing ADT in
+                  <code>RefusedADTs</code> with a reason. That is the honest
+                  home for a journal-only engine.</span
+                >
+              </div>
+            </div>
+            <div class="strength">
+              <div class="check">+</div>
+              <div class="text">
+                <strong>The fleet wrote a precise, testable contract first</strong>
+                <span
+                  >ADR-0009&rsquo;s six laws plus a byte-parity spec give the
+                  library a clear target to absorb instead of a vague
+                  &ldquo;support NATS&rdquo;.</span
+                >
+              </div>
+            </div>
+          </div>
+        </section>
+
+
+        <!-- 03 -->
+        <section id="mesh">
+          <h2><span class="num">03</span>The mesh as it exists</h2>
+          <p>
+            Sources: SystemNix and pbx-artmann working trees, plus the
+            <code>journal</code> and <code>bank-sync</code> repos, read on
+            2026-11-29.
+          </p>
+          <h3>Hosts and network</h3>
+          <table class="compare">
+            <thead>
+              <tr>
+                <th>Host</th>
+                <th>Role</th>
+                <th>Relevance for a NATS design</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>evo-x2</strong></td>
+                <td>NixOS, the main self-hosted server (128 GB RAM, SystemNix/AGENTS.md:70); 155 NixOS modules</td>
+                <td>Hosts the only NATS server; every go-cqrs-lite service but three lives here</td>
+              </tr>
+              <tr>
+                <td><strong>pbx</strong> (pbx.artmann.tech)</td>
+                <td>Hetzner VPS; telephony, mail, NetBird control plane; &ldquo;the machine is disposable by design&rdquo; (pbx-artmann/README.md:28)</td>
+                <td>Good leaf node; poor quorum member for truth</td>
+              </tr>
+              <tr>
+                <td><strong>Lars-MacBook-Air</strong></td>
+                <td>macOS, 24 GB / 256 GB, &ldquo;90%+ full&rdquo; (SystemNix/AGENTS.md:69)</td>
+                <td>Roams: leaf at best, never a Raft voter</td>
+              </tr>
+              <tr>
+                <td><strong>rpi3-dns</strong></td>
+                <td>Raspberry Pi 3, DNS backup node (SystemNix/systems/rpi3-dns.nix)</td>
+                <td>Planned &ldquo;second mesh peer&rdquo;; weak but always-on</td>
+              </tr>
+            </tbody>
+          </table>
+          <p>
+            Hosts reach each other over a self-hosted NetBird WireGuard mesh
+            whose control plane runs on pbx. Cross-host reads today are HTTP
+            over that mesh (for example the CRM reached from the pbx webphone),
+            not pub/sub.
+          </p>
+
+          <h3>The mesh contract: ADR-0009</h3>
+          <p>
+            <code>journal/docs/adr/0009-mesh-transport-nats-jetstream.md</code>
+            (ACCEPTED 2026-11-13) decides: &ldquo;NATS JetStream, single static
+            binary on the host (NixOS module), one stream per seam, subjects
+            named <code>mesh.&lt;producer&gt;.&lt;fact&gt;.v1</code>
+            &hellip; DeliverPolicy=DeliverAll with durable consumers per
+            subscriber&rdquo;. The six seam laws, verbatim (lines 24-38):
+          </p>
+          <table class="compare">
+            <thead>
+              <tr>
+                <th>Law</th>
+                <th>Text (verbatim)</th>
+                <th>What it means for this report</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>1 Sovereignty</td>
+                <td>&ldquo;no shared DB, ever. Each repo owns its store; nothing reads another repo&rsquo;s DB.&rdquo;</td>
+                <td>A journal on JetStream is allowed only as a repo&rsquo;s own store in its own stream or account</td>
+              </tr>
+              <tr>
+                <td>2 Payload</td>
+                <td>&ldquo;a NATS message body IS the exact x.v1 envelope bytes &hellip; NATS is transport, never a store of record. No second wire format.&rdquo;</td>
+                <td>The sentence a native WAL must be reconciled with (&sect;07)</td>
+              </tr>
+              <tr>
+                <td>3 Replay</td>
+                <td>&ldquo;every seam re-consumable from zero (DeliverAll or file re-import); projections rebuildable&rdquo;</td>
+                <td>Durable consumers with a reset API satisfy this natively</td>
+              </tr>
+              <tr>
+                <td>4 Idempotency</td>
+                <td>&ldquo;consumers dedupe by fact ID &hellip; At-least-once delivery + dedupe, never exactly-once.&rdquo;</td>
+                <td>Matches JetStream&rsquo;s real semantics; the library&rsquo;s &ldquo;exactly-once&rdquo; wording does not</td>
+              </tr>
+              <tr>
+                <td>5 Command</td>
+                <td>&ldquo;cross-repo mutations stay command-shaped intents; facts are events; no direct cross-repo writes.&rdquo;</td>
+                <td>Maps to a command bus over a WorkQueue stream plus request/reply</td>
+              </tr>
+              <tr>
+                <td>6 At-least-once</td>
+                <td>&ldquo;redelivery must converge to one state &mdash; the byte-parity spec &hellip; and the redelivery spec pin it.&rdquo;</td>
+                <td>An executable target for a library-owned seam toolkit</td>
+              </tr>
+            </tbody>
+          </table>
+          <p>
+            The ADR also records why the alternatives lost: Kafka/Redpanda is
+            &ldquo;overkill: cluster-oriented ops surface for a single-host,
+            single-owner mesh of 4&ndash;6 repos&rdquo;; SSE/webhooks have
+            &ldquo;no durable buffer&rdquo;; Postgres LISTEN/NOTIFY and Redis
+            streams &ldquo;re-introduces the shared-DB shape through the back
+            door&rdquo;. Its consequence clause: &ldquo;NATS stays OFF the
+            kernel&rsquo;s critical path: no broker = journal still boots,
+            imports files, closes periods.&rdquo;
+          </p>
+
+          <h3>NATS in the fleet today</h3>
+          <table class="compare">
+            <thead>
+              <tr>
+                <th>Fact</th>
+                <th>Evidence</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Exactly one server, on evo-x2</td>
+                <td>SystemNix/modules/nixos/services/journal-mesh.nix:145-153 brings up <code>services.nats</code>; no <code>services.nats</code> anywhere in pbx-artmann</td>
+              </tr>
+              <tr>
+                <td>Loopback only, no auth configured</td>
+                <td><code>settings.host = "127.0.0.1"</code> with the comment &ldquo;this broker is single-host transport, so loopback ONLY&rdquo; (journal-mesh.nix:150-153)</td>
+              </tr>
+              <tr>
+                <td>One stream, one seam live</td>
+                <td><code>TRANSACTIONS_V1</code> / <code>mesh.banksync.transactions.v1</code>, bank-sync &rarr; journal (journal-mesh.nix:62-73); seams 2&ndash;3 are planned in ADR-0009</td>
+              </tr>
+              <tr>
+                <td>Transport buffer, not truth</td>
+                <td>&ldquo;NATS holds a bounded replay buffer (90 days, file storage) and journal&rsquo;s event store stays the only record&rdquo; (journal-mesh.nix:12-14)</td>
+              </tr>
+              <tr>
+                <td>Store kept off the pool on purpose</td>
+                <td>&ldquo;Deliberately NOT on /mnt/pool: the stream is a bounded transport buffer (90-day replay), not truth&rdquo; (journal-mesh.nix:121-126)</td>
+              </tr>
+              <tr>
+                <td>Two hand-rolled clients</td>
+                <td><code>journal/internal/mesh</code> (Seam, Handler, Config, Run, Publish; 597 lines with tests) and <code>bank-sync/cmd/bank-sync/mesh.go</code> (241 lines)</td>
+              </tr>
+              <tr>
+                <td>Monitored</td>
+                <td>Gatus TCP probe on 127.0.0.1:4222 with a Discord alert (SystemNix/modules/nixos/services/gatus-config.nix:665-670)</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="callout callout-amber">
+            <strong>Small finding for the fleet docs</strong>
+            The IO-tier rationale says &ldquo;JetStream fsyncs every message
+            batch to /var/lib/nats&rdquo; (journal-mesh.nix:158-161), but the
+            deployment sets no <code>sync_interval</code>, so the server runs
+            its default: background fsync every two minutes. That is fine for
+            a transport buffer; the comment overstates the durability.
+          </div>
+
+          <h3>go-cqrs-lite in the fleet</h3>
+          <p>
+            58 top-level repos under <code>~/projects</code> require a
+            go-cqrs-lite module. The deployed ones are all single-host SQLite
+            single-writers; pins were read from each repo&rsquo;s
+            <code>go.mod</code>:
+          </p>
+          <table class="compare">
+            <thead>
+              <tr>
+                <th>Service</th>
+                <th>Host</th>
+                <th>system / engine pins</th>
+                <th>Cross-process transport</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>journal (accounting kernel)</td>
+                <td>evo-x2</td>
+                <td>system v4.17.0 &middot; sqliteengine v4.7.1</td>
+                <td class="no">NATS consumer (hand-rolled)</td>
+              </tr>
+              <tr>
+                <td>bank-sync</td>
+                <td>evo-x2</td>
+                <td>system v4.16.0 &middot; sqliteengine v4.6.0</td>
+                <td class="no">NATS publisher (hand-rolled)</td>
+              </tr>
+              <tr>
+                <td>crm (Kith)</td>
+                <td>evo-x2</td>
+                <td>system v4.19.1 &middot; sqliteengine v4.9.2</td>
+                <td>None (HTTP over NetBird)</td>
+              </tr>
+              <tr>
+                <td>webphone, pbx-lens</td>
+                <td>pbx</td>
+                <td>system v4.19.0 &middot; sqliteengine v4.9.1</td>
+                <td>None</td>
+              </tr>
+              <tr>
+                <td>timesheets, dnsblockd, InboxClean</td>
+                <td>evo-x2 (dnsblockd also pbx, rpi3)</td>
+                <td>system v4.19.1 / v4.19.0 / v4.16.0</td>
+                <td>None (dnsblockd instances are independent)</td>
+              </tr>
+              <tr>
+                <td>PapDashboard</td>
+                <td>evo-x2 + replica on pbx</td>
+                <td>sqliteengine v4.9.1</td>
+                <td>HTTP replica pull, monitored as &ldquo;Federation Lag&rdquo;</td>
+              </tr>
+            </tbody>
+          </table>
+          <p>
+            <code>journal</code>&rsquo;s own words for the division of labour:
+            &ldquo;go-cqrs-lite stays in-process per repo; NATS lives only at
+            the seams&rdquo; (journal/TODO_LIST.md:151-152). That is a clean
+            doctrine, and it is exactly what the library fails to provide.
+          </p>
+
+          <h3>Constraints any design must respect</h3>
+          <ul>
+            <li>
+              <strong>Ownership is defined, not implied.</strong> &ldquo;Write
+              authority &mdash; exactly one place accepts writes for that
+              domain. Two writers is not redundancy, it is two owners about to
+              disagree&rdquo; (SystemNix/docs/agents/data-ownership.md:17-18);
+              &ldquo;A restore path you have actually run &mdash; a backup leg
+              plus a drill that proved it. An untested dump is a hope, not an
+              asset&rdquo; (:19-20).
+            </li>
+            <li>
+              <strong>Backups are two copies in one chassis.</strong>
+              &ldquo;&lsquo;You own it&rsquo; here means you own it until the
+              box is gone&rdquo; (data-ownership.md:137) &mdash; the offsite leg
+              is dormant.
+            </li>
+            <li>
+              <strong>NixOS-native only.</strong> Services are flake-parts
+              modules with eval gates; NATS is the nixpkgs module
+              (<code>enable, user, group, serverName, jetstream, port, dataDir,
+              settings, validateConfig</code>), nats-server packaged at
+              2.15.3.
+            </li>
+            <li>
+              <strong>Hardening.</strong> Per-service users, loopback binds,
+              systemd IO tiers; the broker runs at <code>ioTier.heavyDB</code>.
+            </li>
+          </ul>
+        </section>
+
+        <!-- 04 -->
+        <section id="nats">
+          <h2><span class="num">04</span>NATS JetStream, verified</h2>
+          <p>
+            Everything in this section was read from source or fetched from a
+            primary source on 2026-11-29. Source paths are relative to the
+            module cache: <code>server/</code> = nats-server v2.15.3,
+            <code>jetstream/</code> = nats.go v1.55.0.
+          </p>
+          <table class="compare">
+            <thead>
+              <tr>
+                <th>Fact</th>
+                <th>What it is</th>
+                <th>Source</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Versions</td>
+                <td>Latest stable server v2.15.3 (2026-11-11); client nats.go v1.56.0 (2026-11-17); this repo pins v1.54.0</td>
+                <td>GitHub Releases API; watermill/v4/go.mod:19</td>
+              </tr>
+              <tr>
+                <td>Release lines</td>
+                <td>2.11 (2025-03-19), 2.12 (2025-09-22), 2.13 skipped, 2.14 (2026-04-30), 2.15 (2026-09-17); six-month cycle, &ldquo;current and previous minor series are supported&rdquo;</td>
+                <td>RELEASES.md; releases v2.12.0, v2.14.0, v2.15.0</td>
+              </tr>
+              <tr>
+                <td>Delivery model</td>
+                <td>Core NATS is at-most-once; JetStream adds a persistence layer: at-least-once</td>
+                <td>docs.nats.io/concepts/jetstream</td>
+              </tr>
+              <tr>
+                <td>Compare-and-set per subject</td>
+                <td><code>Nats-Expected-Last-Subject-Sequence</code>: the message is stored only if the subject&rsquo;s last stream sequence equals the header; value 0 means &ldquo;subject has no message&rdquo;; mismatch is API error 10071</td>
+                <td>server/stream.go:6883-6903</td>
+              </tr>
+              <tr>
+                <td>CAS on replicated streams</td>
+                <td>R&gt;1 reports conflicts as 10164 instead of 10071; &ldquo;the two are equivalent&rdquo;</td>
+                <td>jetstream/errors.go:62-65</td>
+              </tr>
+              <tr>
+                <td>Atomic batch</td>
+                <td>All-or-nothing group publish since 2.12; opt-in <code>AllowAtomicPublish</code>; headers <code>Nats-Batch-Id</code>, <code>Nats-Batch-Sequence</code>, <code>Nats-Batch-Commit</code>; default caps 1,000 messages, 50 in flight per stream, abandoned after 10 s</td>
+                <td>server/stream.go:526-534, 761-763; docs advanced-publishing</td>
+              </tr>
+              <tr>
+                <td>Atomic batch limits</td>
+                <td>Forbidden on mirrors and with <code>PersistMode: async</code>; expectation header only on the first message of a subject inside a batch</td>
+                <td>server/stream.go:2131-2142; jetstream_batching.go:766-790</td>
+              </tr>
+              <tr>
+                <td>Publish dedup</td>
+                <td><code>Nats-Msg-Id</code> deduplicates inside a window, default 2 minutes; a duplicate is acked with <code>duplicate: true</code>; inside an atomic batch a duplicate id rejects the whole batch (10201)</td>
+                <td>server/stream.go:1935, 7122-7140; jetstream_batching.go:608-620</td>
+              </tr>
+              <tr>
+                <td>Replication</td>
+                <td>Raft per stream, R=1..5; a write commits when a majority holds it; R=3 is &ldquo;the production floor&rdquo;; a single server rejects R=3; even counts are a trap</td>
+                <td>server/stream.go:821; docs surviving-node-loss, replication-and-r3</td>
+              </tr>
+              <tr>
+                <td>Durability of an ack</td>
+                <td>&ldquo;JetStream doesn&rsquo;t fsync every write immediately. It batches disk syncs on a timer, sync_interval, which defaults to 2 minutes&rdquo;; <code>always</code> makes every write sync before the PubAck</td>
+                <td>server/jetstream.go:46-47; filestore.go:340; docs replication-and-r3</td>
+              </tr>
+              <tr>
+                <td>Read consistency</td>
+                <td>&ldquo;Reads from the leader are read-after-write &hellip; Reads from a follower can lag&rdquo;</td>
+                <td>docs replication-and-r3</td>
+              </tr>
+              <tr>
+                <td>Consumers</td>
+                <td>Pull or push; durable or ephemeral (ephemerals are deleted after ~5 s inactivity); DeliverAll / Last / New / ByStartSequence / ByStartTime / LastPerSubject; AckWait 30 s, MaxAckPending 1000, MaxDeliver unlimited by default</td>
+                <td>server/consumer.go:89-140, 597-700</td>
+              </tr>
+              <tr>
+                <td>Ordering</td>
+                <td>Server numbers messages in arrival order; async publish retries can land late (&ldquo;the order trap&rdquo;); the documented fix is the per-subject expectation header; ordered consumers are client-managed ephemeral pull consumers that reset on a gap</td>
+                <td>docs advanced-publishing, ordered-consumer; jetstream/jetstream.go:198-199</td>
+              </tr>
+              <tr>
+                <td>KeyValue</td>
+                <td>A bucket is a stream; <code>Update(key, value, revision)</code> publishes with the per-subject expectation header; a mismatch is <code>ErrKeyRevisionMismatch</code></td>
+                <td>jetstream/kv.go:1097-1112; spike check 14</td>
+              </tr>
+              <tr>
+                <td>Payload cap</td>
+                <td><code>max_payload</code> default 1 MiB and headers count toward it; not recommended above 8 MB, settable to 64 MB; nats.go rejects oversize publishes client-side</td>
+                <td>server/client.go:3004-3018; docs reference/config; spike check 16</td>
+              </tr>
+              <tr>
+                <td>Topologies</td>
+                <td>Cluster (routes, full mesh), super-cluster (gateways), leaf nodes: &ldquo;a NATS server that opens an outbound connection to a remote NATS system and bridges subject interest&rdquo;</td>
+                <td>docs concepts/topologies, learn/topologies/leaf-nodes</td>
+              </tr>
+              <tr>
+                <td>Leaf JetStream</td>
+                <td>A leaf that runs its own JetStream needs a <code>domain</code>; without one it &ldquo;extends the hub&rsquo;s JetStream rather than running its own&rdquo;</td>
+                <td>docs learn/topologies/leaf-nodes (Pitfalls)</td>
+              </tr>
+              <tr>
+                <td>Mirrors and sources</td>
+                <td>A mirror is an exact, read-only, eventually consistent copy that keeps sequence numbers and chooses its own retention; sources merge many upstreams; replication is one-way and deletes are not replicated</td>
+                <td>docs learn/jetstream/mirrors-and-sources; nats.docs source_and_mirror.md</td>
+              </tr>
+              <tr>
+                <td>Reset and backup</td>
+                <td>2.14 added the consumer reset API; 2.15 reworked stream backup and restore and &ldquo;focuses entirely on reliability&rdquo; (scale, move, peer-remove, <code>sync: always</code> throughput)</td>
+                <td>releases v2.14.0, v2.15.0; nats.io blog 2.15</td>
+              </tr>
+              <tr>
+                <td>Go client support</td>
+                <td>Batch publishing has no helper in the OSS client: &ldquo;Go &hellip; reach it through the Synadia Orbit companion libraries&rdquo;; raw headers work</td>
+                <td>docs advanced-publishing; spike</td>
+              </tr>
+              <tr>
+                <td>Watermill plugin</td>
+                <td>watermill v1.5.3 (2026-08-25, not archived); watermill-nats v2.2.0 (2026-05-15); <code>pkg/jetstream</code> is still labelled beta</td>
+                <td>GitHub API; pkg/jetstream/config.go:1-2</td>
+              </tr>
+              <tr>
+                <td>Licences</td>
+                <td>nats-server and nats.go Apache-2.0; watermill-nats MIT</td>
+                <td>LICENSE files in the module cache</td>
+              </tr>
+            </tbody>
+          </table>
+          <h3>Maturity, read from the release notes</h3>
+          <p>
+            Consistency and data-loss fixes are recent and explicit: 2.11
+            fixed &ldquo;issues where KV creates/updates to a key during leader
+            changes could desync the stream&rdquo;; 2.12 fixed &ldquo;some
+            potential stream desync scenarios&rdquo; in Raft catch-up; 2.14 made
+            Raft nodes refuse to start &ldquo;if the snapshot is missing or
+            corrupt &hellip; avoiding potential data loss&rdquo;; 2.15 is a
+            reliability release. The trajectory is good and the cadence is
+            honest, but it says: run a current release, keep a backup leg, and
+            do not put the accounting kernel on it.
+          </p>
+        </section>
+
+
+        <!-- 05 -->
+        <section id="wal">
+          <h2><span class="num">05</span>JetStream as the WAL</h2>
+          <p>
+            In this library the WAL is not a module, it is a contract. An engine
+            that wants to hold the journal implements
+            <code>StreamLogBackend</code>
+            (<code>StreamAppend</code>, <code>StreamRead</code>,
+            <code>StreamVersion</code>, <code>JournalReadAll</code>,
+            <code>JournalReadFrom</code>; metaengine/v4/engine.go:468-510) and,
+            for optimistic concurrency, <code>AtomicAppender</code>
+            (<code>StreamAppendExpected</code>; engine.go:512-526).
+            <code>system.EventAdapter.Save</code> calls the latter and maps
+            <code>metaengine.ErrVersionConflict</code> to
+            <code>event.ErrVersionConflict</code> (system/v4/adapter_event.go:145-161).
+            So the question is narrow: can one JetStream stream honour that
+            contract, and at what cost?
+          </p>
+
+          <h3>The contract, mapped</h3>
+          <table class="compare">
+            <thead>
+              <tr>
+                <th>Engine obligation (today&rsquo;s interface)</th>
+                <th>JetStream primitive</th>
+                <th>Fit</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>StreamAppendExpected(collection, streamID, expectedVersion, values)</code></td>
+                <td>Read the subject&rsquo;s last message, then publish with <code>WithExpectLastSequencePerSubject</code>; one value as a plain publish, several as an atomic batch</td>
+                <td class="yes">Native; executed in the spike</td>
+              </tr>
+              <tr>
+                <td><code>StreamRead</code> (load one entity&rsquo;s events)</td>
+                <td>Ephemeral pull consumer with <code>FilterSubject</code>, DeliverAll</td>
+                <td class="yes">Native; one round trip, no local page cache</td>
+              </tr>
+              <tr>
+                <td><code>StreamVersion</code></td>
+                <td>The last message carries its own version; <code>Stream.Info</code> with <code>WithSubjectFilter</code> counts too</td>
+                <td class="yes">Native, O(1)</td>
+              </tr>
+              <tr>
+                <td><code>SeqSeekableStreamLog.JournalReadFromSeq</code></td>
+                <td>Durable consumer with <code>DeliverByStartSequencePolicy</code> and <code>OptStartSeq</code>; the stream sequence is the token</td>
+                <td class="yes">Native, O(1) resume; executed in the spike</td>
+              </tr>
+              <tr>
+                <td><code>JournalReadFrom</code> (positions, deprecated)</td>
+                <td>Sequence scan with a count-skip</td>
+                <td class="no">Degraded; same class the deprecation warns about</td>
+              </tr>
+              <tr>
+                <td><code>StreamReadAsOfVersion</code></td>
+                <td>Read and truncate at the version</td>
+                <td class="no">Correct, but reads what it discards</td>
+              </tr>
+              <tr>
+                <td><code>StreamReadFromVersion</code> (resume after a snapshot)</td>
+                <td>Scan from the entity&rsquo;s first event and skip, or a version&rarr;sequence index</td>
+                <td class="no">Degraded without an index; bounded by the snapshot interval</td>
+              </tr>
+              <tr>
+                <td><code>EventByIDBackend.StreamLoadByEventID</code></td>
+                <td>No id index inside a stream</td>
+                <td class="no">Refuse (or a KeyValue index)</td>
+              </tr>
+              <tr>
+                <td><code>BackwardsSource</code> (newest first)</td>
+                <td>No reverse consumption</td>
+                <td class="no">Refuse</td>
+              </tr>
+              <tr>
+                <td><code>Transactional</code> / <code>FactSink</code> (state + fact in one transaction)</td>
+                <td>No transaction across a stream and a KeyValue bucket</td>
+                <td class="no">Refuse; the ADR-0142 invariant cannot be promised</td>
+              </tr>
+              <tr>
+                <td>Map, Set, Counter, Graph, Vector, Search, Spatial</td>
+                <td>KeyValue is key lookup and prefix scan only</td>
+                <td class="no">Refuse; read models route to another engine in the pool</td>
+              </tr>
+            </tbody>
+          </table>
+          <p>
+            That is a <strong>journal-only</strong> engine. It can be honest,
+            because ADR-0142 lets an engine list refusals in
+            <code>RefusedADTs</code> with reasons, and because
+            <code>system.DeploymentConfig</code> already supports a pool of
+            engines per instance (<code>InstanceConfig.Engines</code>).
+          </p>
+
+          <h3>Optimistic concurrency, as executed</h3>
+          <p>
+            The protocol the spike ran. One entity = one NATS subject = one
+            compare-and-set unit.
+          </p>
+          <div class="dep-tree">
+StreamAppendExpected(collection, streamID, expectedVersion, values)
+ 1  head := stream.GetLastMsgForSubject(subject)      <span class="ok">one round trip</span>
+       head.version and head.seq come from the SAME message
+ 2  head.version != expectedVersion  -&gt;  ErrVersionConflict     <span class="ok">client-side, cheap</span>
+ 3  len(values) == 1
+    ?  js.PublishMsg(msg, WithExpectLastSequencePerSubject(head.seq), WithMsgID(eventID))
+    :  atomic batch: expectation on the FIRST message only, commit on the last
+ 4  error 10071 or 10164        -&gt;  ErrVersionConflict          <span class="ok">server-side CAS lost the race</span>
+    error 10201 (duplicate id)  -&gt;  re-read head; equal to the target -&gt; already committed
+    nats.ErrMaxPayload          -&gt;  Rejection family (pre-checked client-side)
+          </div>
+          <p>
+            Two details matter. First, the head read is what makes
+            <code>expectedVersion</code> meaningful: the CAS token alone only
+            says &ldquo;nobody wrote since I looked&rdquo;. An early version of
+            the spike skipped the version check and a stale
+            <code>expected=0</code> was accepted &mdash; the check is not
+            optional. Second, on replicated streams the conflict arrives as
+            10164, so both codes must map to the same sentinel.
+          </p>
+
+          <h3>Spike results</h3>
+          <p>
+            Embedded nats-server v2.15.3, nats.go v1.55.0, loopback, R=1, file
+            storage on tmpfs. 16 checks, run twice (server default sync, then
+            <code>sync: always</code>): 16 pass, 0 fail, both runs.
+          </p>
+          <table class="compare">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Check</th>
+                <th>Observed</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>1</td><td>Fresh append with expected=0 (no head, token 0)</td><td class="yes">Stored</td></tr>
+              <tr><td>2</td><td>Stale expected=0 refused by the version check</td><td class="yes">version conflict: stream at version 1, expected 0</td></tr>
+              <tr><td>3</td><td>Raw server CAS: token 0 on a non-empty subject</td><td class="yes">API error 10071 &ldquo;wrong last sequence: 8&rdquo;</td></tr>
+              <tr><td>4</td><td>Three-message atomic batch, expectation on the first message</td><td class="yes">All three stored (last seq = before + 3)</td></tr>
+              <tr><td>5</td><td>Per-subject read order</td><td class="yes">ids and versions 1,2,3,4 in order</td></tr>
+              <tr><td>6</td><td>32 concurrent appenders, same expected version</td><td class="yes">1 winner, 31 rejected, 5 events</td></tr>
+              <tr><td>7</td><td>Replay of an already committed batch (same ids)</td><td class="yes">Rejected 10201, stream unchanged</td></tr>
+              <tr><td>8</td><td>First publish of a message id</td><td class="yes">Stored</td></tr>
+              <tr><td>9</td><td>Same message id again, plain publish</td><td class="yes">Acked with duplicate=true</td></tr>
+              <tr><td>10</td><td>Stream message count after 20 more appends</td><td class="yes">+20</td></tr>
+              <tr><td>11</td><td>Resume from a stream-sequence token</td><td class="yes">16 messages, first = token, sorted</td></tr>
+              <tr><td>12</td><td>Latency sample, 100 single-event appends</td><td class="yes">see the table below</td></tr>
+              <tr><td>13</td><td>KeyValue create</td><td class="yes">revision 1</td></tr>
+              <tr><td>14</td><td>KeyValue CAS with a wrong revision</td><td class="yes">10071 + ErrKeyRevisionMismatch</td></tr>
+              <tr><td>15</td><td>KeyValue CAS with the right revision</td><td class="yes">revision 2</td></tr>
+              <tr><td>16</td><td>Publish above max_payload</td><td class="yes">Refused client-side, connection stays up</td></tr>
+            </tbody>
+          </table>
+
+          <h3>What it costs</h3>
+          <p>
+            Same setup, 40 samples per row, two runs per setting. These are
+            spike observations on a loaded development host with a RAM-backed
+            store &mdash; direction, not gate numbers.
+          </p>
+          <table class="compare">
+            <thead>
+              <tr>
+                <th>Operation (loopback)</th>
+                <th>Default sync &mdash; p50</th>
+                <th>Default sync &mdash; p90 / max</th>
+                <th>sync: always &mdash; p50</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Single conditional publish (head + publish)</td>
+                <td class="yes">111 &micro;s / 126 &micro;s</td>
+                <td>3.4 ms / 22 ms</td>
+                <td class="no">20.8 ms / 4.1 ms</td>
+              </tr>
+              <tr>
+                <td>Two separate conditional publishes</td>
+                <td class="yes">236 &micro;s / 232 &micro;s</td>
+                <td>3.3 ms / 24 ms</td>
+                <td class="no">34.4 ms / 4.1 ms</td>
+              </tr>
+              <tr>
+                <td>2-message atomic batch</td>
+                <td class="no">34.1 ms / 35.6 ms</td>
+                <td>168 ms / 368 ms</td>
+                <td class="no">58.0 ms / 57.2 ms</td>
+              </tr>
+              <tr>
+                <td>5-message atomic batch</td>
+                <td class="no">16.3 ms / 91.4 ms</td>
+                <td>298 ms / 1.51 s</td>
+                <td class="no">45.8 ms / 34.1 ms</td>
+              </tr>
+            </tbody>
+          </table>
+          <ul>
+            <li>
+              <strong>A multi-event save is roughly 300&times; slower at the
+              median than a single-event one.</strong> For R=1 file streams the
+              server stages each batch in a fresh file store
+              (<code>newBatchStore</code>, jetstream_batching.go:130-152) and
+              syncs it on flush. Correct, but not built for 2&ndash;3-message
+              groups.
+            </li>
+            <li>
+              <strong>Durability has a visible price.</strong> With
+              <code>sync: always</code> a single publish is 4&ndash;21 ms at
+              the median on tmpfs; the 100-append averages were 3.7 ms and
+              69 ms across runs. On the QLC root disk it will be worse.
+            </li>
+            <li>
+              <strong>The default is a process-crash guarantee, not a
+              power-loss one.</strong> Background fsync every two minutes means
+              an acked write can be lost with the OS. That is comparable to
+              relaxing SQLite&rsquo;s sync mode &mdash; a deliberate tier, not a
+              default for truth.
+            </li>
+          </ul>
+
+          <h3>Design consequences for <code>metaengine/natsengine</code></h3>
+          <ol>
+            <li>
+              Single-event appends take the plain conditional publish; atomic
+              batches are used only for multi-event saves, after a quiet-window
+              benchmark decides whether their cost is acceptable. Fallback to
+              design if not: first-message CAS plus batch markers and a torn-tail
+              repair rule (not designed here).
+            </li>
+            <li>
+              The constructor enforces a truth-grade stream and refuses
+              otherwise: Limits retention, no MaxAge/MaxMsgs/MaxBytes,
+              <code>DenyDelete</code>, <code>DenyPurge</code>,
+              <code>AllowAtomicPublish</code>, file storage, and R&ge;3 unless
+              the operator passes an explicit single-replica opt-in.
+            </li>
+            <li>
+              <code>EffectiveDurability()</code> cannot read the server&rsquo;s
+              sync mode through the JetStream API; it is an operator
+              declaration, and a Strict claim without a declared
+              <code>sync: always</code> raises a SCREAM diagnostic.
+            </li>
+            <li>
+              The retry horizon is the dedup window (two minutes by default).
+              Retries beyond it can store a second copy of the same event id.
+            </li>
+            <li>
+              Stream ids must be encoded into NATS subjects (no dots, stars,
+              arrows or spaces) with a reversible, collision-free encoding.
+            </li>
+          </ol>
+          <div class="callout callout-amber">
+            <strong>Verdict on the WAL</strong>
+            Feasible and well-defined &mdash; and worth building only when a
+            service needs a journal that survives its host. The fleet has no
+            such service today and no third always-on node to form a quorum.
+          </div>
+        </section>
+
+        <!-- 06 -->
+        <section id="pubsub">
+          <h2><span class="num">06</span>JetStream as the Pub/Sub</h2>
+          <p>
+            This is where the value is immediate. Everything below is a
+            <strong>proposal</strong>; none of the names exist in the tree
+            yet.
+          </p>
+
+          <h3>Proposal 1 &mdash; a <code>natsio</code> module that speaks subjects</h3>
+          <p>
+            A new module, <code>github.com/larsartmann/go-cqrs-lite/natsio/v4</code>,
+            implementing Watermill&rsquo;s
+            <code>message.Publisher</code> and <code>message.Subscriber</code>
+            directly on nats.go&rsquo;s JetStream API. Watermill stays the bus
+            abstraction (ADR-0028 and ADR-0127 keep their meaning); only the
+            plugin is replaced, because the plugin cannot express the broker.
+          </p>
+          <table class="compare">
+            <thead>
+              <tr>
+                <th>Concern</th>
+                <th>watermill-nats <code>pkg/jetstream</code> (today)</th>
+                <th><code>natsio</code> (proposed)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Routing</td>
+                <td class="no">topic = stream name = the only subject; type carried in metadata</td>
+                <td class="yes">event type mapped to subject tokens; <code>mesh.&gt;</code> wildcard filters server-side</td>
+              </tr>
+              <tr>
+                <td>Consumer default</td>
+                <td class="no"><code>EphemeralConsumer()</code>, deleted on close</td>
+                <td class="yes">Durable by default; ephemeral on request</td>
+              </tr>
+              <tr>
+                <td>Replay</td>
+                <td class="no">none; CatchUpSubscriber + dedup ring</td>
+                <td class="yes">DeliverAll durable consumers; reset API for replay-from-zero</td>
+              </tr>
+              <tr>
+                <td>Failure policy</td>
+                <td>AckWait 30 s; Nak delay function</td>
+                <td class="yes">poison &rarr; Term, transient &rarr; Nak with delay (ADR-0009 wording), DLQ via advisory</td>
+              </tr>
+              <tr>
+                <td>Status</td>
+                <td class="no">&ldquo;beta release&rdquo; label in v2.2.0</td>
+                <td>owned here, tested by the existing <code>#integration-nats</code> leg</td>
+              </tr>
+            </tbody>
+          </table>
+          <pre><code>// PROPOSAL - none of this exists yet (new module natsio/v4).
+package natsio
+
+// Seam names one ADR-0009 mesh seam: one stream, one subject, durable consumers.
+// The field set mirrors journal's internal/mesh.Seam so migration is mechanical.
+type Seam struct {
+	Name    string // "transactions.v1"
+	Subject string // "mesh.banksync.transactions.v1"
+	Stream  string // "TRANSACTIONS_V1"
+	Durable string // consumer name; empty derives one per database
+}
+
+// Subscribe runs a durable DeliverAll consumer: poison -&gt; Term, transient -&gt; Nak with delay.
+func (s Seam) Subscribe(ctx context.Context, conn *nats.Conn, h Handler) error
+
+// Publish sends envelope bytes under a content-addressed Nats-Msg-Id.
+func (s Seam) Publish(ctx context.Context, conn *nats.Conn, envelope []byte) (*jetstream.PubAck, error)</code></pre>
+
+          <h3>Proposal 2 &mdash; a bus-driver registry, so <code>driver: nats</code> becomes true</h3>
+          <p>
+            <code>metaengine.RegisterDriver</code> is the precedent: engines
+            self-register, the composition root looks them up, and
+            <code>system</code> never imports an engine. Buses get the same
+            shape, with the registry living in <code>watermill/v4</code> (the
+            delivery core) so that the NATS backend imports watermill, not
+            system.
+          </p>
+          <pre><code>// PROPOSAL - watermill/v4 (does not exist yet); mirrors metaengine.RegisterDriver.
+func RegisterBackend(driver string, factory BackendFactory)
+
+type BackendFactory func(ctx context.Context, cfg BackendConfig) (
+	pub message.Publisher, sub message.Subscriber, closer io.Closer, err error,
+)</code></pre>
+          <p>
+            <code>system.createEventBus</code> then resolves
+            <code>BusConfig.Driver</code> through the registry and
+            <code>buildPublisher</code> constructs each declared target or
+            fails construction. Gaps 1, 2 and 11 close together:
+          </p>
+          <pre><code># PROPOSAL - fields beyond today's EngineConfig/BusConfig do not exist yet.
+buses:
+  mesh:
+    driver: nats
+    url: nats://127.0.0.1:4222
+instances:
+  - role: source-of-truth
+    engine: primary
+    publish: [mesh]        # today this silently creates a GoChannel bus</code></pre>
+
+          <h3>Proposal 3 &mdash; inbound facts become intents</h3>
+          <p>
+            ADR-0009&rsquo;s Command law says cross-repo mutations stay
+            command-shaped. With a subject-aware backend, a foreign fact
+            arrives as an event on the bus and flows through the existing
+            <code>deriver</code> into a local command; the command bus runs on
+            a WorkQueue-retention stream, which the existing design note
+            already prescribes (docs/planning/nats-transport-design.md:90-98).
+            For the projection host, a JetStream-backed live leg is durable:
+            CatchUpSubscriber and its dedup ring remain for non-durable
+            backends and become unnecessary here.
+          </p>
+          <p>
+            Deferred on purpose: request/reply queries over NATS (the design
+            note already parks it), and distributed projection workers beyond
+            one consumer group per ordered stream.
+          </p>
+        </section>
+
+        <!-- 07 -->
+        <section id="fleet">
+          <h2><span class="num">07</span>What it changes for the mesh</h2>
+          <p>
+            Three tiers, each useful on its own. None of them requires the
+            others.
+          </p>
+
+          <h3>Tier 1 &mdash; library-owned seams (no topology change)</h3>
+          <div class="dep-tree">
+evo-x2 (unchanged shape)
+  bank-sync   --<span class="ok">mesh.banksync.transactions.v1</span>--&gt;  nats (loopback)  --&gt;  journal-mesh
+     <span class="unwanted">hand-rolled client</span>                                  <span class="unwanted">hand-rolled client</span>
+becomes
+     <span class="ok">natsio.Seam.Publish</span>                                 <span class="ok">natsio.Seam.Subscribe</span>
+          </div>
+          <ul>
+            <li>
+              Two hand-rolled clients (about 840 lines across
+              <code>journal/internal/mesh</code> and
+              <code>bank-sync/cmd/bank-sync/mesh.go</code>) are replaced by
+              one tested implementation; seams 2 and 3 from ADR-0009 then cost
+              configuration, not new client code.
+            </li>
+            <li>
+              The six laws become library tests: byte parity, redelivery
+              convergence, poison termination, durable naming. The
+              <code>#integration-nats</code> leg already exists to host them.
+            </li>
+            <li>
+              Any go-cqrs-lite service on evo-x2 can join a seam with
+              <code>publish: [mesh]</code> once Gap 2 is closed &mdash; the
+              CRM, timesheets or invoices never need their own NATS code.
+            </li>
+          </ul>
+
+          <h3>Tier 2 &mdash; a second site as a leaf node</h3>
+          <div class="dep-tree">
+                   NetBird WireGuard mesh (control plane on pbx)
+  evo-x2                                              pbx  ("disposable by design")
+    nats  &lt;--leafnodes listen 7422--------------------  nats (leaf, <span class="ok">domain: pbx</span>, own JetStream)
+      TRANSACTIONS_V1 (R1)                                 MIRROR_TRANSACTIONS_V1 (long retention = <span class="ok">archive copy</span>)
+      journal, bank-sync, crm ...                          webphone, pbx-lens
+          </div>
+          <ul>
+            <li>
+              The leaf dials out; pbx needs no inbound port. pbx services
+              publish and subscribe facts without HTTP polling; the CRM lane
+              that pbx-artmann&rsquo;s doctrine keeps &ldquo;decision-gated,
+              twice&rdquo; (pbx-artmann/docs/architecture/data-ownership.md:164)
+              gets a transport that does not require the CRM to trust the pbx.
+            </li>
+            <li>
+              A mirror on pbx of the transport streams is the &ldquo;long-retention
+              archive of a short-retention stream&rdquo; the NATS docs describe
+              &mdash; today, &ldquo;History older than the 90-day window comes
+              back ONLY via the break-glass file path&rdquo; or a backup restore
+              (SystemNix/docs/services/journal.md:26). It is a copy of
+              <em>transport</em> data, so it does not touch the sovereignty law.
+            </li>
+            <li>
+              The MacBook and rpi3 can be leaves too; each needs its own
+              JetStream domain or no JetStream at all.
+            </li>
+            <li>
+              Preconditions that are new for the fleet: auth (the broker has
+              none today because it is loopback-only), accounts per site, a
+              leafnode listener on evo-x2, and reclassifying pbx data as
+              &ldquo;mirror&rdquo; in the ownership doctrine.
+            </li>
+          </ul>
+
+          <h3>Tier 3 &mdash; a replicated WAL (not for this fleet yet)</h3>
+          <p>
+            R=3 needs three always-on servers in one cluster. The candidates
+            are evo-x2, rpi3-dns and pbx &mdash; a workstation-class home
+            server, a Raspberry Pi 3, and a VPS the owner calls disposable. A
+            quorum write would wait for one of the two weaker nodes; losing the
+            home uplink or the pbx box stalls every journal on the cluster
+            until a majority returns (&ldquo;writes are blocked until enough
+            replicas come back&rdquo;). That is a worse availability story
+            than a local SQLite file plus the dormant offsite backup leg.
+          </p>
+          <table class="compare">
+            <thead>
+              <tr>
+                <th>Trigger</th>
+                <th>Then</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>A service must survive its host (HA), and three always-on nodes exist</td>
+                <td>Move that service&rsquo;s journal to <code>natsengine</code> at R=3 with <code>sync: always</code></td>
+              </tr>
+              <tr>
+                <td>Cross-host durable command or fact streams are needed</td>
+                <td>They need Tier 2, not a WAL; keep journals local</td>
+              </tr>
+              <tr>
+                <td>Measured single-writer contention on a SQLite journal</td>
+                <td>First check whether a second process or a second host is the real need</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <h3>Reconciling with ADR-0009</h3>
+          <p>
+            Law 2 reads &ldquo;NATS is transport, never a store of
+            record&rdquo; and the deployment says &ldquo;the broker is transport,
+            never truth&rdquo;. Tier 1 and Tier 2 do not touch either: the
+            broker still carries envelopes between owners. Tier 3 would, for a
+            service that opts in, and it needs an explicit amendment in the
+            owning repo, in this spirit: <em>the law governs seams between repos;
+            a repo may host its own journal in its own JetStream stream or
+            account, classified as truth, with R&ge;3 and a drilled restore
+            path &mdash; and the accounting kernel is excluded because the ADR
+            keeps NATS off its critical path.</em> That is an owner decision
+            (proposed D44), not a library one.
+          </p>
+          <div class="callout callout-teal">
+            <strong>The one-line answer to &ldquo;how does it benefit the data mesh?&rdquo;</strong>
+            Not by replacing anyone&rsquo;s database. By turning the mesh&rsquo;s
+            only moving part &mdash; facts crossing repo boundaries &mdash;
+            from two bespoke clients into a library capability that every
+            go-cqrs-lite service gets through configuration, and by giving the
+            pbx site a path onto that mesh without HTTP polling.
+          </div>
+        </section>
+
+
+        <!-- 08 -->
+        <section id="options">
+          <h2><span class="num">08</span>Options weighed</h2>
+          <table class="compare">
+            <thead>
+              <tr>
+                <th>Option</th>
+                <th>What it is</th>
+                <th>Transport quality</th>
+                <th>WAL quality</th>
+                <th>Fits the ADRs</th>
+                <th>Verdict</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>A</strong> Status quo</td>
+                <td>watermill + the watermill-nats plugin, hand-rolled seam clients in each repo</td>
+                <td class="no">Flat topics, beta package, ephemeral default</td>
+                <td>n/a</td>
+                <td class="yes">Yes</td>
+                <td class="no">Insufficient: two clients already duplicated, system cannot wire it</td>
+              </tr>
+              <tr>
+                <td><strong>B</strong> Native transport only</td>
+                <td><code>natsio</code> module + bus-driver registry + seam toolkit</td>
+                <td class="yes">Subjects, durable consumers, library-owned laws</td>
+                <td>n/a</td>
+                <td>Amends 0025 and 0127</td>
+                <td class="yes">Recommended, now</td>
+              </tr>
+              <tr>
+                <td><strong>C</strong> B + journal-only engine</td>
+                <td><code>metaengine/natsengine</code> behind <code>AtomicAppender</code>, refusals declared</td>
+                <td class="yes">Same as B</td>
+                <td class="yes">Real CAS and replication; measured cost</td>
+                <td>Extends 0142 (same refusal pattern as irohengine)</td>
+                <td class="yes">Recommended, design now, adopt at the trigger</td>
+              </tr>
+              <tr>
+                <td><strong>D</strong> Full JetStream store</td>
+                <td>The 2026-05-29 <code>jetstream/</code> plan: events, bus, checkpoints, snapshots, no SQL</td>
+                <td class="yes">Native bus</td>
+                <td class="no">Events only; read models would need KV</td>
+                <td class="no">Conflicts with 0123 and 0142 (every ADT, all I/O on engines)</td>
+                <td class="no">Decline (Appendix B)</td>
+              </tr>
+              <tr>
+                <td><strong>E</strong> Fix it upstream</td>
+                <td>Teach watermill-nats subject trees and durable defaults</td>
+                <td class="no">Depends on a plugin that has labelled itself beta since v2.1</td>
+                <td>n/a</td>
+                <td class="yes">Yes</td>
+                <td class="no">Not controllable; the seam laws are fleet-specific anyway</td>
+              </tr>
+              <tr>
+                <td><strong>F</strong> Do nothing</td>
+                <td>Keep GoChannel-only, let repos keep hand-rolling</td>
+                <td class="no">Gap 2 stays: <code>publish: [nats]</code> keeps lying</td>
+                <td>n/a</td>
+                <td class="yes">Yes</td>
+                <td class="no">Decline: the lying config is a latent production bug</td>
+              </tr>
+            </tbody>
+          </table>
+          <p>
+            One alternative was considered and dropped for the WAL role:
+            building a standalone <code>event.Store</code> on JetStream outside
+            the engine model. It would skip the planner but fork the substrate
+            that ADR-0142 makes the only home for durable I/O, and it would not
+            compose with the checkpoint, dedup and snapshot paths that already
+            ride engines.
+          </p>
+        </section>
+
+        <!-- 09 -->
+        <section id="plan">
+          <h2><span class="num">09</span>Recommendation and plan</h2>
+          <p>
+            Phases are ordered so that each one is useful alone and none needs
+            the next. Effort is relative (S, M, L); every phase lists what
+            &ldquo;done&rdquo; proves.
+          </p>
+          <div class="migration-step">
+            <div class="migration-num">P0</div>
+            <div class="migration-content">
+              <h4>Decision and ADR (owner)</h4>
+              <p>
+                Proposed D44 answers three things: may the library ship an
+                in-repo broker backend when the official plugin cannot express
+                the broker (amends ADR-0025 and ADR-0127); is the transport
+                commissioned; is the WAL engine commissioned as design-only.
+                ADR-0009&rsquo;s amendment for a JetStream-hosted own journal
+                belongs to the <code>journal</code> repo and is not a
+                prerequisite for P1&ndash;P4.
+              </p>
+            </div>
+          </div>
+          <div class="migration-step">
+            <div class="migration-num">P1</div>
+            <div class="migration-content">
+              <h4>Bus-driver registry &mdash; close Gaps 1, 2, 11 (S)</h4>
+              <p>
+                <code>watermill.RegisterBackend</code>; <code>system</code>
+                resolves every declared bus through it and fails construction
+                when a driver is not registered. <strong>Done proves:</strong>
+                <code>driver: nats</code> without a blank import is a
+                construction error naming the driver; <code>publish:
+                [mesh]</code> resolves to the bus declared for
+                <code>mesh</code>; the API golden is regenerated; the lint
+                catalog row tells the truth.
+              </p>
+            </div>
+          </div>
+          <div class="migration-step">
+            <div class="migration-num">P2</div>
+            <div class="migration-content">
+              <h4><code>natsio</code> &mdash; transport and seam toolkit (M)</h4>
+              <p>
+                Publisher and subscriber on nats.go JetStream; subject grammar;
+                durable consumers by default; Term/Nak policy; the seam toolkit
+                with embedded-server specs and a byte-parity harness; bump the
+                client pin to v1.56.0 with its TLS changes reviewed.
+                <strong>Done proves:</strong> the existing roundtrip and
+                broker-edge suites pass on the native backend; a test replays
+                a seam from zero through the reset API; the two fleet clients
+                can be deleted after migration.
+              </p>
+            </div>
+          </div>
+          <div class="migration-step">
+            <div class="migration-num">P3</div>
+            <div class="migration-content">
+              <h4>Inbound facts through the composition root (M)</h4>
+              <p>
+                A subscription declared in <code>DeploymentConfig</code> feeds
+                foreign facts into <code>deriver</code> and the projection host;
+                command bus over a WorkQueue stream. <strong>Done proves:</strong>
+                a system-scenario test: fact in &rarr; derived command &rarr;
+                local event &rarr; projection, with a redelivery that converges.
+              </p>
+            </div>
+          </div>
+          <div class="migration-step">
+            <div class="migration-num">P4</div>
+            <div class="migration-content">
+              <h4>Fleet pilot: pbx as a leaf node (M, in SystemNix and pbx-artmann)</h4>
+              <p>
+                Auth and accounts, leafnode listener on evo-x2, a first
+                pbx&rarr;evo-x2 seam, a long-retention mirror, runbook rows,
+                ownership classification. <strong>Done proves:</strong> a
+                replay-from-zero drill from the mirror and a leaf disconnect
+                that loses nothing.
+              </p>
+            </div>
+          </div>
+          <div class="migration-step">
+            <div class="migration-num">P5</div>
+            <div class="migration-content">
+              <h4><code>metaengine/natsengine</code>, journal-only (M&ndash;L)</h4>
+              <p>
+                Behind a flag until the trigger fires. Engine conformance via
+                <code>adttest</code>; capability profile with every refusal;
+                operator-declared sync mode; a quiet-window benchmark against
+                sqliteengine for load, save and journal tail. <strong>Done
+                proves:</strong> the <code>capability_audit</code> test pins the
+                refusals; the benchmark gate has numbers for single-event and
+                multi-event saves.
+              </p>
+            </div>
+          </div>
+          <div class="migration-step">
+            <div class="migration-num">P6</div>
+            <div class="migration-content">
+              <h4>First WAL tenant (trigger-gated)</h4>
+              <p>
+                One non-kernel service, on a three-node cluster, with a drilled
+                restore. <strong>Done proves:</strong> a node-loss drill and a
+                restore drill, both written down.
+              </p>
+            </div>
+          </div>
+
+          <h3>Repo ritual that each code phase owes</h3>
+          <ul>
+            <li>
+              New modules: the six registration points from AGENTS.md
+              &ldquo;Add a New Module&rdquo; (go.work, <code>testModules</code>,
+              api-stability list, layer budget, api-stability exclusion maps,
+              lint module catalog).
+            </li>
+            <li>
+              API-surface change &rarr; api golden regenerated in the same edit;
+              deprecations &rarr; v007 tables; docs trail (FEATURES, module map,
+              skill references); CHANGELOG cites real symbols.
+            </li>
+            <li>
+              The NATS canary (TODO_LIST row 135) lands with P2: the leg that
+              was silently broken for weeks should not be the only proof.
+            </li>
+          </ul>
+        </section>
+
+        <!-- 10 -->
+        <section id="risks">
+          <h2><span class="num">10</span>Risks</h2>
+          <table class="compare">
+            <thead>
+              <tr>
+                <th>Risk</th>
+                <th>Why it is real</th>
+                <th>Mitigation</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Durability foot-guns</strong></td>
+                <td>Default fsync every 2 minutes; R=1 has no second copy; even replica counts block on one loss; <code>PersistMode: async</code> can ack before persisting</td>
+                <td>Engine-enforced stream config, operator-declared sync mode, SCREAM on a Strict claim without <code>sync: always</code></td>
+              </tr>
+              <tr>
+                <td><strong>Multi-event saves are slow</strong></td>
+                <td>Atomic batch median &asymp;34 ms on loopback in the spike</td>
+                <td>Single-event fast path; quiet-window benchmark before any adoption; fallback design only if needed</td>
+              </tr>
+              <tr>
+                <td><strong>Retry semantics</strong></td>
+                <td>Dedup window is 2 minutes; a replayed atomic batch is rejected with 10201</td>
+                <td>Map 10201 to &ldquo;re-read head, then success or conflict&rdquo;; keep retry budgets inside the window or configure it</td>
+              </tr>
+              <tr>
+                <td><strong>Ordering hazards</strong></td>
+                <td>Async retries land late; redelivery repeats messages</td>
+                <td>Synchronous publish with the expectation header; one ordered consumer per stream; handlers idempotent (the mesh law already says so)</td>
+              </tr>
+              <tr>
+                <td><strong>Read staleness</strong></td>
+                <td>Follower reads lag the leader</td>
+                <td>Read-after-write from the leader; document which read path a consumer uses (design item for P5)</td>
+              </tr>
+              <tr>
+                <td><strong>Payload cap</strong></td>
+                <td>1 MiB default including headers</td>
+                <td>Client-side pre-check with a Rejection error; blobs go to an object store</td>
+              </tr>
+              <tr>
+                <td><strong>No cross-ADT atomicity</strong></td>
+                <td>Journal and KV are different streams</td>
+                <td>Journal-only engine; <code>FactSink</code> refused; read models stay on another engine</td>
+              </tr>
+              <tr>
+                <td><strong>Doctrine drift</strong></td>
+                <td>&ldquo;Transport, never a store of record&rdquo; is fleet law</td>
+                <td>Tiers 1&ndash;2 do not touch it; Tier 3 needs an explicit amendment and a truth classification</td>
+              </tr>
+              <tr>
+                <td><strong>Security</strong></td>
+                <td>The broker has no auth today because it is loopback-only</td>
+                <td>Accounts, NKey or JWT credentials, and subject permissions are preconditions of Tier 2</td>
+              </tr>
+              <tr>
+                <td><strong>Maturity and support window</strong></td>
+                <td>Only the current and previous minor are supported; data-loss fixes landed in 2.11, 2.12 and 2.14</td>
+                <td>Pin a supported line; stream backup v2 in the backup ladder; upgrade cadence in the runbook</td>
+              </tr>
+              <tr>
+                <td><strong>Ecosystem dependency</strong></td>
+                <td>The Go helper for batch publishing sits in Synadia&rsquo;s Orbit companion libraries, not the OSS client</td>
+                <td>Drive batches with raw headers (as the spike does) and pin the behaviour with tests</td>
+              </tr>
+              <tr>
+                <td><strong>Client pin lag</strong></td>
+                <td>v1.54.0 is two minors behind; v1.56.0 changes TLS behaviour</td>
+                <td>Bump inside P2 with the TLS changes reviewed, not as a side effect</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <!-- 11 -->
+        <section id="sources">
+          <h2><span class="num">11</span>Sources &amp; verification</h2>
+          <p>
+            Load-bearing external claims, each with the primary source it was
+            checked against. &ldquo;Source&rdquo; paths are inside the module
+            cache; docs were fetched on 2026-11-29.
+          </p>
+          <table class="compare">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Claim</th>
+                <th>Source</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr id="v-1"><td>V1</td><td>Latest stable server v2.15.3 (2026-11-11)</td><td>GitHub API <code>repos/nats-io/nats-server/releases</code></td><td class="yes">Verified</td></tr>
+              <tr id="v-2"><td>V2</td><td>Latest nats.go v1.56.0 (2026-11-17) with TLS security fixes</td><td>GitHub API releases; release body</td><td class="yes">Verified</td></tr>
+              <tr id="v-3"><td>V3</td><td>Release lines 2.11, 2.12, (2.13 skipped), 2.14, 2.15 with dates</td><td>GitHub API releases; v2.14.0 body</td><td class="yes">Verified</td></tr>
+              <tr id="v-4"><td>V4</td><td>Six-month cycle; current and previous minor supported</td><td>nats-server RELEASES.md</td><td class="yes">Verified</td></tr>
+              <tr id="v-5"><td>V5</td><td>Core NATS at-most-once, JetStream at-least-once</td><td>docs.nats.io/concepts/jetstream</td><td class="yes">Verified</td></tr>
+              <tr id="v-6"><td>V6</td><td>Per-subject CAS; token 0 = empty subject; error 10071</td><td>server/stream.go:6883-6903; spike check 3</td><td class="yes">Verified + executed</td></tr>
+              <tr id="v-7"><td>V7</td><td>R&gt;1 conflicts report 10164</td><td>jetstream/errors.go:62-65</td><td class="yes">Verified</td></tr>
+              <tr id="v-8"><td>V8</td><td>Atomic batch protocol, caps, 10 s abandon</td><td>server/stream.go:526-534, 761-763; docs advanced-publishing</td><td class="yes">Verified + executed</td></tr>
+              <tr id="v-9"><td>V9</td><td>Atomic batch forbidden on mirrors and with async persistence</td><td>server/stream.go:2131-2142, 2173-2190</td><td class="yes">Verified</td></tr>
+              <tr id="v-10"><td>V10</td><td>Expectation only on a subject&rsquo;s first message in a batch</td><td>server/jetstream_batching.go:766-790</td><td class="yes">Verified + executed</td></tr>
+              <tr id="v-11"><td>V11</td><td>Dedup window default 2 minutes; duplicate ack; batch duplicate = 10201</td><td>server/stream.go:1935, 7122-7140; jetstream_batching.go:608-620; spike</td><td class="yes">Verified + executed</td></tr>
+              <tr id="v-12"><td>V12</td><td>Replicas 1..5; single server rejects R=3; even counts block</td><td>server/stream.go:821; docs surviving-node-loss</td><td class="yes">Verified</td></tr>
+              <tr id="v-13"><td>V13</td><td>Ack = quorum, not fsync; <code>sync_interval</code> default 2 min; <code>always</code></td><td>server/jetstream.go:46-47; filestore.go:340; docs replication-and-r3</td><td class="yes">Verified + measured</td></tr>
+              <tr id="v-14"><td>V14</td><td>Raft WAL file store uses the server-wide sync settings</td><td>server/jetstream_cluster.go:4118-4142</td><td class="yes">Verified</td></tr>
+              <tr id="v-15"><td>V15</td><td>Leader reads read-after-write; follower reads lag</td><td>docs replication-and-r3</td><td class="yes">Verified</td></tr>
+              <tr id="v-16"><td>V16</td><td>Consumer defaults (AckWait 30 s, MaxAckPending 1000, MaxDeliver -1, ephemeral 5 s)</td><td>server/consumer.go:597-700, 1521</td><td class="yes">Verified</td></tr>
+              <tr id="v-17"><td>V17</td><td>Ordered consumers are client-managed ephemeral pull consumers</td><td>jetstream/jetstream.go:198-199</td><td class="yes">Verified</td></tr>
+              <tr id="v-18"><td>V18</td><td>Async publish order trap; fix is the expectation header</td><td>docs advanced-publishing</td><td class="yes">Verified</td></tr>
+              <tr id="v-19"><td>V19</td><td>KeyValue <code>Update</code> is the same per-subject CAS</td><td>jetstream/kv.go:1097-1112; spike checks 13&ndash;15</td><td class="yes">Verified + executed</td></tr>
+              <tr id="v-20"><td>V20</td><td><code>max_payload</code> default 1 MiB, headers included; client pre-checks</td><td>server/client.go:3004-3020; docs reference/config; spike check 16</td><td class="yes">Verified + executed</td></tr>
+              <tr id="v-21"><td>V21</td><td>Leaf nodes dial out; default port 7422; own JetStream needs a domain</td><td>docs learn/topologies/leaf-nodes</td><td class="yes">Verified</td></tr>
+              <tr id="v-22"><td>V22</td><td>Mirror is exact, read-only, eventually consistent, own retention</td><td>docs learn/jetstream/mirrors-and-sources</td><td class="yes">Verified</td></tr>
+              <tr id="v-23"><td>V23</td><td>Replication is one-way; deletes are not replicated; survives intermittent leaves</td><td>nats.docs <code>nats-concepts/jetstream/source_and_mirror.md</code></td><td class="yes">Verified</td></tr>
+              <tr id="v-24"><td>V24</td><td>2.14 consumer reset API; 2.15 backup v2 and reliability focus</td><td>GitHub release bodies v2.14.0, v2.15.0</td><td class="yes">Verified</td></tr>
+              <tr id="v-25"><td>V25</td><td>Go batch publisher lives in Synadia Orbit libraries, not the OSS client</td><td>docs advanced-publishing</td><td class="yes">Verified (import path UNVERIFIED)</td></tr>
+              <tr id="v-26"><td>V26</td><td>watermill v1.5.3 (2026-08-25), not archived; watermill-nats v2.2.0 (2026-05-15)</td><td>GitHub API</td><td class="yes">Verified</td></tr>
+              <tr id="v-27"><td>V27</td><td><code>pkg/jetstream</code> labels itself beta; topic = stream = subject; ephemeral default</td><td>watermill-nats v2.2.0 config.go:1-2, 78-80; consumer.go:19-24, 81-87</td><td class="yes">Verified</td></tr>
+              <tr id="v-28"><td>V28</td><td>nixpkgs <code>services.nats</code> option set; nats-server 2.15.3</td><td>nixpkgs <code>nixos/modules/services/networking/nats.nix</code>; <code>pkgs/by-name/na/nats-server</code></td><td class="yes">Verified</td></tr>
+              <tr id="v-29"><td>V29</td><td>Licences: Apache-2.0 (server, client), MIT (plugin)</td><td>LICENSE files</td><td class="yes">Verified</td></tr>
+              <tr id="v-30"><td>V30</td><td>ADR-0009 text, six laws, decision, rejected alternatives, consequences</td><td>journal/docs/adr/0009-mesh-transport-nats-jetstream.md</td><td class="yes">Verified</td></tr>
+              <tr id="v-31"><td>V31</td><td>Fleet NATS posture (loopback, no auth, one stream, off-pool store, no sync setting)</td><td>SystemNix journal-mesh.nix, bank-sync.nix, ports.nix, gatus-config.nix</td><td class="yes">Verified</td></tr>
+              <tr id="v-32"><td>V32</td><td>Fleet pins per service</td><td>go.mod of journal, bank-sync, crm, pbx-lens, webphone, timesheets, dnsblockd, InboxClean, PapDashboard</td><td class="yes">Verified</td></tr>
+              <tr id="v-33"><td>V33</td><td>Ownership doctrine quotes</td><td>SystemNix/docs/agents/data-ownership.md; pbx-artmann/docs/architecture/data-ownership.md; pbx-artmann/README.md:28</td><td class="yes">Verified</td></tr>
+              <tr id="v-34"><td>V34</td><td>Host inventory (evo-x2, pbx, MacBook, rpi3-dns)</td><td>SystemNix/AGENTS.md:69-70; systems/rpi3-dns.nix</td><td class="yes">Verified</td></tr>
+              <tr id="v-35"><td>V35</td><td>Spike latency and correctness observations</td><td>Appendix A (source and raw output)</td><td class="yes">Executed; not a benchmark</td></tr>
+            </tbody>
+          </table>
+          <h3>Links</h3>
+          <ul>
+            <li>
+              docs.nats.io:
+              <a href="https://docs.nats.io/concepts/jetstream">JetStream concept</a> &middot;
+              <a href="https://docs.nats.io/concepts/topologies">Topologies</a> &middot;
+              <a href="https://docs.nats.io/learn/topologies/leaf-nodes">Leaf nodes</a> &middot;
+              <a href="https://docs.nats.io/learn/clustering/replication-and-r3">Replication and R=3</a> &middot;
+              <a href="https://docs.nats.io/learn/jetstream/surviving-node-loss">Surviving node loss</a> &middot;
+              <a href="https://docs.nats.io/learn/jetstream/mirrors-and-sources">Mirrors and sources</a> &middot;
+              <a href="https://docs.nats.io/learn/jetstream/advanced-publishing">Advanced publishing</a> &middot;
+              <a href="https://docs.nats.io/reference/config">Configuration reference</a>
+            </li>
+            <li>
+              Releases:
+              <a href="https://github.com/nats-io/nats-server/releases">nats-server</a> &middot;
+              <a href="https://github.com/nats-io/nats.go/releases">nats.go</a> &middot;
+              <a href="https://github.com/ThreeDotsLabs/watermill-nats">watermill-nats</a>
+            </li>
+            <li>
+              Source mirrors:
+              <a href="https://github.com/nats-io/nats.docs">nats.docs</a> &middot;
+              <a href="https://github.com/nats-io/nats-server">nats-server</a> &middot;
+              <a href="https://github.com/nats-io/nats.go">nats.go</a> &middot;
+              <a href="https://github.com/NixOS/nixpkgs/blob/master/nixos/modules/services/networking/nats.nix">nixpkgs services.nats</a>
+            </li>
+            <li>
+              Absence check: <a href="https://pkg.go.dev/github.com/nats-io/nats.go/v2">pkg.go.dev/github.com/nats-io/nats.go/v2</a> returns 404 (no such module path).
+            </li>
+            <li>
+              Referenced by the NATS docs but not read here: <a href="https://github.com/nats-io/nats-architecture-and-design/blob/main/adr/ADR-50.md">ADR-50, batch publishing</a>.
+            </li>
+          </ul>
+          <h3>Not verified in this session</h3>
+          <ul>
+            <li>Any multi-node behaviour: cluster, Raft failover, leaf links, mirrors, gateways. All of &sect;04 on those topics is documentation, not observation.</li>
+            <li>The import path and licence of the Synadia Orbit Go batch helper.</li>
+            <li>JetStream message scheduling semantics (<code>Nats-Schedule</code>, server 2.12 and 2.14) beyond the release notes; potentially a native timer substrate, not evaluated.</li>
+            <li>Whether <code>AllowDirect</code> reads can be stale relative to the leader.</li>
+            <li>Whether watermill-nats upstream would accept a subject-tree redesign.</li>
+            <li>Latency on a real disk, in a quiet window, or across hosts.</li>
+            <li>
+              The service inventory beyond the nine repos whose pins were read
+              (the wider table in the research pass was not re-verified row by
+              row).
+            </li>
+          </ul>
+          <h3>Corrections made along the way</h3>
+          <p>
+            Three things this session believed at the start and had to drop
+            after checking: that JetStream has a per-stream <code>SyncPolicy</code>
+            (it does not; the knobs are the server-wide <code>sync_interval</code>
+            and per-stream <code>PersistMode</code>); that &ldquo;node
+            pools&rdquo; and &ldquo;super streams&rdquo; are NATS feature names
+            (no such strings in the release notes or source); and that an
+            oversize publish closes the connection (the server does, but nats.go
+            refuses first, as spike check 16 shows).
+          </p>
+        </section>
+
+        <!-- Appendix A -->
+        <section id="appendix-spike">
+          <h2><span class="num">A</span>Appendix A &mdash; the executed spike</h2>
+          <p>
+            One file, no repository changes, a temporary store that is removed
+            on exit. Build and run with the module cache only:
+          </p>
+          <pre><code>cd nats-spike &amp;&amp; go build -o spike .
+./spike                      # 16 checks, server default sync
+SYNC_ALWAYS=1 ./spike        # 16 checks, sync: always
+MODE=batchtiming ./spike     # the latency table of &sect;05</code></pre>
+          <details>
+            <summary>Spike source &mdash; main.go (443 lines)</summary>
+            <pre><code>// nats-spike verifies, against an embedded nats-server, the JetStream
+// primitives a go-cqrs-lite journal (&quot;WAL&quot;) would rely on: per-subject
+// optimistic concurrency, atomic batches, dedup, ordered reads, and
+// sequence-resume. It writes nothing outside its temp store dir.
+package main
+
+import (
+	&quot;context&quot;
+	&quot;errors&quot;
+	&quot;fmt&quot;
+	&quot;os&quot;
+	&quot;sort&quot;
+	&quot;strconv&quot;
+	&quot;strings&quot;
+	&quot;sync&quot;
+	&quot;sync/atomic&quot;
+	&quot;time&quot;
+
+	&quot;github.com/nats-io/nats.go&quot;
+	&quot;github.com/nats-io/nats-server/v2/server&quot;
+	&quot;github.com/nats-io/nats.go/jetstream&quot;
+)
+
+var failures int
+
+func check(name string, cond bool, detail string) {
+	status := &quot;PASS&quot;
+	if !cond {
+		status = &quot;FAIL&quot;
+		failures++
+	}
+	fmt.Printf(&quot;%s  %-52s %s\n&quot;, status, name, detail)
+}
+
+const (
+	streamName = &quot;CQRS_EVENTS&quot;
+	subjectPre = &quot;cqrs.events.events.&quot;
+)
+
+func subjectOf(streamID string) string { return subjectPre + streamID }
+
+type head struct {
+	seq   uint64
+	ver   int
+	found bool
+}
+
+func loadHead(ctx context.Context, stream jetstream.Stream, subject string) (head, error) {
+	msg, err := stream.GetLastMsgForSubject(ctx, subject)
+	if err != nil {
+		if errors.Is(err, jetstream.ErrMsgNotFound) {
+			return head{}, nil
+		}
+		return head{}, err
+	}
+	ver, _ := strconv.Atoi(msg.Header.Get(&quot;cqrs-version&quot;))
+	return head{seq: msg.Sequence, ver: ver, found: true}, nil
+}
+
+var batchCounter atomic.Uint64
+
+// appendExpected mirrors metaengine.AtomicAppender.StreamAppendExpected:
+// all values land or none do, and a stale expectedVersion fails.
+func appendExpected(
+	ctx context.Context,
+	nc *nats.Conn,
+	js jetstream.JetStream,
+	stream jetstream.Stream,
+	streamID string,
+	expected int,
+	ids []string,
+) (uint64, error) {
+	h, err := loadHead(ctx, stream, subjectOf(streamID))
+	if err != nil {
+		return 0, err
+	}
+	if h.ver != expected {
+		return 0, errVersion{have: h.ver, want: expected}
+	}
+
+	if len(ids) == 1 {
+		ack, err := js.PublishMsg(ctx, plainMsg(streamID, expected+1, ids[0]),
+			jetstream.WithExpectLastSequencePerSubject(h.seq), jetstream.WithMsgID(ids[0]))
+		if err != nil {
+			return 0, err
+		}
+		return ack.Sequence, nil
+	}
+
+	batchID := &quot;b&quot; + strconv.FormatUint(batchCounter.Add(1), 10)
+	var first uint64
+
+	for i, id := range ids {
+		m := batchMsg(streamID, expected+1+i, id, batchID, i+1, i == len(ids)-1)
+
+		if i &lt; len(ids)-1 {
+			if i == 0 {
+				m.Header.Set(nats.ExpectedLastSubjSeqHdr, strconv.FormatUint(h.seq, 10))
+			}
+			if err := nc.PublishMsg(m); err != nil {
+				return 0, err
+			}
+			continue
+		}
+
+		opts := []jetstream.PublishOpt{}
+		if i == 0 {
+			opts = append(opts, jetstream.WithExpectLastSequencePerSubject(h.seq))
+		}
+		ack, err := js.PublishMsg(ctx, m, opts...)
+		if err != nil {
+			return 0, err
+		}
+		first = ack.Sequence
+	}
+	return first, nil
+}
+
+// errVersion is the client-visible conflict: the stream head&#x27;s version (read
+// together with its sequence in one round trip) is not the expected one.
+type errVersion struct{ have, want int }
+
+func (e errVersion) Error() string {
+	return fmt.Sprintf(&quot;version conflict: stream at version %d, expected %d&quot;, e.have, e.want)
+}
+
+func plainMsg(streamID string, version int, id string) *nats.Msg {
+	m := nats.NewMsg(subjectOf(streamID))
+	m.Header.Set(&quot;cqrs-version&quot;, strconv.Itoa(version))
+	m.Header.Set(nats.MsgIdHdr, id)
+	m.Data = []byte(id)
+	return m
+}
+
+func batchMsg(streamID string, version int, id, batchID string, batchSeq int, commit bool) *nats.Msg {
+	m := nats.NewMsg(subjectOf(streamID))
+	m.Header.Set(&quot;cqrs-version&quot;, strconv.Itoa(version))
+	m.Header.Set(nats.MsgIdHdr, id)
+	m.Data = []byte(id)
+	m.Header.Set(&quot;Nats-Batch-Id&quot;, batchID)
+	m.Header.Set(&quot;Nats-Batch-Sequence&quot;, strconv.Itoa(batchSeq))
+	if commit {
+		m.Header.Set(&quot;Nats-Batch-Commit&quot;, &quot;1&quot;)
+	}
+	return m
+}
+
+func apiCode(err error) (int, string) {
+	if err == nil {
+		return 0, &quot;&lt;nil&gt;&quot;
+	}
+	var apiErr *jetstream.APIError
+	if errors.As(err, &amp;apiErr) {
+		return int(apiErr.ErrorCode), apiErr.Description
+	}
+	return 0, err.Error()
+}
+
+func readSubject(ctx context.Context, stream jetstream.Stream, streamID string) ([]string, []string) {
+	cons, err := stream.CreateOrUpdateConsumer(ctx, jetstream.ConsumerConfig{
+		Durable:       &quot;&quot;,
+		FilterSubject: subjectOf(streamID),
+		DeliverPolicy: jetstream.DeliverAllPolicy,
+		AckPolicy:     jetstream.AckExplicitPolicy,
+	})
+	if err != nil {
+		return nil, []string{err.Error()}
+	}
+
+	batch, err := cons.Fetch(256, jetstream.FetchMaxWait(2*time.Second))
+	if err != nil {
+		return nil, []string{err.Error()}
+	}
+	var ids, versions []string
+	for msg := range batch.Messages() {
+		ids = append(ids, string(msg.Data()))
+		versions = append(versions, msg.Headers().Get(&quot;cqrs-version&quot;))
+		_ = msg.Ack()
+	}
+	return ids, versions
+}
+
+func main() {
+	store, err := os.MkdirTemp(&quot;&quot;, &quot;nats-spike-*&quot;)
+	if err != nil {
+		panic(err)
+	}
+	defer func() { _ = os.RemoveAll(store) }()
+
+	srv, err := server.NewServer(&amp;server.Options{
+		Host:      &quot;127.0.0.1&quot;,
+		Port:      -1,
+		JetStream: true,
+		StoreDir:  store,
+		NoLog:     true,
+		NoSigs:    true,
+		SyncAlways: os.Getenv(&quot;SYNC_ALWAYS&quot;) != &quot;0&quot;,
+	})
+	if err != nil {
+		panic(err)
+	}
+	go srv.Start()
+	if !srv.ReadyForConnections(10 * time.Second) {
+		fmt.Println(&quot;embedded server did not become ready&quot;)
+		os.Exit(2)
+	}
+	defer srv.Shutdown()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
+
+	nc, err := nats.Connect(srv.ClientURL())
+	if err != nil {
+		panic(err)
+	}
+	defer func() { _ = nc.Drain() }()
+
+	js, err := jetstream.New(nc)
+	if err != nil {
+		panic(err)
+	}
+
+	stream, err := js.CreateOrUpdateStream(ctx, jetstream.StreamConfig{
+		Name:               streamName,
+		Subjects:           []string{&quot;cqrs.events.&gt;&quot;},
+		Retention:          jetstream.LimitsPolicy,
+		Storage:            jetstream.FileStorage,
+		AllowAtomicPublish: true,
+		DenyDelete:         true,
+		DenyPurge:          true,
+	})
+	if err != nil {
+		panic(err)
+	}
+
+	fmt.Printf(&quot;server=%s client=%s max_payload=%d sync_always=%v\n&quot;, server.VERSION, nats.Version, nc.MaxPayload(), os.Getenv(&quot;SYNC_ALWAYS&quot;) != &quot;0&quot;)
+
+	if os.Getenv(&quot;MODE&quot;) == &quot;batchtiming&quot; {
+		sample := func(label string, n int, fn func(i int) error) {
+			durs := make([]time.Duration, 0, n)
+			fail := 0
+			for i := 0; i &lt; n; i++ {
+				t0 := time.Now()
+				if err := fn(i); err != nil {
+					fail++
+				}
+				durs = append(durs, time.Since(t0))
+			}
+			sort.Slice(durs, func(a, b int) bool { return durs[a] &lt; durs[b] })
+			var sum time.Duration
+			for _, d := range durs {
+				sum += d
+			}
+			fmt.Printf(&quot;      %-34s n=%d min=%s p50=%s p90=%s max=%s avg=%s fail=%d\n&quot;, label, n,
+				durs[0].Round(time.Microsecond), durs[n/2].Round(time.Microsecond), durs[n*9/10].Round(time.Microsecond),
+				durs[n-1].Round(time.Microsecond), (sum/time.Duration(n)).Round(time.Microsecond), fail)
+		}
+		sample(&quot;single conditional publish&quot;, 40, func(i int) error {
+			_, err := appendExpected(ctx, nc, js, stream, &quot;bt-single&quot;, i, []string{fmt.Sprintf(&quot;s-%d&quot;, i)})
+			return err
+		})
+		sample(&quot;2-msg atomic batch&quot;, 40, func(i int) error {
+			_, err := appendExpected(ctx, nc, js, stream, &quot;bt-batch&quot;, 2*i, []string{fmt.Sprintf(&quot;b-%d-a&quot;, i), fmt.Sprintf(&quot;b-%d-b&quot;, i)})
+			return err
+		})
+		sample(&quot;5-msg atomic batch&quot;, 40, func(i int) error {
+			_, err := appendExpected(ctx, nc, js, stream, &quot;bt-batch5&quot;, 5*i, []string{fmt.Sprintf(&quot;c-%d-a&quot;, i), fmt.Sprintf(&quot;c-%d-b&quot;, i), fmt.Sprintf(&quot;c-%d-c&quot;, i), fmt.Sprintf(&quot;c-%d-d&quot;, i), fmt.Sprintf(&quot;c-%d-e&quot;, i)})
+			return err
+		})
+		sample(&quot;2 separate conditional publishes&quot;, 40, func(i int) error {
+			for j := 0; j &lt; 2; j++ {
+				if _, err := appendExpected(ctx, nc, js, stream, &quot;bt-two&quot;, i*2+j, []string{fmt.Sprintf(&quot;t-%d-%d&quot;, i, j)}); err != nil {
+					return err
+				}
+			}
+			return nil
+		})
+		return
+	}
+
+	for probe := 0; probe &lt; 3; probe++ {
+		t0 := time.Now()
+		_, _ = loadHead(ctx, stream, subjectOf(&quot;timing-probe&quot;))
+		t1 := time.Now()
+		_, _ = js.PublishMsg(ctx, plainMsg(&quot;timing-probe-&quot;+strconv.Itoa(probe), 1, fmt.Sprintf(&quot;tp-%d&quot;, probe)),
+			jetstream.WithExpectLastSequencePerSubject(0), jetstream.WithMsgID(fmt.Sprintf(&quot;tp-%d&quot;, probe)))
+		t2 := time.Now()
+		_, perr := appendExpected(ctx, nc, js, stream, &quot;timing-probe-batch&quot;, probe, []string{fmt.Sprintf(&quot;tb-%d-a&quot;, probe), fmt.Sprintf(&quot;tb-%d-b&quot;, probe)})
+		if perr != nil {
+			fmt.Printf(&quot;      timing probe %d batch error: %v\n&quot;, probe, perr)
+		}
+		t3 := time.Now()
+		fmt.Printf(&quot;      timing probe %d: head=%s single=%s 2msg-batch=%s\n&quot;, probe, t1.Sub(t0).Round(time.Microsecond), t2.Sub(t1).Round(time.Microsecond), t3.Sub(t2).Round(time.Microsecond))
+	}
+
+	// 1. Fresh stream: expected 0 must succeed (expectation value 0 = subject empty).
+	seq, err := appendExpected(ctx, nc, js, stream, &quot;order-1&quot;, 0, []string{&quot;evt-a1&quot;})
+	check(&quot;fresh append with expected=0 (head absent, token 0)&quot;, err == nil &amp;&amp; seq &gt; 0, fmt.Sprintf(&quot;seq=%d err=%v&quot;, seq, err))
+
+	// 2. Stale expected=0: the head read says version 1, so the append is refused.
+	_, err = appendExpected(ctx, nc, js, stream, &quot;order-1&quot;, 0, []string{&quot;evt-a2&quot;})
+	var ev errVersion
+	check(&quot;stale expected=0 refused (version check)&quot;, errors.As(err, &amp;ev) &amp;&amp; ev.have == 1 &amp;&amp; ev.want == 0, fmt.Sprintf(&quot;err=%v&quot;, err))
+
+	// 2b. Raw server CAS with an explicit stale token: 0 means &quot;subject must be empty&quot;.
+	_, err = js.PublishMsg(ctx, plainMsg(&quot;order-1&quot;, 2, &quot;evt-a2&quot;),
+		jetstream.WithExpectLastSequencePerSubject(0), jetstream.WithMsgID(&quot;evt-a2&quot;))
+	code, desc := apiCode(err)
+	check(&quot;server CAS: token 0 on non-empty subject&quot;, code == 10071, fmt.Sprintf(&quot;code=%d desc=%q&quot;, code, desc))
+
+	// 3. Multi-message atomic batch; the expectation rides on the first message only.
+	last, err := stream.Info(ctx)
+	if err != nil {
+		panic(err)
+	}
+	beforeSeq := last.State.LastSeq
+	seq, err = appendExpected(ctx, nc, js, stream, &quot;order-1&quot;, 1, []string{&quot;evt-a2&quot;, &quot;evt-a3&quot;, &quot;evt-a4&quot;})
+	check(&quot;3-msg atomic batch at expected=1&quot;, err == nil &amp;&amp; seq == beforeSeq+3, fmt.Sprintf(&quot;lastSeq=%d (before=%d) err=%v&quot;, seq, beforeSeq, err))
+
+	ids, versions := readSubject(ctx, stream, &quot;order-1&quot;)
+	check(&quot;ordered per-subject read&quot;, strings.Join(ids, &quot;,&quot;) == &quot;evt-a1,evt-a2,evt-a3,evt-a4&quot; &amp;&amp;
+		strings.Join(versions, &quot;,&quot;) == &quot;1,2,3,4&quot;,
+		fmt.Sprintf(&quot;ids=%v versions=%v&quot;, ids, versions))
+
+	// 4. Concurrent appenders with the same expected version: exactly one wins.
+	const racers = 32
+	var wins, conflicts, early atomic.Int32
+	var wg sync.WaitGroup
+	start := time.Now()
+	for i := 0; i &lt; racers; i++ {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			cctx, ccancel := context.WithTimeout(ctx, 10*time.Second)
+			defer ccancel()
+			_, err := appendExpected(cctx, nc, js, stream, &quot;order-1&quot;, 4, []string{fmt.Sprintf(&quot;race-%d&quot;, i)})
+			if err == nil {
+				wins.Add(1)
+				return
+			}
+			var ev errVersion
+			if errors.As(err, &amp;ev) {
+				early.Add(1)
+				return
+			}
+			if c, _ := apiCode(err); c == 10071 || c == 10164 {
+				conflicts.Add(1)
+				return
+			}
+			fmt.Printf(&quot;      racer %d unexpected error: %v\n&quot;, i, err)
+		}(i)
+	}
+	wg.Wait()
+	ids, versions = readSubject(ctx, stream, &quot;order-1&quot;)
+	check(&quot;OCC race: exactly one winner&quot;, wins.Load() == 1 &amp;&amp; conflicts.Load()+early.Load() == racers-1 &amp;&amp; len(ids) == 5 &amp;&amp; conflicts.Load() &gt; 0,
+		fmt.Sprintf(&quot;wins=%d serverCASconflicts=%d headVersionRejections=%d events=%d elapsed=%s&quot;, wins.Load(), conflicts.Load(), early.Load(), len(ids), time.Since(start).Round(time.Millisecond)))
+
+	// 5. Replaying an already-committed batch (same Nats-Msg-Id) must not duplicate.
+	winningID := ids[len(ids)-1]
+	_, err = appendExpected(ctx, nc, js, stream, &quot;order-1&quot;, 5, []string{winningID, winningID + &quot;-x&quot;})
+	code, desc = apiCode(err)
+	after, _ := readSubject(ctx, stream, &quot;order-1&quot;)
+	check(&quot;batch replay with same msg-ids is rejected&quot;, err != nil &amp;&amp; len(after) == 5,
+		fmt.Sprintf(&quot;code=%d desc=%q events=%d&quot;, code, desc, len(after)))
+
+	// 6. Single-publish dedup returns a success ack flagged duplicate.
+	_, err = js.Publish(ctx, subjectOf(&quot;order-2&quot;), []byte(&quot;dup&quot;), jetstream.WithMsgID(&quot;dup-1&quot;))
+	check(&quot;first publish of msg-id&quot;, err == nil, fmt.Sprint(err))
+	ack, err := js.Publish(ctx, subjectOf(&quot;order-2&quot;), []byte(&quot;dup&quot;), jetstream.WithMsgID(&quot;dup-1&quot;))
+	check(&quot;duplicate msg-id acked as duplicate&quot;, err == nil &amp;&amp; ack != nil &amp;&amp; ack.Duplicate,
+		fmt.Sprintf(&quot;duplicate=%v err=%v&quot;, ack != nil &amp;&amp; ack.Duplicate, err))
+
+	// 7. Journal-style reads across all subjects, then resume by stream sequence.
+	before, err := stream.Info(ctx)
+	if err != nil {
+		panic(err)
+	}
+	for i := 0; i &lt; 20; i++ {
+		if _, err := appendExpected(ctx, nc, js, stream, &quot;bulk&quot;, i, []string{fmt.Sprintf(&quot;bulk-%d&quot;, i)}); err != nil {
+			panic(err)
+		}
+	}
+	info, err := stream.Info(ctx)
+	check(&quot;stream info after bulk&quot;, err == nil &amp;&amp; info.State.Msgs == before.State.Msgs+20,
+		fmt.Sprintf(&quot;msgs=%d-&gt;%d err=%v&quot;, before.State.Msgs, info.State.Msgs, err))
+
+	fromSeq := before.State.LastSeq + 5
+	resume, err := stream.CreateOrUpdateConsumer(ctx, jetstream.ConsumerConfig{
+		Durable:       &quot;resume-probe&quot;,
+		DeliverPolicy: jetstream.DeliverByStartSequencePolicy,
+		OptStartSeq:   fromSeq,
+		AckPolicy:     jetstream.AckExplicitPolicy,
+	})
+	if err != nil {
+		panic(err)
+	}
+	batch, err := resume.Fetch(100, jetstream.FetchMaxWait(2*time.Second))
+	if err != nil {
+		panic(err)
+	}
+	var seqs []uint64
+	for msg := range batch.Messages() {
+		meta, _ := msg.Metadata()
+		seqs = append(seqs, meta.Sequence.Stream)
+		_ = msg.Ack()
+	}
+	sorted := sort.SliceIsSorted(seqs, func(i, j int) bool { return seqs[i] &lt; seqs[j] })
+	check(&quot;resume by stream sequence token&quot;, len(seqs) == 16 &amp;&amp; sorted &amp;&amp; seqs[0] == fromSeq &amp;&amp; seqs[len(seqs)-1] == info.State.LastSeq,
+		fmt.Sprintf(&quot;n=%d first=%d last=%d sorted=%v&quot;, len(seqs), seqs[0], seqs[len(seqs)-1], sorted))
+
+	// 8. Loopback latency of one OCC append (head read + atomic publish), n=200.
+	const n = 100
+	start = time.Now()
+	for i := 0; i &lt; n; i++ {
+		if _, err := appendExpected(ctx, nc, js, stream, &quot;lat&quot;, i, []string{fmt.Sprintf(&quot;lat-%d&quot;, i)}); err != nil {
+			panic(err)
+		}
+	}
+	per := time.Since(start) / n
+	check(&quot;loopback OCC append latency sample&quot;, per &gt; 0, fmt.Sprintf(&quot;avg=%s per append over %d appends (R1 file, sync_always)&quot;, per, n))
+
+	// 9. KeyValue compare-and-set (the same per-subject expectation underneath).
+	kv, err := js.CreateKeyValue(ctx, jetstream.KeyValueConfig{Bucket: &quot;cqrs_probe&quot;})
+	if err != nil {
+		panic(err)
+	}
+	rev, err := kv.Create(ctx, &quot;order-1&quot;, []byte(&quot;v1&quot;))
+	check(&quot;kv create&quot;, err == nil &amp;&amp; rev == 1, fmt.Sprintf(&quot;rev=%d err=%v&quot;, rev, err))
+	_, err = kv.Update(ctx, &quot;order-1&quot;, []byte(&quot;v2&quot;), rev+7)
+	check(&quot;kv CAS with wrong revision fails&quot;, errors.Is(err, jetstream.ErrKeyRevisionMismatch), fmt.Sprint(err))
+	rev2, err := kv.Update(ctx, &quot;order-1&quot;, []byte(&quot;v2&quot;), rev)
+	check(&quot;kv CAS with right revision&quot;, err == nil &amp;&amp; rev2 == 2, fmt.Sprintf(&quot;rev=%d err=%v&quot;, rev2, err))
+
+	// 10. Payload cap: headers + body count against max_payload.
+	_, err = js.Publish(ctx, subjectOf(&quot;big&quot;), make([]byte, int(nc.MaxPayload())+1))
+	time.Sleep(200 * time.Millisecond)
+	check(&quot;oversize publish is refused&quot;, err != nil, fmt.Sprintf(&quot;err=%v connected_after=%v&quot;, err, nc.IsConnected()))
+
+	fmt.Printf(&quot;\nfailures=%d\n&quot;, failures)
+	if failures &gt; 0 {
+		os.Exit(1)
+	}
+}</code></pre>
+          </details>
+          <details>
+            <summary>Raw output &mdash; 16 checks, server default sync</summary>
+            <pre><code>server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=false
+      timing probe 0: head=501µs single=30.981ms 2msg-batch=330.087ms
+      timing probe 1 batch error: version conflict: stream at version 2, expected 1
+      timing probe 1: head=463µs single=185µs 2msg-batch=325µs
+      timing probe 2: head=176µs single=152µs 2msg-batch=114.67ms
+PASS  fresh append with expected=0 (head absent, token 0)  seq=8 err=&lt;nil&gt;
+PASS  stale expected=0 refused (version check)             err=version conflict: stream at version 1, expected 0
+PASS  server CAS: token 0 on non-empty subject             code=10071 desc=&quot;wrong last sequence: 8&quot;
+PASS  3-msg atomic batch at expected=1                     lastSeq=11 (before=8) err=&lt;nil&gt;
+PASS  ordered per-subject read                             ids=[evt-a1 evt-a2 evt-a3 evt-a4] versions=[1 2 3 4]
+PASS  OCC race: exactly one winner                         wins=1 serverCASconflicts=31 headVersionRejections=0 events=5 elapsed=2.051s
+PASS  batch replay with same msg-ids is rejected           code=10201 desc=&quot;atomic publish batch contains duplicate message id&quot; events=5
+PASS  first publish of msg-id                              &lt;nil&gt;
+PASS  duplicate msg-id acked as duplicate                  duplicate=true err=&lt;nil&gt;
+PASS  stream info after bulk                               msgs=13-&gt;33 err=&lt;nil&gt;
+PASS  resume by stream sequence token                      n=16 first=18 last=33 sorted=true
+PASS  loopback OCC append latency sample                   avg=662.291µs per append over 100 appends (R1 file, sync_always)
+PASS  kv create                                            rev=1 err=&lt;nil&gt;
+PASS  kv CAS with wrong revision fails                     nats: nats: API error: code=400 err_code=10071 description=wrong last sequence: 1: nats: key revision mismatch
+PASS  kv CAS with right revision                           rev=2 err=&lt;nil&gt;
+PASS  oversize publish is refused                          err=nats: maximum payload exceeded connected_after=true
+
+failures=0</code></pre>
+          </details>
+          <details>
+            <summary>Raw output &mdash; 16 checks, sync: always</summary>
+            <pre><code>server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=true
+      timing probe 0: head=3.359ms single=39.926ms 2msg-batch=372.416ms
+      timing probe 1 batch error: version conflict: stream at version 2, expected 1
+      timing probe 1: head=342µs single=35.351ms 2msg-batch=606µs
+      timing probe 2: head=141µs single=60.028ms 2msg-batch=242.966ms
+PASS  fresh append with expected=0 (head absent, token 0)  seq=8 err=&lt;nil&gt;
+PASS  stale expected=0 refused (version check)             err=version conflict: stream at version 1, expected 0
+PASS  server CAS: token 0 on non-empty subject             code=10071 desc=&quot;wrong last sequence: 8&quot;
+PASS  3-msg atomic batch at expected=1                     lastSeq=11 (before=8) err=&lt;nil&gt;
+PASS  ordered per-subject read                             ids=[evt-a1 evt-a2 evt-a3 evt-a4] versions=[1 2 3 4]
+PASS  OCC race: exactly one winner                         wins=1 serverCASconflicts=31 headVersionRejections=0 events=5 elapsed=5.145s
+PASS  batch replay with same msg-ids is rejected           code=10201 desc=&quot;atomic publish batch contains duplicate message id&quot; events=5
+PASS  first publish of msg-id                              &lt;nil&gt;
+PASS  duplicate msg-id acked as duplicate                  duplicate=true err=&lt;nil&gt;
+PASS  stream info after bulk                               msgs=13-&gt;33 err=&lt;nil&gt;
+PASS  resume by stream sequence token                      n=16 first=18 last=33 sorted=true
+PASS  loopback OCC append latency sample                   avg=69.137627ms per append over 100 appends (R1 file, sync_always)
+PASS  kv create                                            rev=1 err=&lt;nil&gt;
+PASS  kv CAS with wrong revision fails                     nats: nats: API error: code=400 err_code=10071 description=wrong last sequence: 1: nats: key revision mismatch
+PASS  kv CAS with right revision                           rev=2 err=&lt;nil&gt;
+PASS  oversize publish is refused                          err=nats: maximum payload exceeded connected_after=true
+
+failures=0</code></pre>
+          </details>
+          <details>
+            <summary>Raw output &mdash; latency mode, server default sync</summary>
+            <pre><code>server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=false
+      single conditional publish         n=40 min=104µs p50=159µs p90=1.404ms max=20.268ms avg=940µs fail=0
+      2-msg atomic batch                 n=40 min=18.931ms p50=249.671ms p90=2.731071s max=5.37612s avg=948.949ms fail=0
+      5-msg atomic batch                 n=40 min=52.929ms p50=244.17ms p90=792.745ms max=3.324044s avg=397.417ms fail=0
+      2 separate conditional publishes   n=40 min=153µs p50=225µs p90=6.402ms max=16.604ms avg=1.407ms fail=0</code></pre>
+          </details>
+        </section>
+
+        <!-- Appendix B -->
+        <section id="appendix-plan">
+          <h2><span class="num">B</span>Appendix B &mdash; the 2026-05-29 plan</h2>
+          <p>
+            <code>docs/research/nats-jetstream-implementation-plan.html</code>
+            (status &ldquo;Planning&rdquo;) already proposed a native
+            <code>jetstream/</code> module. It was written before the
+            metaengine, before ADR-0123 and ADR-0142, and its shape shows it.
+            What this report keeps, corrects and declines:
+          </p>
+          <table class="compare">
+            <thead>
+              <tr>
+                <th>2026-05-29 plan</th>
+                <th>This report</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Module <code>jetstream/</code> implementing <code>event.Store</code>, <code>event.Bus</code>, KV checkpoints and snapshots beside <code>storage/</code></td>
+                <td class="no">Decline: the engine model is now the only home for durable I/O (ADR-0142); the WAL is <code>metaengine/natsengine</code>, the transport is <code>natsio</code></td>
+              </tr>
+              <tr>
+                <td>Dependency <code>github.com/nats-io/nats.go/v2</code></td>
+                <td class="no">Does not exist as a module path (pkg.go.dev returns 404); the JetStream API lives in <code>github.com/nats-io/nats.go/jetstream</code></td>
+              </tr>
+              <tr>
+                <td>Optimistic concurrency by counting the subject&rsquo;s messages through <code>stream.Info</code> (its risk R2)</td>
+                <td class="yes">Solved by the server-side per-subject CAS header, which the plan did not know; executed here</td>
+              </tr>
+              <tr>
+                <td>Bus as a dual write to Core NATS and the stream</td>
+                <td class="yes">Durable pull consumers on the stream only; no second write</td>
+              </tr>
+              <tr>
+                <td>Checkpoints and snapshots in KeyValue: &ldquo;perfect fit&rdquo;</td>
+                <td class="yes">Still true; they would ride <code>DedupStore</code> and the checkpoint engine path as optional capabilities</td>
+              </tr>
+              <tr>
+                <td><code>BackwardsSource</code> not feasible</td>
+                <td class="yes">Confirmed; refused</td>
+              </tr>
+              <tr>
+                <td>&ldquo;JetStream is the only module that provides all 5 interfaces (&hellip;) in both embedded and distributed modes&rdquo;</td>
+                <td class="no">Overstated: KeyValue cannot serve read models, and there is no cross-stream transaction</td>
+              </tr>
+            </tbody>
+          </table>
+          <p>
+            Recommended disposition: add a dated banner to that file pointing
+            here, in the repo&rsquo;s &ldquo;reconcile, don&rsquo;t
+            rewrite&rdquo; style. Not done in this session because the file is
+            a shipped artifact and the banner is an owner-visible edit.
+          </p>
+        </section>
+
+        <!-- Footer -->
+        <footer class="footer">
+          <p>
+            Generated 2026-11-29 &middot; Series: docs/research (editorial), after
+            the 2026-11-25 change-management assessment &middot; Library facts
+            verified against the working tree at <code>59bafc1a6</code>;
+            external claims verified against primary sources fetched
+            2026-11-29; UNVERIFIED items labelled inline &middot; Executed on
+            nats-server v2.15.3 and nats.go v1.55.0 (embedded, loopback) &middot;
+            Feeds proposed decision D44
+          </p>
+        </footer>
+      </main>
+    </div>
+
+    <!-- Progressive-enhancement scrollspy. Nav still works without JS via anchor links. -->
+    <script>
+      (function () {
+        if (!("IntersectionObserver" in window)) return;
+        var nav = document.querySelector("[data-nav]");
+        if (!nav) return;
+        var links = nav.querySelectorAll('a[href^="#"]');
+        var ids = Array.from(links).map(function (l) {
+          return l.getAttribute("href").slice(1);
+        });
+        var sections = ids
+          .map(function (id) {
+            return document.getElementById(id);
+          })
+          .filter(Boolean);
+        if (!sections.length) return;
+        var observer = new IntersectionObserver(
+          function (entries) {
+            entries.forEach(function (entry) {
+              if (entry.isIntersecting) {
+                links.forEach(function (link) {
+                  link.classList.toggle(
+                    "active",
+                    link.getAttribute("href") === "#" + entry.target.id,
+                  );
+                });
+              }
+            });
+          },
+          { rootMargin: "-80px 0px -60% 0px", threshold: 0 },
+        );
+        sections.forEach(function (s) {
+          observer.observe(s);
+        });
+      })();
+    </script>
+  </body>
+</html>

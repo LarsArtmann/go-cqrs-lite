@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	cbid "github.com/larsartmann/go-branded-id"
 	errorfamily "github.com/larsartmann/go-error-family"
@@ -81,6 +82,15 @@ func ParseStreamID(s string) (StreamID, error) {
 	}
 
 	// art-dupl:accept ADR-0152 v5 copy-forward twin of the v4 train (region start moved by the v4 UTF-8 boundary fix); removed with v4 in T26
+	if !utf8.ValidString(s) {
+		var zero StreamID
+
+		return zero, errorfamily.NewRejection(
+			"id.parse_stream_not_utf8",
+			"cannot parse invalid UTF-8 string as StreamID",
+		)
+	}
+
 	return cbid.NewID[StreamMarker](s), nil
 }
 

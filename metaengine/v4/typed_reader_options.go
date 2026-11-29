@@ -3,6 +3,9 @@ package metaengine
 import (
 	"fmt"
 	"reflect"
+	"slices"
+
+	errorfamily "github.com/larsartmann/go-error-family"
 )
 
 // applyScanOptions builds the config of one Scan/ScanPage/aggregate call: the
@@ -98,17 +101,48 @@ func validateScanFilters(filters []FilterSpec) error {
 }
 
 // aggregateFilters resolves the options of an aggregate-style call (Count,
-// Sum, Distinct, Grouped*, Multi*) into the filter list the engine receives.
+// Sum, Distinct, Grouped*, Multi*) into the filter list the engine receives,
+// and reports whether the call must stay in Go (goOnly).
 // The aggregate entry points bypass scanItemsConfigured, so without this the
 // raw operator and column reached SQL text unchecked.
-func (r *TypedReader[V]) aggregateFilters(opts ...ScanOption) ([]FilterSpec, error) {
+//
+// goOnly is true when OR groups ([WithOr]) are present: no aggregate engine
+// interface takes them, so pushing only the AND filters would aggregate over
+// rows the caller excluded.
+func (r *TypedReader[V]) aggregateFilters(opts ...ScanOption) ([]FilterSpec, bool, error) {
 	cfg := r.applyScanOptions(opts)
 	cfg = expandScanFilters(cfg)
 	if err := validateScanFilters(cfg.filters); err != nil {
-		return nil, err
+		return nil, false, err
 	}
 
-	return cfg.filters, nil
+	if len(cfg.orGroups) == 0 {
+		return cfg.filters, false, nil
+	}
+
+	// The in-Go path is the only correct one here; without a closure scan
+	// there is no way to honour the groups, so refuse instead of answering
+	// over the wrong rows.
+	if eng, ok := r.store.collectionEngine(r.collection); ok {
+		if _, ok := eng.(ScanBackend); !ok {
+			return nil, true, errorfamily.NewRejection("metaengine.or_groups_need_go_scan",
+				"metaengine: OR groups (WithOr) cannot be aggregated on engine "+
+					eng.Profile().Name+", which has no closure scan")
+		}
+	}
+
+	return cfg.filters, true, nil
+}
+
+// aggregateFallbackOpts returns the options of the in-Go aggregate fallback.
+// An OR-grouped call reads every matching row: the aggregate interfaces were
+// skipped for it, and a bounded read would silently aggregate a prefix.
+func aggregateFallbackOpts(opts []ScanOption, goOnly bool) []ScanOption {
+	if !goOnly {
+		return opts
+	}
+
+	return append(slices.Clip(opts), WithLimit(0))
 }
 
 // validateIdentifiers checks the aggregate argument columns (value column,

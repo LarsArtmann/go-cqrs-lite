@@ -366,15 +366,18 @@ afterwards (the restore line would otherwise bring it back).
   catalog's own title — one spec file travels across catalogs. Pinned by
   `TestLoadExportCatalogTitleSentinel`.
 
-## Corrupted shared toolchain caches (2026-10-23 repair recipe; paths updated 2026-10-28)
+## Corrupted shared toolchain caches (2026-10-23 repair recipe; paths updated 2026-11-29)
 
-`GOMODCACHE`/`GOPATH` sit at go's defaults (`~/go/pkg/mod`, `~/go`) — shared
+`GOMODCACHE` is THE standard cache `/mnt/buildcache/go-mod` since 2026-11-29
+(owner directive; go's default `~/go/pkg/mod` on hosts without
+`/mnt/buildcache`), `GOPATH` stays at go's default (`~/go`) — both shared
 across ALL sessions and repos, and a half-written extraction (usually after a
 killed verify mid-download) makes every `go` command die with
 `archive/tar: invalid tar header` or `file already exists` from the module
 cache. Repair: `go clean -modcache` (handles the read-only bits itself), or
-manually `chmod -R u+w ~/go/pkg/mod` (the cache marks extracted trees
-read-only, so a straight delete fails), then `trash ~/go/pkg/mod`, then re-run
+manually `chmod -R u+w "$(go env GOMODCACHE)"` (the cache marks extracted
+trees read-only, so a straight delete fails), then `trash "$(go env
+GOMODCACHE)"`, then re-run
 any `go build` — the toolchain re-downloads cleanly. Never `rm -rf` (the
 safety rule) and never hand-edit inside the cache; also build scratch binaries
 with `-o /tmp/…` because the auto-commit daemon absorbs repo-root strays

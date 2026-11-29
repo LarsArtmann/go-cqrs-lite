@@ -4,15 +4,16 @@ import "context"
 
 // Count returns the number of values matching the given filter options.
 // When the engine implements AggregateReader, COUNT(*) is pushed to SQL;
-// otherwise it falls back to Scan + len(rows).
+// otherwise it falls back to Scan + len(rows). A call with [WithOr] groups is
+// always computed in Go from every matching row (see [WithOr]).
 func (r *TypedReader[V]) Count(ctx context.Context, opts ...ScanOption) (int, error) {
-	filters, err := r.aggregateFilters(opts...)
+	filters, goOnly, err := r.aggregateFilters(opts...)
 	if err != nil {
 		return 0, err
 	}
 
 	eng, ok := r.store.collectionEngine(r.collection)
-	if ok {
+	if ok && !goOnly {
 		if ar, ok := eng.(AggregateReader); ok {
 			n, err := ar.Aggregate(ctx, r.collection, AggregateCount, "", filters)
 			if err != nil {
@@ -23,7 +24,7 @@ func (r *TypedReader[V]) Count(ctx context.Context, opts ...ScanOption) (int, er
 		}
 	}
 
-	rows, err := r.Scan(ctx, opts...)
+	rows, err := r.Scan(ctx, aggregateFallbackOpts(opts, goOnly)...)
 	if err != nil {
 		return 0, err
 	}
@@ -32,7 +33,8 @@ func (r *TypedReader[V]) Count(ctx context.Context, opts ...ScanOption) (int, er
 }
 
 // Sum returns the sum of a numeric column across matching rows.
-// Uses SQL SUM pushdown when the engine supports it.
+// Uses SQL SUM pushdown when the engine supports it; a call with [WithOr]
+// groups is computed in Go from every matching row (see [WithOr]).
 func (r *TypedReader[V]) Sum(
 	ctx context.Context,
 	column string,
@@ -70,14 +72,14 @@ func (r *TypedReader[V]) Avg(
 
 // aggregatePushdown tries SQL pushdown for a single aggregate function.
 // Falls back to in-Go computation via Scan when the engine doesn't support
-// AggregateReader.
+// AggregateReader or when the call carries OR groups.
 func (r *TypedReader[V]) aggregatePushdown(
 	ctx context.Context,
 	fn AggregateFn,
 	column string,
 	opts ...ScanOption,
 ) (float64, error) {
-	filters, err := r.aggregateFilters(opts...)
+	filters, goOnly, err := r.aggregateFilters(opts...)
 	if err != nil {
 		return 0, err
 	}
@@ -88,14 +90,14 @@ func (r *TypedReader[V]) aggregatePushdown(
 	}
 
 	eng, ok := r.store.collectionEngine(r.collection)
-	if ok {
+	if ok && !goOnly {
 		if ar, ok := eng.(AggregateReader); ok {
 			return ar.Aggregate(ctx, r.collection, fn, column, filters) //nolint:wrapcheck
 		}
 	}
 
 	// Fallback: in-Go aggregation via Scan.
-	rows, err := r.Scan(ctx, opts...)
+	rows, err := r.Scan(ctx, aggregateFallbackOpts(opts, goOnly)...)
 	if err != nil {
 		return 0, err
 	}

@@ -148,6 +148,14 @@ func FuzzAggregateIDFrom(f *testing.F) {
 		s := stringerFunc(func() string { return input })
 		got := id.StreamIDFrom(s)
 
+		if !utf8.ValidString(input) {
+			if !got.IsZero() {
+				t.Errorf("StreamIDFrom(invalid UTF-8): got %q, want the zero StreamID", got.Get())
+			}
+
+			return
+		}
+
 		if got.Get() != input {
 			t.Errorf("StreamIDFrom: got %q, want %q", got.Get(), input)
 		}

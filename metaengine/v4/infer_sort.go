@@ -36,14 +36,24 @@ func autoInferSort(_, resultType reflect.Type, cfg QueryConfig) QueryConfig {
 
 	resultFields := buildFieldIndex(elemType)
 
+	// Engines address the column inside the stored JSON document, so a
+	// tagged field must be sorted by its json name, not its Go name.
 	for _, name := range sortableFieldNames {
-		if _, ok := resultFields[name]; ok {
-			cfg.sortAccessor = sortAccessor{
-				spec: &SortSpec{Column: name, Desc: true},
-			}
-
-			break
+		field, ok := resultFields[name]
+		if !ok {
+			continue
 		}
+
+		column := name
+		if field.jsonName != "" {
+			column = field.jsonName
+		}
+
+		cfg.sortAccessor = sortAccessor{
+			spec: &SortSpec{Column: column, Desc: true},
+		}
+
+		break
 	}
 
 	return cfg

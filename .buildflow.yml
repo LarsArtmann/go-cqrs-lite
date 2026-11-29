@@ -20,16 +20,17 @@ tool_options:
 # sandbox the pinned go_1_27 already satisfies the directive, so no
 # download is attempted.
 env:
-  # Ambient shells export /mnt/buildcache cache paths (87% full — the
-  # 2026-09-22 ENOSPC class); force go's real defaults (unsnapshotted
-  # ~/.cache = @cache-home) + disk-backed scratch off the 48G /tmp tmpfs.
-  # Mirrors scripts/go-env.sh (docs/agents/gowork-modes.md).
+  # /mnt/buildcache is THE standard Go cache (owner directive 2026-11-29):
+  # GOCACHE/GOLANGCI_LINT_CACHE resolve there through the ~/.cache
+  # symlinks (= @cache-home), GOMODCACHE and scratch sit on it directly —
+  # scratch stays off the shared 48G /tmp tmpfs. Mirrors scripts/go-env.sh
+  # (docs/agents/gowork-modes.md).
   GOCACHE: /home/lars/.cache/go-build
-  GOMODCACHE: /home/lars/go/pkg/mod
+  GOMODCACHE: /mnt/buildcache/go-mod
   GOPATH: /home/lars/go
   GOLANGCI_LINT_CACHE: /home/lars/.cache/golangci-lint
-  GOTMPDIR: /home/lars/.cache/go-tmp
-  TMPDIR: /home/lars/.cache/go-tmp
+  GOTMPDIR: /mnt/buildcache/go-tmp
+  TMPDIR: /mnt/buildcache/go-tmp
 
 exclude:
   - "**/docserver/static/**"

@@ -27,7 +27,8 @@ type ExplainableScan interface {
 
 // Explain returns the SQL that would execute for a scan query, without running
 // it. Useful for debugging pushdown, verifying index usage, and understanding
-// query plans.
+// query plans. A scan with [WithOr] groups never runs as SQL; Explain then
+// says so instead of showing the AND filters alone.
 //
 //	reader := metaengine.NewReader[V](store, "find_user")
 //	sql, args := reader.Explain(ctx,
@@ -50,6 +51,11 @@ func (r *TypedReader[V]) Explain(
 
 	// Exported interface: external engines (duckdb, pg) that can't implement
 	// the unexported scanConfig-based method.
+	if len(cfg.orGroups) > 0 {
+		return "-- OR groups (WithOr) are evaluated in Go over every row; no SQL " +
+			"runs for this scan on " + eng.Profile().Name, nil
+	}
+
 	if es, ok := eng.(ExplainableScan); ok {
 		filters := cfg.filters
 

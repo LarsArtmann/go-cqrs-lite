@@ -83,6 +83,9 @@ func matchFields(srcType, dstType reflect.Type) []fieldMapping {
 type dstFieldEntry struct {
 	idx  int
 	Type reflect.Type
+	// jsonName is the name engines store the field under (its json tag), or
+	// "" when that is the Go name.
+	jsonName string
 }
 
 // buildFieldIndex creates a name → dstFieldEntry map for all exported fields.
@@ -92,7 +95,12 @@ func buildFieldIndex(t reflect.Type) map[string]dstFieldEntry {
 	for i := range t.NumField() {
 		f := t.Field(i)
 		if f.IsExported() {
-			index[f.Name] = dstFieldEntry{idx: i, Type: f.Type}
+			entry := dstFieldEntry{idx: i, Type: f.Type}
+			if json := JSONFieldName(f); json != f.Name {
+				entry.jsonName = json
+			}
+
+			index[f.Name] = entry
 		}
 	}
 
