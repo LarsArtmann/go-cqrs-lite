@@ -62,15 +62,12 @@ warnings_budget:
 # vs library-pin split brain" row). Re-enable only when the lib re-bump lands
 # (nixpkgs ships a true 1100-era generator) — together with the pin bump.
 #
-# go-generate SKIPPED 2026-11-27: the repo's only //go:generate directive
-# (example/goal-shaped-app) names cqrs-gen, a tool train that cuts no releases
-# and is not on PATH where BuildFlow runs, so the step's pre-flight failed on
-# every run ("requires generator binaries that are not installed or not in
-# PATH: cqrs-gen"). Freshness of the generated file is owned by two gates that
-# run the generator themselves: TestDogfoodIsFresh (cmd/cqrs-gen/v4) and the
-# cqrs-gen-output leg of scripts/check-generated-artifacts.sh. Drop this skip
-# when a second directive needs the step or the generator ships on PATH.
+# go-generate RE-ENABLED 2026-11-28: the 2026-11-27 skip existed only because
+# cqrs-gen was not on PATH where BuildFlow runs. It is installed now
+# (go build -o ~/go/bin/cqrs-gen ./cmd/cqrs-gen/v4) and
+# `cqrs-gen --catalog . --check` in example/goal-shaped-app reports the
+# generated file up to date, so the skip's own exit condition — the generator
+# ships on PATH — is met.
 skip_steps:
   - license-check
   - templ-generate
-  - go-generate
