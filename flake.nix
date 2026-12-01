@@ -167,13 +167,18 @@
         };
 
       # Prepared source for building cmd/cqrs-lint/v4 as a distributable binary.
-      mkCqrsLintSource =
-        pkgs:
+      mkCqrsLintSource = pkgs: mkCliSource "cqrs-lint" pkgs;
+
+      # Prepared source for any distributable CLI under cmd/<name>/v4. Every
+      # cmd module has its own go.mod; the shared replaces keep the sandbox
+      # off the network (go-finding is private, the rest are pinned anyway).
+      mkCliSource =
+        name: pkgs:
         mkPreparedSourceFn pkgs {
-          name = "cqrs-lint";
+          inherit name;
           inherit version;
           src = builtins.path {
-            path = ./cmd/cqrs-lint/v4;
+            path = ./cmd/${name}/v4;
             name = "source";
             filter =
               path: _type:
@@ -186,14 +191,65 @@
           };
           deps = preparedDeps;
           subModules = preparedSubModules;
-          # cqrs-lint v4.13.0 gained public proxy-served deps (go-etag
-          # submodules, go-sqlitestore) — exclude them from private-dep
-          # validation (option 3 of the mkPreparedSource error guidance).
+          # Public proxy-served modules that match the private-dep pattern:
+          # the go-cqrs-lite siblings a cmd module imports at a released
+          # version, plus go-etag, go-sqlitestore, go-flightrecorder, go-sse.
           publicDeps = [
             "github.com/larsartmann/go-etag/entitytag"
             "github.com/larsartmann/go-etag/server"
             "github.com/larsartmann/go-sqlitestore"
+            "github.com/larsartmann/go-codec"
+            "github.com/larsartmann/go-flightrecorder"
+            "github.com/larsartmann/go-sse"
+            "github.com/larsartmann/go-cqrs-lite"
           ];
+        };
+
+      # One distributable CLI built from cmd/<name>/v4 (standalone module).
+      mkCli =
+        pkgs: name: description: vendorHash:
+        (pkgs.buildGoModule.override { go = goToolchain pkgs; }) {
+          pname = name;
+          inherit version;
+
+          src = mkCliSource name pkgs;
+
+          inherit vendorHash;
+          proxyVendor = true;
+
+          subPackages = [ "." ];
+
+          ldflags = [
+            "-s"
+            "-w"
+            "-X main.commitHash=${builtins.substring 0 7 (self.rev or self.dirtyRev or "dev")}"
+            "-X main.buildDate=${self.lastModifiedDate or "unknown"}"
+          ];
+
+          env = {
+            CGO_ENABLED = "0";
+            GOWORK = "off";
+          };
+
+          preBuild = ''
+            export HOME=$TMPDIR
+            go mod tidy
+          '';
+
+          doCheck = false;
+
+          meta = with pkgs.lib; {
+            inherit description;
+            license = licenses.mit;
+            maintainers = [
+              {
+                name = "Lars Artmann";
+                github = "LarsArtmann";
+              }
+            ];
+            mainProgram = name;
+            platforms = platforms.unix;
+          };
         };
 
       # Prepared source for the md-go-validator docs gate binary.
@@ -1053,7 +1109,7 @@
 
               src = mkCqrsLintSource pkgs;
 
-              vendorHash = "sha256-Wb4haJX30rrZ8p+gI8IVO9M9zIjOJenDDiZqaxU6Q2g=";
+              vendorHash = "sha256-b7Ye635bEa4C9m3GZhpeLRX5Byuiaw4Q4jUhhDj6E8o=";
               proxyVendor = true;
 
               subPackages = [ "." ];
@@ -1092,6 +1148,18 @@
                 platforms = platforms.unix;
               };
             };
+
+            # The sibling CLIs under cmd/<name>/v4, each a standalone module
+            # built like cqrs-lint. SystemNix installs all four.
+            cqrs-gen =
+              mkCli pkgs "cqrs-gen" "Code generator for go-cqrs-lite consumers"
+                "sha256-+vROm6zIS8RGxhJMvANmv6qO9MBnDvJl9XK2K5G2w+w=";
+            cqrs-upgrade =
+              mkCli pkgs "cqrs-upgrade" "Dependency upgrader for go-cqrs-lite consumers"
+                "sha256-h1cKV4VLZ5YiqW1G71pWkvzo+yFZRtS4ZtIunK2JXCw=";
+            cqrs-bench =
+              mkCli pkgs "cqrs-bench" "Benchmark harness for go-cqrs-lite engines"
+                "sha256-Ikc8Yq+io9+9yiQDedUnVE5F2GttI37UGiUn/m6rH4Q=";
 
             # Docs gate binary: validates ```go fences in Markdown/MDX.
             # Built from the md-go-validator flake=false input via the shared
@@ -2484,6 +2552,22 @@
         overlays.cqrs-lint = final: _prev: {
           cqrs-lint = self.packages.${final.stdenv.system}.cqrs-lint;
         };
+        # All four CLIs under cmd/<name>/v4 as one overlay.
+        overlays.cli =
+          final: _prev:
+          builtins.listToAttrs (
+            map
+              (name: {
+                inherit name;
+                value = self.packages.${final.stdenv.system}.${name};
+              })
+              [
+                "cqrs-lint"
+                "cqrs-gen"
+                "cqrs-upgrade"
+                "cqrs-bench"
+              ]
+          );
       };
     };
 }
