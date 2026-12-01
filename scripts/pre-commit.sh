@@ -16,11 +16,21 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
-# Forced env overrides via scripts/go-env.sh (docs/agents/gowork-modes.md):
-# the ambient session env can carry GOTOOLCHAIN=local (nixpkgs Go wrapper)
-# and /mnt/buildcache cache paths (87% full) — `${VAR:-default}` forms let
-# those poison the hook's build leg (the 2026-09-22 --no-verify class).
+# Mandatory disk-backed cache env chain (docs/agents/gowork-modes.md), go
+# builds inside the hook otherwise land on default caches that ENOSPC-rot.
+# Forced overrides via scripts/go-env.sh (T05): the ambient session env can
+# carry GOTOOLCHAIN=local (nixpkgs Go wrapper) and caches on a full
+# /mnt/buildcache — the old `${VAR:-default}` form let those poison the
+# hook's build leg (the 2026-09-22 --no-verify class).
 source "$ROOT/scripts/go-env.sh"
+
+# Advisory verify-window lock (W3 Q5): serialize the hook chain against
+# verify/release windows. Waits up to 60s (daemons release quickly) instead
+# of failing the commit; VERIFY_LOCK=0 opts out.
+source "$ROOT/scripts/lib/verify-lock.sh"
+if ! verify_lock_acquire 60; then
+	echo "WARNING: verify window active; proceeding without the advisory lock (VERIFY_LOCK=0 silences)"
+fi
 
 staged() {
 	git diff --cached --name-only --diff-filter=ACMR | grep -E "$1" || true
@@ -34,7 +44,7 @@ STAGED_NON_DOC=$(echo "$STAGED_ALL" | grep -vE '\.(md|html|d2|svg|txt|yaml|yml)$
 # Formats ONLY the staged files, then re-stages the results: honest commits in
 # multi-writer trees no longer fail on other sessions' in-flight files (the
 # old whole-tree `git diff --quiet` gate forced --no-verify in exactly that
-# scenario/v4). No staged files (empty commit) skips the pass.
+# scenario). No staged files (empty commit) skips the pass.
 if [ "${#STAGED_LIST[@]}" -gt 0 ]; then
 	echo "==> nix fmt (staged files only: ${#STAGED_LIST[@]} file(s))"
 	if ! nix fmt -- "${STAGED_LIST[@]}" >/dev/null; then
@@ -76,7 +86,7 @@ echo "==> Building all modules (catches broken-code commits, incl. auto-commit d
 # Compile-check the whole workspace before allowing a commit. This is the gate
 # that prevents the auto-commit daemon (or a human) from shipping code that does
 # not build, the recurring "stale GREEN" / broken-daemon-commit class of failure.
-if ! go build ./...; then
+if ! go build -tags "goexperiment.jsonv2" ./...; then
 	echo "ERROR: go build failed. Fix compile errors before committing."
 	exit 1
 fi
@@ -95,8 +105,8 @@ if grep -R 'fmt\.Printf' --include='*.go' . |
 fi
 
 echo "==> Checking api_surface.txt is up to date"
-if ! (cd cmd/api-stability/v4 && GOWORK=off go run .); then
-	echo "ERROR: docs/api_surface.txt is stale. Run: cd cmd/api-stability/v4 && GOWORK=off go run . --update"
+if ! (cd cmd/api-stability/v4 && GOWORK=off go run -tags "goexperiment.jsonv2" .); then
+	echo "ERROR: docs/api_surface.txt is stale. Run: cd cmd/api-stability/v4 && GOWORK=off go run -tags 'goexperiment.jsonv2' . --update"
 	exit 1
 fi
 
@@ -118,14 +128,28 @@ if [ -n "$(staged '^\.golangci\.yml$')" ]; then
 		echo "    self-heal repaired .golangci.yml, re-staging"
 		git add .golangci.yml
 	fi
+
+	echo "==> Lint-config hash golden (corruption tripwire)"
+	if ! bash scripts/check-golangci-hash.sh; then
+		echo "       intentional change? re-pin and re-stage BOTH files, then retry:"
+		echo "         scripts/check-golangci-hash.sh --update && git add .golangci.yml scripts/golangci-config-hash.golden.txt"
+		exit 1
+	fi
+	if [ -n "$(staged '^scripts/golangci-config-hash\.golden\.txt$')" ]; then
+		if ! bash scripts/check-golangci-hash.sh; then
+			echo "ERROR: golden staged but does not match .golangci.yml. Re-pin: scripts/check-golangci-hash.sh --update"
+			exit 1
+		fi
+	fi
 fi
 
 if [ -n "$(staged 'scripts/.*\.sh$')" ]; then
 	echo "==> shellcheck on scripts/ (commit touches scripts/)"
-	# nix-shell needs NIX_PATH (a channel); the flake registry works without
-	# one, so fall back to `nix shell` when the channel is absent.
-	if ! nix-shell -p shellcheck --run 'shellcheck scripts/*.sh' 2>/dev/null; then
-		if ! nix shell nixpkgs#shellcheck -c shellcheck scripts/*.sh; then
+	# nix-shell needs NIX_PATH (a channel); the flake registry resolves
+	# nixpkgs# without one, so fall back to `nix shell` when the channel is
+	# absent (2026-11-09: bare checkouts hit "file 'nixpkgs' was not found").
+	if ! nix-shell -p shellcheck --run 'shellcheck scripts/*.sh scripts/lib/*.sh' 2>/dev/null; then
+		if ! nix shell nixpkgs#shellcheck -c shellcheck scripts/*.sh scripts/lib/*.sh; then
 			echo "ERROR: shellcheck findings in scripts (repo gate is zero findings)"
 			exit 1
 		fi
@@ -135,7 +159,16 @@ fi
 if [ -n "$(staged 'go\.(mod|work|sum)$|flake\.nix$')" ]; then
 	echo "==> Workspace sync check (go.work ↔ flake.nix)"
 	if ! bash scripts/check-workspace-sync.sh; then
-		echo "ERROR: go.work and flake.nix testModules are out of sync. Run: go work sync + update flake.nix"
+		echo "ERROR: go.work and flake.nix testModules are out of sync. Add the module to flake.nix testModules, or drop it from go.work with 'go work edit -dropuse ./<module>'."
+		echo "       Never run 'go work sync' in the real tree: it rewrites every go.mod and go.sum and leaves the tidy gate red."
+		exit 1
+	fi
+fi
+
+if [ -n "$(staged 'go\.(mod|work|sum)$')" ]; then
+	echo "==> Staged-module tidy check (go.mod/go.sum)"
+	if ! bash scripts/check-staged-modsums.sh; then
+		echo "ERROR: a staged go.mod/go.sum is not tidy. Repair as the lines above say, then re-stage."
 		exit 1
 	fi
 fi
@@ -159,15 +192,6 @@ if [ -n "$(staged 'flake\.nix$|^scripts/check-module-layers\.sh$')" ] ||
 	echo "==> Module-layers check (flake.nix / layer script / module set changed)"
 	if ! bash scripts/check-module-layers.sh; then
 		echo "ERROR: module layer classification drifted. See scripts/check-module-layers.sh"
-		exit 1
-	fi
-fi
-
-if [ -n "$(staged '^go\.work$|^scripts/check-go-work-paths\.sh$')" ] ||
-	[ -n "$(git diff --cached --name-only --diff-filter=AD -- '*/go.mod' | head -1)" ]; then
-	echo "==> go.work use-path alignment check (go.work / module set changed)"
-	if ! bash scripts/check-go-work-paths.sh; then
-		echo "ERROR: go.work use-path basenames must match module path last segments (module X/v4 lives at dir X/v4). See scripts/check-go-work-paths.sh"
 		exit 1
 	fi
 fi

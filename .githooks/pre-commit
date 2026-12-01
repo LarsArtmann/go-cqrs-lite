@@ -159,7 +159,16 @@ fi
 if [ -n "$(staged 'go\.(mod|work|sum)$|flake\.nix$')" ]; then
 	echo "==> Workspace sync check (go.work ↔ flake.nix)"
 	if ! bash scripts/check-workspace-sync.sh; then
-		echo "ERROR: go.work and flake.nix testModules are out of sync. Run: go work sync + update flake.nix"
+		echo "ERROR: go.work and flake.nix testModules are out of sync. Add the module to flake.nix testModules, or drop it from go.work with 'go work edit -dropuse ./<module>'."
+		echo "       Never run 'go work sync' in the real tree: it rewrites every go.mod and go.sum and leaves the tidy gate red."
+		exit 1
+	fi
+fi
+
+if [ -n "$(staged 'go\.(mod|work|sum)$')" ]; then
+	echo "==> Staged-module tidy check (go.mod/go.sum)"
+	if ! bash scripts/check-staged-modsums.sh; then
+		echo "ERROR: a staged go.mod/go.sum is not tidy. Repair as the lines above say, then re-stage."
 		exit 1
 	fi
 fi

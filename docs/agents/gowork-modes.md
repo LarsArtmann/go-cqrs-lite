@@ -82,3 +82,20 @@ auto-commit daemon then absorbed the churn into a `chore:` commit within
 minutes, forcing a surgical `git restore --source=HEAD~1 -- <.mod/.sum set>`
 extraction. If a sync is ever truly needed, it is a reviewed, whole-session
 change — never a side effect of registering an example.
+
+**2026-12-01 recurrence, now mechanically guarded.** Two sessions triggered
+the same class anyway (one sync by hand, one through `buildflow --fix`, whose
+`go-work-sync` repair IS a sync); 94 of 106 modules failed the CI tidy gate
+(`scripts/check-modsums.sh`) on master. Measured on a tidy tree in a throwaway
+worktree: one `go work sync` dirties 196 files and leaves 101 of 106 modules
+untidy, and it moves third-party requires to the workspace build list's
+versions (it downloaded x/crypto v0.59.0, x/tools v0.53.0 and x/term v0.48.0).
+Three guards now: (1) the pre-commit hook runs
+`scripts/check-staged-modsums.sh` over every module whose go.mod or go.sum is
+staged, and over all modules when go.work is staged, and refuses the commit
+with the repair; (2) `.buildflow.yml` skips `go-work-sync` with this rationale;
+(3) the hook's workspace-sync message no longer recommends `go work sync`.
+Repair recipe after a sync: `GOWORK=off go mod tidy` in all 106 modules with
+the toolchain the gate runs (see "Mass go.sum tidy" in
+`gotchas-module-management.md`), then `bash scripts/check-modsums.sh`, then
+commit the dependency files only.

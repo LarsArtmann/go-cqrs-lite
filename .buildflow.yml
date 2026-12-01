@@ -72,3 +72,12 @@ warnings_budget:
 skip_steps:
   - license-check
   - templ-generate
+  # go-work-sync SKIPPED 2026-12-01: its repair IS `go work sync`, which rewrites
+  # every workspace module's go.mod and go.sum to the workspace build list. The
+  # per-module tidy gate (scripts/check-modsums.sh, `GOWORK=off go mod tidy
+  # -diff`) then fails on 101 of 106 modules and CI stays red until a full
+  # re-tidy. go.work <-> flake.nix parity is checked by
+  # scripts/check-workspace-sync.sh, and CI's go.work-sync job runs the sync on
+  # a throwaway runner. Two sessions triggered this class on 2026-12-01; the
+  # 174-file churn of 2026-11-08 was the same (docs/agents/gowork-modes.md).
+  - go-work-sync
