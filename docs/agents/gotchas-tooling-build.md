@@ -628,3 +628,12 @@ A `git commit` through the pre-commit hook in a linked worktree came out with 7,
 
 - A shared dirty tree is the normal state of this repo. Commit own paths only, and verify the commit's file list before it leaves the machine.
 - Never stash, restore or reset the other session's files to make the tree clean.
+
+## `go-env.sh` exports `TMPDIR` to the build-cache SSD: it leaks into anything you measure from that shell (2026-11-30)
+
+`scripts/go-env.sh` sets `GOTMPDIR` and `TMPDIR=/mnt/buildcache/go-tmp` (ext4 on a USB SATA SSD, shared with the Go build cache). A NATS JetStream spike started from a shell that had sourced the script therefore stored its stream on that SSD while the report said "tmpfs / RAM-backed"; `os.MkdirTemp("")` honours `TMPDIR`. The cost table built from those runs was wrong by an order of magnitude and was re-measured on three media with an explicit `TMPDIR` per run.
+
+- Keep `go-env.sh` for `go build`/`go test`; for any measurement of a storage medium, set `TMPDIR` explicitly per run and have the program PRINT its store/data path in the output header.
+- Never type a benchmark number from scrollback: redirect every run to a file, keep the files, and generate tables from them by script. Four quoted runs of which one was kept is an anecdote.
+- Measure `scrollHeight` before claiming a "full page render inspected"; tile the whole height.
+- Verify absence/open-state claims ("no such symbol", "still an open row") against the artifact the claim is about (`rg` over the tree, the workflow file), not against another TODO row.

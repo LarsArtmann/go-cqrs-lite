@@ -180,7 +180,7 @@ Open remainder: iroh standalone-pin repair + the skill-ref propagation wave.
   register; count gate-derived). Layout planning (ADR-0124) shipped with priority system,
   embed-vs-normalize scoring, `ReplanLayout`, `ConfirmRebuild`. Live cost
   measurement shipped with `ProbeEngine`, `LatencyTracker`, `Store.Replan`,
-  `CheckRouting`. Remaining: NATS/Redis bus driver registration (the NATS half has a phased plan P0–P6 in the [2026-11-29 research](docs/research/2026-11-29_nats-jetstream-native-wal-pubsub.html) §09, gated on owner decision D44), role-based sync.
+  `CheckRouting`. Remaining: NATS/Redis bus driver registration (the NATS half has a phased plan P0–P6 in the [2026-11-29 research](docs/research/2026-11-29_nats-jetstream-native-wal-pubsub.html) §09, gated on owner decision D48), role-based sync.
 
 ### 2. Benchkit → Evidence-Grade
 
@@ -459,7 +459,7 @@ example/taskmanager migrated to `system.New()`.
 
 **Remaining:** NATS/Redis bus driver registration (the NATS half has a phased
 plan P0–P6 in the [2026-11-29 NATS research](docs/research/2026-11-29_nats-jetstream-native-wal-pubsub.html)
-§09, gated on owner decision D44), command lifecycle
+§09, gated on owner decision D48), command lifecycle
 integration (see [TODO_LIST.md](TODO_LIST.md) → WithActor Hardening and
 ADR-0117 follow-ups). Dgraph real-instance testing and the layout-planning
 verify gate are DONE (24/24 live Dgraph 2026-08-15; regression matrix

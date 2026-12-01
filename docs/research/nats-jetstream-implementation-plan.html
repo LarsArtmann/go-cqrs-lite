@@ -851,6 +851,17 @@
         </p>
       </section>
 
+      <div class="banner" role="note" style="margin: 0 auto 2rem; max-width: 1100px; padding: 1rem 1.25rem; border-left: 4px solid #d97706; background: rgba(217, 119, 6, 0.08); border-radius: 6px">
+        <strong>Partly superseded (2026-11-30).</strong> The 2026-11-29 research report
+        <a href="2026-11-29_nats-jetstream-native-wal-pubsub.html">NATS JetStream as a native WAL and Pub/Sub</a>
+        re-measured this plan's cost assumptions on three storage media and reached a different verdict:
+        adopt a native JetStream <em>transport</em> now (owner decision D48), build a native <em>WAL</em> later and
+        journal-only (<code>metaengine/natsengine</code>, three always-on nodes), and decline JetStream as the
+        whole store or as a replacement for embedded SQLite. This plan stays as the dated record of the
+        original intent; its "replacing both the SQL database and the message broker" framing and its
+        latency numbers are historical. Current truth lives in the report.
+      </div>
+
       <div class="toc-note">
         <div class="axis">
           <h4>Why Native?</h4>

@@ -607,16 +607,16 @@ Reading order for a session that picks this up cold: M01 and M03 (record), then 
 
 ## 10. Execution log
 
-| Task | State   | Receipt                                                                                                                                                                                          |
-| ---- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| ---- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| M00  | done    | this file; `dprint check` green after formatting                                                                                                                                                 |
-| M01  | done    | `core.md` §3.0 and the `SKILL.md` pointer; `cmd/doc-check` rc 0, 1421 references valid                                                                                                           |
-| M03  | done    | ADR-0170 written and indexed (ADR-0169 was taken by the search ADR on 2026-11-28, so this plan's ADR numbers moved by one: policy 0170, system defaults 0171, keys 0172); ADR gate green; pushed |
-| M04  | done    | protocol in §7; used for the first commit: own paths only, README staged as HEAD plus the own row while another session's row sat uncommitted in the working copy                                |
-| M12  | done    | `presets.go`, the README table, `init_test.go` and four analyzer tests pin the new contract; cqrs-lint suite green; self-lint green; api golden unchanged. Ran before M10 (errata E-8)             |
+| Task | State   | Receipt                                                                                                                                                                                                    |
+| ---- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ---- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------          |
+| M00  | done    | this file; `dprint check` green after formatting                                                                                                                                                           |
+| M01  | done    | `core.md` §3.0 and the `SKILL.md` pointer; `cmd/doc-check` rc 0, 1421 references valid                                                                                                                     |
+| M03  | done    | ADR-0170 written and indexed (ADR-0169 was taken by the search ADR on 2026-11-28, so this plan's ADR numbers moved by one: policy 0170, system defaults 0171, keys 0172); ADR gate green; pushed           |
+| M04  | done    | protocol in §7; used for the first commit: own paths only, README staged as HEAD plus the own row while another session's row sat uncommitted in the working copy                                          |
+| M12  | done    | `presets.go`, the README table, `init_test.go` and four analyzer tests pin the new contract; cqrs-lint suite green; self-lint green; api golden unchanged. Ran before M10 (errata E-8)                     |
 | M10  | done    | 2026-12-01: `pkg/analyzer/policy.go`, `ProjectConfig.Policy`, `CheckPolicy`, `LoadProjectPolicy`; CLI `policy_check.go` gates `run` and `scorecard`; README + `explain` POLICY section; suite green (E-10) |
-| M11  | done    | 2026-12-01: `pkg/analyzer/policy_reasons.go`, five classes, checked in all three reason fields; fleet sentences pinned in `policy_reasons_test.go`; 26 of 34 fleet configs fail (E-11)                  |
-| M02  | done    | 2026-12-01: TODO_LIST section "Harvest — 2026-12-01 default-best-architecture plan" (every open M-ID), decision sheet D44–D47, ROADMAP theme 3 bullet and open question 25                                     |
+| M11  | done    | 2026-12-01: `pkg/analyzer/policy_reasons.go`, five classes, checked in all three reason fields; fleet sentences pinned in `policy_reasons_test.go`; 26 of 34 fleet configs fail (E-11)                     |
+| M02  | done    | 2026-12-01: TODO_LIST section "Harvest — 2026-12-01 default-best-architecture plan" (every open M-ID), decision sheet D44–D47, ROADMAP theme 3 bullet and open question 25                                 |
 
 | incident | closed | Gutted-tree commit in the linked worktree during M12 (7,306 deletions, never pushed): discarded with a mixed reset, the commit rebuilt from a verified tree. The other session's branch sync finished on its own; the main checkout is consistent |

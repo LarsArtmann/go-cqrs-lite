@@ -1,10 +1,100 @@
 package analyzer
 
 import (
+	"encoding/json/v2"
 	"errors"
 	"fmt"
+	"io"
+	"os"
+	"path/filepath"
 	"strings"
+
+	"github.com/larsartmann/go-cqrs-lite/cmd/cqrs-lint/v4/pkg/policy"
 )
+
+// PolicySettings and OwnerWaiver are the owner-policy config types
+// (package policy), aliased here so a ProjectConfig reads as one shape.
+type (
+	PolicySettings = policy.Settings
+	OwnerWaiver    = policy.Waiver
+)
+
+// Policy error sentinels, re-exported for callers that match with errors.Is.
+var (
+	ErrPolicy        = policy.Err
+	ErrLockedRule    = policy.ErrLocked
+	ErrRefusedReason = policy.ErrRefused
+)
+
+// CheckPolicy validates this config against the owner policy (ADR-0170).
+// See policy.Check.
+func (p ProjectConfig) CheckPolicy() error {
+	waivedReasons := make([]string, 0, len(p.Scorecard.Waivers))
+	for _, w := range p.Scorecard.Waivers {
+		waivedReasons = append(waivedReasons, w.Reason)
+	}
+
+	return policy.Check(
+		p.Rules.Disable,
+		p.Rules.DisableReasons,
+		p.Rules.SeverityOverrides,
+		p.Policy.OwnerWaivers,
+		waivedReasons,
+	)
+}
+
+// LoadProjectPolicy reads dir's config and checks it against the owner
+// policy. It is how an ancestor config is held to the policy: the ancestor's
+// own disables are judged with the ancestor's own waivers. Unlike
+// LoadProjectConfig it prints no rule-key warnings. The second return is
+// false when dir has no config file.
+func LoadProjectPolicy(dir string) (PolicySettings, bool, error) {
+	path := filepath.Join(dir, ConfigFileName)
+
+	data, err := os.ReadFile(path)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return PolicySettings{}, false, nil
+		}
+
+		return PolicySettings{}, true, fmt.Errorf("read %s: %w", path, err)
+	}
+
+	var cfg ProjectConfig
+	if err := json.Unmarshal(StripJSONC(data), &cfg); err != nil {
+		return PolicySettings{}, true, fmt.Errorf("parse %s: %w", path, err)
+	}
+
+	if err := cfg.CheckPolicy(); err != nil {
+		return PolicySettings{}, true, fmt.Errorf("%s: %w", path, err)
+	}
+
+	return cfg.Policy, true, nil
+}
+
+// configWarnings receives the rules-config validation warnings raised while
+// loading a project config. The embedded (toolspec) path has no caller-owned
+// writer to pass, so it defaults to stderr like the loader's other warnings.
+//
+//nolint:gochecknoglobals // injectable seam, swapped by tests
+var configWarnings io.Writer = os.Stderr
+
+// rawRulesBlock returns the re-encoded "rules" object of a stripped config
+// document, or nil when there is none — the input Rules.Validate needs to
+// report unknown keys.
+func rawRulesBlock(stripped []byte) []byte {
+	var top map[string]any
+	if err := json.Unmarshal(stripped, &top); err != nil {
+		return nil
+	}
+
+	raw, err := json.Marshal(top["rules"], json.Deterministic(true))
+	if err != nil || string(raw) == "null" {
+		return nil
+	}
+
+	return raw
+}
 
 // ScorecardSettings is the scorecard subset of .cqrs-lint.json: recorded
 // refusals for catalog modules that genuinely have no use case in this

@@ -10,6 +10,7 @@ import (
 	cmdguard "github.com/larsartmann/cmdguard/v5/pkg/cmdguard/v5"
 
 	"github.com/larsartmann/go-cqrs-lite/cmd/cqrs-lint/v4/pkg/analyzer"
+	"github.com/larsartmann/go-cqrs-lite/cmd/cqrs-lint/v4/pkg/policy"
 )
 
 func setupExplainCommand(cli *cmdguard.CLI[AppConfig]) error {
@@ -509,11 +510,11 @@ func renderPolicyConfig(b *strings.Builder) {
 	b.WriteString("  Ten rules are locked by the owner policy (ADR-0170). A project\n")
 	b.WriteString("  config cannot disable them, demote them to info, or accept a\n")
 	b.WriteString("  refused reason for them. The lint exits non-zero on a violation:\n")
-	b.WriteString("  locked: " + strings.Join(analyzer.LockedRuleIDs(), ", ") + "\n")
+	b.WriteString("  locked: " + strings.Join(policy.LockedIDs(), ", ") + "\n")
 	b.WriteString("\n")
 	b.WriteString("  Refused reason classes (checked in rules.disable-reasons,\n")
 	b.WriteString("  scorecard.waivers[].reason and policy.owner-waivers[].reason):\n")
-	for _, class := range analyzer.RefusedReasonClasses() {
+	for _, class := range policy.RefusedReasonClasses() {
 		b.WriteString("    " + class + "\n")
 	}
 	b.WriteString("\n")

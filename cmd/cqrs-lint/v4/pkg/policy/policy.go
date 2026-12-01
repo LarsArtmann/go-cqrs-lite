@@ -1,4 +1,7 @@
-package analyzer
+// Package policy holds the owner policy of ADR-0170: the locked rule set and
+// the refused reason classes. It depends on nothing, so the config loader,
+// the CLI and the embedded path share one check.
+package policy
 
 import (
 	"errors"
@@ -8,19 +11,19 @@ import (
 	"time"
 )
 
-// ErrPolicy prefixes every owner-policy violation (ADR-0170). Dynamic detail
+// Err prefixes every owner-policy violation (ADR-0170). Dynamic detail
 // (the rule, the refused reason class, the fix) wraps this sentinel.
-var ErrPolicy = errors.New("owner policy")
+var Err = errors.New("owner policy")
 
-// ErrLockedRule is wrapped when a locked rule is disabled without an owner
+// ErrLocked is wrapped when a locked rule is disabled without an owner
 // waiver, waived without a reason, or demoted to info.
-var ErrLockedRule = errors.New("locked rule")
+var ErrLocked = errors.New("locked rule")
 
-// ErrRefusedReason is wrapped when a disable or waiver reason cites a reason
+// ErrRefused is wrapped when a disable or waiver reason cites a reason
 // class the owner refused.
-var ErrRefusedReason = errors.New("refused reason")
+var ErrRefused = errors.New("refused reason")
 
-// PolicySettings is the "policy" subset of .cqrs-lint.json. It carries the
+// Settings is the "policy" subset of .cqrs-lint.json. It carries the
 // owner's recorded exceptions to the owner policy (ADR-0170); the policy
 // itself is not configurable.
 //
@@ -29,19 +32,19 @@ var ErrRefusedReason = errors.New("refused reason")
 //	{"policy": {"owner-waivers": [
 //	  {"rule": "S003", "reason": "signed journal lands with the audit module (ROADMAP row 42)",
 //	   "until": "2027-03-01"}]}}
-type PolicySettings struct {
+type Settings struct {
 	// OwnerWaivers records, per locked rule, that the owner accepted a
 	// fallback from the default. A waiver names a locked rule, carries the
 	// accepted reason, and may carry an expiry date.
-	OwnerWaivers []OwnerWaiver `json:"owner-waivers,omitempty"`
+	OwnerWaivers []Waiver `json:"owner-waivers,omitempty"`
 }
 
-// OwnerWaiver is one accepted fallback from the owner policy.
+// Waiver is one accepted fallback from the owner policy.
 //
 // The waiver is the claim that the OWNER accepted the fallback, not the
 // session that wrote the config. A reason the owner refused on sight is not
 // made acceptable by repeating it here.
-type OwnerWaiver struct {
+type Waiver struct {
 	// Rule is the locked rule ID the waiver covers (e.g. "S003").
 	Rule string `json:"rule"`
 	// Reason states what makes the rule's concern inapplicable or deferred,
@@ -88,21 +91,21 @@ var lockedRules = map[string]lockedRule{
 	"E021": {"emitted-without-schema-declaration", "every emitted event type is declared"},
 }
 
-// policyNow is the clock CheckPolicy reads waiver expiries from; tests swap it.
+// Now is the clock CheckPolicy reads waiver expiries from; tests swap it.
 //
 //nolint:gochecknoglobals // injectable seam, swapped by tests
-var policyNow = time.Now
+var Now = time.Now //nolint:gochecknoglobals // test seam
 
-// IsLockedRule reports whether id names a rule the owner policy locks. Rule
+// IsLocked reports whether id names a rule the owner policy locks. Rule
 // IDs are matched case-insensitively after trimming, like the rest of the
 // config loader.
-func IsLockedRule(id string) bool {
+func IsLocked(id string) bool {
 	_, ok := lockedRules[normalizeRuleID(id)]
 	return ok
 }
 
-// LockedRuleIDs returns the locked rule IDs, sorted.
-func LockedRuleIDs() []string {
+// LockedIDs returns the locked rule IDs, sorted.
+func LockedIDs() []string {
 	ids := make([]string, 0, len(lockedRules))
 	for id := range lockedRules {
 		ids = append(ids, id)
@@ -111,44 +114,52 @@ func LockedRuleIDs() []string {
 	return ids
 }
 
-// CheckPolicy validates a project config against the owner policy
-// (ADR-0170). It returns the first violation:
+// Check validates one project configuration against the owner policy
+// (ADR-0170) and returns the first violation:
 //
 //   - a disable or waiver reason that cites a refused reason class;
 //   - an owner waiver that names a rule that is not locked, repeats, lacks a
 //     reason, cites a refused reason, or has expired;
-//   - a locked rule that is disabled without a live owner waiver, or demoted
-//     to info.
+//   - a locked rule that is disabled without a live owner waiver or without a
+//     recorded reason, or demoted to info.
 //
-// The config is read as written: IDs are normalized here, so the check works
-// before and after Rules.Validate.
-func (p ProjectConfig) CheckPolicy() error {
-	waivers, err := liveWaivers(p.Policy.OwnerWaivers)
+// disabled is the effective disable list (preset, ancestors and local config),
+// reasons the disable reasons by rule ID, overrides the severity overrides.
+// waivedReasons carries the reasons of scorecard waivers. IDs are matched
+// case-insensitively, so the check works before and after normalization.
+func Check(
+	disabled []string,
+	reasons map[string]string,
+	overrides map[string]string,
+	waivers []Waiver,
+	waivedReasons []string,
+) error {
+	live, err := liveWaivers(waivers)
 	if err != nil {
 		return err
 	}
 
-	if err := checkReasons(p.Rules.DisableReasons, p.Scorecard.Waivers); err != nil {
+	if err := checkReasons(reasons, waivedReasons); err != nil {
 		return err
 	}
 
-	return checkLockedDisables(p.Rules, waivers)
+	return checkLockedDisables(disabled, reasons, overrides, live)
 }
 
 // liveWaivers validates the owner waivers and returns them keyed by rule ID.
-func liveWaivers(waivers []OwnerWaiver) (map[string]OwnerWaiver, error) {
-	live := make(map[string]OwnerWaiver, len(waivers))
+func liveWaivers(waivers []Waiver) (map[string]Waiver, error) {
+	live := make(map[string]Waiver, len(waivers))
 	for _, w := range waivers {
 		id := normalizeRuleID(w.Rule)
-		if !IsLockedRule(id) {
+		if !IsLocked(id) {
 			return nil, fmt.Errorf(
 				"%w: owner-waiver for %q does nothing: the rule is not locked (locked: %s). Remove the waiver",
-				ErrPolicy, w.Rule, strings.Join(LockedRuleIDs(), ", "),
+				Err, w.Rule, strings.Join(LockedIDs(), ", "),
 			)
 		}
 
 		if _, dup := live[id]; dup {
-			return nil, fmt.Errorf("%w: duplicate owner-waiver for %s", ErrPolicy, id)
+			return nil, fmt.Errorf("%w: duplicate owner-waiver for %s", Err, id)
 		}
 
 		if err := checkWaiverReason(id, w); err != nil {
@@ -162,10 +173,10 @@ func liveWaivers(waivers []OwnerWaiver) (map[string]OwnerWaiver, error) {
 }
 
 // checkWaiverReason rejects an empty, refused or expired waiver.
-func checkWaiverReason(id string, w OwnerWaiver) error {
+func checkWaiverReason(id string, w Waiver) error {
 	reason := strings.TrimSpace(w.Reason)
 	if reason == "" {
-		return fmt.Errorf("%w: %w %s: owner-waiver needs a reason", ErrPolicy, ErrLockedRule, id)
+		return fmt.Errorf("%w: %w %s: owner-waiver needs a reason", Err, ErrLocked, id)
 	}
 
 	if class, detail, refused := refusedReason(reason); refused {
@@ -185,14 +196,17 @@ func checkWaiverExpiry(id, until string) error {
 	if err != nil {
 		return fmt.Errorf(
 			"%w: %w %s: owner-waiver until %q is not a date (want YYYY-MM-DD)",
-			ErrPolicy, ErrLockedRule, id, until,
+			Err, ErrLocked, id, until,
 		)
 	}
 
-	if day.Before(time.Date(policyNow().Year(), policyNow().Month(), policyNow().Day(), 0, 0, 0, 0, time.UTC)) {
+	if day.Before(time.Date(Now().Year(), Now().Month(), Now().Day(), 0, 0, 0, 0, time.UTC)) {
 		return fmt.Errorf(
 			"%w: %w %s: owner-waiver expired on %s. Re-litigate the fallback: enable the rule, or record a new waiver with a reason the owner accepted",
-			ErrPolicy, ErrLockedRule, id, until,
+			Err,
+			ErrLocked,
+			id,
+			until,
 		)
 	}
 
@@ -200,22 +214,22 @@ func checkWaiverExpiry(id, until string) error {
 }
 
 // checkReasons rejects a refused reason class wherever a reason is recorded.
-func checkReasons(disableReasons map[string]string, scorecardWaivers []ScorecardWaiver) error {
-	ids := make([]string, 0, len(disableReasons))
-	for id := range disableReasons {
+func checkReasons(reasons map[string]string, waivedReasons []string) error {
+	ids := make([]string, 0, len(reasons))
+	for id := range reasons {
 		ids = append(ids, id)
 	}
 	slices.Sort(ids)
 
 	for _, id := range ids {
-		if class, detail, refused := refusedReason(disableReasons[id]); refused {
-			return refusedReasonError("disable-reasons for "+normalizeRuleID(id), disableReasons[id], class, detail)
+		if class, detail, refused := refusedReason(reasons[id]); refused {
+			return refusedReasonError("disable-reasons for "+normalizeRuleID(id), reasons[id], class, detail)
 		}
 	}
 
-	for _, w := range scorecardWaivers {
-		if class, detail, refused := refusedReason(w.Reason); refused {
-			return refusedReasonError("scorecard waiver for "+w.Key, w.Reason, class, detail)
+	for _, reason := range waivedReasons {
+		if class, detail, refused := refusedReason(reason); refused {
+			return refusedReasonError("scorecard waiver", reason, class, detail)
 		}
 	}
 
@@ -223,9 +237,14 @@ func checkReasons(disableReasons map[string]string, scorecardWaivers []Scorecard
 }
 
 // checkLockedDisables rejects a locked rule that is disabled without a live
-// waiver or a recorded reason, or demoted to info.
-func checkLockedDisables(rules RulesConfig, waivers map[string]OwnerWaiver) error {
-	for _, raw := range rules.Disable {
+// waiver or a recorded reason.
+func checkLockedDisables(
+	disabled []string,
+	reasons map[string]string,
+	overrides map[string]string,
+	waivers map[string]Waiver,
+) error {
+	for _, raw := range disabled {
 		id := normalizeRuleID(raw)
 		lr, locked := lockedRules[id]
 		if !locked {
@@ -235,19 +254,26 @@ func checkLockedDisables(rules RulesConfig, waivers map[string]OwnerWaiver) erro
 		if _, waived := waivers[id]; !waived {
 			return fmt.Errorf(
 				"%w: %w %s (%s) is disabled: %s (ADR-0170). Remove it from rules.disable, or record an owner waiver: {\"policy\":{\"owner-waivers\":[{\"rule\":%q,\"reason\":\"...\",\"until\":\"YYYY-MM-DD\"}]}}",
-				ErrPolicy, ErrLockedRule, id, lr.name, lr.ruling, id,
+				Err,
+				ErrLocked,
+				id,
+				lr.name,
+				lr.ruling,
+				id,
 			)
 		}
 
-		if strings.TrimSpace(reasonFor(rules.DisableReasons, id)) == "" {
+		if strings.TrimSpace(reasonFor(reasons, id)) == "" {
 			return fmt.Errorf(
 				"%w: %w %s is disabled under an owner waiver but rules.disable-reasons has no entry for it. Record the accepted reason there too",
-				ErrPolicy, ErrLockedRule, id,
+				Err,
+				ErrLocked,
+				id,
 			)
 		}
 	}
 
-	return checkLockedDemotions(rules.SeverityOverrides)
+	return checkLockedDemotions(overrides)
 }
 
 // checkLockedDemotions rejects demoting a locked rule to info, the severity
@@ -255,7 +281,7 @@ func checkLockedDisables(rules RulesConfig, waivers map[string]OwnerWaiver) erro
 func checkLockedDemotions(overrides map[string]string) error {
 	ids := make([]string, 0, len(overrides))
 	for id := range overrides {
-		if IsLockedRule(id) {
+		if IsLocked(id) {
 			ids = append(ids, id)
 		}
 	}
@@ -265,7 +291,9 @@ func checkLockedDemotions(overrides map[string]string) error {
 		if strings.EqualFold(strings.TrimSpace(overrides[id]), "info") {
 			return fmt.Errorf(
 				"%w: %w %s is demoted to info by rules.severity-overrides: that is a disable by another name. Remove the override",
-				ErrPolicy, ErrLockedRule, normalizeRuleID(id),
+				Err,
+				ErrLocked,
+				normalizeRuleID(id),
 			)
 		}
 	}
@@ -277,7 +305,12 @@ func checkLockedDemotions(overrides map[string]string) error {
 func refusedReasonError(where, reason, class, detail string) error {
 	return fmt.Errorf(
 		"%w: %w in %s: %q cites the refused class %q (%s). State what makes the rule inapplicable without that argument, or enable the rule",
-		ErrPolicy, ErrRefusedReason, where, reason, class, detail,
+		Err,
+		ErrRefused,
+		where,
+		reason,
+		class,
+		detail,
 	)
 }
 

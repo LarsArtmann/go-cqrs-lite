@@ -217,7 +217,7 @@ including waiver expiry semantics and the trigger-firing advisory.
 
 ## Owner policy
 
-The owner policy ([ADR-0170](../../docs/adr/0170-owner-policy-defaults-and-fallback.md)) is
+The owner policy ([ADR-0170](../../../docs/adr/0170-owner-policy-defaults-and-fallback.md)) is
 not a setting. Ten rules are **locked**: `F003`, `F004`, `F005`, `F007`, `F032`, `S002`,
 `S003`, `S006`, `D013`, `E021`. A config that lists one in `rules.disable` without a
 `policy.owner-waivers` entry for it makes the lint exit non-zero, and so does a
@@ -233,13 +233,19 @@ A waiver is the record that the owner accepted a fallback:
 
 ```jsonc
 {
-	"rules": {
-		"disable": ["S003"],
-		"disable-reasons": {"S003": "signed journal ships with the audit module"}
-	},
-	"policy": {
-		"owner-waivers": [{"rule": "S003", "reason": "audit module lands 2027-01", "until": "2027-04-01"}]
-	}
+  "rules": {
+    "disable": ["S003"],
+    "disable-reasons": { "S003": "signed journal ships with the audit module" }
+  },
+  "policy": {
+    "owner-waivers": [
+      {
+        "rule": "S003",
+        "reason": "audit module lands 2027-01",
+        "until": "2027-04-01"
+      }
+    ]
+  }
 }
 ```
 
@@ -316,7 +322,7 @@ Each preset pins feature flags AND disables rules that are known false-positives
 for that project type. Explicit `features` flags always override preset values;
 explicit `rules.disable` entries are added on top (union).
 
-Since [ADR-0170](../../docs/adr/0170-owner-policy-defaults-and-fallback.md) presets carry facts only:
+Since [ADR-0170](../../../docs/adr/0170-owner-policy-defaults-and-fallback.md) presets carry facts only:
 no preset turns tracing, metrics, encryption, signing, catalog, schema or idempotency
 rules off by project type, and no preset sets a severity floor. `library-framework` is
 kept as an alias of `library` so existing configs load.
@@ -397,14 +403,14 @@ Each key overrides auto-detection. Set only the ones you want to pin.
 
 ### `rules` keys
 
-| Key                            | Type              | Description                                               |
-| ------------------------------ | ----------------- | --------------------------------------------------------- |
+| Key                            | Type              | Description                                                    |
+| ------------------------------ | ----------------- | -------------------------------------------------------------- |
 | `disable`                      | string[]          | Rule IDs to suppress project-wide (locked rules need a waiver) |
-| `disable-reasons`              | map[string]string | Rule ID → why it is disabled; refused reasons fail the lint |
-| `severity-overrides`           | map[string]string | Rule ID → severity rewrite (e.g. `{"V007": "error"}`)     |
-| `external-api-struct-prefixes` | string[]          | Struct prefixes mirroring external APIs (suppresses D002) |
-| `c008-ignore-fields`           | string[]          | Field names to exclude from C008 (case-insensitive)       |
-| `c008-ignore-structs`          | string[]          | Struct names to exclude entirely from C008                |
+| `disable-reasons`              | map[string]string | Rule ID → why it is disabled; refused reasons fail the lint    |
+| `severity-overrides`           | map[string]string | Rule ID → severity rewrite (e.g. `{"V007": "error"}`)          |
+| `external-api-struct-prefixes` | string[]          | Struct prefixes mirroring external APIs (suppresses D002)      |
+| `c008-ignore-fields`           | string[]          | Field names to exclude from C008 (case-insensitive)            |
+| `c008-ignore-structs`          | string[]          | Struct names to exclude entirely from C008                     |
 
 Severity overrides resolve in a fixed order (later wins per rule ID):
 catalog → preset → parent config → local config → domain bias →
@@ -414,8 +420,8 @@ catalog severity — nothing silently demotes to `info`).
 
 ### `policy` keys
 
-| Key             | Type     | Description                                                                   |
-| --------------- | -------- | ----------------------------------------------------------------------------- |
+| Key             | Type     | Description                                                                     |
+| --------------- | -------- | ------------------------------------------------------------------------------- |
 | `owner-waivers` | object[] | `{"rule", "reason", "until"}` per locked rule the owner accepted a fallback for |
 
 ### `health` keys

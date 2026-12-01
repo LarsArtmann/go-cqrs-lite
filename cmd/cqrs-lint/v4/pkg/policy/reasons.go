@@ -1,4 +1,4 @@
-package analyzer
+package policy
 
 import "regexp"
 
@@ -27,9 +27,11 @@ var refusedReasonClasses = []refusedReasonClass{
 		pattern: regexp.MustCompile(`(?i)\blocalhost\b|\blocal[- ]only\b|\blocal (machine|journal)\b`),
 	},
 	{
-		class:   "single-user",
-		detail:  `"single-user", "single-operator" and "single-process" are not arguments either`,
-		pattern: regexp.MustCompile(`(?i)\bsingle[- ](users?|operators?|process(?:es)?)\b|\bone (user|operator)\b|\bonly one (user|operator)\b`),
+		class:  "single-user",
+		detail: `"single-user", "single-operator" and "single-process" are not arguments either`,
+		pattern: regexp.MustCompile(
+			`(?i)\bsingle[- ](users?|operators?|process(?:es)?)\b|\bone (user|operator)\b|\bonly one (user|operator)\b`,
+		),
 	},
 	{
 		class:   "full-disk-encryption",
@@ -37,14 +39,18 @@ var refusedReasonClasses = []refusedReasonClass{
 		pattern: regexp.MustCompile(`(?i)\bfull[- ]disk\b|\bluks\b|\bdisk[- ]level encryption\b|\bdisk encryption\b`),
 	},
 	{
-		class:   "schema-v1",
-		detail:  `"everything is schema v1" setups get overwritten and the upcasters are forgotten`,
-		pattern: regexp.MustCompile(`(?i)\bschema (?:version )?v?1\b|\bevery(?:thing| event)? (?:is|are) (?:schema )?v1\b|\bonly (?:schema )?v1\b`),
+		class:  "schema-v1",
+		detail: `"everything is schema v1" setups get overwritten and the upcasters are forgotten`,
+		pattern: regexp.MustCompile(
+			`(?i)\bschema (?:version )?v?1\b|\bevery(?:thing| event)? (?:is|are) (?:schema )?v1\b|\bonly (?:schema )?v1\b`,
+		),
 	},
 	{
-		class:   "synchronous-dispatch",
-		detail:  `"dispatch is synchronous, nothing is redelivered" is not a reason to skip idempotency or dedup`,
-		pattern: regexp.MustCompile(`(?i)\bsync(?:hronous)? dispatch\b|\bdispatch(?:er)? is sync|\bno at-least-once\b|\bno (?:stream )?redelivery\b|\bnothing (?:is |gets |is ever )?redelivered\b|\bnever redelivered\b`),
+		class:  "synchronous-dispatch",
+		detail: `"dispatch is synchronous, nothing is redelivered" is not a reason to skip idempotency or dedup`,
+		pattern: regexp.MustCompile(
+			`(?i)\bsync(?:hronous)? dispatch\b|\bdispatch(?:er)? is sync|\bno at-least-once\b|\bno (?:stream )?redelivery\b|\bnothing (?:is |gets |is ever )?redelivered\b|\bnever redelivered\b`,
+		),
 	},
 }
 
