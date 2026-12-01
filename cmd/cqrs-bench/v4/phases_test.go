@@ -141,6 +141,7 @@ func TestCLI_ListPhases(t *testing.T) {
 		if index <= previous {
 			t.Errorf("phase %q is missing from list-phases or out of execution order:\n%s",
 				phase.name, strings.Join(lines, "\n"))
+
 			continue
 		}
 		previous = index

@@ -146,6 +146,9 @@ type AppConfig struct {
 	// adoption waivers (see analyzer.ScorecardSettings). Named distinctly
 	// from the Scorecard bool flag above.
 	ScorecardSettings analyzer.ScorecardSettings `json:"scorecard"`
+	// PolicyOwnerWaivers carries the owner's recorded exceptions to the owner
+	// policy (ADR-0170); see analyzer.PolicySettings. The key is "policy".
+	Policy analyzer.PolicySettings `json:"policy"`
 	// TypedInfo gates the F091 typed-confirmation tier: rules that need type
 	// information to attribute or confirm findings (F090(b) dot-import
 	// attribution, C008 usage confirmation) run their typed path only when

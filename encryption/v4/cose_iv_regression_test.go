@@ -11,6 +11,7 @@ import (
 // coseBoth is a cipher that both builds and opens test messages.
 type coseBoth struct {
 	encryption.COSEEncrypter
+
 	decryption encryption.COSEDecrypter
 }
 

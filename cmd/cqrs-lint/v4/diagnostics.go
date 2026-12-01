@@ -108,6 +108,7 @@ func eachAncestorConfigFile(lintPath string, fn func(configPath string)) {
 // loadParentRulesConfig walks up the directory tree from lintPath looking for
 // .cqrs-lint.json files. Parent config is merged into the local config:
 //   - rules.disable: union (both parent and local disables apply)
+//   - rules.disable-reasons: union (local wins per rule ID)
 //   - rules.external-api-struct-prefixes: union (both sets apply)
 //
 // This implements config inheritance (L1.18) for monorepo support: a root
@@ -133,6 +134,7 @@ func loadParentRulesConfig(lintPath string) analyzer.RulesConfig {
 		}
 		if json.Unmarshal(data, &top) == nil {
 			merged.Disable = append(merged.Disable, top.Rules.Disable...)
+			merged.DisableReasons = mergeDisableReasons(merged.DisableReasons, top.Rules.DisableReasons)
 			merged.ExternalAPIStructPrefixes = append(
 				merged.ExternalAPIStructPrefixes,
 				top.Rules.ExternalAPIStructPrefixes...,

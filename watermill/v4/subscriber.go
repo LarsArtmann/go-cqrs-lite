@@ -13,9 +13,9 @@ import (
 
 // SubscriberAdapter wraps a go-cqrs-lite event.Bus as a Watermill subscriber.
 type SubscriberAdapter struct {
-	bus event.Bus
-
 	outputGate[*message.Message]
+
+	bus      event.Bus
 	outputCh chan *message.Message
 	closeCh  chan struct{}
 }
@@ -58,7 +58,7 @@ func (a *SubscriberAdapter) Subscribe(
 // stay on the bus and reject every later event with [event.ErrBusClosed]
 // (which the bus may log). If the bus implements Close, it is closed too.
 func (a *SubscriberAdapter) Close() error {
-	a.outputGate.close(a.closeCh, a.outputCh)
+	a.close(a.closeCh, a.outputCh)
 
 	if closer, ok := a.bus.(interface{ Close() error }); ok {
 		return closer.Close()

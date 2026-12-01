@@ -539,4 +539,4 @@ There is no `system/v5` module yet (only `core/v5`), and 36 of 57 consumers requ
 
 ### Key management
 
-An investigation of SystemNix and pbx-artmann (how secrets are provisioned today, deployment targets, constraints) is running. Findings and three candidate designs go into a second addendum.
+Annotation of 2026-11-28 19:00: no investigation is running. The subagent failed on the provider's usage limit. The key facts come from targeted reads and stand in section 1 of the [execution plan](../planning/2026-11-28_19-00_SUPERB-default-best-architecture-lint-policy-lock-system-defaults-keys-fleet-pareto-plan.md) (errata E-2 there lists what was not read end to end); the three candidate designs and ADR-0172 are task M50 and are not written yet.

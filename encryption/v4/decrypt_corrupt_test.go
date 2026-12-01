@@ -73,6 +73,7 @@ func trackHandler() (event.Handler, func() bool) {
 
 	return func(context.Context, event.Event) error {
 		called = true
+
 		return nil
 	}, func() bool { return called }
 }

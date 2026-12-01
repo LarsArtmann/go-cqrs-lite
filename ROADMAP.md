@@ -180,7 +180,7 @@ Open remainder: iroh standalone-pin repair + the skill-ref propagation wave.
   register; count gate-derived). Layout planning (ADR-0124) shipped with priority system,
   embed-vs-normalize scoring, `ReplanLayout`, `ConfirmRebuild`. Live cost
   measurement shipped with `ProbeEngine`, `LatencyTracker`, `Store.Replan`,
-  `CheckRouting`. Remaining: NATS/Redis bus driver registration, role-based sync.
+  `CheckRouting`. Remaining: NATS/Redis bus driver registration (the NATS half has a phased plan P0–P6 in the [2026-11-29 research](docs/research/2026-11-29_nats-jetstream-native-wal-pubsub.html) §09, gated on owner decision D44), role-based sync.
 
 ### 2. Benchkit → Evidence-Grade
 
@@ -258,6 +258,12 @@ hardened through multiple brutal review passes and 7 consumer feedback rounds.
 - ✅ **Lint gate 58→0** — all 65 modules clean
 - **Run against real consumers** — validate false-positive rates against live
   projects. See [TODO_LIST.md](TODO_LIST.md).
+- **Owner policy is mechanical (ADR-0170, 2026-11-28)** — ten rules are locked
+  and five reason classes are refused; presets carry facts only. Direction:
+  the linter encodes the defaults the library composes, so a session cannot
+  write a refused reason into a config. Next: the detector truth packs
+  (M14–M18), strict config + JSON Schema (M20), the policy-aware census
+  script (M80/M81). Tasks live in TODO_LIST (harvest of 2026-12-01).
 
 ### 4. Module Extraction
 
@@ -451,7 +457,9 @@ LagPerProjection/LagDuration/WorkerStatus/RegisterCloser shipped. Drainer
 interface + RegisterDrainer shipped. orderedEngines topological sort shipped.
 example/taskmanager migrated to `system.New()`.
 
-**Remaining:** NATS/Redis bus driver registration, command lifecycle
+**Remaining:** NATS/Redis bus driver registration (the NATS half has a phased
+plan P0–P6 in the [2026-11-29 NATS research](docs/research/2026-11-29_nats-jetstream-native-wal-pubsub.html)
+§09, gated on owner decision D44), command lifecycle
 integration (see [TODO_LIST.md](TODO_LIST.md) → WithActor Hardening and
 ADR-0117 follow-ups). Dgraph real-instance testing and the layout-planning
 verify gate are DONE (24/24 live Dgraph 2026-08-15; regression matrix
@@ -911,6 +919,14 @@ CONFLICT`, JSONB) should work with near-zero changes. Point the DSN at port
     The question is therefore not "more durability is better" but where the
     default belongs: per-app choice, or durable-by-default with an explicit
     opt-out for ephemeral domains. Tracked as TODO_LIST **D29**.
+
+25. **Owner policy defaults (ADR-0170), four open answers** (2026-12-01) —
+    (a) OTel scope: "otel probably too" is marked provisional until ruled
+    (TODO_LIST D44). (b) The locked rules fail the lint at once; 26 of 34
+    fleet configs fail today: at-once error or one warning release (D45).
+    (c) Editing about fifty owner repos for the fleet wave (D46).
+    (d) Preset pins dropped beyond the ruling (D47). The library executes
+    under the recommendations in the plan until answered.
 
 ---
 

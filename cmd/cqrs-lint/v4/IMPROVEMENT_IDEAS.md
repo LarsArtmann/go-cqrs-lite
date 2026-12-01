@@ -588,7 +588,7 @@ at that point.
 
 198. **Per-module feature profiles for multi-module workspaces (MEDIUM)** — A `go.work` with library modules + example apps gets one merged profile wrong for every module. `ListenAndServe` in `examples/basic/main.go` sets `server=true` for the library. Fix: detect features per `go.mod` directory. Partially done by auto-commit daemon (`50e5d5eb` includes per-module detection scaffolding), but needs verification. Source: `pkg/analyzer/feature_detect.go`. Effort: 60min remaining.
 
-199. **Extend `library` preset to disable consumer-responsibility rules (LOW)** — The `library` preset disables E003/E016 but misses F002, F006, F009, F010, F011, S002, S003, S007 — rules that fire on library code that can't enforce these (consumer configures encryption/signing/catalog). Effort: 15min.
+199. **REJECTED 2026-12-01 (ADR-0170): extend `library` preset to disable consumer-responsibility rules** — the owner ruled that libraries are held to the same defaults; presets carry facts only, and the ten rules behind these defaults are now locked (`pkg/analyzer/policy.go`). Original idea, kept for the record — The `library` preset disables E003/E016 but misses F002, F006, F009, F010, F011, S002, S003, S007 — rules that fire on library code that can't enforce these (consumer configures encryption/signing/catalog). Effort: 15min.
 
 200. **B025 helper-function tracing** — B025 fires on `NewRepository(store, bus, d, opts...)` when `opts` doesn't literally contain `WithStateCache`, but the options may be built by a helper function that does contain it. Suggestion: when `NewRepository` receives a `...opts` spread from a function call, check if that function contains `WithStateCache`, or at minimum lower confidence. Effort: 30min.
 

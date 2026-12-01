@@ -1,6 +1,6 @@
 # SUPERB — Default to the best architecture: policy lock in cqrs-lint, opt-in defaults in system.New, keys, fleet adoption (2026-11-28 19:00 CET)
 
-> **Status: plan v1, execution started in the founding session (see §10).**
+> **Status: v2 (2026-12-01).** Executed: M00, M01, M03, M04, M10, M11, M12 (7 of 54). M02 is harvested: every open M-ID lives in TODO_LIST.md (section "Harvest — 2026-12-01 default-best-architecture plan") and ROADMAP.md; this file stays the task reference, not the backlog. Fine steps over the 12-minute cap are NOT split (errata E-9): they are estimates, and splitting them adds no information.
 > Evidence base: [status report of 2026-11-28](../status/2026-11-28_14-12_fleet-cqrs-lint-config-census-29-repos-190-disables-owner-rulings.md) (fleet census, owner rulings verbatim, first addendum).
 > Owner rulings (two batches, 2026-11-28): default to the best architecture and fall back only with very good reasons; durable, at-least-once dispatch with mandatory idempotency as the default; encrypt every journal once keys have a design that fits SystemNix and pbx-artmann; catalog, OTel, Prometheus, signing, schema declarations "everywhere = everywhere".
 
@@ -550,6 +550,11 @@ Reading order for a session that picks this up cold: M01 and M03 (record), then 
 - **E-3.** Local `master` is 2 commits behind `origin/master` ("record every query and read the log by user", "twin the query device key and the by-user journal reads"). Both touch `system`. W2 tasks start only after a sync, through the M04 protocol.
 - **E-4.** "About 40 entries and 12 waivers across 21 repos" stays an estimate until M11·e pins the list in a fixture test.
 - **E-5.** "No deployment has full-disk encryption" was verified on this host only (`lsblk`: 15 devices, none `crypto_LUKS`). A grep over pbx-artmann's `disko/` and `hosts/` found no LUKS. SystemNix's disk module was not read; M50·a reads it.
+- **E-7.** The fine table's title says "tasks ≤ 12 min each"; 18 of its 260 steps are estimated at 24 to 48 minutes, M04 is a 20-minute medium task, and the fine sums per wave differ from the medium table (51.1 h against 63.9 h). Commit `8b127086a` repeats the false "12 minutes or less" claim. Correct wave totals in hours: W0 3.8, W1 16.4, W2 16.1, W3 7.0, W4 4.1, W5 12.8, W6 3.8.
+- **E-8.** M12 (presets) ran before its dependency M10 (lock). No harm resulted: presets v2 disables no locked rule (verified by the analyzer test `TestCheckPolicy_EveryLockedRuleIsEnforced` reading the merged preset configs, and by the clean self-lint of `cmd/cqrs-lint/v4`). Order in the table stands for anyone replaying the plan.
+- **E-9.** OTel is PROVISIONAL, not a ruled default: the owner wrote "otel probably too". ADR-0170 decision 6 and the skill carry the mark; TODO_LIST D44 holds the question.
+- **E-10.** M10 as shipped differs from the task text in one point: the violation is a hard error at config load (`analyzer.ProjectConfig.CheckPolicy`), the same mechanism as the invalid-waiver error, not a finding emitted by a detector. The gate effect is the same (non-zero exit in the CLI, the scorecard and the embedded path); a config error belongs to the loader. Locked rules keep their catalog severity.
+- **E-11.** "About 40 entries and 12 waivers across 21 repos" (E-4) is replaced by a measurement: on 2026-12-01 the policy check fails 26 of the fleet's 34 `.cqrs-lint.json` files (first violation per file: 19 locked disables, 7 refused reasons). The count includes three `crm-stage-*` worktrees.
 - **E-6.** The status report's own count of its defects (14) predates this plan; nothing in this research added one.
 
 ---
@@ -595,6 +600,8 @@ Reading order for a session that picks this up cold: M01 and M03 (record), then 
 ## 9. Plan revision log
 
 - **v1 (2026-11-28 19:00):** 54 medium tasks, 260 fine tasks, 6 waves. Founded from the fleet census and two batches of owner rulings.
+- **v2 (2026-12-01):** M10 and M11 executed; M02 harvested into TODO_LIST and ROADMAP; errata E-7 to E-11; execution log repaired; OTel marked provisional; ADR numbers 0171 (system defaults) and 0172 (keys) reserved by the TODO_LIST rows M30 and M50, to be renumbered at creation if taken.
+- **Open decisions the next session executes under:** D44 OTel scope, D45 lock rollout, D46 fleet edits, D47 preset pins (TODO_LIST decision sheet).
 
 ---
 
@@ -602,12 +609,14 @@ Reading order for a session that picks this up cold: M01 and M03 (record), then 
 
 | Task | State   | Receipt                                                                                                                                                                                          |
 | ---- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| ---- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | M00  | done    | this file; `dprint check` green after formatting                                                                                                                                                 |
 | M01  | done    | `core.md` §3.0 and the `SKILL.md` pointer; `cmd/doc-check` rc 0, 1421 references valid                                                                                                           |
-| M04  | done    | protocol in §7; used for the first commit: own paths only, README staged as HEAD plus the own row while another session's row sat uncommitted in the working copy                                |
-| M03  | pending | next in W0                                                                                                                                                                                       |
-| M02  | pending | after M03                                                                                                                                                                                        |
 | M03  | done    | ADR-0170 written and indexed (ADR-0169 was taken by the search ADR on 2026-11-28, so this plan's ADR numbers moved by one: policy 0170, system defaults 0171, keys 0172); ADR gate green; pushed |
-| M12  | done    | `presets.go`, the README table, `init_test.go` and four analyzer tests pin the new contract; cqrs-lint suite green (root package 275 s, analyzer 2.4 s); self-lint green; api golden unchanged   |
+| M04  | done    | protocol in §7; used for the first commit: own paths only, README staged as HEAD plus the own row while another session's row sat uncommitted in the working copy                                |
+| M12  | done    | `presets.go`, the README table, `init_test.go` and four analyzer tests pin the new contract; cqrs-lint suite green; self-lint green; api golden unchanged. Ran before M10 (errata E-8)             |
+| M10  | done    | 2026-12-01: `pkg/analyzer/policy.go`, `ProjectConfig.Policy`, `CheckPolicy`, `LoadProjectPolicy`; CLI `policy_check.go` gates `run` and `scorecard`; README + `explain` POLICY section; suite green (E-10) |
+| M11  | done    | 2026-12-01: `pkg/analyzer/policy_reasons.go`, five classes, checked in all three reason fields; fleet sentences pinned in `policy_reasons_test.go`; 26 of 34 fleet configs fail (E-11)                  |
+| M02  | done    | 2026-12-01: TODO_LIST section "Harvest — 2026-12-01 default-best-architecture plan" (every open M-ID), decision sheet D44–D47, ROADMAP theme 3 bullet and open question 25                                     |
 
 | incident | closed | Gutted-tree commit in the linked worktree during M12 (7,306 deletions, never pushed): discarded with a mixed reset, the commit rebuilt from a verified tree. The other session's branch sync finished on its own; the main checkout is consistent |

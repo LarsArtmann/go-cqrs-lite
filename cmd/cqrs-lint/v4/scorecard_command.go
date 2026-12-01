@@ -42,6 +42,10 @@ func setupScorecardCommand(cli *cmdguard.CLI[AppConfig]) error {
 			}
 			applyConfigOverrides(cfg, actx)
 
+			if err := checkOwnerPolicy(cfg); err != nil {
+				return err
+			}
+
 			return runScorecard(ctx, cfg, actx, flags.Threshold)
 		},
 		cmdguard.WithShort(

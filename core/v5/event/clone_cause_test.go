@@ -16,7 +16,7 @@ func TestClone_PreservesCause(t *testing.T) {
 
 	evt, err := NewEvent(
 		"UserCreated",
-		id.StreamIDFrom(idtestULID(t)),
+		testStreamID(t),
 		"User",
 		1,
 		[]byte("original"),
@@ -35,7 +35,7 @@ func TestClone_PreservesCause(t *testing.T) {
 	}
 }
 
-func idtestULID(t *testing.T) string {
+func testStreamID(t *testing.T) id.StreamID {
 	t.Helper()
 
 	s, err := id.ParseStreamID("01HK1540X0841Y0A6BSX1VKR95")
@@ -43,5 +43,5 @@ func idtestULID(t *testing.T) string {
 		t.Fatalf("parse stream id: %v", err)
 	}
 
-	return s.Get()
+	return s
 }

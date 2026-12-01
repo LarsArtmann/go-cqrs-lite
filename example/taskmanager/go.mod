@@ -13,7 +13,7 @@ require (
 	github.com/larsartmann/go-cqrs-lite/metaengine/sqliteengine/v4 v4.9.2
 	github.com/larsartmann/go-cqrs-lite/metaengine/v4 v4.26.1
 	github.com/larsartmann/go-cqrs-lite/middleware/v4 v4.7.2
-	github.com/larsartmann/go-cqrs-lite/otel/v4 v4.5.4
+	github.com/larsartmann/go-cqrs-lite/otel/v4 v4.5.5
 	github.com/larsartmann/go-cqrs-lite/projection/v4 v4.4.2
 	github.com/larsartmann/go-cqrs-lite/projectionhost/v4 v4.7.2
 	github.com/larsartmann/go-cqrs-lite/query/v4 v4.10.1

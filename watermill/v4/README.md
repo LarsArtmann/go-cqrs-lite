@@ -96,16 +96,21 @@ bash scripts/ephemeral-redis.sh sh -c 'cd watermill && go test -run TestRedis -v
 the plugin's publisher/subscriber and pass them to `WithBackend`/
 `WithCommandBackend`.
 
-**NATS JetStream**: supported by the maintained official plugin
-[`watermill-nats/v2`](https://watermill.io/pubsubs/nats/) — `pkg/jetstream`
-is stable since v2.1.0 (2024-08) on `nats.go`'s JetStream package; `pkg/nats`
-with `JetStream` enabled is the recommended production surface. Exactly-once
-delivery is available via `TrackMsgID` + synchronous acks. (Corrected
-2026-09-15: the previous "no maintained plugin" claim predated the v2
-JetStream implementation; plugin is at v2.2.0, 2026-05.) Wire it exactly like
-Redis above — construct the plugin's publisher/subscriber and pass them to
-`WithBackend`/`WithCommandBackend`; `scripts/ephemeral-nats.sh` can host the
-roundtrip test.
+**NATS JetStream**: the official plugin
+[`watermill-nats/v2`](https://watermill.io/pubsubs/nats/) (v2.2.0, 2026-05)
+wires exactly like Redis above — construct the plugin's publisher/subscriber
+and pass them to `WithBackend`/`WithCommandBackend`; `scripts/ephemeral-nats.sh`
+hosts the roundtrip test (`TestNatsJetStreamRoundtrip`). Read the plugin's own
+labels before trusting it (verified against its source 2026-11-29:
+`docs/research/2026-11-29_nats-jetstream-native-wal-pubsub.html` §02):
+`pkg/jetstream` still calls itself "a beta release and should not be
+considered a stable API at this time", its default consumer is ephemeral
+(`EphemeralConsumer()`), and it maps one topic to one stream with one subject,
+so there is no per-event-type subject routing. Delivery is at-least-once:
+`TrackMsgID` + synchronous acks deduplicate inside JetStream's publish-dedup
+window (2 minutes by default), which is not exactly-once. (Corrected
+2026-09-15 and again 2026-11-30: earlier versions of this paragraph said
+"no maintained plugin", then "stable since v2.1.0" and "exactly-once".)
 
 ## Ordering
 

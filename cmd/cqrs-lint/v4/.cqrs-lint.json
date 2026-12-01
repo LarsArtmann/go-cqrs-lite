@@ -1,9 +1,6 @@
 {
-  // Single-user CLIs and local tools: no network server, no tracing.
+  // Tools without a network server: pins server=false.
+  // Every rule stays armed (ADR-0170): no policy disables, no severity floor.
   // Run 'cqrs-lint explain' for full documentation
-  "preset": "local-cli",
-
-  // Minimum severity: "warning" is the preset floor (lower bound).
-  // You can raise this (e.g. to "error") but not lower it.
-  "min-severity": "warning"
+  "preset": "local-cli"
 }

@@ -36,7 +36,3 @@ func isRejection(err error, code string) bool {
 	return errors.As(err, &coded) && coded.Code() == code &&
 		errorfamily.Classify(err) == errorfamily.Rejection
 }
-
-type stringer string
-
-func (s stringer) String() string { return string(s) }

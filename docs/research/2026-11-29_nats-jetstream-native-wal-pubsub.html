@@ -866,6 +866,32 @@
       <span>GO-CQRS-LITE &times; SYSTEMNIX &times; PBX-ARTMANN</span>
     </div>
 
+    <style>
+      /* Body-scoped layout rules, added 2026-11-30 (listed in section 11,
+         "Amendments after publication"). The shell's stylesheet is byte-identical
+         to the kit template. That stylesheet resets list margins and gives h3 no
+         top margin, so a heading after a list or callout sat flush against it. */
+      main ul,
+      main ol {
+        margin: 0 0 1rem 0;
+      }
+      main li + li {
+        margin-top: 0.35rem;
+      }
+      main h3:not(.issue h3, .toc h3) {
+        margin-top: 1.8rem;
+      }
+      main .callout {
+        margin-bottom: 1rem;
+      }
+      main details + details {
+        margin-top: 0.4rem;
+      }
+      main table.options td:first-child {
+        white-space: nowrap;
+      }
+    </style>
+
     <div class="layout">
       <!-- Sidebar TOC (hidden below 1024px; use inline .toc if you prefer) -->
       <aside class="sidebar" data-nav>
@@ -929,7 +955,7 @@
           </div>
           <div class="score-card score-good">
             <div class="score">16/16</div>
-            <div class="label">Spike checks passed, twice (two sync settings)</div>
+            <div class="label">Spike checks passed, 16 of 16 in all six runs</div>
           </div>
           <div class="score-card score-bad">
             <div class="score">11</div>
@@ -966,12 +992,20 @@
             since server 2.12, Raft replication up to R=5, and O(1) resume by
             stream sequence. A 16-check spike against an embedded server passed
             every check, including a 32-way optimistic-concurrency race with
-            exactly one winner. But the same spike measured what that costs:
-            an atomic multi-event save has a median of roughly 34 ms on loopback
-            against 0.12 ms for a single conditional publish, and
-            <code>sync: always</code> (the only setting where an ack means
-            fsynced) pushes a single publish to 4&ndash;21 ms median even on
-            RAM-backed storage. JetStream also cannot host read models (its KV
+            exactly one winner. But the same spike measured what that costs
+            (<em>re-measured 2026-11-30, &sect;05</em>). A single append is
+            cheap on any medium while the stream keeps the default sync policy:
+            89&micro;s &ndash; 221&micro;s at the median on loopback. Everything that must survive
+            a crash pays one fsync, and an fsync costs whatever the device and
+            its neighbours charge. With <code>sync: always</code> (the only
+            setting where an ack means fsynced) a single publish is
+            638&micro;s &ndash; 2.97 ms at the median on a SATA SSD
+            and 2.74 ms &ndash; 12 ms on this machine&rsquo;s
+            QLC NVMe root disk, with a worst p90 of
+            94 ms; an atomic
+            multi-event save is 489&micro;s &ndash; 886&micro;s on tmpfs,
+            3.12 ms &ndash; 56 ms on the SSD and 19 ms &ndash; 196 ms on the
+            NVMe root disk. JetStream also cannot host read models (its KV
             is key-lookup only) and has no cross-stream transaction, so it can
             never be more than the journal inside this library&rsquo;s engine
             model.
@@ -1082,8 +1116,9 @@
             </li>
             <li>
               <strong>Executed spike.</strong> 16 checks against an embedded
-              nats-server v2.15.3, run under both sync settings. Source and raw
-              output are in Appendix A.
+              nats-server v2.15.3, re-run on 2026-11-30 on three store media
+              under both sync settings, plus 60 latency runs. Source and every
+              raw output are in Appendix A.
             </li>
           </ul>
           <h3>What this report did not do</h3>
@@ -1091,7 +1126,8 @@
             <li>No multi-node cluster, leaf-node, mirror or gateway run.</li>
             <li>
               No quiet-window benchmark: the latency numbers are spike
-              observations on a loaded development host, not gate numbers.
+              observations on a loaded development host (load 12–30
+              on 32 cores during the 2026-11-30 runs), not gate numbers.
             </li>
             <li>No changes to SystemNix or pbx-artmann; their deployments are
             described, not touched.</li>
@@ -1225,15 +1261,20 @@
           <div class="issue issue-nice" id="gap-8">
             <span class="severity severity-nice">Gap 8 &middot; CI and docs drift</span>
             <h3>The NATS leg was silently broken for weeks; FEATURES still says no adapter exists</h3>
-            <div class="where">FEATURES.md:1390, 1590 &middot; TODO_LIST.md:135</div>
+            <div class="where">FEATURES.md:1390, 1590 &middot; TODO_LIST.md:135 &middot; as found on 2026-11-29, closed 2026-11-30</div>
             <p>
               FEATURES records that the NATS broker leg &ldquo;had idled at a
               wait-for-Ctrl+C prompt since it was added, running zero
-              tests&rdquo; until healed on 2026-11-22; the weekly canary that
-              would have caught it is still an open row. Row 1390 still says
-              &ldquo;NATS JetStream waits for a maintained adapter&rdquo;
+              tests&rdquo; until healed on 2026-11-22. <del>The weekly canary
+              that would have caught it is still an open row.</del> Row 1390
+              said &ldquo;NATS JetStream waits for a maintained adapter&rdquo;
               although <code>TestNatsJetStreamRoundtrip</code> and
-              <code>#integration-nats</code> exist.
+              <code>#integration-nats</code> exist. <em>Corrected 2026-11-30:
+              the canary claim was wrong. The weekly canary has run in
+              <code>weekly-soaks.yml</code> since 2026-11-22 (commit
+              <code>587939adb</code>); only its TODO row was stale. The
+              FEATURES row is fixed and the stale row removed, which closes
+              this gap.</em>
             </p>
           </div>
 
@@ -1860,8 +1901,11 @@ StreamAppendExpected(collection, streamID, expectedVersion, values)
           <h3>Spike results</h3>
           <p>
             Embedded nats-server v2.15.3, nats.go v1.55.0, loopback, R=1, file
-            storage on tmpfs. 16 checks, run twice (server default sync, then
-            <code>sync: always</code>): 16 pass, 0 fail, both runs.
+            storage. 16 checks. They passed under both sync settings on
+            2026-11-29 and again on 2026-11-30 in six runs (three store media
+            &times; two sync settings; every output in Appendix A): 16 pass,
+            0 fail, each run. The observed values below are the 2026-11-30
+            ones.
           </p>
           <table class="compare">
             <thead>
@@ -1874,7 +1918,7 @@ StreamAppendExpected(collection, streamID, expectedVersion, values)
             <tbody>
               <tr><td>1</td><td>Fresh append with expected=0 (no head, token 0)</td><td class="yes">Stored</td></tr>
               <tr><td>2</td><td>Stale expected=0 refused by the version check</td><td class="yes">version conflict: stream at version 1, expected 0</td></tr>
-              <tr><td>3</td><td>Raw server CAS: token 0 on a non-empty subject</td><td class="yes">API error 10071 &ldquo;wrong last sequence: 8&rdquo;</td></tr>
+              <tr><td>3</td><td>Raw server CAS: token 0 on a non-empty subject</td><td class="yes">API error 10071 &ldquo;wrong last sequence: 10&rdquo;</td></tr>
               <tr><td>4</td><td>Three-message atomic batch, expectation on the first message</td><td class="yes">All three stored (last seq = before + 3)</td></tr>
               <tr><td>5</td><td>Per-subject read order</td><td class="yes">ids and versions 1,2,3,4 in order</td></tr>
               <tr><td>6</td><td>32 concurrent appenders, same expected version</td><td class="yes">1 winner, 31 rejected, 5 events</td></tr>
@@ -1892,61 +1936,111 @@ StreamAppendExpected(collection, streamID, expectedVersion, values)
           </table>
 
           <h3>What it costs</h3>
+          <div class="callout callout-amber">
+            <strong>Re-measured 2026-11-30.</strong> The table first published
+            here called the store &ldquo;RAM-backed&rdquo; and quoted a 34 ms
+            median for an atomic save and 4&ndash;21 ms for a
+            <code>sync: always</code> publish. Both were wrong about the
+            medium. Reconstructed from the command line (the old spike did not
+            print its store path): that session had sourced the repo&rsquo;s
+            <code>go-env.sh</code>, which points <code>TMPDIR</code> at the
+            ext4 build-cache SSD, so the store sat on that disk. Only one of
+            the quoted runs was kept, and it did not match the table. The
+            table below is rebuilt from kept outputs only; the old numbers
+            were that SSD under heavy build contention, not tmpfs.
+          </div>
           <p>
-            Same setup, 40 samples per row, two runs per setting. These are
-            spike observations on a loaded development host with a RAM-backed
-            store &mdash; direction, not gate numbers.
+            Same spike, 40 samples per row, ten runs per cell, taken on
+            2026-11-30 while the host carried a load of 12–30 on 32
+            cores. Three store media: tmpfs (RAM); the USB-attached SATA SSD
+            that also holds the Go build cache (ext4); and this machine&rsquo;s
+            QLC NVMe root disk (a snapshotted btrfs subvolume). Each cell
+            gives the range of the ten per-run medians (min&ndash;max) for the
+            default sync policy and for <code>sync: always</code>. Spike
+            observations, not gate numbers; the quiet-window benchmark is
+            still owed.
           </p>
           <table class="compare">
             <thead>
               <tr>
                 <th>Operation (loopback)</th>
-                <th>Default sync &mdash; p50</th>
-                <th>Default sync &mdash; p90 / max</th>
-                <th>sync: always &mdash; p50</th>
+                <th>tmpfs &mdash; p50, default / always</th>
+                <th>USB SATA SSD, ext4 &mdash; p50</th>
+                <th>QLC NVMe root, btrfs &mdash; p50</th>
+                <th>Worst p90 / worst sample, any medium</th>
               </tr>
             </thead>
             <tbody>
               <tr>
                 <td>Single conditional publish (head + publish)</td>
-                <td class="yes">111 &micro;s / 126 &micro;s</td>
-                <td>3.4 ms / 22 ms</td>
-                <td class="no">20.8 ms / 4.1 ms</td>
+                <td class="yes">89&micro;s &ndash; 199&micro;s / 112&micro;s &ndash; 188&micro;s</td>
+                <td class="yes">89&micro;s &ndash; 219&micro;s / 638&micro;s &ndash; 2.97 ms</td>
+                <td class="yes">124&micro;s &ndash; 221&micro;s / 2.74 ms &ndash; 12 ms</td>
+                <td>94 ms / 1.04 s</td>
               </tr>
               <tr>
                 <td>Two separate conditional publishes</td>
-                <td class="yes">236 &micro;s / 232 &micro;s</td>
-                <td>3.3 ms / 24 ms</td>
-                <td class="no">34.4 ms / 4.1 ms</td>
+                <td>181&micro;s &ndash; 406&micro;s / 229&micro;s &ndash; 388&micro;s</td>
+                <td>241&micro;s &ndash; 403&micro;s / 1.19 ms &ndash; 1.64 ms</td>
+                <td>178&micro;s &ndash; 340&micro;s / 5.97 ms &ndash; 22 ms</td>
+                <td>214 ms / 534 ms</td>
               </tr>
               <tr>
                 <td>2-message atomic batch</td>
-                <td class="no">34.1 ms / 35.6 ms</td>
-                <td>168 ms / 368 ms</td>
-                <td class="no">58.0 ms / 57.2 ms</td>
+                <td class="no">489&micro;s &ndash; 665&micro;s / 583&micro;s &ndash; 886&micro;s</td>
+                <td class="no">3.12 ms &ndash; 56 ms / 3.75 ms &ndash; 4.64 ms</td>
+                <td class="no">19 ms &ndash; 112 ms / 20 ms &ndash; 196 ms</td>
+                <td>1.04 s / 2.63 s</td>
               </tr>
               <tr>
                 <td>5-message atomic batch</td>
-                <td class="no">16.3 ms / 91.4 ms</td>
-                <td>298 ms / 1.51 s</td>
-                <td class="no">45.8 ms / 34.1 ms</td>
+                <td class="no">469&micro;s &ndash; 804&micro;s / 496&micro;s &ndash; 819&micro;s</td>
+                <td class="no">3.28 ms &ndash; 47 ms / 3.57 ms &ndash; 4.59 ms</td>
+                <td class="no">17 ms &ndash; 99 ms / 18 ms &ndash; 124 ms</td>
+                <td>1.72 s / 2.32 s</td>
               </tr>
             </tbody>
           </table>
           <ul>
             <li>
-              <strong>A multi-event save is roughly 300&times; slower at the
-              median than a single-event one.</strong> For R=1 file streams the
-              server stages each batch in a fresh file store
-              (<code>newBatchStore</code>, jetstream_batching.go:130-152) and
-              syncs it on flush. Correct, but not built for 2&ndash;3-message
-              groups.
+              <strong>A single append is cheap because it does not fsync.</strong>
+              With the default sync policy one conditional publish is
+              89&micro;s &ndash; 221&micro;s at the median on every medium, RAM or disk.
             </li>
             <li>
-              <strong>Durability has a visible price.</strong> With
-              <code>sync: always</code> a single publish is 4&ndash;21 ms at
-              the median on tmpfs; the 100-append averages were 3.7 ms and
-              69 ms across runs. On the QLC root disk it will be worse.
+              <strong>Everything that must survive a crash is one fsync, and an
+              fsync costs what the device and its neighbours charge.</strong>
+              <code>sync: always</code> turns that append into
+              638&micro;s &ndash; 2.97 ms on the SATA SSD and
+              2.74 ms &ndash; 12 ms on the QLC NVMe root disk
+              at the median, with a worst p90 of
+              94 ms and a worst
+              sample of 1.04 s
+              (400 samples per cell).
+            </li>
+            <li>
+              <strong>An atomic multi-event save is fsync-class whatever the
+              sync policy.</strong> For R=1 file streams the server stages each
+              batch in a fresh file store (<code>newBatchStore</code>,
+              jetstream_batching.go:130-152) and syncs it on flush:
+              489&micro;s &ndash; 665&micro;s on tmpfs,
+              3.12 ms &ndash; 56 ms on the SSD and
+              19 ms &ndash; 112 ms on the NVMe root disk with
+              the default policy. <code>sync: always</code> barely changes it.
+              Two and five message batches cost the same, so this is a fixed
+              price per save, not per event. The SSD&rsquo;s upper end comes
+              from one run in ten; the other nine stayed within
+              3.71 ms.
+              Host load alone does not explain it (the run with the highest
+              load average was fast), so read it as contention on a shared
+              disk.
+            </li>
+            <li>
+              <strong>The 100-append samples agree.</strong> They averaged
+              149&micro;s &ndash; 185&micro;s with the default policy on all three media, and
+              with <code>sync: always</code> 94&micro;s on
+              tmpfs, 840&micro;s on the SSD and
+              31 ms on the NVMe root disk.
             </li>
             <li>
               <strong>The default is a process-crash guarantee, not a
@@ -2136,7 +2230,7 @@ becomes
           </div>
           <ul>
             <li>
-              Two hand-rolled clients (about 840 lines across
+              Two hand-rolled clients (about 840 lines including tests across
               <code>journal/internal/mesh</code> and
               <code>bank-sync/cmd/bank-sync/mesh.go</code>) are replaced by
               one tested implementation; seams 2 and 3 from ADR-0009 then cost
@@ -2252,7 +2346,7 @@ becomes
         <!-- 08 -->
         <section id="options">
           <h2><span class="num">08</span>Options weighed</h2>
-          <table class="compare">
+          <table class="compare options">
             <thead>
               <tr>
                 <th>Option</th>
@@ -2446,8 +2540,11 @@ becomes
               skill references); CHANGELOG cites real symbols.
             </li>
             <li>
-              The NATS canary (TODO_LIST row 135) lands with P2: the leg that
-              was silently broken for weeks should not be the only proof.
+              <del>The NATS canary (TODO_LIST row 135) lands with P2: the leg
+              that was silently broken for weeks should not be the only
+              proof.</del> <em>Corrected 2026-11-30: the weekly canary has
+              existed since 2026-11-22 (<code>weekly-soaks.yml</code>); P2 adds
+              the embedded-server specs on top.</em>
             </li>
           </ul>
         </section>
@@ -2470,8 +2567,8 @@ becomes
                 <td>Engine-enforced stream config, operator-declared sync mode, SCREAM on a Strict claim without <code>sync: always</code></td>
               </tr>
               <tr>
-                <td><strong>Multi-event saves are slow</strong></td>
-                <td>Atomic batch median &asymp;34 ms on loopback in the spike</td>
+                <td><strong>Multi-event saves are fsync-class</strong></td>
+                <td>Atomic batch median: 489&micro;s &ndash; 886&micro;s on tmpfs, 3.12 ms &ndash; 56 ms on a USB SATA SSD, 19 ms &ndash; 196 ms on a QLC NVMe root disk (spike, 2026-11-30)</td>
                 <td>Single-event fast path; quiet-window benchmark before any adoption; fallback design only if needed</td>
               </tr>
               <tr>
@@ -2623,7 +2720,7 @@ becomes
             <li>JetStream message scheduling semantics (<code>Nats-Schedule</code>, server 2.12 and 2.14) beyond the release notes; potentially a native timer substrate, not evaluated.</li>
             <li>Whether <code>AllowDirect</code> reads can be stale relative to the leader.</li>
             <li>Whether watermill-nats upstream would accept a subject-tree redesign.</li>
-            <li>Latency on a real disk, in a quiet window, or across hosts.</li>
+            <li>Latency in a quiet window or across hosts. <em>(The 2026-11-30 re-measurement added two real disks; see &sect;05.)</em></li>
             <li>
               The service inventory beyond the nine repos whose pins were read
               (the wider table in the research pass was not re-verified row by
@@ -2641,6 +2738,52 @@ becomes
             oversize publish closes the connection (the server does, but nats.go
             refuses first, as spike check 16 shows).
           </p>
+          <h3>Amendments after publication (2026-11-30)</h3>
+          <ul>
+            <li>
+              <strong>Cost table re-measured (&sect;05, Summary, &sect;10).</strong>
+              The first table called the store &ldquo;RAM-backed&rdquo; and
+              quoted 34 ms and 4&ndash;21 ms medians. The store was on the
+              ext4 build-cache SSD (<code>go-env.sh</code> sets
+              <code>TMPDIR</code>), only one quoted run was kept, and that run
+              did not match the table. Replaced by 60 kept runs over three
+              media; the old run stays in Appendix A, labelled.
+            </li>
+            <li>
+              <strong>NATS canary.</strong> &sect;02 gap 8 and the &sect;09
+              ritual list said the weekly canary was still an open row. It has
+              run in <code>weekly-soaks.yml</code> since 2026-11-22
+              (<code>587939adb</code>). Both passages are corrected inline.
+            </li>
+            <li>
+              <strong>Spike source, two changes.</strong> The output header now
+              prints the store path, and the warm-up probe expects the right
+              version (it logged one harmless &ldquo;batch error&rdquo; line per
+              run before). Sequence numbers in the 16-check output moved by
+              two; results row 3 now says 10.
+            </li>
+            <li>
+              <strong>&ldquo;About 840 lines&rdquo; of hand-rolled fleet clients
+              (&sect;07)</strong> now says the count includes tests: 597 lines
+              with tests plus 241.
+            </li>
+            <li>
+              <strong>Layout.</strong> Body-scoped spacing rules, so headings no
+              longer sit flush under lists and callouts, and a no-wrap rule for
+              the options table&rsquo;s first column. The shell&rsquo;s
+              stylesheet is untouched.
+            </li>
+            <li>
+              <strong>Repository docs corrected the same day:</strong>
+              <code>FEATURES.md</code> (broker backends and weekly soaks
+              rows), the watermill README and its skill
+              (<code>pkg/jetstream</code> is beta-labelled; dedupe is not
+              exactly-once), <code>docs/design/distributed-projection-runner.md</code>
+              (no <code>DistributedRunner</code> exists), ROADMAP pointers to
+              &sect;09, the superseded banner on the 2026-05-29 plan, the
+              research index row, and the TODO_LIST harvest with decision D44.
+            </li>
+          </ul>
         </section>
 
         <!-- Appendix A -->
@@ -2648,12 +2791,22 @@ becomes
           <h2><span class="num">A</span>Appendix A &mdash; the executed spike</h2>
           <p>
             One file, no repository changes, a temporary store that is removed
-            on exit. Build and run with the module cache only:
+            on exit. Build with the module cache only, then run once per store
+            medium and sync setting. The first line of every output names the
+            store path, because the medium turned out to decide the cost
+            (&sect;05).
           </p>
           <pre><code>cd nats-spike &amp;&amp; go build -o spike .
-./spike                      # 16 checks, server default sync
-SYNC_ALWAYS=1 ./spike        # 16 checks, sync: always
-MODE=batchtiming ./spike     # the latency table of &sect;05</code></pre>
+TMPDIR=/tmp             SYNC_ALWAYS=0 ./spike                  # 16 checks, tmpfs, default sync
+TMPDIR=/path/on/disk    SYNC_ALWAYS=1 ./spike                  # 16 checks, that disk, sync: always
+TMPDIR=/path/on/disk    SYNC_ALWAYS=0 MODE=batchtiming ./spike # one latency run per medium and setting</code></pre>
+          <p>
+            <code>SYNC_ALWAYS=1</code> sets the embedded server&rsquo;s
+            <code>SyncAlways</code>. <code>MODE=batchtiming</code> skips the
+            checks and times four operations, 40 samples each. The binary and
+            every output below come from this source, built 2026-11-30 with
+            go1.27.4 against nats-server v2.15.3 and nats.go v1.55.0.
+          </p>
           <details>
             <summary>Spike source &mdash; main.go (443 lines)</summary>
             <pre><code>// nats-spike verifies, against an embedded nats-server, the JetStream
@@ -2891,7 +3044,7 @@ func main() {
 		panic(err)
 	}
 
-	fmt.Printf(&quot;server=%s client=%s max_payload=%d sync_always=%v\n&quot;, server.VERSION, nats.Version, nc.MaxPayload(), os.Getenv(&quot;SYNC_ALWAYS&quot;) != &quot;0&quot;)
+	fmt.Printf(&quot;server=%s client=%s max_payload=%d sync_always=%v store=%s\n&quot;, server.VERSION, nats.Version, nc.MaxPayload(), os.Getenv(&quot;SYNC_ALWAYS&quot;) != &quot;0&quot;, store)
 
 	if os.Getenv(&quot;MODE&quot;) == &quot;batchtiming&quot; {
 		sample := func(label string, n int, fn func(i int) error) {
@@ -2943,7 +3096,7 @@ func main() {
 		_, _ = js.PublishMsg(ctx, plainMsg(&quot;timing-probe-&quot;+strconv.Itoa(probe), 1, fmt.Sprintf(&quot;tp-%d&quot;, probe)),
 			jetstream.WithExpectLastSequencePerSubject(0), jetstream.WithMsgID(fmt.Sprintf(&quot;tp-%d&quot;, probe)))
 		t2 := time.Now()
-		_, perr := appendExpected(ctx, nc, js, stream, &quot;timing-probe-batch&quot;, probe, []string{fmt.Sprintf(&quot;tb-%d-a&quot;, probe), fmt.Sprintf(&quot;tb-%d-b&quot;, probe)})
+		_, perr := appendExpected(ctx, nc, js, stream, &quot;timing-probe-batch&quot;, 2*probe, []string{fmt.Sprintf(&quot;tb-%d-a&quot;, probe), fmt.Sprintf(&quot;tb-%d-b&quot;, probe)})
 		if perr != nil {
 			fmt.Printf(&quot;      timing probe %d batch error: %v\n&quot;, probe, perr)
 		}
@@ -3101,24 +3254,144 @@ func main() {
 }</code></pre>
           </details>
           <details>
-            <summary>Raw output &mdash; 16 checks, server default sync</summary>
-            <pre><code>server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=false
-      timing probe 0: head=501µs single=30.981ms 2msg-batch=330.087ms
-      timing probe 1 batch error: version conflict: stream at version 2, expected 1
-      timing probe 1: head=463µs single=185µs 2msg-batch=325µs
-      timing probe 2: head=176µs single=152µs 2msg-batch=114.67ms
-PASS  fresh append with expected=0 (head absent, token 0)  seq=8 err=&lt;nil&gt;
+            <summary>16 checks &mdash; six runs, 2026-11-30 (tmpfs, USB SATA SSD, QLC NVMe &times; default sync, sync: always)</summary>
+            <pre><code># ---- 16 checks | tmpfs, default sync | host load1 28.52
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=false store=/tmp/nats-spike-2710929997
+      timing probe 0: head=286µs single=1.836ms 2msg-batch=973µs
+      timing probe 1: head=212µs single=95µs 2msg-batch=1.125ms
+      timing probe 2: head=357µs single=179µs 2msg-batch=796µs
+PASS  fresh append with expected=0 (head absent, token 0)  seq=10 err=&lt;nil&gt;
 PASS  stale expected=0 refused (version check)             err=version conflict: stream at version 1, expected 0
-PASS  server CAS: token 0 on non-empty subject             code=10071 desc=&quot;wrong last sequence: 8&quot;
-PASS  3-msg atomic batch at expected=1                     lastSeq=11 (before=8) err=&lt;nil&gt;
+PASS  server CAS: token 0 on non-empty subject             code=10071 desc=&quot;wrong last sequence: 10&quot;
+PASS  3-msg atomic batch at expected=1                     lastSeq=13 (before=10) err=&lt;nil&gt;
 PASS  ordered per-subject read                             ids=[evt-a1 evt-a2 evt-a3 evt-a4] versions=[1 2 3 4]
-PASS  OCC race: exactly one winner                         wins=1 serverCASconflicts=31 headVersionRejections=0 events=5 elapsed=2.051s
+PASS  OCC race: exactly one winner                         wins=1 serverCASconflicts=12 headVersionRejections=19 events=5 elapsed=2.005s
 PASS  batch replay with same msg-ids is rejected           code=10201 desc=&quot;atomic publish batch contains duplicate message id&quot; events=5
 PASS  first publish of msg-id                              &lt;nil&gt;
 PASS  duplicate msg-id acked as duplicate                  duplicate=true err=&lt;nil&gt;
-PASS  stream info after bulk                               msgs=13-&gt;33 err=&lt;nil&gt;
-PASS  resume by stream sequence token                      n=16 first=18 last=33 sorted=true
-PASS  loopback OCC append latency sample                   avg=662.291µs per append over 100 appends (R1 file, sync_always)
+PASS  stream info after bulk                               msgs=15-&gt;35 err=&lt;nil&gt;
+PASS  resume by stream sequence token                      n=16 first=20 last=35 sorted=true
+PASS  loopback OCC append latency sample                   avg=185.102µs per append over 100 appends (R1 file, sync_always)
+PASS  kv create                                            rev=1 err=&lt;nil&gt;
+PASS  kv CAS with wrong revision fails                     nats: nats: API error: code=400 err_code=10071 description=wrong last sequence: 1: nats: key revision mismatch
+PASS  kv CAS with right revision                           rev=2 err=&lt;nil&gt;
+PASS  oversize publish is refused                          err=nats: maximum payload exceeded connected_after=true
+
+failures=0
+
+# ---- 16 checks | SATA SSD, default sync | host load1 42.21
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=false store=/mnt/buildcache/go-tmp/nats-spike-1970964040
+      timing probe 0: head=471µs single=556µs 2msg-batch=36.084ms
+      timing probe 1: head=483µs single=254µs 2msg-batch=21.947ms
+      timing probe 2: head=700µs single=263µs 2msg-batch=12.864ms
+PASS  fresh append with expected=0 (head absent, token 0)  seq=10 err=&lt;nil&gt;
+PASS  stale expected=0 refused (version check)             err=version conflict: stream at version 1, expected 0
+PASS  server CAS: token 0 on non-empty subject             code=10071 desc=&quot;wrong last sequence: 10&quot;
+PASS  3-msg atomic batch at expected=1                     lastSeq=13 (before=10) err=&lt;nil&gt;
+PASS  ordered per-subject read                             ids=[evt-a1 evt-a2 evt-a3 evt-a4] versions=[1 2 3 4]
+PASS  OCC race: exactly one winner                         wins=1 serverCASconflicts=10 headVersionRejections=21 events=5 elapsed=2.006s
+PASS  batch replay with same msg-ids is rejected           code=10201 desc=&quot;atomic publish batch contains duplicate message id&quot; events=5
+PASS  first publish of msg-id                              &lt;nil&gt;
+PASS  duplicate msg-id acked as duplicate                  duplicate=true err=&lt;nil&gt;
+PASS  stream info after bulk                               msgs=15-&gt;35 err=&lt;nil&gt;
+PASS  resume by stream sequence token                      n=16 first=20 last=35 sorted=true
+PASS  loopback OCC append latency sample                   avg=160.788µs per append over 100 appends (R1 file, sync_always)
+PASS  kv create                                            rev=1 err=&lt;nil&gt;
+PASS  kv CAS with wrong revision fails                     nats: nats: API error: code=400 err_code=10071 description=wrong last sequence: 1: nats: key revision mismatch
+PASS  kv CAS with right revision                           rev=2 err=&lt;nil&gt;
+PASS  oversize publish is refused                          err=nats: maximum payload exceeded connected_after=true
+
+failures=0
+
+# ---- 16 checks | QLC NVMe, default sync | host load1 32.47
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=false store=/home/lars/.cache/nats-spike-tmp/nats-spike-3926614471
+      timing probe 0: head=503µs single=224µs 2msg-batch=20.989ms
+      timing probe 1: head=233µs single=124µs 2msg-batch=16.459ms
+      timing probe 2: head=251µs single=94µs 2msg-batch=11.12ms
+PASS  fresh append with expected=0 (head absent, token 0)  seq=10 err=&lt;nil&gt;
+PASS  stale expected=0 refused (version check)             err=version conflict: stream at version 1, expected 0
+PASS  server CAS: token 0 on non-empty subject             code=10071 desc=&quot;wrong last sequence: 10&quot;
+PASS  3-msg atomic batch at expected=1                     lastSeq=13 (before=10) err=&lt;nil&gt;
+PASS  ordered per-subject read                             ids=[evt-a1 evt-a2 evt-a3 evt-a4] versions=[1 2 3 4]
+PASS  OCC race: exactly one winner                         wins=1 serverCASconflicts=2 headVersionRejections=29 events=5 elapsed=2.003s
+PASS  batch replay with same msg-ids is rejected           code=10201 desc=&quot;atomic publish batch contains duplicate message id&quot; events=5
+PASS  first publish of msg-id                              &lt;nil&gt;
+PASS  duplicate msg-id acked as duplicate                  duplicate=true err=&lt;nil&gt;
+PASS  stream info after bulk                               msgs=15-&gt;35 err=&lt;nil&gt;
+PASS  resume by stream sequence token                      n=16 first=20 last=35 sorted=true
+PASS  loopback OCC append latency sample                   avg=148.648µs per append over 100 appends (R1 file, sync_always)
+PASS  kv create                                            rev=1 err=&lt;nil&gt;
+PASS  kv CAS with wrong revision fails                     nats: nats: API error: code=400 err_code=10071 description=wrong last sequence: 1: nats: key revision mismatch
+PASS  kv CAS with right revision                           rev=2 err=&lt;nil&gt;
+PASS  oversize publish is refused                          err=nats: maximum payload exceeded connected_after=true
+
+failures=0
+
+# ---- 16 checks | tmpfs, sync: always | host load1 28.68
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=true store=/tmp/nats-spike-3283080472
+      timing probe 0: head=339µs single=2.017ms 2msg-batch=1.111ms
+      timing probe 1: head=221µs single=120µs 2msg-batch=799µs
+      timing probe 2: head=141µs single=72µs 2msg-batch=631µs
+PASS  fresh append with expected=0 (head absent, token 0)  seq=10 err=&lt;nil&gt;
+PASS  stale expected=0 refused (version check)             err=version conflict: stream at version 1, expected 0
+PASS  server CAS: token 0 on non-empty subject             code=10071 desc=&quot;wrong last sequence: 10&quot;
+PASS  3-msg atomic batch at expected=1                     lastSeq=13 (before=10) err=&lt;nil&gt;
+PASS  ordered per-subject read                             ids=[evt-a1 evt-a2 evt-a3 evt-a4] versions=[1 2 3 4]
+PASS  OCC race: exactly one winner                         wins=1 serverCASconflicts=24 headVersionRejections=7 events=5 elapsed=2.007s
+PASS  batch replay with same msg-ids is rejected           code=10201 desc=&quot;atomic publish batch contains duplicate message id&quot; events=5
+PASS  first publish of msg-id                              &lt;nil&gt;
+PASS  duplicate msg-id acked as duplicate                  duplicate=true err=&lt;nil&gt;
+PASS  stream info after bulk                               msgs=15-&gt;35 err=&lt;nil&gt;
+PASS  resume by stream sequence token                      n=16 first=20 last=35 sorted=true
+PASS  loopback OCC append latency sample                   avg=94.41µs per append over 100 appends (R1 file, sync_always)
+PASS  kv create                                            rev=1 err=&lt;nil&gt;
+PASS  kv CAS with wrong revision fails                     nats: nats: API error: code=400 err_code=10071 description=wrong last sequence: 1: nats: key revision mismatch
+PASS  kv CAS with right revision                           rev=2 err=&lt;nil&gt;
+PASS  oversize publish is refused                          err=nats: maximum payload exceeded connected_after=true
+
+failures=0
+
+# ---- 16 checks | SATA SSD, sync: always | host load1 36.63
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=true store=/mnt/buildcache/go-tmp/nats-spike-3121701809
+      timing probe 0: head=473µs single=2.041ms 2msg-batch=5.325ms
+      timing probe 1: head=185µs single=805µs 2msg-batch=3.836ms
+      timing probe 2: head=314µs single=912µs 2msg-batch=3.825ms
+PASS  fresh append with expected=0 (head absent, token 0)  seq=10 err=&lt;nil&gt;
+PASS  stale expected=0 refused (version check)             err=version conflict: stream at version 1, expected 0
+PASS  server CAS: token 0 on non-empty subject             code=10071 desc=&quot;wrong last sequence: 10&quot;
+PASS  3-msg atomic batch at expected=1                     lastSeq=13 (before=10) err=&lt;nil&gt;
+PASS  ordered per-subject read                             ids=[evt-a1 evt-a2 evt-a3 evt-a4] versions=[1 2 3 4]
+PASS  OCC race: exactly one winner                         wins=1 serverCASconflicts=28 headVersionRejections=3 events=5 elapsed=2.018s
+PASS  batch replay with same msg-ids is rejected           code=10201 desc=&quot;atomic publish batch contains duplicate message id&quot; events=5
+PASS  first publish of msg-id                              &lt;nil&gt;
+PASS  duplicate msg-id acked as duplicate                  duplicate=true err=&lt;nil&gt;
+PASS  stream info after bulk                               msgs=15-&gt;35 err=&lt;nil&gt;
+PASS  resume by stream sequence token                      n=16 first=20 last=35 sorted=true
+PASS  loopback OCC append latency sample                   avg=840.019µs per append over 100 appends (R1 file, sync_always)
+PASS  kv create                                            rev=1 err=&lt;nil&gt;
+PASS  kv CAS with wrong revision fails                     nats: nats: API error: code=400 err_code=10071 description=wrong last sequence: 1: nats: key revision mismatch
+PASS  kv CAS with right revision                           rev=2 err=&lt;nil&gt;
+PASS  oversize publish is refused                          err=nats: maximum payload exceeded connected_after=true
+
+failures=0
+
+# ---- 16 checks | QLC NVMe, sync: always | host load1 39.70
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=true store=/home/lars/.cache/nats-spike-tmp/nats-spike-23239259
+      timing probe 0: head=592µs single=51.455ms 2msg-batch=327.303ms
+      timing probe 1: head=997µs single=137.816ms 2msg-batch=64.422ms
+      timing probe 2: head=489µs single=142.748ms 2msg-batch=106.77ms
+PASS  fresh append with expected=0 (head absent, token 0)  seq=10 err=&lt;nil&gt;
+PASS  stale expected=0 refused (version check)             err=version conflict: stream at version 1, expected 0
+PASS  server CAS: token 0 on non-empty subject             code=10071 desc=&quot;wrong last sequence: 10&quot;
+PASS  3-msg atomic batch at expected=1                     lastSeq=13 (before=10) err=&lt;nil&gt;
+PASS  ordered per-subject read                             ids=[evt-a1 evt-a2 evt-a3 evt-a4] versions=[1 2 3 4]
+PASS  OCC race: exactly one winner                         wins=1 serverCASconflicts=8 headVersionRejections=23 events=5 elapsed=2.32s
+PASS  batch replay with same msg-ids is rejected           code=10201 desc=&quot;atomic publish batch contains duplicate message id&quot; events=5
+PASS  first publish of msg-id                              &lt;nil&gt;
+PASS  duplicate msg-id acked as duplicate                  duplicate=true err=&lt;nil&gt;
+PASS  stream info after bulk                               msgs=15-&gt;35 err=&lt;nil&gt;
+PASS  resume by stream sequence token                      n=16 first=20 last=35 sorted=true
+PASS  loopback OCC append latency sample                   avg=31.154537ms per append over 100 appends (R1 file, sync_always)
 PASS  kv create                                            rev=1 err=&lt;nil&gt;
 PASS  kv CAS with wrong revision fails                     nats: nats: API error: code=400 err_code=10071 description=wrong last sequence: 1: nats: key revision mismatch
 PASS  kv CAS with right revision                           rev=2 err=&lt;nil&gt;
@@ -3127,33 +3400,429 @@ PASS  oversize publish is refused                          err=nats: maximum pay
 failures=0</code></pre>
           </details>
           <details>
-            <summary>Raw output &mdash; 16 checks, sync: always</summary>
-            <pre><code>server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=true
-      timing probe 0: head=3.359ms single=39.926ms 2msg-batch=372.416ms
-      timing probe 1 batch error: version conflict: stream at version 2, expected 1
-      timing probe 1: head=342µs single=35.351ms 2msg-batch=606µs
-      timing probe 2: head=141µs single=60.028ms 2msg-batch=242.966ms
-PASS  fresh append with expected=0 (head absent, token 0)  seq=8 err=&lt;nil&gt;
-PASS  stale expected=0 refused (version check)             err=version conflict: stream at version 1, expected 0
-PASS  server CAS: token 0 on non-empty subject             code=10071 desc=&quot;wrong last sequence: 8&quot;
-PASS  3-msg atomic batch at expected=1                     lastSeq=11 (before=8) err=&lt;nil&gt;
-PASS  ordered per-subject read                             ids=[evt-a1 evt-a2 evt-a3 evt-a4] versions=[1 2 3 4]
-PASS  OCC race: exactly one winner                         wins=1 serverCASconflicts=31 headVersionRejections=0 events=5 elapsed=5.145s
-PASS  batch replay with same msg-ids is rejected           code=10201 desc=&quot;atomic publish batch contains duplicate message id&quot; events=5
-PASS  first publish of msg-id                              &lt;nil&gt;
-PASS  duplicate msg-id acked as duplicate                  duplicate=true err=&lt;nil&gt;
-PASS  stream info after bulk                               msgs=13-&gt;33 err=&lt;nil&gt;
-PASS  resume by stream sequence token                      n=16 first=18 last=33 sorted=true
-PASS  loopback OCC append latency sample                   avg=69.137627ms per append over 100 appends (R1 file, sync_always)
-PASS  kv create                                            rev=1 err=&lt;nil&gt;
-PASS  kv CAS with wrong revision fails                     nats: nats: API error: code=400 err_code=10071 description=wrong last sequence: 1: nats: key revision mismatch
-PASS  kv CAS with right revision                           rev=2 err=&lt;nil&gt;
-PASS  oversize publish is refused                          err=nats: maximum payload exceeded connected_after=true
+            <summary>Latency mode &mdash; 60 runs, 2026-11-30 (ten per medium and sync setting; the source of the cost table)</summary>
+            <pre><code># ---- latency run | nvme | default sync | host load1 14.4 | wall 8.58s
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=false store=/home/lars/.cache/nats-spike-tmp/nats-spike-2220160262
+      single conditional publish         n=40 min=84µs p50=139µs p90=464µs max=904µs avg=200µs fail=0
+      2-msg atomic batch                 n=40 min=9.601ms p50=66.229ms p90=318.886ms max=431.986ms avg=110.799ms fail=0
+      5-msg atomic batch                 n=40 min=10ms p50=78.906ms p90=247.094ms max=401.944ms avg=101.908ms fail=0
+      2 separate conditional publishes   n=40 min=192µs p50=306µs p90=661µs max=1.599ms avg=394µs fail=0
 
-failures=0</code></pre>
+# ---- latency run | nvme | default sync | host load1 27.5 | wall 2.89s
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=false store=/home/lars/.cache/nats-spike-tmp/nats-spike-1925469530
+      single conditional publish         n=40 min=139µs p50=171µs p90=281µs max=967µs avg=211µs fail=0
+      2-msg atomic batch                 n=40 min=12.339ms p50=24.786ms p90=149.949ms max=296.424ms avg=44.529ms fail=0
+      5-msg atomic batch                 n=40 min=11.189ms p50=19.834ms p90=30.055ms max=161.609ms avg=25.887ms fail=0
+      2 separate conditional publishes   n=40 min=157µs p50=309µs p90=882µs max=1.975ms avg=438µs fail=0
+
+# ---- latency run | nvme | default sync | host load1 15.3 | wall 17.39s
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=false store=/home/lars/.cache/nats-spike-tmp/nats-spike-3328679471
+      single conditional publish         n=40 min=98µs p50=157µs p90=565µs max=689µs avg=214µs fail=0
+      2-msg atomic batch                 n=40 min=15.839ms p50=55.569ms p90=230.812ms max=637.319ms avg=105.807ms fail=0
+      5-msg atomic batch                 n=40 min=21.206ms p50=98.877ms p90=1.724835s max=2.316928s avg=327.27ms fail=0
+      2 separate conditional publishes   n=40 min=216µs p50=278µs p90=458µs max=2.955ms avg=382µs fail=0
+
+# ---- latency run | nvme | default sync | host load1 16.5 | wall 8.73s
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=false store=/home/lars/.cache/nats-spike-tmp/nats-spike-3100516732
+      single conditional publish         n=40 min=77µs p50=161µs p90=267µs max=948µs avg=196µs fail=0
+      2-msg atomic batch                 n=40 min=17.154ms p50=95.059ms p90=253.689ms max=1.219998s avg=137.845ms fail=0
+      5-msg atomic batch                 n=40 min=16.355ms p50=49.323ms p90=214.058ms max=380.14ms avg=78.687ms fail=0
+      2 separate conditional publishes   n=40 min=137µs p50=340µs p90=747µs max=1.668ms avg=443µs fail=0
+
+# ---- latency run | nvme | default sync | host load1 15.6 | wall 7.51s
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=false store=/home/lars/.cache/nats-spike-tmp/nats-spike-1405956589
+      single conditional publish         n=40 min=95µs p50=129µs p90=213µs max=2.29ms avg=232µs fail=0
+      2-msg atomic batch                 n=40 min=16.253ms p50=63.162ms p90=198.442ms max=358.235ms avg=87.677ms fail=0
+      5-msg atomic batch                 n=40 min=20.113ms p50=53.878ms p90=243.614ms max=660.118ms avg=98.325ms fail=0
+      2 separate conditional publishes   n=40 min=167µs p50=265µs p90=431µs max=739µs avg=288µs fail=0
+
+# ---- latency run | nvme | default sync | host load1 13.6 | wall 10.23s
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=false store=/home/lars/.cache/nats-spike-tmp/nats-spike-3848355743
+      single conditional publish         n=40 min=71µs p50=124µs p90=385µs max=846µs avg=186µs fail=0
+      2-msg atomic batch                 n=40 min=22.243ms p50=112.495ms p90=401.78ms max=1.066878s avg=174.413ms fail=0
+      5-msg atomic batch                 n=40 min=13.507ms p50=28.767ms p90=130.086ms max=1.043637s avg=79.562ms fail=0
+      2 separate conditional publishes   n=40 min=197µs p50=291µs p90=859µs max=1.567ms avg=407µs fail=0
+
+# ---- latency run | nvme | default sync | host load1 13.6 | wall 3.47s
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=false store=/home/lars/.cache/nats-spike-tmp/nats-spike-3487299780
+      single conditional publish         n=40 min=97µs p50=149µs p90=354µs max=1.304ms avg=208µs fail=0
+      2-msg atomic batch                 n=40 min=10.972ms p50=22.738ms p90=157.762ms max=212.796ms avg=48.084ms fail=0
+      5-msg atomic batch                 n=40 min=9.627ms p50=18.042ms p90=68.925ms max=358.988ms avg=37.142ms fail=0
+      2 separate conditional publishes   n=40 min=135µs p50=178µs p90=389µs max=723µs avg=220µs fail=0
+
+# ---- latency run | nvme | default sync | host load1 13.2 | wall 3.22s
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=false store=/home/lars/.cache/nats-spike-tmp/nats-spike-1382020411
+      single conditional publish         n=40 min=90µs p50=185µs p90=379µs max=923µs avg=231µs fail=0
+      2-msg atomic batch                 n=40 min=10.777ms p50=22.726ms p90=130.327ms max=675.79ms avg=52.671ms fail=0
+      5-msg atomic batch                 n=40 min=10.277ms p50=17.362ms p90=59.848ms max=169.183ms avg=26.153ms fail=0
+      2 separate conditional publishes   n=40 min=196µs p50=284µs p90=599µs max=786µs avg=349µs fail=0
+
+# ---- latency run | nvme | default sync | host load1 12.5 | wall 5.40s
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=false store=/home/lars/.cache/nats-spike-tmp/nats-spike-1527702976
+      single conditional publish         n=40 min=65µs p50=191µs p90=434µs max=697µs avg=230µs fail=0
+      2-msg atomic batch                 n=40 min=9.126ms p50=19.032ms p90=191.605ms max=1.151778s avg=80.505ms fail=0
+      5-msg atomic batch                 n=40 min=10.605ms p50=32.073ms p90=148.029ms max=183.409ms avg=52.647ms fail=0
+      2 separate conditional publishes   n=40 min=200µs p50=312µs p90=868µs max=1.393ms avg=412µs fail=0
+
+# ---- latency run | nvme | default sync | host load1 13.2 | wall 10.24s
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=false store=/home/lars/.cache/nats-spike-tmp/nats-spike-1511136337
+      single conditional publish         n=40 min=96µs p50=221µs p90=565µs max=736µs avg=292µs fail=0
+      2-msg atomic batch                 n=40 min=10.458ms p50=21.606ms p90=160.125ms max=1.665339s avg=94.529ms fail=0
+      5-msg atomic batch                 n=40 min=10.962ms p50=25.415ms p90=671.755ms max=1.462705s avg=159.733ms fail=0
+      2 separate conditional publishes   n=40 min=149µs p50=283µs p90=594µs max=1.02ms avg=330µs fail=0
+
+# ---- latency run | nvme | sync: always | host load1 15.7 | wall 13.75s
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=true store=/home/lars/.cache/nats-spike-tmp/nats-spike-1620956114
+      single conditional publish         n=40 min=2.954ms p50=12.296ms p90=93.791ms max=134.513ms avg=33.529ms fail=0
+      2-msg atomic batch                 n=40 min=20.243ms p50=195.736ms p90=384.377ms max=441.685ms avg=192.731ms fail=0
+      5-msg atomic batch                 n=40 min=20.362ms p50=63.143ms p90=189.049ms max=321.611ms avg=93.427ms fail=0
+      2 separate conditional publishes   n=40 min=5.611ms p50=9.061ms p90=53.375ms max=128.413ms avg=19.664ms fail=0
+
+# ---- latency run | nvme | sync: always | host load1 29.5 | wall 4.19s
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=true store=/home/lars/.cache/nats-spike-tmp/nats-spike-3801297183
+      single conditional publish         n=40 min=1.918ms p50=3.452ms p90=11.539ms max=114.528ms avg=8.095ms fail=0
+      2-msg atomic batch                 n=40 min=12.652ms p50=21.757ms p90=37.681ms max=167.083ms avg=28.545ms fail=0
+      5-msg atomic batch                 n=40 min=12.902ms p50=25.368ms p90=139.014ms max=472.755ms avg=50.438ms fail=0
+      2 separate conditional publishes   n=40 min=3.587ms p50=6.382ms p90=34.366ms max=213.525ms avg=15.715ms fail=0
+
+# ---- latency run | nvme | sync: always | host load1 16.1 | wall 19.99s
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=true store=/home/lars/.cache/nats-spike-tmp/nats-spike-3710310047
+      single conditional publish         n=40 min=2.373ms p50=8.956ms p90=30.287ms max=167.3ms avg=16.889ms fail=0
+      2-msg atomic batch                 n=40 min=21.326ms p50=75.947ms p90=1.036518s max=2.631697s avg=245.838ms fail=0
+      5-msg atomic batch                 n=40 min=26.144ms p50=123.504ms p90=442.025ms max=1.802264s avg=202.022ms fail=0
+      2 separate conditional publishes   n=40 min=5.796ms p50=19.675ms p90=50.988ms max=210.634ms avg=28.908ms fail=0
+
+# ---- latency run | nvme | sync: always | host load1 16.5 | wall 9.93s
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=true store=/home/lars/.cache/nats-spike-tmp/nats-spike-2519222376
+      single conditional publish         n=40 min=1.904ms p50=7.621ms p90=20.799ms max=32.131ms avg=9.842ms fail=0
+      2-msg atomic batch                 n=40 min=19.91ms p50=73.769ms p90=173.279ms max=394.811ms avg=88.383ms fail=0
+      5-msg atomic batch                 n=40 min=25.224ms p50=81.113ms p90=264.037ms max=661.97ms avg=118.092ms fail=0
+      2 separate conditional publishes   n=40 min=5.335ms p50=20.961ms p90=41.404ms max=290.126ms avg=29.432ms fail=0
+
+# ---- latency run | nvme | sync: always | host load1 14.5 | wall 12.40s
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=true store=/home/lars/.cache/nats-spike-tmp/nats-spike-585728431
+      single conditional publish         n=40 min=3.289ms p50=7.065ms p90=19.148ms max=62.122ms avg=10.072ms fail=0
+      2-msg atomic batch                 n=40 min=21.866ms p50=68.624ms p90=187.504ms max=1.250787s avg=124.193ms fail=0
+      5-msg atomic batch                 n=40 min=19.284ms p50=90.781ms p90=216.699ms max=388.85ms avg=102.792ms fail=0
+      2 separate conditional publishes   n=40 min=4.889ms p50=22.105ms p90=213.949ms max=340.893ms avg=71.119ms fail=0
+
+# ---- latency run | nvme | sync: always | host load1 13.8 | wall 8.65s
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=true store=/home/lars/.cache/nats-spike-tmp/nats-spike-257080904
+      single conditional publish         n=40 min=2.946ms p50=6.02ms p90=25.649ms max=33.416ms avg=9.6ms fail=0
+      2-msg atomic batch                 n=40 min=12.106ms p50=33.589ms p90=234.913ms max=1.034158s avg=95.4ms fail=0
+      5-msg atomic batch                 n=40 min=11.903ms p50=20.645ms p90=110.146ms max=1.147591s avg=68.79ms fail=0
+      2 separate conditional publishes   n=40 min=3.479ms p50=19.635ms p90=74.414ms max=533.961ms avg=38.929ms fail=0
+
+# ---- latency run | nvme | sync: always | host load1 13.6 | wall 3.30s
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=true store=/home/lars/.cache/nats-spike-tmp/nats-spike-54535041
+      single conditional publish         n=40 min=1.754ms p50=2.741ms p90=7.477ms max=14.794ms avg=3.637ms fail=0
+      2-msg atomic batch                 n=40 min=12.702ms p50=22.082ms p90=60.717ms max=201.979ms avg=30.078ms fail=0
+      5-msg atomic batch                 n=40 min=11.053ms p50=24.13ms p90=61.141ms max=199.175ms avg=33.699ms fail=0
+      2 separate conditional publishes   n=40 min=3.307ms p50=7.223ms p90=20.113ms max=101.1ms avg=12.81ms fail=0
+
+# ---- latency run | nvme | sync: always | host load1 12.5 | wall 4.39s
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=true store=/home/lars/.cache/nats-spike-tmp/nats-spike-1103027140
+      single conditional publish         n=40 min=1.669ms p50=3.207ms p90=6.484ms max=12.054ms avg=4.064ms fail=0
+      2-msg atomic batch                 n=40 min=11.876ms p50=24.554ms p90=126.359ms max=288.564ms avg=47.838ms fail=0
+      5-msg atomic batch                 n=40 min=11.969ms p50=22.457ms p90=99.072ms max=306.389ms avg=44.545ms fail=0
+      2 separate conditional publishes   n=40 min=2.866ms p50=5.97ms p90=18.029ms max=154.009ms avg=11.532ms fail=0
+
+# ---- latency run | nvme | sync: always | host load1 12.4 | wall 4.26s
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=true store=/home/lars/.cache/nats-spike-tmp/nats-spike-1817272158
+      single conditional publish         n=40 min=1.473ms p50=2.752ms p90=7.452ms max=153.528ms avg=7.186ms fail=0
+      2-msg atomic batch                 n=40 min=10.988ms p50=20.368ms p90=102.867ms max=625.293ms avg=57.114ms fail=0
+      5-msg atomic batch                 n=40 min=12.431ms p50=20.712ms p90=36.259ms max=180.786ms avg=28.026ms fail=0
+      2 separate conditional publishes   n=40 min=2.933ms p50=6.304ms p90=15.531ms max=147.5ms avg=12.501ms fail=0
+
+# ---- latency run | nvme | sync: always | host load1 14.2 | wall 11.69s
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=true store=/home/lars/.cache/nats-spike-tmp/nats-spike-638532953
+      single conditional publish         n=40 min=1.926ms p50=4.038ms p90=49.302ms max=1.044172s avg=50.027ms fail=0
+      2-msg atomic batch                 n=40 min=14.751ms p50=36.635ms p90=206.49ms max=1.277872s avg=129.438ms fail=0
+      5-msg atomic batch                 n=40 min=12.066ms p50=17.888ms p90=140.669ms max=1.628994s avg=76.087ms fail=0
+      2 separate conditional publishes   n=40 min=3.273ms p50=7.318ms p90=16.786ms max=142.149ms avg=13.427ms fail=0
+
+# ---- latency run | ssd | default sync | host load1 15.2 | wall 0.40s
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=false store=/mnt/buildcache/go-tmp/nats-spike-1471329508
+      single conditional publish         n=40 min=76µs p50=165µs p90=353µs max=1.651ms avg=249µs fail=0
+      2-msg atomic batch                 n=40 min=2.961ms p50=3.606ms p90=6.457ms max=31.503ms avg=4.906ms fail=0
+      5-msg atomic batch                 n=40 min=2.731ms p50=3.381ms p90=4.377ms max=4.581ms avg=3.468ms fail=0
+      2 separate conditional publishes   n=40 min=185µs p50=241µs p90=443µs max=1.429ms avg=296µs fail=0
+
+# ---- latency run | ssd | default sync | host load1 28.5 | wall 0.43s
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=false store=/mnt/buildcache/go-tmp/nats-spike-2245893224
+      single conditional publish         n=40 min=76µs p50=131µs p90=424µs max=747µs avg=182µs fail=0
+      2-msg atomic batch                 n=40 min=2.911ms p50=3.57ms p90=12.372ms max=32.327ms avg=5.054ms fail=0
+      5-msg atomic batch                 n=40 min=2.949ms p50=3.651ms p90=4.16ms max=4.784ms avg=3.635ms fail=0
+      2 separate conditional publishes   n=40 min=217µs p50=403µs p90=1.034ms max=2.125ms avg=521µs fail=0
+
+# ---- latency run | ssd | default sync | host load1 16.5 | wall 0.43s
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=false store=/mnt/buildcache/go-tmp/nats-spike-2011514710
+      single conditional publish         n=40 min=81µs p50=155µs p90=542µs max=778µs avg=218µs fail=0
+      2-msg atomic batch                 n=40 min=2.603ms p50=3.163ms p90=4.625ms max=29.281ms avg=4.555ms fail=0
+      5-msg atomic batch                 n=40 min=2.868ms p50=3.631ms p90=5.884ms max=12.803ms avg=4.259ms fail=0
+      2 separate conditional publishes   n=40 min=198µs p50=326µs p90=624µs max=2.017ms avg=392µs fail=0
+
+# ---- latency run | ssd | default sync | host load1 15.6 | wall 0.43s
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=false store=/mnt/buildcache/go-tmp/nats-spike-1089940213
+      single conditional publish         n=40 min=95µs p50=122µs p90=625µs max=1.081ms avg=199µs fail=0
+      2-msg atomic batch                 n=40 min=2.967ms p50=3.646ms p90=6.026ms max=23.503ms avg=4.382ms fail=0
+      5-msg atomic batch                 n=40 min=2.873ms p50=3.4ms p90=5.632ms max=20.044ms avg=4.463ms fail=0
+      2 separate conditional publishes   n=40 min=206µs p50=280µs p90=826µs max=1.022ms avg=375µs fail=0
+
+# ---- latency run | ssd | default sync | host load1 14.2 | wall 0.34s
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=false store=/mnt/buildcache/go-tmp/nats-spike-2866052844
+      single conditional publish         n=40 min=64µs p50=89µs p90=181µs max=621µs avg=118µs fail=0
+      2-msg atomic batch                 n=40 min=2.557ms p50=3.115ms p90=4.247ms max=20.564ms avg=3.624ms fail=0
+      5-msg atomic batch                 n=40 min=2.732ms p50=3.278ms p90=4.09ms max=5.051ms avg=3.346ms fail=0
+      2 separate conditional publishes   n=40 min=192µs p50=263µs p90=355µs max=663µs avg=280µs fail=0
+
+# ---- latency run | ssd | default sync | host load1 13.8 | wall 0.43s
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=false store=/mnt/buildcache/go-tmp/nats-spike-2740894992
+      single conditional publish         n=40 min=95µs p50=142µs p90=574µs max=897µs avg=221µs fail=0
+      2-msg atomic batch                 n=40 min=2.777ms p50=3.574ms p90=8.438ms max=29.357ms avg=4.931ms fail=0
+      5-msg atomic batch                 n=40 min=3.216ms p50=3.696ms p90=5.316ms max=7.107ms avg=4.012ms fail=0
+      2 separate conditional publishes   n=40 min=199µs p50=374µs p90=690µs max=1.668ms avg=426µs fail=0
+
+# ---- latency run | ssd | default sync | host load1 13.2 | wall 0.44s
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=false store=/mnt/buildcache/go-tmp/nats-spike-3765122838
+      single conditional publish         n=40 min=94µs p50=219µs p90=425µs max=993µs avg=266µs fail=0
+      2-msg atomic batch                 n=40 min=2.642ms p50=3.562ms p90=12.098ms max=38.038ms avg=5.481ms fail=0
+      5-msg atomic batch                 n=40 min=2.824ms p50=3.545ms p90=4.56ms max=6.881ms avg=3.628ms fail=0
+      2 separate conditional publishes   n=40 min=169µs p50=309µs p90=853µs max=1.413ms avg=446µs fail=0
+
+# ---- latency run | ssd | default sync | host load1 12.5 | wall 0.39s
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=false store=/mnt/buildcache/go-tmp/nats-spike-1700864203
+      single conditional publish         n=40 min=95µs p50=171µs p90=482µs max=772µs avg=228µs fail=0
+      2-msg atomic batch                 n=40 min=2.827ms p50=3.705ms p90=5.085ms max=19.623ms avg=4.24ms fail=0
+      5-msg atomic batch                 n=40 min=2.869ms p50=3.686ms p90=4.446ms max=5.529ms avg=3.76ms fail=0
+      2 separate conditional publishes   n=40 min=184µs p50=299µs p90=582µs max=1.175ms avg=371µs fail=0
+
+# ---- latency run | ssd | default sync | host load1 13.2 | wall 0.40s
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=false store=/mnt/buildcache/go-tmp/nats-spike-381375752
+      single conditional publish         n=40 min=79µs p50=186µs p90=511µs max=3.099ms avg=316µs fail=0
+      2-msg atomic batch                 n=40 min=2.91ms p50=3.493ms p90=4.883ms max=21.576ms avg=4.472ms fail=0
+      5-msg atomic batch                 n=40 min=2.923ms p50=3.771ms p90=4.437ms max=6.243ms avg=3.809ms fail=0
+      2 separate conditional publishes   n=40 min=152µs p50=255µs p90=547µs max=1.108ms avg=316µs fail=0
+
+# ---- latency run | ssd | default sync | host load1 22.7 | wall 6.59s
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=false store=/mnt/buildcache/go-tmp/nats-spike-2731805059
+      single conditional publish         n=40 min=119µs p50=190µs p90=365µs max=774µs avg=218µs fail=0
+      2-msg atomic batch                 n=40 min=14.151ms p50=55.524ms p90=104.365ms max=124.135ms avg=58.449ms fail=0
+      5-msg atomic batch                 n=40 min=12.592ms p50=46.876ms p90=114.668ms max=1.206355s avg=104.591ms fail=0
+      2 separate conditional publishes   n=40 min=150µs p50=308µs p90=772µs max=1.676ms avg=406µs fail=0
+
+# ---- latency run | ssd | sync: always | host load1 15.2 | wall 0.52s
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=true store=/mnt/buildcache/go-tmp/nats-spike-1973894155
+      single conditional publish         n=40 min=455µs p50=643µs p90=1.379ms max=1.646ms avg=771µs fail=0
+      2-msg atomic batch                 n=40 min=3.331ms p50=4.27ms p90=6.108ms max=13.284ms avg=4.718ms fail=0
+      5-msg atomic batch                 n=40 min=3.063ms p50=4.153ms p90=5.459ms max=8.184ms avg=4.376ms fail=0
+      2 separate conditional publishes   n=40 min=962µs p50=1.28ms p90=1.955ms max=2.613ms avg=1.368ms fail=0
+
+# ---- latency run | ssd | sync: always | host load1 28.5 | wall 0.52s
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=true store=/mnt/buildcache/go-tmp/nats-spike-2748879715
+      single conditional publish         n=40 min=559µs p50=740µs p90=1.288ms max=2.091ms avg=838µs fail=0
+      2-msg atomic batch                 n=40 min=3.415ms p50=4.367ms p90=5.531ms max=14.835ms avg=4.752ms fail=0
+      5-msg atomic batch                 n=40 min=3.427ms p50=3.966ms p90=5.29ms max=5.966ms avg=4.149ms fail=0
+      2 separate conditional publishes   n=40 min=1.034ms p50=1.374ms p90=1.844ms max=2.946ms avg=1.463ms fail=0
+
+# ---- latency run | ssd | sync: always | host load1 16.5 | wall 0.58s
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=true store=/mnt/buildcache/go-tmp/nats-spike-1197701825
+      single conditional publish         n=40 min=556µs p50=868µs p90=1.674ms max=8.789ms avg=1.217ms fail=0
+      2-msg atomic batch                 n=40 min=3.256ms p50=4.321ms p90=8.366ms max=13.495ms avg=5.197ms fail=0
+      5-msg atomic batch                 n=40 min=3.46ms p50=4.209ms p90=6.432ms max=14.367ms avg=4.779ms fail=0
+      2 separate conditional publishes   n=40 min=1.169ms p50=1.439ms p90=1.971ms max=5.321ms avg=1.576ms fail=0
+
+# ---- latency run | ssd | sync: always | host load1 15.6 | wall 0.47s
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=true store=/mnt/buildcache/go-tmp/nats-spike-1220850929
+      single conditional publish         n=40 min=493µs p50=638µs p90=1.062ms max=1.226ms avg=700µs fail=0
+      2-msg atomic batch                 n=40 min=3.062ms p50=3.849ms p90=5.11ms max=5.6ms avg=3.936ms fail=0
+      5-msg atomic batch                 n=40 min=3.229ms p50=3.888ms p90=4.796ms max=6.041ms avg=3.996ms fail=0
+      2 separate conditional publishes   n=40 min=1.086ms p50=1.4ms p90=2.173ms max=3.414ms avg=1.537ms fail=0
+
+# ---- latency run | ssd | sync: always | host load1 14.2 | wall 0.48s
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=true store=/mnt/buildcache/go-tmp/nats-spike-1500260903
+      single conditional publish         n=40 min=517µs p50=682µs p90=8.914ms max=9.669ms avg=1.64ms fail=0
+      2-msg atomic batch                 n=40 min=2.989ms p50=3.748ms p90=4.598ms max=5.504ms avg=3.761ms fail=0
+      5-msg atomic batch                 n=40 min=3.052ms p50=3.567ms p90=4.299ms max=5.378ms avg=3.725ms fail=0
+      2 separate conditional publishes   n=40 min=971µs p50=1.186ms p90=1.769ms max=2.282ms avg=1.287ms fail=0
+
+# ---- latency run | ssd | sync: always | host load1 13.6 | wall 0.56s
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=true store=/mnt/buildcache/go-tmp/nats-spike-1355861006
+      single conditional publish         n=40 min=496µs p50=826µs p90=1.55ms max=7.87ms avg=1.088ms fail=0
+      2-msg atomic batch                 n=40 min=3.786ms p50=4.465ms p90=5.643ms max=14.974ms avg=4.896ms fail=0
+      5-msg atomic batch                 n=40 min=3.454ms p50=4.587ms p90=5.375ms max=5.59ms avg=4.537ms fail=0
+      2 separate conditional publishes   n=40 min=1.037ms p50=1.493ms p90=3.494ms max=5.256ms avg=1.822ms fail=0
+
+# ---- latency run | ssd | sync: always | host load1 13.2 | wall 0.48s
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=true store=/mnt/buildcache/go-tmp/nats-spike-1667705417
+      single conditional publish         n=40 min=525µs p50=717µs p90=929µs max=1.753ms avg=746µs fail=0
+      2-msg atomic batch                 n=40 min=3.15ms p50=3.896ms p90=4.732ms max=6.223ms avg=4.003ms fail=0
+      5-msg atomic batch                 n=40 min=3.281ms p50=3.919ms p90=4.865ms max=5.523ms avg=3.999ms fail=0
+      2 separate conditional publishes   n=40 min=1.036ms p50=1.452ms p90=2.31ms max=2.472ms avg=1.591ms fail=0
+
+# ---- latency run | ssd | sync: always | host load1 12.5 | wall 0.53s
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=true store=/mnt/buildcache/go-tmp/nats-spike-1018158987
+      single conditional publish         n=40 min=580µs p50=795µs p90=1.652ms max=2.498ms avg=912µs fail=0
+      2-msg atomic batch                 n=40 min=3.166ms p50=4.03ms p90=5.088ms max=23.105ms avg=4.761ms fail=0
+      5-msg atomic batch                 n=40 min=3.267ms p50=3.959ms p90=4.965ms max=6.592ms avg=4.04ms fail=0
+      2 separate conditional publishes   n=40 min=1.022ms p50=1.374ms p90=1.985ms max=11.863ms avg=1.729ms fail=0
+
+# ---- latency run | ssd | sync: always | host load1 13.2 | wall 0.52s
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=true store=/mnt/buildcache/go-tmp/nats-spike-2038652922
+      single conditional publish         n=40 min=486µs p50=644µs p90=1.101ms max=8.763ms avg=946µs fail=0
+      2-msg atomic batch                 n=40 min=3.21ms p50=3.824ms p90=5.942ms max=22.375ms avg=4.623ms fail=0
+      5-msg atomic batch                 n=40 min=3.454ms p50=4.106ms p90=4.948ms max=5.912ms avg=4.199ms fail=0
+      2 separate conditional publishes   n=40 min=1.071ms p50=1.36ms p90=1.839ms max=9.462ms avg=1.602ms fail=0
+
+# ---- latency run | ssd | sync: always | host load1 27.5 | wall 1.08s
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=true store=/mnt/buildcache/go-tmp/nats-spike-1934879843
+      single conditional publish         n=40 min=1.894ms p50=2.968ms p90=16.622ms max=63.879ms avg=6.525ms fail=0
+      2-msg atomic batch                 n=40 min=3.568ms p50=4.642ms p90=30.661ms max=42.264ms avg=11.059ms fail=0
+      5-msg atomic batch                 n=40 min=3.765ms p50=4.297ms p90=13.36ms max=27.403ms avg=6.278ms fail=0
+      2 separate conditional publishes   n=40 min=946µs p50=1.637ms p90=2.378ms max=2.753ms avg=1.655ms fail=0
+
+# ---- latency run | tmpfs | default sync | host load1 14.4 | wall 0.11s
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=false store=/tmp/nats-spike-2575925480
+      single conditional publish         n=40 min=77µs p50=140µs p90=279µs max=618µs avg=170µs fail=0
+      2-msg atomic batch                 n=40 min=360µs p50=489µs p90=925µs max=1.372ms avg=574µs fail=0
+      5-msg atomic batch                 n=40 min=326µs p50=469µs p90=925µs max=1.73ms avg=573µs fail=0
+      2 separate conditional publishes   n=40 min=147µs p50=181µs p90=276µs max=371µs avg=198µs fail=0
+
+# ---- latency run | tmpfs | default sync | host load1 27.5 | wall 0.13s
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=false store=/tmp/nats-spike-1042433554
+      single conditional publish         n=40 min=81µs p50=112µs p90=357µs max=552µs avg=161µs fail=0
+      2-msg atomic batch                 n=40 min=382µs p50=565µs p90=1.037ms max=1.382ms avg=654µs fail=0
+      5-msg atomic batch                 n=40 min=539µs p50=804µs p90=958µs max=2.263ms avg=816µs fail=0
+      2 separate conditional publishes   n=40 min=197µs p50=406µs p90=841µs max=1.374ms avg=455µs fail=0
+
+# ---- latency run | tmpfs | default sync | host load1 15.3 | wall 0.12s
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=false store=/tmp/nats-spike-123931777
+      single conditional publish         n=40 min=65µs p50=89µs p90=306µs max=1.7ms avg=163µs fail=0
+      2-msg atomic batch                 n=40 min=377µs p50=539µs p90=888µs max=2.356ms avg=637µs fail=0
+      5-msg atomic batch                 n=40 min=386µs p50=647µs p90=1.185ms max=2.267ms avg=749µs fail=0
+      2 separate conditional publishes   n=40 min=184µs p50=250µs p90=372µs max=477µs avg=273µs fail=0
+
+# ---- latency run | tmpfs | default sync | host load1 16.5 | wall 0.12s
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=false store=/tmp/nats-spike-1894334973
+      single conditional publish         n=40 min=67µs p50=120µs p90=329µs max=601µs avg=161µs fail=0
+      2-msg atomic batch                 n=40 min=388µs p50=544µs p90=1.25ms max=1.787ms avg=633µs fail=0
+      5-msg atomic batch                 n=40 min=354µs p50=668µs p90=1.04ms max=1.402ms avg=697µs fail=0
+      2 separate conditional publishes   n=40 min=142µs p50=319µs p90=519µs max=1.694ms avg=362µs fail=0
+
+# ---- latency run | tmpfs | default sync | host load1 15.6 | wall 0.12s
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=false store=/tmp/nats-spike-867654663
+      single conditional publish         n=40 min=123µs p50=167µs p90=285µs max=725µs avg=190µs fail=0
+      2-msg atomic batch                 n=40 min=355µs p50=608µs p90=1.113ms max=1.974ms avg=694µs fail=0
+      5-msg atomic batch                 n=40 min=384µs p50=542µs p90=839µs max=1.544ms avg=614µs fail=0
+      2 separate conditional publishes   n=40 min=163µs p50=251µs p90=443µs max=562µs avg=275µs fail=0
+
+# ---- latency run | tmpfs | default sync | host load1 13.6 | wall 0.12s
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=false store=/tmp/nats-spike-60442120
+      single conditional publish         n=40 min=97µs p50=143µs p90=402µs max=2.036ms avg=235µs fail=0
+      2-msg atomic batch                 n=40 min=367µs p50=599µs p90=1.019ms max=1.646ms avg=654µs fail=0
+      5-msg atomic batch                 n=40 min=368µs p50=536µs p90=884µs max=2.158ms avg=618µs fail=0
+      2 separate conditional publishes   n=40 min=172µs p50=205µs p90=286µs max=334µs avg=219µs fail=0
+
+# ---- latency run | tmpfs | default sync | host load1 13.6 | wall 0.12s
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=false store=/tmp/nats-spike-3649013768
+      single conditional publish         n=40 min=86µs p50=111µs p90=249µs max=1.383ms avg=171µs fail=0
+      2-msg atomic batch                 n=40 min=419µs p50=665µs p90=1.103ms max=2.85ms avg=763µs fail=0
+      5-msg atomic batch                 n=40 min=411µs p50=666µs p90=911µs max=1.708ms avg=702µs fail=0
+      2 separate conditional publishes   n=40 min=179µs p50=235µs p90=383µs max=785µs avg=262µs fail=0
+
+# ---- latency run | tmpfs | default sync | host load1 13.2 | wall 0.12s
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=false store=/tmp/nats-spike-3900463680
+      single conditional publish         n=40 min=93µs p50=199µs p90=504µs max=767µs avg=254µs fail=0
+      2-msg atomic batch                 n=40 min=389µs p50=592µs p90=1.187ms max=2.052ms avg=701µs fail=0
+      5-msg atomic batch                 n=40 min=379µs p50=650µs p90=904µs max=1.743ms avg=683µs fail=0
+      2 separate conditional publishes   n=40 min=150µs p50=181µs p90=355µs max=788µs avg=232µs fail=0
+
+# ---- latency run | tmpfs | default sync | host load1 12.5 | wall 0.12s
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=false store=/tmp/nats-spike-1437945867
+      single conditional publish         n=40 min=69µs p50=147µs p90=389µs max=623µs avg=188µs fail=0
+      2-msg atomic batch                 n=40 min=387µs p50=646µs p90=1.115ms max=2.053ms avg=745µs fail=0
+      5-msg atomic batch                 n=40 min=436µs p50=606µs p90=1.337ms max=1.861ms avg=679µs fail=0
+      2 separate conditional publishes   n=40 min=177µs p50=256µs p90=437µs max=897µs avg=296µs fail=0
+
+# ---- latency run | tmpfs | default sync | host load1 13.2 | wall 0.13s
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=false store=/tmp/nats-spike-3358207787
+      single conditional publish         n=40 min=93µs p50=157µs p90=655µs max=817µs avg=233µs fail=0
+      2-msg atomic batch                 n=40 min=325µs p50=595µs p90=1.23ms max=1.696ms avg=672µs fail=0
+      5-msg atomic batch                 n=40 min=399µs p50=537µs p90=1.058ms max=1.505ms avg=643µs fail=0
+      2 separate conditional publishes   n=40 min=100µs p50=267µs p90=518µs max=1.323ms avg=310µs fail=0
+
+# ---- latency run | tmpfs | sync: always | host load1 14.4 | wall 0.12s
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=true store=/tmp/nats-spike-1138006296
+      single conditional publish         n=40 min=76µs p50=149µs p90=419µs max=2.496ms avg=253µs fail=0
+      2-msg atomic batch                 n=40 min=404µs p50=642µs p90=1.074ms max=1.569ms avg=709µs fail=0
+      5-msg atomic batch                 n=40 min=425µs p50=647µs p90=937µs max=1.484ms avg=690µs fail=0
+      2 separate conditional publishes   n=40 min=184µs p50=264µs p90=532µs max=1.014ms avg=325µs fail=0
+
+# ---- latency run | tmpfs | sync: always | host load1 27.5 | wall 0.14s
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=true store=/tmp/nats-spike-1579910343
+      single conditional publish         n=40 min=45µs p50=141µs p90=360µs max=2.871ms avg=239µs fail=0
+      2-msg atomic batch                 n=40 min=430µs p50=752µs p90=1.145ms max=1.973ms avg=790µs fail=0
+      5-msg atomic batch                 n=40 min=436µs p50=819µs p90=1.117ms max=1.71ms avg=832µs fail=0
+      2 separate conditional publishes   n=40 min=184µs p50=311µs p90=660µs max=1.865ms avg=386µs fail=0
+
+# ---- latency run | tmpfs | sync: always | host load1 15.3 | wall 0.13s
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=true store=/tmp/nats-spike-27204901
+      single conditional publish         n=40 min=72µs p50=135µs p90=523µs max=1.035ms avg=208µs fail=0
+      2-msg atomic batch                 n=40 min=357µs p50=645µs p90=1.255ms max=2.07ms avg=692µs fail=0
+      5-msg atomic batch                 n=40 min=445µs p50=631µs p90=988µs max=1.468ms avg=681µs fail=0
+      2 separate conditional publishes   n=40 min=194µs p50=313µs p90=822µs max=1.141ms avg=398µs fail=0
+
+# ---- latency run | tmpfs | sync: always | host load1 16.5 | wall 0.12s
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=true store=/tmp/nats-spike-1348397943
+      single conditional publish         n=40 min=58µs p50=112µs p90=165µs max=564µs avg=130µs fail=0
+      2-msg atomic batch                 n=40 min=309µs p50=592µs p90=862µs max=1.617ms avg=633µs fail=0
+      5-msg atomic batch                 n=40 min=432µs p50=738µs p90=1.114ms max=2.079ms avg=779µs fail=0
+      2 separate conditional publishes   n=40 min=173µs p50=388µs p90=673µs max=1.398ms avg=423µs fail=0
+
+# ---- latency run | tmpfs | sync: always | host load1 15.6 | wall 0.13s
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=true store=/tmp/nats-spike-2404941166
+      single conditional publish         n=40 min=106µs p50=176µs p90=325µs max=1.923ms avg=243µs fail=0
+      2-msg atomic batch                 n=40 min=406µs p50=693µs p90=1.602ms max=2.01ms avg=808µs fail=0
+      5-msg atomic batch                 n=40 min=350µs p50=600µs p90=831µs max=1.357ms avg=616µs fail=0
+      2 separate conditional publishes   n=40 min=197µs p50=271µs p90=445µs max=733µs avg=295µs fail=0
+
+# ---- latency run | tmpfs | sync: always | host load1 13.6 | wall 0.12s
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=true store=/tmp/nats-spike-1129321510
+      single conditional publish         n=40 min=98µs p50=153µs p90=364µs max=740µs avg=194µs fail=0
+      2-msg atomic batch                 n=40 min=359µs p50=644µs p90=1.017ms max=1.82ms avg=711µs fail=0
+      5-msg atomic batch                 n=40 min=375µs p50=496µs p90=731µs max=927µs avg=533µs fail=0
+      2 separate conditional publishes   n=40 min=184µs p50=332µs p90=585µs max=1.125ms avg=364µs fail=0
+
+# ---- latency run | tmpfs | sync: always | host load1 13.6 | wall 0.13s
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=true store=/tmp/nats-spike-3653351084
+      single conditional publish         n=40 min=91µs p50=164µs p90=536µs max=1.103ms avg=221µs fail=0
+      2-msg atomic batch                 n=40 min=308µs p50=620µs p90=1.155ms max=1.669ms avg=697µs fail=0
+      5-msg atomic batch                 n=40 min=426µs p50=637µs p90=965µs max=1.581ms avg=692µs fail=0
+      2 separate conditional publishes   n=40 min=149µs p50=361µs p90=879µs max=1.31ms avg=433µs fail=0
+
+# ---- latency run | tmpfs | sync: always | host load1 13.2 | wall 0.12s
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=true store=/tmp/nats-spike-3813919865
+      single conditional publish         n=40 min=90µs p50=147µs p90=355µs max=821µs avg=193µs fail=0
+      2-msg atomic batch                 n=40 min=343µs p50=583µs p90=1.161ms max=2.03ms avg=673µs fail=0
+      5-msg atomic batch                 n=40 min=382µs p50=541µs p90=858µs max=1.036ms avg=576µs fail=0
+      2 separate conditional publishes   n=40 min=135µs p50=229µs p90=418µs max=539µs avg=254µs fail=0
+
+# ---- latency run | tmpfs | sync: always | host load1 12.5 | wall 0.14s
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=true store=/tmp/nats-spike-1535985230
+      single conditional publish         n=40 min=113µs p50=153µs p90=395µs max=1.087ms avg=214µs fail=0
+      2-msg atomic batch                 n=40 min=485µs p50=886µs p90=1.594ms max=2.49ms avg=971µs fail=0
+      5-msg atomic batch                 n=40 min=471µs p50=637µs p90=1.015ms max=2.153ms avg=725µs fail=0
+      2 separate conditional publishes   n=40 min=168µs p50=281µs p90=637µs max=1.081ms avg=335µs fail=0
+
+# ---- latency run | tmpfs | sync: always | host load1 13.2 | wall 0.13s
+server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=true store=/tmp/nats-spike-2308185255
+      single conditional publish         n=40 min=95µs p50=188µs p90=440µs max=1.266ms avg=256µs fail=0
+      2-msg atomic batch                 n=40 min=377µs p50=626µs p90=1.152ms max=2.039ms avg=700µs fail=0
+      5-msg atomic batch                 n=40 min=503µs p50=745µs p90=1.221ms max=1.481ms avg=821µs fail=0
+      2 separate conditional publishes   n=40 min=226µs p50=307µs p90=540µs max=1.342ms avg=371µs fail=0</code></pre>
           </details>
           <details>
-            <summary>Raw output &mdash; latency mode, server default sync</summary>
+            <summary>Latency mode &mdash; the one kept run of 2026-11-29 (build-cache SSD under heavy load; previous source, so no store path in the header)</summary>
             <pre><code>server=2.15.3 client=1.55.0 max_payload=1048576 sync_always=false
       single conditional publish         n=40 min=104µs p50=159µs p90=1.404ms max=20.268ms avg=940µs fail=0
       2-msg atomic batch                 n=40 min=18.931ms p50=249.671ms p90=2.731071s max=5.37612s avg=948.949ms fail=0
@@ -3213,8 +3882,7 @@ failures=0</code></pre>
           <p>
             Recommended disposition: add a dated banner to that file pointing
             here, in the repo&rsquo;s &ldquo;reconcile, don&rsquo;t
-            rewrite&rdquo; style. Not done in this session because the file is
-            a shipped artifact and the banner is an owner-visible edit.
+            rewrite&rdquo; style. <em>(Banner added 2026-11-30.)</em>
           </p>
         </section>
 
@@ -3227,7 +3895,8 @@ failures=0</code></pre>
             external claims verified against primary sources fetched
             2026-11-29; UNVERIFIED items labelled inline &middot; Executed on
             nats-server v2.15.3 and nats.go v1.55.0 (embedded, loopback) &middot;
-            Feeds proposed decision D44
+            Feeds proposed decision D44 &middot; Amended 2026-11-30 (see
+            &sect;11, &ldquo;Amendments after publication&rdquo;)
           </p>
         </footer>
       </main>

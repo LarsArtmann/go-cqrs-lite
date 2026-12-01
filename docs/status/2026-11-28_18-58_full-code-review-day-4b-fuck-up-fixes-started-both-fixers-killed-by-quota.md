@@ -26,19 +26,19 @@
 
 ## State at a glance
 
-| Area                                     | State                                                                                                |
-| ---------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Scopes in the manifest                   | 185 (S081 rebuilt, S173 and S172 added); 179 have findings                                          |
-| Scopes without findings                  | 6: N-docs-1, N-docs-2, N-docs-3, S081, S173, S172                                                  |
-| Findings                                 | 2,339: P0 5, P1 167, P2 1,067, P3 1,100 (unchanged since 14:22)                                      |
-| Verdict rows                             | 137 unique ids: 120 fixed, 14 parked, 3 false positives (unchanged)                                  |
-| P0/P1 findings without a verdict         | 59, all P1; all 59 are in a built batch now (S005-15 was the last gap)                                   |
-| Open P0                                  | S006-02: remedy decided, fix started, NOT landed                                                     |
-| Fixer runs since 16:50                   | 2 agents, both killed by the provider's 5-hour limit; 0 verdict rows, 2 half-finished edit sets       |
-| Commits since 14:45                      | None by me. Local `master` 2 behind `origin/master`                                                  |
-| Watcher                                  | `gcl-review-watcher.service` active since 16:57; nothing to commit yet                               |
-| Real test receipts at `9e1c62d7f`        | 5 of 7 modules green; sqliteengine timed out; irohengine/quic not vetted (toolchain error)           |
-| This report                              | On disk, not committed: `docs/status/README.md`, `CHANGELOG.md` and `FEATURES.md` are held dirty      |
+| Area                              | State                                                                                            |
+| --------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Scopes in the manifest            | 185 (S081 rebuilt, S173 and S172 added); 179 have findings                                       |
+| Scopes without findings           | 6: N-docs-1, N-docs-2, N-docs-3, S081, S173, S172                                                |
+| Findings                          | 2,339: P0 5, P1 167, P2 1,067, P3 1,100 (unchanged since 14:22)                                  |
+| Verdict rows                      | 137 unique ids: 120 fixed, 14 parked, 3 false positives (unchanged)                              |
+| P0/P1 findings without a verdict  | 59, all P1; all 59 are in a built batch now (S005-15 was the last gap)                           |
+| Open P0                           | S006-02: remedy decided, fix started, NOT landed                                                 |
+| Fixer runs since 16:50            | 2 agents, both killed by the provider's 5-hour limit; 0 verdict rows, 2 half-finished edit sets  |
+| Commits since 14:45               | None by me. Local `master` 2 behind `origin/master`                                              |
+| Watcher                           | `gcl-review-watcher.service` active since 16:57; nothing to commit yet                           |
+| Real test receipts at `9e1c62d7f` | 5 of 7 modules green; sqliteengine timed out; irohengine/quic not vetted (toolchain error)       |
+| This report                       | On disk, not committed: `docs/status/README.md`, `CHANGELOG.md` and `FEATURES.md` are held dirty |
 
 ## a) FULLY DONE
 
@@ -122,51 +122,51 @@ Nothing below was touched between 16:50 and 18:58; the fixer queues never reache
 
 Items 1 to 13 are the committed remainder of the plan; the rest is ordered suggestion. Run the agent items one at a time (section e, item 1).
 
-| #  | Task                                                                                                                     | Impact   | Effort | Category     |
-| -- | ------------------------------------------------------------------------------------------------------------------------ | -------- | ------ | ------------ |
-| 1  | Re-apply `wip/fq4-wip.patch` and the test file, resume `felipe-fix-fq4`, land S006-02 (P0) and S005-15, close `meta-or-1` | Critical | M      | Bug          |
-| 2  | Re-apply `wip/scripts-1-wip.patch` and `check-integration-tags.sh`, resume `connie-fix-scripts-1`, close `relscripts-1`  | Critical | M      | Bug          |
-| 3  | Same fixer: `otherscripts-1` (10): integration tags, `integration-all` exit code, pre-commit drift                        | Critical | M      | Bug          |
-| 4  | `gates-1` (8): three self-tests that cannot fail, `check-arch` Layer 2, engine-capabilities delegation                    | High     | M      | Bug          |
-| 5  | `gates-2` (5): `check-tag-existence` depth, baseline truncation, three smaller checks                                     | High     | M      | Bug          |
-| 6  | `automation-1` (4): CI workflows and the pre-commit hook                                                                 | High     | M      | Bug          |
-| 7  | `core-1` (7)                                                                                                              | High     | M      | Bug          |
-| 8  | `lint2-1` (7)                                                                                                             | High     | M      | Bug          |
-| 9  | `catalog-1` (6)                                                                                                           | High     | M      | Bug          |
-| 10 | `example-1` (4)                                                                                                           | Medium   | S      | Bug          |
-| 11 | Review N-docs-1 to N-docs-3 (resume `francis-rv-N-docs-1-3`)                                                              | High     | M      | Quality      |
-| 12 | Review S081 and S173 (the rewritten `cmd/cqrs-bench`), then S172 (`search/v4`)                                             | High     | S      | Quality      |
-| 13 | Fixer batches for whatever 11 and 12 find                                                                                 | Medium   | M      | Bug          |
-| 14 | Quiet rerun of the sqliteengine receipt (`go test -timeout 30m`), alone on the machine                                     | High     | S      | Quality      |
-| 15 | Find the toolchain that vets `metaengine/irohengine/quic/v4`; take that receipt                                           | Medium   | S      | Quality      |
+| #  | Task                                                                                                                      | Impact   | Effort | Category      |
+| -- | ------------------------------------------------------------------------------------------------------------------------- | -------- | ------ | ------------- |
+| 1  | Re-apply `wip/fq4-wip.patch` and the test file, resume `felipe-fix-fq4`, land S006-02 (P0) and S005-15, close `meta-or-1` | Critical | M      | Bug           |
+| 2  | Re-apply `wip/scripts-1-wip.patch` and `check-integration-tags.sh`, resume `connie-fix-scripts-1`, close `relscripts-1`   | Critical | M      | Bug           |
+| 3  | Same fixer: `otherscripts-1` (10): integration tags, `integration-all` exit code, pre-commit drift                        | Critical | M      | Bug           |
+| 4  | `gates-1` (8): three self-tests that cannot fail, `check-arch` Layer 2, engine-capabilities delegation                    | High     | M      | Bug           |
+| 5  | `gates-2` (5): `check-tag-existence` depth, baseline truncation, three smaller checks                                     | High     | M      | Bug           |
+| 6  | `automation-1` (4): CI workflows and the pre-commit hook                                                                  | High     | M      | Bug           |
+| 7  | `core-1` (7)                                                                                                              | High     | M      | Bug           |
+| 8  | `lint2-1` (7)                                                                                                             | High     | M      | Bug           |
+| 9  | `catalog-1` (6)                                                                                                           | High     | M      | Bug           |
+| 10 | `example-1` (4)                                                                                                           | Medium   | S      | Bug           |
+| 11 | Review N-docs-1 to N-docs-3 (resume `francis-rv-N-docs-1-3`)                                                              | High     | M      | Quality       |
+| 12 | Review S081 and S173 (the rewritten `cmd/cqrs-bench`), then S172 (`search/v4`)                                            | High     | S      | Quality       |
+| 13 | Fixer batches for whatever 11 and 12 find                                                                                 | Medium   | M      | Bug           |
+| 14 | Quiet rerun of the sqliteengine receipt (`go test -timeout 30m`), alone on the machine                                    | High     | S      | Quality       |
+| 15 | Find the toolchain that vets `metaengine/irohengine/quic/v4`; take that receipt                                           | Medium   | S      | Quality       |
 | 16 | CHANGELOG rows from `notes/changelog-rows.md` (once `CHANGELOG.md` is clean); `bash scripts/check-changelog-symbols.sh`   | High     | M      | Documentation |
 | 17 | FEATURES rows for the user-visible fixes                                                                                  | Medium   | S      | Documentation |
-| 18 | `docs/error-taxonomy.md`: `encryption/v4` section and gate row                                                             | Medium   | S      | Documentation |
-| 19 | TODO_LIST: parked owner decisions (14 rows, plus S006-02's remedy for overruling)                                          | High     | M      | Documentation |
-| 20 | TODO_LIST: the behavior-change ledger (20 shipped, plus every new one)                                                     | High     | S      | Documentation |
-| 21 | TODO_LIST: P2 and P3 themes from the 2,167 findings                                                                        | High     | L      | Documentation |
-| 22 | Plan errata for M01 to M16                                                                                                 | Medium   | M      | Documentation |
-| 23 | `AGENTS.md`: the two `go 1.27.2` sentences (coordinate with the other session)                                             | Medium   | S      | Documentation |
-| 24 | The rest of M09: module map, duplicated `SKILL.md` heading, `docs/reviews/README.md` rows, skill reference                   | Medium   | S      | Documentation |
-| 25 | Integrate `origin/master` into this checkout once the other session's dirty files are committed, then push                 | High     | S      | Cleanup      |
-| 26 | Commit this report with its index row (if no sweep did it before)                                                          | Medium   | S      | Documentation |
-| 27 | Fixer worktrees (section e, item 2)                                                                                        | High     | M      | Cleanup      |
-| 28 | "Patch after every finding" in `FIX_PROTOCOL.md` (section e, item 3)                                                        | High     | S      | Cleanup      |
-| 29 | Spike-test timeout or load-sweep placement for `TestSpike_MF1_FloodWritePath`                                               | Medium   | S      | Quality      |
-| 30 | M15: `run-at-head.sh <final HEAD> suites gates dupl` in a clean worktree                                                    | Critical | L      | Quality      |
-| 31 | `check-error-taxonomy-tests`, red at `56d1a5f9b`: cause and fix                                                            | High     | S      | Quality      |
-| 32 | Scoped lint over every module the review touched                                                                            | High     | M      | Quality      |
-| 33 | `art-dupl`: no new clone group from the fixer batches                                                                       | Medium   | S      | Quality      |
-| 34 | `nix run .#verify-ci` at the final HEAD                                                                                     | High     | M      | Quality      |
-| 35 | `nix run .#integration-dgraph` once                                                                                          | Medium   | M      | Quality      |
-| 36 | `#integration-pg` after the tag fix: the first run in which the tests can fail                                              | High     | M      | Quality      |
-| 37 | M16: the HTML review report in `docs/reviews/`, with honest coverage numbers                                                 | High     | L      | Documentation |
-| 38 | Series index row in `docs/reviews/README.md` and the `AGENTS.md` entry                                                      | Medium   | S      | Documentation |
-| 39 | Archive the review evidence from `~/.cache/gcl-review` into the repo                                                         | Medium   | M      | Cleanup      |
-| 40 | `add-status-row.sh`: an override for a dirty index (section e, item 6)                                                       | Low      | S      | Cleanup      |
-| 41 | Stop the watcher when the last batch is committed (`systemctl --user stop gcl-review-watcher`)                               | Medium   | S      | Cleanup      |
-| 42 | Wave tags: re-cut from a tidy tree and push the tags (owner step)                                                            | Medium   | M      | Release      |
-| 43 | `doc-annotations`: 122 archives without the marker; policy row (owner)                                                        | Low      | M      | Documentation |
+| 18 | `docs/error-taxonomy.md`: `encryption/v4` section and gate row                                                            | Medium   | S      | Documentation |
+| 19 | TODO_LIST: parked owner decisions (14 rows, plus S006-02's remedy for overruling)                                         | High     | M      | Documentation |
+| 20 | TODO_LIST: the behavior-change ledger (20 shipped, plus every new one)                                                    | High     | S      | Documentation |
+| 21 | TODO_LIST: P2 and P3 themes from the 2,167 findings                                                                       | High     | L      | Documentation |
+| 22 | Plan errata for M01 to M16                                                                                                | Medium   | M      | Documentation |
+| 23 | `AGENTS.md`: the two `go 1.27.2` sentences (coordinate with the other session)                                            | Medium   | S      | Documentation |
+| 24 | The rest of M09: module map, duplicated `SKILL.md` heading, `docs/reviews/README.md` rows, skill reference                | Medium   | S      | Documentation |
+| 25 | Integrate `origin/master` into this checkout once the other session's dirty files are committed, then push                | High     | S      | Cleanup       |
+| 26 | Commit this report with its index row (if no sweep did it before)                                                         | Medium   | S      | Documentation |
+| 27 | Fixer worktrees (section e, item 2)                                                                                       | High     | M      | Cleanup       |
+| 28 | "Patch after every finding" in `FIX_PROTOCOL.md` (section e, item 3)                                                      | High     | S      | Cleanup       |
+| 29 | Spike-test timeout or load-sweep placement for `TestSpike_MF1_FloodWritePath`                                             | Medium   | S      | Quality       |
+| 30 | M15: `run-at-head.sh <final HEAD> suites gates dupl` in a clean worktree                                                  | Critical | L      | Quality       |
+| 31 | `check-error-taxonomy-tests`, red at `56d1a5f9b`: cause and fix                                                           | High     | S      | Quality       |
+| 32 | Scoped lint over every module the review touched                                                                          | High     | M      | Quality       |
+| 33 | `art-dupl`: no new clone group from the fixer batches                                                                     | Medium   | S      | Quality       |
+| 34 | `nix run .#verify-ci` at the final HEAD                                                                                   | High     | M      | Quality       |
+| 35 | `nix run .#integration-dgraph` once                                                                                       | Medium   | M      | Quality       |
+| 36 | `#integration-pg` after the tag fix: the first run in which the tests can fail                                            | High     | M      | Quality       |
+| 37 | M16: the HTML review report in `docs/reviews/`, with honest coverage numbers                                              | High     | L      | Documentation |
+| 38 | Series index row in `docs/reviews/README.md` and the `AGENTS.md` entry                                                    | Medium   | S      | Documentation |
+| 39 | Archive the review evidence from `~/.cache/gcl-review` into the repo                                                      | Medium   | M      | Cleanup       |
+| 40 | `add-status-row.sh`: an override for a dirty index (section e, item 6)                                                    | Low      | S      | Cleanup       |
+| 41 | Stop the watcher when the last batch is committed (`systemctl --user stop gcl-review-watcher`)                            | Medium   | S      | Cleanup       |
+| 42 | Wave tags: re-cut from a tidy tree and push the tags (owner step)                                                         | Medium   | M      | Release       |
+| 43 | `doc-annotations`: 122 archives without the marker; policy row (owner)                                                    | Low      | M      | Documentation |
 
 Harvest: items 16 to 24, 29 and 39 to 43 belong in `TODO_LIST.md`, not only here.
 

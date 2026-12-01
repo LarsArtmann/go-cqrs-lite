@@ -10,7 +10,7 @@ import "context"
 func (cs *Cache[T, K]) loadThrough(ctx context.Context, key string, keyID K) (*T, error) {
 	before := cs.writes.Load()
 
-	val, err := cs.store.Get(ctx, keyID) //nolint:wrapcheck // transparent cache proxy
+	val, err := cs.store.Get(ctx, keyID)
 	if err != nil {
 		return nil, err
 	}

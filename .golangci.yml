@@ -176,6 +176,8 @@ linters:
             - github.com/larsartmann/go-error-family
             - github.com/larsartmann/go-flightrecorder
             - github.com/larsartmann/go-must
+            - github.com/larsartmann/go-atomic-write
+            - github.com/larsartmann/go-health
             - modernc.org/sqlite
             - github.com/mattn/go-sqlite3
             - turso.tech/database/tursogo

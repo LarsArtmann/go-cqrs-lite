@@ -30,7 +30,7 @@ Earlier agent sessions wrote these refusals into configs and labelled them adjud
 | Durable, at-least-once command dispatch with idempotency | The pieces exist and are not composed | The default in `system`                                     |
 | Event signing                                            | `signing/`                            | On for every journal                                        |
 | Encryption at rest                                       | `encryption/`                         | On for every journal; keys per ADR-0172                     |
-| OTel tracing and Prometheus metrics                      | `otel/`, `prometheus/`                | Instrumented in every process                               |
+| OTel tracing and Prometheus metrics                      | `otel/`, `prometheus/`                | Instrumented in every process (PROVISIONAL, decision 6)     |
 | Catalog docs                                             | `catalog/`, `systemcatalog/`          | Generated for every domain; replaces hand-written contracts |
 | Schema declarations for every event type                 | `DomainConfig.Schema`                 | Declared from day one                                       |
 | cqrs-lint                                                | `.cqrs-lint.json`                     | None of these rules disabled with a refused reason          |
@@ -45,6 +45,8 @@ Earlier agent sessions wrote these refusals into configs and labelled them adjud
 - In cqrs-lint: the rules behind these defaults are locked. A project config disables a locked rule only with an owner waiver, and every disable carries a machine-readable reason (`rules.disable-reasons` or a `scorecard.waivers` entry) that a validator checks against the refused reasons.
 
 **6. Where the defaults land.** The v4 train is not flipped. Each default ships in `system/v4` behind an option so the fleet can adopt now, and `system/v5` turns the options on. The design is ADR-0171; keys are ADR-0172.
+
+**6. Provisional: OTel.** The owner's words were "otel probably too". Prometheus metrics and catalog are ruled; OTel is written as a default on that "probably" and marked provisional until he confirms it (deployed services only, or libraries as well). The row deletes nothing and disables nothing: the cqrs-lint rule F003 keeps its catalog severity, and no `system` option is deferred on its account. Added 2026-12-01.
 
 **7. Decisions left open, with the recommendation this library executes under.**
 

@@ -43,6 +43,10 @@ type ProjectConfig struct {
 	// Scorecard carries scorecard behavior settings: recorded per-module
 	// adoption waivers. See ScorecardSettings.
 	Scorecard ScorecardSettings `json:"scorecard,omitzero"`
+
+	// Policy carries the owner's recorded exceptions to the owner policy
+	// (ADR-0170): waivers for locked rules. See PolicySettings.
+	Policy PolicySettings `json:"policy,omitzero"`
 }
 
 // LoadProjectConfig reads ConfigFileName from dir and decodes it as JSONC
@@ -90,7 +94,40 @@ func LoadProjectConfig(dir string) (ProjectConfig, bool, error) {
 	// keys or orphaned disable-reasons — one file, two behaviors.
 	cfg.Rules.Validate(configWarnings, rawRulesBlock(StripJSONC(data)))
 
+	if err := cfg.CheckPolicy(); err != nil {
+		return ProjectConfig{}, true, fmt.Errorf("%s: %w", path, err)
+	}
+
 	return cfg, true, nil
+}
+
+// LoadProjectPolicy reads dir's config and checks it against the owner
+// policy. It is how an ancestor config is held to the policy: the ancestor's
+// own disables are judged with the ancestor's own waivers. Unlike
+// LoadProjectConfig it prints no rule-key warnings. The second return is
+// false when dir has no config file.
+func LoadProjectPolicy(dir string) (PolicySettings, bool, error) {
+	path := filepath.Join(dir, ConfigFileName)
+
+	data, err := os.ReadFile(path)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return PolicySettings{}, false, nil
+		}
+
+		return PolicySettings{}, true, fmt.Errorf("read %s: %w", path, err)
+	}
+
+	var cfg ProjectConfig
+	if err := json.Unmarshal(StripJSONC(data), &cfg); err != nil {
+		return PolicySettings{}, true, fmt.Errorf("parse %s: %w", path, err)
+	}
+
+	if err := cfg.CheckPolicy(); err != nil {
+		return PolicySettings{}, true, fmt.Errorf("%s: %w", path, err)
+	}
+
+	return cfg.Policy, true, nil
 }
 
 // configWarnings receives the rules-config validation warnings raised while
@@ -128,7 +165,9 @@ func rawRulesBlock(stripped []byte) []byte {
 // CLI's ancestor walk, which collects disables and prefixes only). Ancestor
 // configs are best-effort: an unreadable or malformed file contributes
 // nothing and never blocks the run — only the module's own config errors
-// loudly.
+// loudly. One exception: an ancestor config that violates the owner policy
+// (a locked rule disabled, a refused reason) is an error, because an
+// ancestor disable reaches every module below it.
 //
 // This includes the immediate parent, unlike the CLI's ancestor walk, which
 // skips it (a cmdguard-copied comment admits its own config loader covers
@@ -144,6 +183,10 @@ func LoadParentRulesConfig(dir string) (RulesConfig, error) {
 	}
 
 	for cursor := filepath.Dir(absDir); ; {
+		if _, _, policyErr := LoadProjectPolicy(cursor); policyErr != nil {
+			return RulesConfig{}, policyErr
+		}
+
 		data, readErr := os.ReadFile(filepath.Join(cursor, ConfigFileName))
 		if readErr == nil {
 			var top struct {

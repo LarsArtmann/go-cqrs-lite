@@ -870,10 +870,10 @@ jobs:
           # The relational test (storage/v4/relational/pg_test.go) was previously
           # gated behind a postgres_integration tag that CI never passed — now
           # unified under -tags=integration.
-          cd storage/v4 && GOWORK=off go test -tags="integration -v -count=1 \
+          cd storage/v4 && GOWORK=off go test -tags="integration" -v -count=1 \
             -run TestPostgres ./...
           # stack/postgres/v4 uses pgx directly (PgxListener + PostgresBus wiring).
-          # -tags="integration enables the LISTEN/NOTIFY round-trip tests that
+          # -tags="integration" enables the LISTEN/NOTIFY round-trip tests that
           # validate the full preset against a real Postgres instance.
           #
           # Locally (without POSTGRES_TEST_DSN), testcontainers-go spins up a
@@ -881,7 +881,7 @@ jobs:
           # storage/v4 is TWO levels deep, so the next cd needs two ups — the
           # /v4 reorganization moved modules but left this one-up path behind
           # (cd: ../stack/postgres/v4 resolved to storage/stack/postgres/v4).
-          cd ../../stack/postgres/v4 && GOWORK=off go test -tags="integration -v -count=1 ./...
+          cd ../../stack/postgres/v4 && GOWORK=off go test -tags="integration" -v -count=1 ./...
 
     timeout-minutes: 15
   turso-sync:

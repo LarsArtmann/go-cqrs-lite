@@ -12,11 +12,11 @@ import (
 // Watermill subscriber. Commands received from the subscriber are delivered
 // as Watermill messages on a single shared output channel.
 type CommandSubscriberAdapter struct {
-	subscriber command.Subscriber
-
 	outputGate[*message.Message]
-	outputCh chan *message.Message
-	closeCh  chan struct{}
+
+	subscriber command.Subscriber
+	outputCh   chan *message.Message
+	closeCh    chan struct{}
 }
 
 // NewCommandSubscriberAdapter creates a Watermill subscriber backed by a
@@ -57,7 +57,7 @@ func (a *CommandSubscriberAdapter) Subscribe(
 // unsubscribe) and reject every later command with [event.ErrBusClosed].
 // If the subscriber implements Close, it is closed too.
 func (a *CommandSubscriberAdapter) Close() error {
-	a.outputGate.close(a.closeCh, a.outputCh)
+	a.close(a.closeCh, a.outputCh)
 
 	if closer, ok := a.subscriber.(interface{ Close() error }); ok {
 		return closer.Close()

@@ -50,6 +50,7 @@ func TestStats_RowEstAfterAnalyze(t *testing.T) {
 		if s.RowEst != 50 {
 			t.Errorf("RowEst = %d, want 50", s.RowEst)
 		}
+
 		return
 	}
 

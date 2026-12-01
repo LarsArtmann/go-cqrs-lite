@@ -215,6 +215,37 @@ anywhere yields the same verdict:
 Run `cqrs-lint explain` for the rendered walkthrough of these rules —
 including waiver expiry semantics and the trigger-firing advisory.
 
+## Owner policy
+
+The owner policy ([ADR-0170](../../docs/adr/0170-owner-policy-defaults-and-fallback.md)) is
+not a setting. Ten rules are **locked**: `F003`, `F004`, `F005`, `F007`, `F032`, `S002`,
+`S003`, `S006`, `D013`, `E021`. A config that lists one in `rules.disable` without a
+`policy.owner-waivers` entry for it makes the lint exit non-zero, and so does a
+`severity-overrides` entry that demotes one to `info`.
+
+Five reason classes are **refused** wherever a reason is recorded (`rules.disable-reasons`,
+`scorecard.waivers[].reason`, `policy.owner-waivers[].reason`): `locality` ("localhost",
+"local-only"), `single-user` ("single-user", "single-operator", "single-process"),
+`full-disk-encryption` (no deployment has it), `schema-v1` ("everything is schema v1") and
+`synchronous-dispatch` ("nothing is redelivered"). A refused reason fails the lint.
+
+A waiver is the record that the owner accepted a fallback:
+
+```jsonc
+{
+	"rules": {
+		"disable": ["S003"],
+		"disable-reasons": {"S003": "signed journal ships with the audit module"}
+	},
+	"policy": {
+		"owner-waivers": [{"rule": "S003", "reason": "audit module lands 2027-01", "until": "2027-04-01"}]
+	}
+}
+```
+
+Ancestor configs are held to the same policy, and an ancestor's waiver covers the disables
+that ancestor contributes to the modules below it.
+
 ## Feature Profiles
 
 cqrs-lint auto-detects which go-cqrs-lite features your project uses and adapts
@@ -340,6 +371,7 @@ for a full interactive reference.
 | `features`        | object | `{}`        | Feature profile overrides (see below)                                                                                  |
 | `rules`           | object | `{}`        | Rule-specific overrides (see below)                                                                                    |
 | `health`          | object | `{}`        | Health-score tuning (see below)                                                                                        |
+| `policy`          | object | `{}`        | Owner waivers for locked rules (see [Owner policy](#owner-policy))                                                     |
 | `baseline`        | string | `""`        | Path to a findings baseline; only findings absent from it are reported (see [Findings Baseline](#findings-baseline))   |
 | `update-baseline` | bool   | `false`     | Rewrite the baseline from this run (requires `baseline`); exits 0 without reporting findings                           |
 
@@ -367,7 +399,8 @@ Each key overrides auto-detection. Set only the ones you want to pin.
 
 | Key                            | Type              | Description                                               |
 | ------------------------------ | ----------------- | --------------------------------------------------------- |
-| `disable`                      | string[]          | Rule IDs to suppress project-wide                         |
+| `disable`                      | string[]          | Rule IDs to suppress project-wide (locked rules need a waiver) |
+| `disable-reasons`              | map[string]string | Rule ID → why it is disabled; refused reasons fail the lint |
 | `severity-overrides`           | map[string]string | Rule ID → severity rewrite (e.g. `{"V007": "error"}`)     |
 | `external-api-struct-prefixes` | string[]          | Struct prefixes mirroring external APIs (suppresses D002) |
 | `c008-ignore-fields`           | string[]          | Field names to exclude from C008 (case-insensitive)       |
@@ -378,6 +411,12 @@ catalog → preset → parent config → local config → domain bias →
 `--min-severity` (filter only, never rewrites severity). Unknown rule IDs
 warn; invalid severity values are dropped with a warning (the rule keeps its
 catalog severity — nothing silently demotes to `info`).
+
+### `policy` keys
+
+| Key             | Type     | Description                                                                   |
+| --------------- | -------- | ----------------------------------------------------------------------------- |
+| `owner-waivers` | object[] | `{"rule", "reason", "until"}` per locked rule the owner accepted a fallback for |
 
 ### `health` keys
 

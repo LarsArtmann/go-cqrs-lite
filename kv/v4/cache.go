@@ -130,7 +130,7 @@ func (cs *Cache[T, K]) Get(ctx context.Context, keyID K) (*T, error) {
 		return cs.copy(val)
 	}
 
-	return cs.loadThrough(ctx, key, keyID) //nolint:wrapcheck // transparent cache proxy
+	return cs.loadThrough(ctx, key, keyID)
 }
 
 // Has reports whether a value exists for id.

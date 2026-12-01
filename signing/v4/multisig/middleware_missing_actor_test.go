@@ -22,6 +22,7 @@ func TestMultiVerifyMiddleware_RejectsMissingActor(t *testing.T) {
 	called := false
 	wrapped := multisig.MultiVerifyMiddleware(deviceMulti)(func(context.Context, event.Event) error {
 		called = true
+
 		return nil
 	})
 

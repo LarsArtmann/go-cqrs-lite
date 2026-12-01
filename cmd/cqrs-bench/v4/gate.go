@@ -82,6 +82,7 @@ func noisyHeadlines(result *benchkit.Result) []string {
 	}
 
 	headline := benchkit.HeadlineMetricNames()
+
 	var noisy []string
 
 	for _, variation := range result.MetricVariation {

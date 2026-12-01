@@ -66,3 +66,16 @@ func resolveMinSeverity(presetMinSeverity, userMinSeverity string) string {
 func isStrictMode(cfg *AppConfig) bool {
 	return cfg.StrictLoad || cfg.StrictMode
 }
+
+// mergeDisableReasons unions two disable-reason maps; override wins per rule
+// ID. Inputs are never mutated; a nil result means neither side had reasons.
+func mergeDisableReasons(base, override map[string]string) map[string]string {
+	if len(base) == 0 {
+		return override
+	}
+
+	merged := maps.Clone(base)
+	maps.Copy(merged, override)
+
+	return merged
+}

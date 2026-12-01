@@ -26,15 +26,47 @@ from pathlib import Path
 PROJECTS = Path.home() / "projects"
 
 LIB_DIRS = [
-    "go-error-family", "go-idempotency", "go-retry", "go-business-rules",
-    "go-etag", "httputil", "go-codec", "go-sse", "go-datastar",
-    "go-atomic-write", "go-filewatcher", "go-daemon", "go-output",
-    "go-health", "go-health-dashboard", "go-credentials-store", "cmdguard",
-    "templ-components", "go-appkit", "go-cqrs-lite", "cqrs-htmx",
+    "go-error-family",
+    "go-idempotency",
+    "go-retry",
+    "go-business-rules",
+    "go-etag",
+    "httputil",
+    "go-codec",
+    "go-sse",
+    "go-datastar",
+    "go-atomic-write",
+    "go-filewatcher",
+    "go-daemon",
+    "go-output",
+    "go-health",
+    "go-health-dashboard",
+    "go-credentials-store",
+    "cmdguard",
+    "templ-components",
+    "go-appkit",
+    "go-cqrs-lite",
+    "cqrs-htmx",
 ]
 
-EXTS = (".go", ".rs", ".ts", ".tsx", ".py", ".sh", ".md", ".json", ".yml",
-        ".yaml", ".html", ".templ", ".css", ".toml", ".nix", ".txt")
+EXTS = (
+    ".go",
+    ".rs",
+    ".ts",
+    ".tsx",
+    ".py",
+    ".sh",
+    ".md",
+    ".json",
+    ".yml",
+    ".yaml",
+    ".html",
+    ".templ",
+    ".css",
+    ".toml",
+    ".nix",
+    ".txt",
+)
 
 # path:line, path:line-line, path:Lline (godoc style). En-dashes normalized.
 CITE_RE = re.compile(
@@ -104,8 +136,8 @@ def sweep(report: Path, root: Path) -> tuple[list[str], list[str]]:
             bad.append(f"{report.name}: UNREADABLE {cite} -> {resolved}")
         elif start < 1 or end < start or end > total:
             bad.append(
-                f"{report.name}: LINE RANGE {cite} outside "
-                f"{resolved} (1..{total})")
+                f"{report.name}: LINE RANGE {cite} outside {resolved} (1..{total})"
+            )
         else:
             ok.append(f"{cite} -> {resolved}")
     return ok, bad
@@ -169,8 +201,7 @@ def main() -> int:
         print(f"FAIL {b}")
     for z in zero_cite:
         print(f"FAIL {z}: zero citations found (evidence-less report?)")
-    print(f"citation-sweep: {total_ok} ok, {len(all_bad)} bad, "
-          f"{len(reports)} reports")
+    print(f"citation-sweep: {total_ok} ok, {len(all_bad)} bad, {len(reports)} reports")
     return 1 if (all_bad or zero_cite) else 0
 
 

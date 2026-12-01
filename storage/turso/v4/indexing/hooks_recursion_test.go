@@ -43,6 +43,7 @@ func TestSchemaChangeHook_FiresOncePerCreatedIndex(t *testing.T) {
 			indexing.WithAfterCreateHook(indexing.SchemaChangeHook()),
 			indexing.WithAfterCreateHook(func(context.Context, indexing.HookContext) error {
 				afterCreate.Add(1)
+
 				return nil
 			}),
 		),

@@ -40,10 +40,10 @@ func setupExplainCommand(cli *cmdguard.CLI[AppConfig]) error {
 //
 //nolint:gochecknoglobals // read-only documentation table
 var presetDescriptions = map[analyzer.ConfigPreset]string{
-	analyzer.PresetLocalCLI:         "Single-user CLIs and local tools: no network server, no tracing.",
+	analyzer.PresetLocalCLI:         "Tools without a network server: pins server=false. Every rule stays armed (ADR-0170).",
 	analyzer.PresetProduction:       "Deployed services: pins server=true and tracing=on for production safety.",
-	analyzer.PresetLibrary:          "Library/SDK modules consumed by other Go programs: silences app-only rules.",
-	analyzer.PresetLibraryFramework: "Framework/SDK modules: disables ALL adoption-coaching (F-series) rules.",
+	analyzer.PresetLibrary:          "Library/SDK modules consumed by other Go programs: pins server=false. Every rule stays armed (ADR-0170).",
+	analyzer.PresetLibraryFramework: "Former framework variant; identical to library since ADR-0170. Use library.",
 	analyzer.PresetReadOnly:         "Event/query consumers that never dispatch commands.",
 	analyzer.PresetV5Ready:          "v5 migration complete (or a hard deadline): escalates V007 (v5-removed APIs) to error so it blocks CI.",
 }
@@ -58,6 +58,7 @@ func renderExplain() string {
 	renderRulesConfig(&b)
 	renderHealthConfig(&b)
 	renderScorecardConfig(&b)
+	renderPolicyConfig(&b)
 	renderBaselineConfig(&b)
 	renderResolutionOrder(&b)
 	renderSuppressionSyntax(&b)
@@ -205,6 +206,7 @@ var topLevelKeys = []topLevelKey{
 	{"rules", "object", "{}", "Rule-specific configuration (see RULES below)"},
 	{"health", "object", "{}", "Health-score tuning (see HEALTH below)"},
 	{"scorecard", "object", "{}", "Scorecard settings: recorded waivers (see SCORECARD below)"},
+	{"policy", "object", "{}", "Owner waivers for locked rules (see POLICY below)"},
 	{
 		"typed-info",
 		"string",
@@ -461,6 +463,7 @@ func renderResolutionOrder(b *strings.Builder) {
 	b.WriteString("    5. CLI flags (highest priority)\n")
 	b.WriteString("\n")
 	b.WriteString("  Severity floor: the preset's min-severity is a LOWER BOUND.\n")
+	b.WriteString("  No shipped preset sets one today; presets carry facts only (ADR-0170).\n")
 	b.WriteString(
 		"  You can raise it (e.g. to \"error\") but not lower it below the preset floor.\n",
 	)
@@ -498,4 +501,38 @@ func renderSuppressionSyntax(b *strings.Builder) {
 	b.WriteString("\n")
 	b.WriteString("  Both //cqrs-lint: and // cqrs-lint: (with space) are accepted.\n")
 	b.WriteString("  Place inline suppressions on the line above the code or at end of line.\n")
+}
+
+// renderPolicyConfig documents the owner policy and the waiver block.
+func renderPolicyConfig(b *strings.Builder) {
+	writeSectionHeader(b, "POLICY")
+	b.WriteString("  Ten rules are locked by the owner policy (ADR-0170). A project\n")
+	b.WriteString("  config cannot disable them, demote them to info, or accept a\n")
+	b.WriteString("  refused reason for them. The lint exits non-zero on a violation:\n")
+	b.WriteString("  locked: " + strings.Join(analyzer.LockedRuleIDs(), ", ") + "\n")
+	b.WriteString("\n")
+	b.WriteString("  Refused reason classes (checked in rules.disable-reasons,\n")
+	b.WriteString("  scorecard.waivers[].reason and policy.owner-waivers[].reason):\n")
+	for _, class := range analyzer.RefusedReasonClasses() {
+		b.WriteString("    " + class + "\n")
+	}
+	b.WriteString("\n")
+	b.WriteString("  Key              Type    Required  Description\n")
+	b.WriteString("  ───              ────    ────────  ───────────\n")
+	b.WriteString("  owner-waivers    list    no        One entry per locked rule the owner\n")
+	b.WriteString("                             accepted a fallback for.\n")
+	b.WriteString("    rule           string  yes       Locked rule ID (e.g. \"S003\").\n")
+	b.WriteString("    reason         string  yes       What the owner accepted.\n")
+	b.WriteString("    until          string  no        Last day the waiver holds, YYYY-MM-DD.\n")
+	b.WriteString("                             An expired waiver is a violation.\n")
+	b.WriteString("\n")
+	b.WriteString("  A waived disable also needs its rules.disable-reasons entry.\n")
+	b.WriteString("\n")
+	b.WriteString("  Example:\n")
+	b.WriteString("    {\"policy\": {\"owner-waivers\": [\n")
+	b.WriteString("      {\"rule\": \"S003\",\n")
+	b.WriteString("       \"reason\": \"signed journal ships with the audit module\",\n")
+	b.WriteString("       \"until\": \"2027-04-01\"}\n")
+	b.WriteString("    ]}}\n")
+	b.WriteString("\n\n")
 }

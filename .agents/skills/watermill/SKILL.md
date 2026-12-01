@@ -81,7 +81,7 @@ troubleshooting table.
 
 | # | Limit | Consequence here |
 | --- | --- | --- |
-| 1 | At-least-once only (except SQL; NATS JetStream can do exactly-once with `TrackMsgID` + sync acks) | Handlers/projections must be idempotent; use repo idempotency middleware |
+| 1 | At-least-once only (except SQL; NATS JetStream's `TrackMsgID` + sync acks dedupe inside the 2-minute publish-dedup window, which is not exactly-once) | Handlers/projections must be idempotent; use repo idempotency middleware |
 | 2 | No atomic multi-message publish | Publish one event per call; batch events via the journal, not the bus |
 | 3 | **Router processes messages in parallel** — ordering is per partition/queue/stream, never global | NEVER route ordered projections through a Router; consume `CatchUpSubscriber`'s channel from ONE goroutine (README Ordering section) |
 | 4 | `Retry` exhaustion → Nack → broker redelivery (later, not never) — no built-in durable DLQ | Durable poison handling is `projectionhost.WithDeadLetterStore`, not watermill's `Poison` middleware |
@@ -100,7 +100,7 @@ troubleshooting table.
 | --- | --- | --- | --- | --- | --- |
 | GoChannel (in-proc) | no | yes (in-proc) | yes (non-persistent) | no | default EventBus/CommandBus, tests |
 | Redis Streams | yes | no | no | yes | verified path here; lightweight broker |
-| NATS JetStream (v2 plugin) | yes | yes (`TrackMsgID`) | no (redelivery) | yes | edge/geo, subject wildcards |
+| NATS JetStream (v2 plugin) | yes | dedupe window only (`TrackMsgID`, 2 min default) | no (redelivery) | yes | edge/geo; `pkg/jetstream` is beta-labelled and maps one topic to one stream and one subject (`references/backends.md` §2) |
 | Kafka (v3 plugin) | yes | no | yes (partition key) | yes | existing Kafka estates, ordered streams |
 | RabbitMQ/AMQP (v3 plugin) | pseudo (queue suffix) | no | yes (per queue) | yes (durable configs) | legacy routing topologies |
 | SQL PG/MySQL (v4 plugin) | yes (not queue schema) | yes | yes | yes | transactional outbox / no broker allowed |

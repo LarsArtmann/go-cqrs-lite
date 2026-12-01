@@ -29,37 +29,37 @@
 
 ## State at a glance
 
-| Area                                       | State                                                                                                |
-| ------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| Review scopes                              | 179 of 183 have findings (98 percent). Missing: S081, N-docs-1, N-docs-2, N-docs-3                   |
-| Scopes reviewed in this session            | 37 (29 Go scopes S143 to S171, 8 non-Go scopes)                                                      |
-| Findings                                   | 2,339: P0 5, P1 167, P2 1,067, P3 1,100 (day 3: 2,051)                                               |
-| P0 findings                                | 5: 4 fixed and committed; S006-02 confirmed and parked for the owner                                 |
-| Verdict rows (second reader decided)       | 138 rows, 137 unique ids (S041-02 sits in two files): 120 fixed, 14 parked, 3 false positives. Day 3: 106 rows |
-| Verdict rows added in this session         | 32, in 10 fixer batches                                                                              |
-| P0/P1 findings without a verdict           | 59: 58 sit in built batches, 1 (S005-15) is in no batch                                              |
-| Commits of this session                    | 8, each with a green pre-commit hook, all on `origin/master`                                          |
-| Batches landed under a foreign commit      | 2 more today (indexing-1, meta-followup in `4f5545fab`); 6 since day 1                               |
-| Pushes by this session                     | 1 (`56d1a5f9b..c092ef315`). A second attempt failed; the rest was pushed by someone else            |
-| Provider quota burnouts in this session    | 0 (two agents ran for 1 hour 45 minutes without hitting the limit)                                   |
-| Wall-clock lost                            | About 35.5 hours: the client exited at about 02:45 on 2026-11-27 and resumed at 14:22 on 2026-11-28  |
+| Area                                    | State                                                                                                          |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Review scopes                           | 179 of 183 have findings (98 percent). Missing: S081, N-docs-1, N-docs-2, N-docs-3                             |
+| Scopes reviewed in this session         | 37 (29 Go scopes S143 to S171, 8 non-Go scopes)                                                                |
+| Findings                                | 2,339: P0 5, P1 167, P2 1,067, P3 1,100 (day 3: 2,051)                                                         |
+| P0 findings                             | 5: 4 fixed and committed; S006-02 confirmed and parked for the owner                                           |
+| Verdict rows (second reader decided)    | 138 rows, 137 unique ids (S041-02 sits in two files): 120 fixed, 14 parked, 3 false positives. Day 3: 106 rows |
+| Verdict rows added in this session      | 32, in 10 fixer batches                                                                                        |
+| P0/P1 findings without a verdict        | 59: 58 sit in built batches, 1 (S005-15) is in no batch                                                        |
+| Commits of this session                 | 8, each with a green pre-commit hook, all on `origin/master`                                                   |
+| Batches landed under a foreign commit   | 2 more today (indexing-1, meta-followup in `4f5545fab`); 6 since day 1                                         |
+| Pushes by this session                  | 1 (`56d1a5f9b..c092ef315`). A second attempt failed; the rest was pushed by someone else                       |
+| Provider quota burnouts in this session | 0 (two agents ran for 1 hour 45 minutes without hitting the limit)                                             |
+| Wall-clock lost                         | About 35.5 hours: the client exited at about 02:45 on 2026-11-27 and resumed at 14:22 on 2026-11-28            |
 
 ## a) FULLY DONE
 
 Every item names its commit. Each commit went through `commit-isolated.sh`: the pre-commit receipt ran vet and the module test suite with their real exit status in a clean worktree, then the repo pre-commit hook ran and printed "Pre-commit checks passed".
 
-| Commit       | Batch         | Findings | What landed                                                                                                                                 |
-| ------------ | ------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ae2daf26c`  | crypto-1      | 4        | `DecryptCOSE0` returns an error instead of panicking on a wrong-size IV; a damaged ciphertext marker is a Corruption error; JSON field ops keep integers above 2^53; multisig middleware doc corrected (behavior not changed) |
-| `3d2c5e651`  | graph-1       | 3        | **P0 fixed:** `MemoryDriver.RunInTx` serializes transactions (a concurrent test failed 8 of 8 runs before, race run clean after); schema edge validation checks the endpoint key prop; `graphtest.RunSuite` fails on rejected writes |
-| `b6bce6643`  | kv-1          | 1        | `Cache.Get` no longer caches a value that a concurrent `Set` or `Delete` overtook                                                              |
-| `c092ef315`  | listing-1     | 1        | Reader doc says the cache never refreshes itself                                                                                             |
-| `624ec92aa`  | bus-1a        | 6        | **P0 fixed:** `SubscriberAdapter.Close` and `CommandSubscriberAdapter.Close` no longer let a later publish panic with "send on closed channel"; `Subscribe` no longer races with `Close` (4 data races before, clean after) |
-| `cd5a1cf9f`  | bus-1b        | 4        | `SQLDeadLetterStore.Handle` logs a failed insert; half-open circuit breaker test can fail now; two docs corrected                              |
-| `6c7bf2e27`  | sched-1       | 1        | Scheduler doc states that a rejected timer stays due (behavior not changed)                                                                  |
-| `f3fe4ecef`  | proj-1        | 1        | `NewProjection` doc says `Handle` does not filter by `EventTypes` (behavior not changed)                                                     |
-| `4f5545fab`  | indexing-1    | 6        | Landed inside the other session's commit. Turso indexing: dry-run no longer executes `DROP INDEX`, `SchemaChangeHook` no longer re-enters `Apply` (it hung to a 10-minute timeout before), `stat1` parsing fills `RowEst` (was always 0); pebble `SnapshotStore.Save` holds a lock around check and write |
-| `4f5545fab`  | meta-followup | 5        | Same foreign commit. Plan rules read a locked copy of the query (10 data races before); `MemorySearchIndex` isolates collections; `AutoCRUDByNamedEvents` returns an error instead of panicking; one finding disproved (S022-01) |
+| Commit      | Batch         | Findings | What landed                                                                                                                                                                                                                                                                                               |
+| ----------- | ------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ae2daf26c` | crypto-1      | 4        | `DecryptCOSE0` returns an error instead of panicking on a wrong-size IV; a damaged ciphertext marker is a Corruption error; JSON field ops keep integers above 2^53; multisig middleware doc corrected (behavior not changed)                                                                             |
+| `3d2c5e651` | graph-1       | 3        | **P0 fixed:** `MemoryDriver.RunInTx` serializes transactions (a concurrent test failed 8 of 8 runs before, race run clean after); schema edge validation checks the endpoint key prop; `graphtest.RunSuite` fails on rejected writes                                                                      |
+| `b6bce6643` | kv-1          | 1        | `Cache.Get` no longer caches a value that a concurrent `Set` or `Delete` overtook                                                                                                                                                                                                                         |
+| `c092ef315` | listing-1     | 1        | Reader doc says the cache never refreshes itself                                                                                                                                                                                                                                                          |
+| `624ec92aa` | bus-1a        | 6        | **P0 fixed:** `SubscriberAdapter.Close` and `CommandSubscriberAdapter.Close` no longer let a later publish panic with "send on closed channel"; `Subscribe` no longer races with `Close` (4 data races before, clean after)                                                                               |
+| `cd5a1cf9f` | bus-1b        | 4        | `SQLDeadLetterStore.Handle` logs a failed insert; half-open circuit breaker test can fail now; two docs corrected                                                                                                                                                                                         |
+| `6c7bf2e27` | sched-1       | 1        | Scheduler doc states that a rejected timer stays due (behavior not changed)                                                                                                                                                                                                                               |
+| `f3fe4ecef` | proj-1        | 1        | `NewProjection` doc says `Handle` does not filter by `EventTypes` (behavior not changed)                                                                                                                                                                                                                  |
+| `4f5545fab` | indexing-1    | 6        | Landed inside the other session's commit. Turso indexing: dry-run no longer executes `DROP INDEX`, `SchemaChangeHook` no longer re-enters `Apply` (it hung to a 10-minute timeout before), `stat1` parsing fills `RowEst` (was always 0); pebble `SnapshotStore.Save` holds a lock around check and write |
+| `4f5545fab` | meta-followup | 5        | Same foreign commit. Plan rules read a locked copy of the query (10 data races before); `MemorySearchIndex` isolates collections; `AutoCRUDByNamedEvents` returns an error instead of panicking; one finding disproved (S022-01)                                                                          |
 
 Also done in this session:
 
@@ -105,27 +105,27 @@ Foreign edits in the working tree, not mine, untouched: `.agents/skills/go-cqrs-
    - `census-fleet.sh --zero-consumers` compares stripped with unstripped module keys, so every module looks unconsumed (N-release-verify-scripts-1-15). That report feeds the delete-at-zero decision.
    - Three gate self-tests always exit 0: `check-canonical-facts` (8 of 11 mutation legs), `check-example-standalone`, `probe-proxy-tags` (N-gate-scripts-1-01, -23, N-other-scripts-1-22).
    - `check-arch` Layer 2 reports "passed" when `go-arch-lint` is missing or misconfigured (N-gate-scripts-1-02).
-   Severity: high. A green gate that cannot fail is worse than no gate. Mitigation: none; fix batches are built (`relscripts-1`, `otherscripts-1`, `gates-1`, `gates-2`).
+     Severity: high. A green gate that cannot fail is worse than no gate. Mitigation: none; fix batches are built (`relscripts-1`, `otherscripts-1`, `gates-1`, `gates-2`).
 3. **The day-3 commit receipts for storage-1 and engines-4 are weak evidence.** Both scripts pipe `go test` into `tail -2` without `pipefail` (read today at lines 11 and 8), so a red suite printed "OK". The repo pre-commit hook passed on both commits, but I did not read what it runs. Every batch since crypto-1 uses `batch-prehook.sh`, which checks the real exit status. Mitigation: the M15 run at the final HEAD covers those modules.
 4. **Six fixer batches are hidden in foreign commits.** `0b4d58409` (18 cqrs-lint files), `87efe5539` (lint-dupl-1), `1874eb472` (4 sqliteengine files), `9f109cea8` (engines-4), `4f5545fab` (indexing-1 and meta-followup, under "fix review findings across bench, gen, metaengine and indexing"). Severity: the history does not tell what changed, and no CHANGELOG row exists. Root cause: the other session stages uncommitted files broadly, and finished batches wait for the orchestrator to commit them.
 5. **Twenty behavior changes shipped on frozen v4 without your decision.** All are bug fixes where the old behavior was a panic, a lost write or a wrong result, but the v4 rule is "frozen for behavior". The six from day 3, plus fourteen from this session:
 
-   | Area         | Change                                                                                                      |
-   | ------------ | ----------------------------------------------------------------------------------------------------------- |
-   | encryption   | `DecryptCOSE0` returns a Rejection instead of panicking on a wrong-size IV                                  |
-   | encryption   | `DecryptMiddleware` and `DecryptSourceTransform` return a Corruption error on a damaged marker              |
-   | schema       | `Transform` field ops keep integers above 2^53 exact (`int64`/`uint64` instead of a rounded `float64`)       |
-   | graph        | `MemoryDriver.RunInTx` serializes transactions                                                              |
-   | graph        | Schema-validated `MergeEdge` rejects an endpoint with a different `KeyProp`                                 |
-   | graph        | `graphtest.RunSuite` fails when a write it expects to commit errors                                         |
-   | kv           | `Cache.Get` skips caching a value that a concurrent `Set` or `Delete` overtook                               |
-   | watermill    | After `Close`, registered handlers refuse later events and log an error per publish, instead of a panic      |
-   | middleware   | `SQLDeadLetterStore.Handle` logs a failed insert at Error level                                              |
-   | turso index  | With `WithDryRun`, no after-create hook fires and `Drop` no longer executes `DROP INDEX`                    |
-   | turso index  | `Stats.RowEst` is populated (was always 0)                                                                  |
-   | pebble       | `SnapshotStore.Save` holds a lock shard around check and write                                              |
-   | metaengine   | `AutoCRUDByNamedEvents` returns an error instead of panicking on an unusable sample struct                   |
-   | metaengine   | `MemorySearchIndex` keys documents by collection and ID                                                     |
+   | Area        | Change                                                                                                  |
+   | ----------- | ------------------------------------------------------------------------------------------------------- |
+   | encryption  | `DecryptCOSE0` returns a Rejection instead of panicking on a wrong-size IV                              |
+   | encryption  | `DecryptMiddleware` and `DecryptSourceTransform` return a Corruption error on a damaged marker          |
+   | schema      | `Transform` field ops keep integers above 2^53 exact (`int64`/`uint64` instead of a rounded `float64`)  |
+   | graph       | `MemoryDriver.RunInTx` serializes transactions                                                          |
+   | graph       | Schema-validated `MergeEdge` rejects an endpoint with a different `KeyProp`                             |
+   | graph       | `graphtest.RunSuite` fails when a write it expects to commit errors                                     |
+   | kv          | `Cache.Get` skips caching a value that a concurrent `Set` or `Delete` overtook                          |
+   | watermill   | After `Close`, registered handlers refuse later events and log an error per publish, instead of a panic |
+   | middleware  | `SQLDeadLetterStore.Handle` logs a failed insert at Error level                                         |
+   | turso index | With `WithDryRun`, no after-create hook fires and `Drop` no longer executes `DROP INDEX`                |
+   | turso index | `Stats.RowEst` is populated (was always 0)                                                              |
+   | pebble      | `SnapshotStore.Save` holds a lock shard around check and write                                          |
+   | metaengine  | `AutoCRUDByNamedEvents` returns an error instead of panicking on an unusable sample struct              |
+   | metaengine  | `MemorySearchIndex` keys documents by collection and ID                                                 |
 
    Mitigation: each is reversible commit by commit; none is tagged. Blocker: your ratification (question 2).
 6. **The session died with the client.** Two closed batches (indexing-1, meta-followup) sat uncommitted for about 7.5 hours until the other session swept them; the fixer queue and the docs lane stopped for 35.5 hours. Root cause: everything waits for the orchestrator, and the orchestrator has no survival beyond the client.
@@ -174,50 +174,50 @@ Process and tooling, not bugs (those are in section d).
 
 "a larger N is a brainstorm, not a commitment list": items 1 to 12 are the committed remainder of the plan; the rest is ordered suggestion.
 
-| #  | Task                                                                                                                        | Impact   | Effort | Category     |
-| -- | --------------------------------------------------------------------------------------------------------------------------- | -------- | ------ | ------------ |
-| 1  | S006-02: you choose the behavior for aggregate queries with OR filter groups (question 1), then a fixer implements it      | Critical | M      | Bug          |
-| 2  | Fixer batch `relscripts-1` (7): the integration tag mismatch, the batch-release EXIT trap, the `--zero-consumers` key compare | Critical | M      | Bug          |
-| 3  | Fixer batch `otherscripts-1` (10): the tag mismatch in the PG gate, `integration-all` exit code, the pre-commit drift       | Critical | M      | Bug          |
-| 4  | Fixer batch `gates-1` (8): three self-tests that always exit 0, `check-arch` Layer 2, engine-capabilities delegation           | High     | M      | Bug          |
-| 5  | Fixer batch `gates-2` (5): `check-tag-existence` scan depth, `--update` truncating a baseline, three smaller checks          | High     | M      | Bug          |
-| 6  | After 2 to 5: run `#integration-pg` and record the first result in which the tests can fail                                 | High     | M      | Quality      |
-| 7  | Fixer batch `core-1` (7): `core/v5` Clone drops the cause, the v5 stream-ID twin, benchkit and stack docs, typed command store | High     | M      | Bug          |
-| 8  | Fixer batch `lint2-1` (7): C044 doc, B020 test, B024 names, D018 and D019 dead rules, prune verification, upgrade dry-run     | High     | M      | Bug          |
-| 9  | Fixer batch `catalog-1` (6): anchor test, excluded-resource leaks, schema clone, stale export dir, path parameters           | High     | M      | Bug          |
-| 10 | Fixer batch `automation-1` (4): doc-only shortcut past the lint-config tripwire, `paths-ignore`, golden job, bench artifact. Touches CI config, so it must be coordinated with the other session | High | M | Bug |
-| 11 | Fixer batch `example-1` (4): chaos test without assertion, unauthenticated taskmanager routes, leak check                       | Medium   | S      | Bug          |
-| 12 | S005-15: build the one-row batch, fix or park                                                                                | Medium   | S      | Bug          |
-| 13 | Review N-docs-1 to N-docs-3 (resume `francis-rv-N-docs-1-3`; it has written nothing yet)                                     | High     | M      | Quality      |
-| 14 | Rebuild `scopes/S081.txt` from the landed `cmd/cqrs-bench/v4` (44 Go files) and review it                                   | High     | S      | Quality      |
-| 15 | Add `search/v4` as a new scope and review it, unless you rule it out of scope                                              | High     | S      | Quality      |
-| 16 | Fixer batches for whatever 13 to 15 find                                                                                   | Medium   | M      | Bug          |
-| 17 | Build the closed-batch watcher (section e, item 1)                                                                         | High     | S      | Cleanup      |
-| 18 | CHANGELOG rows for the batches of days 2 to 4, each citing `pkg.Symbol`; then `bash scripts/check-changelog-symbols.sh`      | High     | M      | Documentation |
-| 19 | FEATURES rows for the user-visible fixes                                                                                   | Medium   | S      | Documentation |
-| 20 | `docs/error-taxonomy.md`: an `encryption/v4` section, plus the module in the gate's `GATED_MODULES`                         | Medium   | S      | Documentation |
-| 21 | TODO_LIST: one owner-decision section holding the 14 parked verdicts, S006-02 and the v5 items                              | High     | M      | Documentation |
-| 22 | TODO_LIST: the 20 shipped v4 behavior changes as one ratification row                                                       | High     | S      | Documentation |
-| 23 | TODO_LIST: P2 and P3 themes from the 2,167 findings, grouped, not one row per finding                                       | High     | L      | Documentation |
-| 24 | Plan errata: dated banner and per-milestone addendum for M01 to M16                                                        | Medium   | M      | Documentation |
-| 25 | `AGENTS.md`: the two sentences that still say `go 1.27.2` patch form (the other session edits this file; coordinate)         | Medium   | S      | Documentation |
-| 26 | The rest of M09: module map, duplicated `SKILL.md` heading, `docs/reviews/README.md` rows, `.go-version`, skill reference   | Medium   | S      | Documentation |
-| 27 | M15: `run-at-head.sh <final HEAD> suites gates dupl` in a clean worktree                                                    | Critical | L      | Quality      |
-| 28 | `check-error-taxonomy-tests`, the one red gate at `56d1a5f9b`: find the cause, fix it or re-pin                             | High     | S      | Quality      |
-| 29 | Scoped lint over every module the review touched (`GT_LINT_MODULES=... nix run .#lint-scope`)                              | High     | M      | Quality      |
-| 30 | `art-dupl`: confirm the fixer batches added no clone group (19 groups predate the review)                                  | Medium   | S      | Quality      |
-| 31 | `nix run .#verify-ci` at the final HEAD                                                                                     | High     | M      | Quality      |
-| 32 | `nix run .#integration-dgraph` once (the reverse-edge reset test)                                                           | Medium   | M      | Quality      |
-| 33 | M16: the HTML review report in `docs/reviews/`, spliced from the template, with honest coverage numbers                     | High     | L      | Documentation |
-| 34 | Series index row in `docs/reviews/README.md` and the `AGENTS.md` "Deep-Dive Reports" entry                                 | Medium   | S      | Documentation |
-| 35 | Archive the review evidence from `~/.cache/gcl-review` into the repo                                                        | Medium   | M      | Cleanup      |
-| 36 | Harden both protocols (section e, items 4 to 7)                                                                             | High     | S      | Cleanup      |
-| 37 | Coverage check script, run at every wake-up (section e, item 2)                                                             | Medium   | S      | Cleanup      |
-| 38 | Find out why `git push` failed at about 02:40 CET on 2026-11-27 with an access-rights message, or accept it as transient   | Low      | S      | Cleanup      |
-| 39 | The four foreign dirty files: theirs to commit or discard; I did not touch them                                            | Low      | S      | Cleanup      |
-| 40 | Wave tags: re-cut from a tidy tree and push the tags, so `check-versions-manifest` can go green (owner step)                 | Medium   | M      | Release      |
-| 41 | `doc-annotations`: 122 archives without the marker; decide the policy row                                                   | Low      | M      | Documentation |
-| 42 | Final status report and final push (master only)                                                                            | Medium   | S      | Documentation |
+| #  | Task                                                                                                                                                                                             | Impact   | Effort | Category      |
+| -- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------- | ------ | ------------- |
+| 1  | S006-02: you choose the behavior for aggregate queries with OR filter groups (question 1), then a fixer implements it                                                                            | Critical | M      | Bug           |
+| 2  | Fixer batch `relscripts-1` (7): the integration tag mismatch, the batch-release EXIT trap, the `--zero-consumers` key compare                                                                    | Critical | M      | Bug           |
+| 3  | Fixer batch `otherscripts-1` (10): the tag mismatch in the PG gate, `integration-all` exit code, the pre-commit drift                                                                            | Critical | M      | Bug           |
+| 4  | Fixer batch `gates-1` (8): three self-tests that always exit 0, `check-arch` Layer 2, engine-capabilities delegation                                                                             | High     | M      | Bug           |
+| 5  | Fixer batch `gates-2` (5): `check-tag-existence` scan depth, `--update` truncating a baseline, three smaller checks                                                                              | High     | M      | Bug           |
+| 6  | After 2 to 5: run `#integration-pg` and record the first result in which the tests can fail                                                                                                      | High     | M      | Quality       |
+| 7  | Fixer batch `core-1` (7): `core/v5` Clone drops the cause, the v5 stream-ID twin, benchkit and stack docs, typed command store                                                                   | High     | M      | Bug           |
+| 8  | Fixer batch `lint2-1` (7): C044 doc, B020 test, B024 names, D018 and D019 dead rules, prune verification, upgrade dry-run                                                                        | High     | M      | Bug           |
+| 9  | Fixer batch `catalog-1` (6): anchor test, excluded-resource leaks, schema clone, stale export dir, path parameters                                                                               | High     | M      | Bug           |
+| 10 | Fixer batch `automation-1` (4): doc-only shortcut past the lint-config tripwire, `paths-ignore`, golden job, bench artifact. Touches CI config, so it must be coordinated with the other session | High     | M      | Bug           |
+| 11 | Fixer batch `example-1` (4): chaos test without assertion, unauthenticated taskmanager routes, leak check                                                                                        | Medium   | S      | Bug           |
+| 12 | S005-15: build the one-row batch, fix or park                                                                                                                                                    | Medium   | S      | Bug           |
+| 13 | Review N-docs-1 to N-docs-3 (resume `francis-rv-N-docs-1-3`; it has written nothing yet)                                                                                                         | High     | M      | Quality       |
+| 14 | Rebuild `scopes/S081.txt` from the landed `cmd/cqrs-bench/v4` (44 Go files) and review it                                                                                                        | High     | S      | Quality       |
+| 15 | Add `search/v4` as a new scope and review it, unless you rule it out of scope                                                                                                                    | High     | S      | Quality       |
+| 16 | Fixer batches for whatever 13 to 15 find                                                                                                                                                         | Medium   | M      | Bug           |
+| 17 | Build the closed-batch watcher (section e, item 1)                                                                                                                                               | High     | S      | Cleanup       |
+| 18 | CHANGELOG rows for the batches of days 2 to 4, each citing `pkg.Symbol`; then `bash scripts/check-changelog-symbols.sh`                                                                          | High     | M      | Documentation |
+| 19 | FEATURES rows for the user-visible fixes                                                                                                                                                         | Medium   | S      | Documentation |
+| 20 | `docs/error-taxonomy.md`: an `encryption/v4` section, plus the module in the gate's `GATED_MODULES`                                                                                              | Medium   | S      | Documentation |
+| 21 | TODO_LIST: one owner-decision section holding the 14 parked verdicts, S006-02 and the v5 items                                                                                                   | High     | M      | Documentation |
+| 22 | TODO_LIST: the 20 shipped v4 behavior changes as one ratification row                                                                                                                            | High     | S      | Documentation |
+| 23 | TODO_LIST: P2 and P3 themes from the 2,167 findings, grouped, not one row per finding                                                                                                            | High     | L      | Documentation |
+| 24 | Plan errata: dated banner and per-milestone addendum for M01 to M16                                                                                                                              | Medium   | M      | Documentation |
+| 25 | `AGENTS.md`: the two sentences that still say `go 1.27.2` patch form (the other session edits this file; coordinate)                                                                             | Medium   | S      | Documentation |
+| 26 | The rest of M09: module map, duplicated `SKILL.md` heading, `docs/reviews/README.md` rows, `.go-version`, skill reference                                                                        | Medium   | S      | Documentation |
+| 27 | M15: `run-at-head.sh <final HEAD> suites gates dupl` in a clean worktree                                                                                                                         | Critical | L      | Quality       |
+| 28 | `check-error-taxonomy-tests`, the one red gate at `56d1a5f9b`: find the cause, fix it or re-pin                                                                                                  | High     | S      | Quality       |
+| 29 | Scoped lint over every module the review touched (`GT_LINT_MODULES=... nix run .#lint-scope`)                                                                                                    | High     | M      | Quality       |
+| 30 | `art-dupl`: confirm the fixer batches added no clone group (19 groups predate the review)                                                                                                        | Medium   | S      | Quality       |
+| 31 | `nix run .#verify-ci` at the final HEAD                                                                                                                                                          | High     | M      | Quality       |
+| 32 | `nix run .#integration-dgraph` once (the reverse-edge reset test)                                                                                                                                | Medium   | M      | Quality       |
+| 33 | M16: the HTML review report in `docs/reviews/`, spliced from the template, with honest coverage numbers                                                                                          | High     | L      | Documentation |
+| 34 | Series index row in `docs/reviews/README.md` and the `AGENTS.md` "Deep-Dive Reports" entry                                                                                                       | Medium   | S      | Documentation |
+| 35 | Archive the review evidence from `~/.cache/gcl-review` into the repo                                                                                                                             | Medium   | M      | Cleanup       |
+| 36 | Harden both protocols (section e, items 4 to 7)                                                                                                                                                  | High     | S      | Cleanup       |
+| 37 | Coverage check script, run at every wake-up (section e, item 2)                                                                                                                                  | Medium   | S      | Cleanup       |
+| 38 | Find out why `git push` failed at about 02:40 CET on 2026-11-27 with an access-rights message, or accept it as transient                                                                         | Low      | S      | Cleanup       |
+| 39 | The four foreign dirty files: theirs to commit or discard; I did not touch them                                                                                                                  | Low      | S      | Cleanup       |
+| 40 | Wave tags: re-cut from a tidy tree and push the tags, so `check-versions-manifest` can go green (owner step)                                                                                     | Medium   | M      | Release       |
+| 41 | `doc-annotations`: 122 archives without the marker; decide the policy row                                                                                                                        | Low      | M      | Documentation |
+| 42 | Final status report and final push (master only)                                                                                                                                                 | Medium   | S      | Documentation |
 
 Harvest: items 21 to 26 and 35 to 41 belong in `TODO_LIST.md`, not only here.
 

@@ -3,7 +3,7 @@ module github.com/larsartmann/go-cqrs-lite/example/scheduler-otel-status
 go 1.27
 
 require (
-	github.com/larsartmann/go-cqrs-lite/otel/v4 v4.5.4
+	github.com/larsartmann/go-cqrs-lite/otel/v4 v4.5.5
 	github.com/larsartmann/go-cqrs-lite/prometheus/v4 v4.3.5
 	github.com/larsartmann/go-cqrs-lite/scheduling/sqlstore/v4 v4.1.4
 	github.com/larsartmann/go-cqrs-lite/scheduling/v4 v4.7.0

@@ -66,6 +66,10 @@ func run(ctx context.Context, cfg *AppConfig) error {
 
 	applyConfigOverrides(cfg, actx)
 
+	if err := checkOwnerPolicy(cfg); err != nil {
+		return err
+	}
+
 	minConfidence, err := finding.ParseConfidence(cfg.MinConfidence)
 	if err != nil {
 		return fmt.Errorf("invalid --min-confidence: %w", err)
@@ -240,6 +244,7 @@ func applyConfigOverrides(cfg *AppConfig, actx *analyzer.AnalysisContext) {
 	// Merge parent .cqrs-lint.json configs (config inheritance / monorepo support).
 	parentRules := loadParentRulesConfig(cfg.Path)
 	cfg.Rules.Disable = append(cfg.Rules.Disable, parentRules.Disable...)
+	cfg.Rules.DisableReasons = mergeDisableReasons(parentRules.DisableReasons, cfg.Rules.DisableReasons)
 	cfg.Rules.ExternalAPIStructPrefixes = append(
 		cfg.Rules.ExternalAPIStructPrefixes,
 		parentRules.ExternalAPIStructPrefixes...,

@@ -14,7 +14,7 @@
 | Backend (module) | Consumer groups | Exactly-once | Guaranteed order | Persistent | Notable config |
 | --- | --- | --- | --- | --- | --- |
 | **GoChannel** (core `pubsub/gochannel`) | no | yes (in-process) | yes — **non-persistent mode only** | no | `BlockPublishUntilSubscriberAck`, `Persistent` |
-| **NATS JetStream** (`watermill-nats/v2`, v2.2.0) | yes — `QueueGroupPrefix` / `DurableCalculator` | **yes** — `TrackMsgID: true` + `AckAsync` false (default) | **no** — redelivery breaks order | yes | `AutoProvision`, `NakDelay`, durable prefix |
+| **NATS JetStream** (`watermill-nats/v2`, v2.2.0) | yes — `QueueGroupPrefix` / `DurableCalculator` | **no** — `TrackMsgID: true` + `AckAsync` false dedupe inside the publish-dedup window (2 min default) | **no** — redelivery breaks order | yes | `AutoProvision`, `NakDelay`, durable prefix; `pkg/jetstream` is beta-labelled, one topic = one stream = one subject |
 | **Kafka** (`watermill-kafka/v3`, Sarama) | yes | **no** — Kafka txns unsupported by any Go client | yes — per partition key | yes | `NackResendSleep` (100ms default), `OverwriteSaramaConfig`, `Tracer` |
 | **RabbitMQ/AMQP** (`watermill-amqp/v3`) | pseudo — queue-name suffix + fanout exchange | no | yes — per-queue semantics | yes — `NewDurablePubSubConfig`/`NewDurableQueueConfig` | `TopologyBuilder`, `Qos.PrefetchCount` |
 | **Redis Streams** (`watermill-redisstream`; repo pins v1.4.5) | yes | no | no | yes | `ConsumerGroup` vs fan-out XREAD, `Maxlens` trimming |
@@ -30,14 +30,19 @@
   is why this repo's EventBus uses `Persistent=false` and lets
   `watermill.NewCatchUpSubscriber` own replay from the journal.
 
-### NATS JetStream (`pkg/jetstream` stable since plugin v2.1.0, 2024-08)
+### NATS JetStream (`pkg/jetstream`, still beta-labelled in v2.2.0)
 - `pkg/nats` with `JetStream` enabled is the recommended production surface;
   limited **Core NATS** support also exists (`Disabled=true`) where most acks
   are no-ops — treat as best-effort.
 - Durable subscriptions: set `DurablePrefix` (or a `DurableCalculator`) and
   `QueueGroupPrefix`; the server then tracks last-acked per client+durable.
-- Exactly-once recipe (official): `TrackMsgID=true` (msg UUID → NATS MsgId
-  dedup) and keep `AckAsync=false`.
+- Dedup recipe (the official docs call it exactly-once): `TrackMsgID=true`
+  (msg UUID → NATS MsgId dedup) and keep `AckAsync=false`. It holds only
+  inside JetStream's publish-dedup window (2 minutes by default), so treat
+  delivery as at-least-once (corrected 2026-11-30 against the plugin source:
+  `pkg/jetstream/config.go` still says "a beta release and should not be
+  considered a stable API at this time"; this section said "stable since
+  plugin v2.1.0").
 - Marshaler: `NATSMarshaler` carries watermill metadata in NATS headers;
   reserved header `_watermill_message_uuid`.
 - **Upstream name gaps (v2.2.0, verified on a real broker 2026-09-29):**
@@ -138,8 +143,8 @@ corrected 2026-09-15 — watermill-nats/v2 IS maintained (v2.2.0, 2026-05).
 - **No broker / single process** → GoChannel default (`watermill.NewEventBus()`).
 - **Want a broker, minimal ops** → Redis Streams (verified here) with
   `Maxlens` + claim tuning; accept at-least-once + no global order.
-- **Need exactly-once at the broker** → NATS JetStream (`TrackMsgID`) or SQL
-  pub/sub; Kafka cannot in Go.
+- **Need exactly-once at the broker** → SQL pub/sub; NATS JetStream's
+  `TrackMsgID` dedupes inside a 2-minute window and Kafka cannot in Go.
 - **Need per-key ordering at scale** → Kafka with partitioning marshaler
   (key = stream/entity ID) — or sidestep: journal-first, CatchUpSubscriber
   single-goroutine consumption (ordering from the journal, not the broker).

@@ -32,13 +32,15 @@ for mod in $(find . -name go.mod -not -path './vendor/*' | sed 's|/go.mod||' | s
 	total=$((total + 1))
 	mod_name="${mod#./}"
 
+	# `|| rc=$?` on the assignment itself: under `set -e` a bare failing
+	# `result=$(...)` aborts the loop here and the gate exits 1 without ever
+	# naming the module (2026-11-29 CI: 49 OK lines, then silence).
+	rc=0
 	if [ "$MODE" = "test" ]; then
-		result=$(cd "$mod" && GOWORK=off go test "${TAGS[@]}" ./... 2>&1)
+		result=$(cd "$mod" && GOWORK=off go test "${TAGS[@]}" ./... 2>&1) || rc=$?
 	else
-		result=$(cd "$mod" && GOWORK=off go build "${TAGS[@]}" ./... 2>&1)
+		result=$(cd "$mod" && GOWORK=off go build "${TAGS[@]}" ./... 2>&1) || rc=$?
 	fi
-
-	rc=$?
 	if [ $rc -ne 0 ]; then
 		failures=$((failures + 1))
 		failed_modules="$failed_modules\n  $mod_name"

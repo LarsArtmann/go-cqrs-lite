@@ -68,6 +68,10 @@ The Declined section at the bottom is a do-not-re-litigate guard, not a backlog.
 | D41 | **DataStar adapter commission + L4 shape ratification (2026-11-22)**: research verified LiveStore has NO command concept (client-minted facts; conflicts still unimplemented, #253) while Replicache/Zero/Electric all queue intents server-authoritatively — (a) commission `metaengine/datastaradapter` P0 now (~300 LOC, sibling-report plan) / fold into D40 P1 / park; (b) ratify the L4 principle, REFINED by the owner's local-Commands addendum (report §10): clients queue Commands AND may decide locally on a speculative branch (git-like rebase of intents on reconnect; only server deciders mint authoritative events; deciders declare resource dependencies — stream-local = client-portable, cross-stream/protected = server-only) / leave unspecified                                                                                                                                                                    | commission / fold / park; ratify / defer                      | [report](docs/research/2026-11-22_commands-vs-facts-livestore-datastar.html) §05-§06 + §10 + Appendix |
 | D42 | **Example identifier policy across boundaries (2026-11-26)**: ADR-0168 decision 7 brands identifiers end to end inside one context (`example/goal-shaped-app`, `example/metaengine-quickstart`: `id.StreamID` in payloads, read model and query) and keeps cross-boundary payload contracts as plain strings (`example/mesh-demo`, `example/taskmanager`: each side brands at its own boundary). Confirm the split, or rule that every example brands; a flip of the two contract examples shrinks the taskmanager golden by its two A032 rows.                                                                                                                                                                                                                                                                                                                                                                                             | confirm the split / rule all-branded                          | [ADR-0168](docs/adr/0168-cqrs-gen-derives-message-wiring.md) decision 7                               |
 | D43 | **Release the reworked generator (2026-11-27)**: `cmd/cqrs-gen/v4` is on the stop-tagging list ([ADR-0152](docs/adr/0152-fleet-first-module-topology-v5-dual-support.md), `scripts/untagged-trains.txt`), so `go install ...@latest` serves `v4.3.3` from 2026-10-05, which predates the package-aware output, the constructors and the fixed default path. The docs install from `master` meanwhile. Remove the train from the list and cut a tag above `v4.3.3` at the next wave, or keep it untagged and leave `@master` as the documented install. `catalog` needs its next tag for the branded-ID schema fix either way.                                                                                                                                                                                                                                                                                                               | re-tag / keep untagged                                        | ADR-0168; 2026-11-26 18:55 report section e                                                           |
+| D44 | **OTel scope (2026-12-01; ADR-0170 decision 6)**: the owner wrote "otel probably too". OTel required everywhere, libraries included, or deployed services only? Marked provisional in ADR-0170 and the skill until answered. Owns plan M39 wording | pending |
+| D45 | **Locked-rule rollout (2026-12-01)**: the lock exits non-zero at once (implemented, unreleased). 26 of the fleet's 34 `.cqrs-lint.json` files fail today. At-once error, or the first release at warning? Decides plan M21 | pending |
+| D46 | **Fleet edits (2026-12-01)**: plan W5 and M53/M54 change about fifty owner repos. One commit per repo as the plan reaches it, or a per-repo instruction? Blocks W5 | pending |
+| D47 | **Preset pins beyond the ruling (2026-12-01)**: presets v2 also dropped `library`'s command-flow and snapshot pins and `local-cli`'s warning floor. Keep dropped, or restore as fact pins? | pending |
 
 **Parked (trigger-gated, deliberately NOT queued):** DueClaimer v2 reopen trigger (row 766, second-consumer trigger); ADR-0138 command-sourcing draft (row 932, consumer-demand gated). **Actionable post-M35 (not a decision):** journal-side cqrs-lint scorecard adoption (row 1027, needs the cqrs-lint tag pushed).
 
@@ -90,15 +94,75 @@ The Declined section at the bottom is a do-not-re-litigate guard, not a backlog.
 > the plan-cut's first-hand findings (21:12 CET); owning mediums live in the
 > [21-12 plan](docs/planning/2026-11-13_21-12_SUPERB-truth-green-release-train-v5-runway-pareto-plan.md).
 
-- [x] 🔥 **Origin-truth triage (2026-11-13)** — **TRIAGED 2026-11-14 00:30 (M33/F209–F213), all four owners root-caused + fixed locally** (the 502 API recovered via check-runs + attempts endpoints): (1) CI matrix red on 4 modules — ROOT CAUSE the #131 pre-tag adoption gap: `systemcatalog/v4` had `replace system/v4 → local` but resolved `metaengine v4.23.0` (published, no CellVersioning) → added the systemtest-pattern `replace metaengine/v4 → ../../metaengine/v4` (+tidy, suite green); PLUS 81/98 modules carried stale `/go.mod` go.sum hashes (the 10-17 errata class, regrown by the 11-10 module move) → bulk `GOWORK=off go mod tidy` (81/81, `TestEveryModuleGoSumIsTidy` green); PLUS `cmd/cqrs-upgrade/v4` tests hardcoded `../..` roots broken by the /v4 move (3 files + fixture replace target `event/` → `event/v4`) → `repoRoot(t)` walk-up helper, suite green 6.4s; api-stability + cqrs-lint full suites green. (2) Release `43446210196` (34s) — tag resolver `%/*` stripped `/v4` from `catalog/v4.15.0` → `cd catalog` (no go.mod); fixed to dirname+`/v`+major with the `core/v5` self-ending edge case, verified against 7 real tag shapes (all dirs exist); validation rides M35's first tag. (3) Benchmarks `43516516113` — `noise_target_guard` grepped PRE-MOVE paths (`cmd/cqrs-bench/main.go`, `cmd/cqrs-bench`, `benchkit`) while its own error message said `/v4`; fixed all three (the missing-baseline artifact error is benign `continue-on-error` cascade). (4) Fuzz Nightly `43359981735` — inventory drift: regenerated via `fuzz-rotation.sh --update-targets` (117 targets, 36 path-drift rows from the move). Gates Rollup = pure aggregator, self-heals with the owners. **REMAINING (F214)**: the origin-green receipt needs a push (post-M34 verify) + first green master CI watch. _(was: CI 43475265912, Rollup 43479191413, Benchmarks 43475265565, Release 43446210196)_
 - [ ] 🔥 **Release wave R11-13**: storage/v4, cmd/cqrs-lint, sqliteengine, metaengine, system, tursoengine (+ the untagged backlog) with changed-set tests per the J1-full contract; consumer flips ride the tags (cqrs-htmx snapshot_shape test + pin, timesheets ignore-start drop, crm serialized-subtest mitigation check). _(Effort: M)_
 - [ ] 🔥 **`tag-release.sh` canonical-tag form bug + `--smoke` consumer resolution** (verified 2026-11-19 at source, filed from typespec-eventsourcing): `tag="${module}/${version}"` (scripts/tag-release.sh, main tagging path) trusts the raw DIR argument, so `tag-release.sh metaengine/v4 v4.26.0` creates the NON-canonical tag `metaengine/v4/v4.26.0` — Go resolves a module at `metaengine/v4.26.0` (module path minus major suffix + `/` + version), and consumers failed `go mod tidy` with `unknown revision` until the canonical tag was hand-added (the 2026-11-15 metaengine incident; v4.24.0/v4.25.0 only resolved because BOTH tag styles existed). Three compounding gaps, all read on master 2026-11-19: (1) the `path_matches_major` guard passes BOTH forms — it validates the go.mod path's /vN ending, not the tag prefix; (2) the header usage examples teach the broken form (`event/v4 v4.0.1` → `event/v4/v4.0.1`); (3) `--smoke`'s `full_tag="${mod}/${ver}"` probes the same wrong name, and even with the right name it only proves `go list -m` SERVES the version — not that a CONSUMER resolves it. FIX at root cause: derive the tag prefix from go.mod's module path (strip the repo root, then strip the trailing `/vN`) so both arg forms produce the canonical tag; align the usage examples; extend `--smoke` with a clean-temp-module `go mod download <module>@<tag>` leg (the consumer-resolution proof the incident asked for); add a test-tag-release case asserting `metaengine/v4 v4.26.0` yields `metaengine/v4.26.0`. Gate: `#check-release-scripts` green. (Effort: S)
-- [x] **Watermill racing-close repeat-leg hang** — **BUDGET-TUNED 2026-11-15 (M40/D9)**: `TestCommandBusPublishRacingCloseNeverLeaksRawTransportError` now runs each of its 300 publish-vs-close iterations under a 5s watchdog (`done` channel + `select` on the test goroutine) — a wedged iteration (suspect: `Close()` drain under `-race -cpu=1` on a shared runner) fails FAST naming the iteration instead of burning the whole 20m per-package budget; the wedged goroutine dies with the process at test exit. Mutation-verified: a planted 10s pre-Close sleep fails at exactly 5.00s naming iteration 0; restored green single-shot AND repeat-shape (`-count=2 -race -cpu=1,4`). Green locally ×2 + unreproducible means the scheduler diagnosis stays parked; if the watchdog EVER fires in nightly, the failure line names the iteration and the D9 diagnosis row reopens with a repro. — lineage: nightly repeat leg hung 20m on the runner, green locally ×2 (11-09 §c1). _(was Effort: S, decision)_
-- [x] **BuildFlow file-size threshold reconciliation** — **DECIDED 2026-11-14 (M39/F244): the tools AGREE at 350; no config change**. Full decomposition of BuildFlow's 233 file-size-check findings vs the repo ratchet (both live-measured): 186 are `_test.go` files (repo gate excludes tests by design) + 41 are the repo gate's baselined historical exceptions (by design) + 4 are `example/*` files (gate excludes examples — build-only paths) + **2 are the real delta: files at EXACTLY 350 lines** (`metaengine/v4/enginetest/restart_safety.go`, `systemscenario/v4/scenario.go`) — BuildFlow's step validates "under 350" (strictly), the repo gate's contract is "≤ 350" (at-limit passes). The off-by-one is semantics, not drift; both files are compliant with the repo contract (AGENTS contract 1: "Max 350 lines/file"). Ruling: the repo gate stays canonical (it owns the baseline+scope policy BuildFlow's fleet step cannot express); the BuildFlow finding count is expected cross-tool noise, NOT a stricter-threshold signal — the deep dive's "235 findings" claim decomposes entirely into scope+off-by-one, nothing actionable. _(was: align the tool config or adopt deliberately)_
-- [x] **`docs/research/` index README** (deep-dive Finding 5) — **DONE 2026-11-14 (pre-chain session, F242)**: `docs/research/README.md` founded (deep-dive verdicts table + topical sections).
 - [ ] **VM-test sqlite-state-dir first-run assertion** (11-09 03-40 f11, self-flagged optional): assert the QEMU sqlite VM's state dir is fresh on first boot in `nix/vm/cqrs.nix` — or record a dated optional-decline. Last unrouted item before that report can archive (M38). _(Effort: XS)_
 - [ ] **07-53 floor-drop pack (9 + conditionals)** — items the iroh ruling gates or that were dropped without rows (M38 dispose; ruling = D5 addendum): f2/f3/f4/f45 extraction-contingent (park vs commission rides D5); f6 OpTag-vs-WithClock semantic-diff inventory (was flagged "BEFORE any future merge"); f7 collision preflight (moot until ruling); f16 loopback/quic ADT-matrix factory-completeness read; f22 WriteOp.ID v5 note decision; f31 mesh-demo CI build coverage; f34 quic fork bump path budget; f39 crush-config "never list unexecuted work as done" lesson; f41 "how do we test X" answer template; f43 report close-out preflight; f49 candidate-inventory-as-artifact habit; f32/f50 standing guards (ADR-0056 TimeUnixDynamic pin; internal/cluster untouched watcher) — row-or-decline each with a date; f47 dnsblockd cluster-wave citation note (minor, foreign). _(Effort: S total; batch decision — most are natural NOT-DO/declines)_
 - [ ] **dnsblockd revisit-triggers residue** (07-53 f5): TODO_LIST:369 routes there but dnsblockd's "Revisit triggers" list still has no extraction-trigger conditions despite the "regardless of the ruling" framing — foreign-repo edit pending coordination. _(Effort: XS, foreign)_
+
+## Harvest — 2026-12-01 default-best-architecture plan, owner policy ADR-0170 (docs-health HARVEST)
+
+> Source: [2026-11-28_19-00_SUPERB-default-best-architecture-lint-policy-lock-system-defaults-keys-fleet-pareto-plan.md](docs/planning/2026-11-28_19-00_SUPERB-default-best-architecture-lint-policy-lock-system-defaults-keys-fleet-pareto-plan.md) (54 medium tasks in six waves; the 1% is the cqrs-lint policy lock) and the two
+> self-reviews of 2026-11-28 20:35 and 2026-11-30 01:33. Every M-ID has a home here or in ROADMAP; the fine steps
+> stay in the plan. Done and not repeated here: M00, M01, M03, M04, M10, M11, M12.
+
+### Owner decisions (also on the decision sheet, D44–D47)
+
+- [ ] **D44 OTel scope** — "otel probably too" is marked PROVISIONAL in ADR-0170 decision 6 and in the skill until ruled: OTel everywhere, libraries included, or deployed services only? _(Effort: answer)_
+- [ ] **D45 Lock rollout** — the lock fails the lint at once (implemented). 26 of the fleet's 34 configs fail today. Keep the at-once error (D1), or ship the first release at warning? Decided before M21 tags. _(Effort: answer)_
+- [ ] **D46 Fleet edits** — W5 and M53/M54 change about fifty owner repos. One commit per repo as the plan reaches it, or a per-repo instruction? Blocks W5. _(Effort: answer)_
+- [ ] **D47 Preset pins beyond the ruling** — presets v2 also dropped `library`'s command-flow and snapshot pins and `local-cli`'s warning floor; the owner ruled the doctrine, not these two. Keep, or restore as fact pins? _(Effort: answer)_
+
+### W1 cqrs-lint (after M10/M11 landed 2026-12-01)
+
+- [ ] **M13 new rules** — non-durable command dispatch, dedup sweep not scheduled, fallback without acknowledgement; catalog rows, detectors, RULES.md, count pins. Armed once M38 exists. _(Effort: L)_
+- [ ] **M14 detector truth pack 1** — D005, V003, V006 against BuildFlow, dnsblockd, webphone, DiscordSync fixtures; close or update #129. _(Effort: L)_
+- [ ] **M15 pack 2** — F004 (any `/metrics` route), F028 (scope-aware), E014 (composition-root anchor). _(Effort: L)_
+- [ ] **M16 pack 3** — E004, C040, F011, F022–F025, A018, A024, A009 retargeted to `system.New`. _(Effort: L)_
+- [ ] **M17 pack 4** — P012/P013 remedy text, S001, C044, C014, E016, E005, E006, F029. _(Effort: L)_
+- [ ] **M18 stable anchors** for package-level findings; update or close #148. _(Effort: L)_
+- [ ] **M19 `exclude` parity** — BuildFlow's embedded path honors the key or the CLI rejects it. _(Effort: S)_
+- [ ] **M20 strict config + JSON Schema** for the 13 top-level keys (now including `policy`); unknown keys fail loudly. _(Effort: M)_
+- [ ] **M21 release cqrs-lint** — only after D45; changelog names the affected repos, then the fleet gates and the red list. _(Effort: M)_
+- [ ] **M12 residue** — preset-identity test (`library-framework` ≡ `library`), per-module lint walk under presets v2, CI check on the presets commit was green for `cmd/cqrs-lint/v4`. _(Effort: S)_
+
+### W2 `system/v4` options (v4 opt-in, `system/v5` on)
+
+- [ ] **M30 ADR-0171** — `system.New` defaults and fallback by acknowledgement (number reserved for this ADR; not written). _(Effort: M)_
+- [ ] **M31 fallback control** — every fallback emits a WARN+OVERRIDE diagnostic with a stable `rule:target` name that `AcknowledgeWarnings` must list. _(Effort: M)_
+- [ ] **M32 empty schema declarations are loud** — `schema:undeclared` override instead of a silent opt-out. _(Effort: S)_
+- [ ] **M33 lifecycle wiring** — `New` builds the command-lifecycle recorder from its own store and plans the lifecycle projections; evaluate `ProjectionHost()` first. _(Effort: M)_
+- [ ] **M34 dedup auto-sweep** on a system-managed timer. _(Effort: S)_
+- [ ] **M35 idempotency by default** — `CommandIdempotency` over `Dedup()`, keyed by command ID. _(Effort: M)_
+- [ ] **M36–M38 durable dispatch** — spike over `queue/v4`, then core (inbox, worker, backoff, dead-letter, lifecycle events), then the `Dispatch`/`DispatchAsync` facade; arms M13. _(Effort: XL)_
+- [ ] **M39 observability option** — OTel middleware on command, query and event paths plus metrics; no SDK init. Waits on D44 for the scope wording, not for the code. _(Effort: L)_
+- [ ] **M40 signing option**, **M41 encryption option** (events, commands, queries, snapshots). _(Effort: M each)_
+- [ ] **M42 catalog by default** — the running `System` exposes its catalog and one command renders AsyncAPI, OpenAPI, D2, EventCatalog. _(Effort: L)_
+- [ ] **M43 docs and gates for W2** — recipes, FEATURES and CHANGELOG rows, api golden per change. _(Effort: M)_
+
+### W3 keys
+
+- [ ] **M50 ADR-0172** — journal encryption keys: per-journal key with a key ID, provisioned as a secret file, key-beside-data as acknowledged fallback, rotation and restore (number reserved; not written). Read SystemNix's disk module first: errata E-5 of the plan. _(Effort: M)_
+- [ ] **M51 keyring decrypt middleware** in `encryption/v4`, resolver by key ID. _(Effort: M)_
+- [ ] **M52 key source** — load from a file path, generate to a file with 0600; never a key value on a command line or in an env value. _(Effort: M)_
+- [ ] **M53 SystemNix per-app sops secret** (crm first), **M54 pbx-artmann runtime file** for webphone — wait on D46. _(Effort: S each)_
+- [ ] **M55 spike** engine-level at-rest encryption against payload-only for read models (decides D3). _(Effort: L)_
+- [ ] **M56 rotation and restore drill.** _(Effort: M)_
+
+### W4, W5, tooling
+
+- [ ] **M60–M62 `system/v5`** — options on by default, fallbacks behind `AcknowledgeWarnings`, the `cqrs-upgrade --to-v5` slice, the migration guide section. ROADMAP theme 12. _(Effort: 4 h)_
+- [ ] **M70 pilot on webphone**, then **M71–M75** repo groups (system-first, libraries and adapters, hand-wired v4 A and B, the 29 config-less repos) — each waits on D46; M75 starts with `cqrs-lint init` and the policy failures listed in the CHANGELOG entry. _(Effort: XL)_
+- [ ] **M76 service template** ships the compliant default. _(Effort: S)_
+- [ ] **M77 cqrs-gen re-spike** in profileagent; re-adjudicate B004 and B010 in four repos. _(Effort: M)_
+- [ ] **M78 stale-disable sweep** — re-test D005, V006, C040 at current pins. _(Effort: M)_
+- [ ] **M80 census script** `scripts/census-lint-configs.sh --self-test` writing `docs/evidence/`; **M81** re-run it after each linter release and track the locked-disable count. _(Effort: M)_
+- [ ] **M82 spread the two guards** (DiscordSync's documented-disables test, bank-sync's audit marker) and **M83** a final exclusive `nix run .#verify`. _(Effort: M)_
+
+### Session follow-ups (2026-12-01)
+
+- [ ] **CI on master is red from `4b01f3e7a`** — 96 `go.sum` files lost their `/go.mod h1:` lines (about 95 jobs fail with `missing go.sum entry for go.mod file`); the tidy fix sits uncommitted in the working tree. Also from that commit: `scripts/probe-proxy-tags.sh` (stray `then`), `core/v5/event/clone_cause_test.go:19` and the duplicate `stringer` in `core/v5/id/*_test.go` (Nix Flake Check), `.github/workflows/ci.yml:868` (SC1079). Predating it: nine done TODO rows dated 2026-11-14 (hygiene gate), `go.work` order, 43 stale `otel/v4` pins (`scripts/pin-sweep.sh`), golangci findings in 11 modules. _(Effort: M)_
+- [ ] **Locked-disable count is measured now**: 26 of 34 fleet configs fail the policy check (the plan estimated 21 repos). Replace the estimate in ADR-0170's consequences at the next ADR edit. _(Effort: XS)_
 
 ## Harvest — 2026-11-23 competition sweep executed (docs-health HARVEST)
 
@@ -211,14 +275,11 @@ The Declined section at the bottom is a do-not-re-litigate guard, not a backlog.
 
 - [ ] **Mutation-verify the #128 projectionhost pins** — restore `return saveErr` in liveHandler, prove the 3 new tests fail, restore (16-42 §e1). _(Effort: S)_
 - [ ] **Eager-ping pragma-fail test** — invalid pragma must fail `NewFromDSN`/`NewSQLiteEngineFromDSNWith` at construction (16-42 §e2/f5). _(Effort: XS)_
-- [x] **Pragma-pool sibling audits: tursoengine + queue/sqlite** — **DONE 2026-11-14 (M37/F229–F230)**: tursoengine CLEAN by construction (`register.go` opens then `SetMaxOpenConns(1)` — a single-conn pool cannot miss per-conn pragmas); queue/sqlite behavior correct (modernc/sqlite applies DSN `_pragma`s per pooled connection) but the DSN was duplicated at `engine.go`+`open.go` — extracted to one `queueDSN` builder, suite green 2.3s, CHANGELOG row landed. Audit evidence: `build/m37-audit-findings.md`. _(was: the #128 once-per-pool `PRAGMA busy_timeout` class; tests green ≠ inspected, 16-42 §c/f8/f9)_
 - [ ] **Doctor `--prune-suppressions` e2e fixture** — prune a LIVE wrong verdict → the loud re-run failure fires (20-24 §b2/f12; `verifyPruneRemovedNothingLive` wiring untested). _(Effort: S)_
 - [ ] **V003 hygiene pack** — honor GOPRIVATE/GONOPROXY, cap parallel proxy fetches (30×1.5s worst case), include the actual latest string in the suggestion, explicit `--no-network` policy (20-24 f13/f14/f29/f30). _(Effort: S)_
 - [ ] **Converter-wrapped args at helper call sites** — `ResolveHelperEmitCalls`/`ResolveCatalogHelperCalls` drop them today (20-24 f15; + source positions in doctor f31). _(Effort: S)_
 - [ ] **D005/cqrs-lint docs** — RULES.md long description (shortname cue semantics), README doctor-subdir note ("audit verdicts are module-scoped even from a subdir run"), doctor header "analyzed subtree of module X" (20-24 f19/f20/f28). _(Effort: XS)_
-- [x] **FEATURES rows owed** — **DONE 2026-11-14 (M37/F237 + F238 context)**: projectionhost checkpoint save-failure semantics ✓, sqliteengine per-conn pragmas (#128) ✓, doc-check /v4-move revival + ambiguous-alias fail ✓, api-stability fail-loud + module-split layout ✓, #117 state_shape stamp (with engine-path caveat noted) ✓, #122 sort index (row pre-existed, verified) ✓. _(was: 16-42 §e3/f6)_
 - [ ] **`:memory:` + raised MaxOpenConns footgun doc** (pool.go/WithMaxOpenConns) + faq.md SQLITE_BUSY-under-raised-pool paragraph (16-42 §e7/f18/f35). _(Effort: XS)_
-- [x] **3 obsolete go-snaps goldens in storage/v4** — **DONE 2026-11-14 (M37/F239): ALREADY CLEAN** — 12 `.snap` files in `testdata/golden/`, exactly matching the 12 `TestGolden_*Schema` tests (4 schemas × 3 dialects, `eventtest.AssertGolden` with `snaps.Dir/Filename` config); `UPDATE_SNAPS=clean` full short run = zero-diff (nothing obsolete). The 20-24 f23 "3 obsolete" count was stale by execution time. Suite green 2.2s.
 - [ ] **SnapshotBackend `state_shape` engine-path GAP VERIFIED (M37/F238)** — system deployments LOSE the shape stamp: `system/v4/snapshot_adapter.go` Save passes only `snap.State` bytes (`snap.StateShape` never read) and Load builds `snapshot.Snapshot` without StateShape, while the decider stamps on save (`decider/v4/snapshot_save.go:71`) and validates on load (`snapshot_load.go:82-84`: mismatch → rebuild). Through the engine path the stamp always reads `""` → the mismatch guard is DEAD → a decider whose state shape changed keeps loading stale-shaped snapshots — exactly the class #117 fixed on the SQL path. Fix shapes: (a) v5: add shape to `metaengine.SnapshotBackend` (breaking, contract 21g); (b) v4-safe: decider stamps shape into the serialized state envelope it hands down (byte-format change, needs dual-read); (c) sidecar key (hacky). Decision → D-sheet candidate; no silent v4 interface growth. _(was: verify round-trip or file the gap, 20-24 f26)_
 - [ ] **Small pins pack** — `TestFullDir` legacy-layout case; errorfamily classification assert on the SQLITE_BUSY fixture; pragmaConnector↔`runImmediateTx` cross-link comment; `driver.Validator`/session-reset evaluation; turso driver-factory-layer versioning pin (20-22 f13); `NewV003DetectorWithLatest` fold-into-internal; cell_versioning in Doctor/Explain (16-42 f20/f34/f40/f47, 20-24 f25, 20-22 f13/f16). _(Effort: S total)_
 - [ ] **(repo: webphone) full `go test ./...` + CHANGELOG row** for the enroll unwrap (only passkey+island tests ran) (20-24 f7/f22). _(Effort: XS)_
@@ -447,19 +508,6 @@ Routed, not minted (docs-health routing rule): native `[]Edge` fan-out (multi-va
 - [ ] **T24 tag-wave housekeeping:** catalog train carrying `Registry.MarkDemo` (gated on T26), graph-native README manifest row, #26 retract-watch confirmation. _(Effort: S)_
 - [ ] **T25 composed quiet-window `#verify`** via `scripts/verify-chain.sh`; record the S04 receipt. _(Effort: S/M)_
 - [ ] **T26 untagged-API CI gate:** examplePaths built against published pins — an untagged exported-symbol change fails CI before consumers do. _(Effort: S/M)_
-- [x] **RESOLVED 2026-11-15: 🔥 T27 metaengine promotion wave — COMMISSIONED (owner ruling 2026-11-03, below):** per-module evidence table for the 16 engine-family stamps (census consumers, suite status, caveats) → stamp flips → FEATURES/SKILL/matrix alignment → api-stability regen (17 doc.go files incl. family parent). _(Effort: M)_
-      DONE 2026-11-15 (W3/M44): fresh census run this wave
-      (`docs/evidence/fleet-census-2026-11-15_12-34.json`) feeds the 19-row T27 evidence
-      table now in FEATURES.md (module × fleet-consumers × suite-status × disclosed-caveats);
-      all 17 doc.go stamps flipped `# Experimental` → `# Stable` (grep-verified 17/17, 0
-      residue); FEATURES section title → `## Metaengine ✅ FULLY_FUNCTIONAL` + 109 feature
-      rows 🧪→✅ + 16 matrix rows → `✅ Production (T27-promoted 2026-11-15: …)`; SKILL.md
-      stability note updated (split brain resolved in favor of the SKILL); modules.md
-      graphadapter tail re-stamped. api golden is symbols-only — stamps don't touch it
-      (compare re-run green, 6497 exports); doc-check 1391 refs green; canonical-facts,
-      engine-capabilities, changelog-symbols green. CI claims kept to verified receipts
-      (dgraph+redis legs green 2026-11-15; jobs API 502-flaky — pg/mysql legs cited as
-      app-availability, not today-green).
 - [ ] **Owner disposition: `scratch/` directory in-tree vs out** (scratch/counterkey is rowed LAYER 7/budget 6 pending this; 22-15 §g residue). _(Effort: XS, owner decision)_
 - [ ] **ActorID invalid-UTF-8 hole** — same class as the StreamID fix (id/v4.7.4), but constructors cannot validate without signature changes; needs a design decision (options: `ParseActorID` boundary like StreamID vs constructor-returning-error vs documented invariant). _(Effort: S, design decision)_
 - [ ] **api-stability count stragglers:** if 6,423 exports persists post-wave, sweep FEATURES/SKILL references (AGENTS row already updated). _(Effort: XS)_
@@ -469,11 +517,6 @@ Routed, not minted (docs-health routing rule): native `[]Edge` fan-out (multi-va
 
 **Owner rulings (2026-11-03, T03.2):**
 
-- [x] **RESOLVED 2026-11-15: metaengine promotion scope = ALL 16 engine-family modules.** Promote every Experimental doc.go stamp to Stable via the T27 evidence-table wave (per-module census consumers, suite status, caveats → stamp flips → FEATURES/SKILL/matrix alignment → api-stability regen; 17 doc.go files incl. the family parent). This resolves the SKILL.md "planner surface stable" vs 16 Experimental stamps split brain in favor of the SKILL. Unblocks T13 (five-package carve ADR proceeds on a stable surface) and T12 scope.
-      Executed same edit window as the T27 row above (receipt there). Scope held at ALL —
-      graphadapter flipped WITH its D25-delete caveat disclosed in the table (not
-      re-litigated); iroh flipped with D5-verification caveat disclosed. T13/M44 carve
-      legs (memoryengine extraction :207, seven-package carve :2363) now unblocked.
 - [ ] **Authored commits ARE authorized at phase boundaries on commissioned plans.** Ends the daemon-absorbs-everything default for commissioned waves (4 consecutive fully-`chore:` waves incl. release-tag prep): hand-commit with real messages at each phase boundary; the daemon still absorbs intra-phase edits. Recorded in AGENTS.md Ground Rules.
 
 ## Brutal-audit follow-ups (harvested 2026-11-08 from `docs/status/2026-11-08_08-52_brutal-audit-ci-fuzz-doc-drift-status.md`)
@@ -485,7 +528,6 @@ Routed, not minted (docs-health routing rule): native `[]Edge` fan-out (multi-va
 ---
 
 ## Brutal-episode7 follow-ups (harvested 2026-11-08 from `docs/status/2026-11-08_16-00_brutal-episode7-oteli-injection-gate-repairs-status.md`)
-
 
 ## irohengine testing ladder & dnsblockd fit (harvested 2026-11-08 from `docs/status/2026-11-08_16-35_irohengine-testing-ladder-dnsblockd-fit-session.md`)
 
@@ -506,9 +548,7 @@ Routed, not minted (docs-health routing rule): native `[]Edge` fan-out (multi-va
 
 ## Standard deployment topology & NixOS (ADR-0165, opened 2026-11-08)
 
-
 ### 2026-11-08 status-report harvest (from `docs/status/2026-11-08_16-06_standard-topology-nixos-cue-adr0165-status.md`)
-
 
 ---
 
@@ -526,9 +566,7 @@ DONE this arc (receipts in CHANGELOG `[Unreleased]`, ADR-0164, and the §"Bounde
 - [ ] **Row: pre-arm fast-fail preflight ritual (executed 2026-11-06 00:07 + 00:40, codify it)** — before arming ANY quiet-window verify watcher, run the sub-second gates directly: `scripts/verify-docs.sh`, `scripts/check-adr-numbering.sh`, `scripts/check-canonical-facts.sh`, `scripts/check-changelog-symbols.sh`, `nix run .#check-templ`, PLUS `cd cmd/api-stability && GOWORK=off go test -run TestEveryModuleGoSumIsTidy .` (~10-18s; 2026-11-06 00:40 it caught an 81-module go.sum strip — missing `/go.mod` hash lines for test deps, the ambient-env/concurrent-sweep tidy trap — that had already failed CI run 42120409610 and would have burned the verify window mid-run; repaired via per-module `GOWORK=off go mod tidy` under the nix go1.27.3). Cheap gates first; expensive windows are never burned. Fold into the verify-launcher promotion row above when that lands. _(Effort: XS)_
 - [ ] **Row: verify-launcher promotion** — `build/verify-launch-*.sh` should graduate to `scripts/verify-launch.sh` (quiet-window + detached + rc-file contract) or grow `quiet-window-run --poll-interval/--margin` options. _(Effort: S)_
 - [ ] **Row: ignore-cascade tripwire** — pre-push check `git ls-files` vs disk (the go.work ignore-cascade class). _(Effort: S)_
-- [x] **Row: generated-artifact pre-push freshness sweep** — **DONE 2026-11-15 (M39)**: `scripts/check-generated-artifacts.sh` + `nix run .#check-generated-artifacts` compose five legs (docs-ui.css `--check`, error-taxonomy `--check` via the erraudit installed on PATH (UPDATE 2026-11-26: the vendored erraudit cache build is gone), engine-capabilities gate, api-golden regen + `git diff --exit-code` with drift-RESTORE, architecture-export gate); the EventCatalog npm render gate stays separate (network-bound render validation, not regen+diff). Self-test (3 fault classes: leg registration, planted api-golden drift detected AND restored, clean pass) green through the nix app. Run before every push window.
 - [ ] **Row: wedged-run watchdog** — gotchas-tooling-build.md note + optional CI `timeout-minutes` audit for the benchmarks leg. _(Effort: XS)_
-- [x] **Row: `nix run .#erraudit` wrapper** — **DONE 2026-11-15 (M39)**: flake app wraps `scripts/erraudit-sweep.sh` (which built the vendored tarball binary when stale; UPDATE 2026-11-26: the tarball is gone, the app runs the erraudit installed on PATH and ratchets against `scripts/erraudit-baseline.txt`) with go-env sourced per the script rule; smoke-verified through nix (binary-override refusal path), full sweep deferred to the pre-push window (104-module run under load ~1000 would burn the chain's quiet window). _(was: wrapper around the vendored-tarball build. Effort: XS)_
 - [ ] **Error-policy ratchet burn-down: 1998 erraudit findings in 65 modules are pinned debt, not a pass** — `--enforce-go-error-family` was decorative on `erraudit lint` before v0.8.0, so the gate's "zero findings" record (2026-09-13 to 2026-11-26) was vacuous; the first real run pinned `scripts/erraudit-baseline.txt` (1722 `fmt.Errorf`, 248 `errors.New`, 27 `errors.Join`, 1 `legacy_is`; 118 sites sit in `errors.go` files). Every row is shrink-only. Owner decision first: AGENTS.md "Error Handling" documents `errors.New` sentinels and `%w` contextual wraps as the convention, which the flag contradicts, so rule per class whether the debt is "migrate to go-error-family" or "exempt", then lower rows with `nix run .#erraudit -- --update-baseline`. See gotchas-tooling-build.md (2026-11-26). _(Effort: L)_
 - [ ] **Row: `metaengine/sse_test.go` redundant RaceEnabled cleanup** (the 30s await relaxation made one branch redundant). _(Effort: XS)_
 - [ ] **Row: untagged-backlog sweep wave (NEW 2026-11-05 22:05)** — systematic last-tag..HEAD sweep (production files only, excluding tests/go.mod/go.sum) found ~20 MORE modules with real untagged drift beyond the M07 seven, accumulated since ~2026-10-08: event (7 files: asrecord/reconstruct/types), event/v4/eventtest (ReadAllFn/ReadFromFn ⇒ v0.5.0), scenario (WhenVersioned ⇒ v4.5.0), testutil (NewFaultInjector ⇒ v4.4.0), middleware (12), query (4), queue + queue/postgres + queue/sqlite, storage/bbolt (16) + storage/memory + storage/turso, system (5), listing (2), metaengine/pebbleengine (4), signing (1), record (2), stack + stack/sqlite, scheduling + scheduling/engine (+deprecated sqlstore — policy call needed whether deprecated modules take a final tag). Next wave candidate: derive versions per module (api-stability diff), cut dependency-ordered. Evidence: sweep loop in the 2026-11-05 evening session; re-derive fresh at execution time. _(Effort: M)_
@@ -609,7 +647,6 @@ DONE this arc (receipts in CHANGELOG `[Unreleased]`, ADR-0164, and the §"Bounde
       never went green; a second chain was armed 06:51 10-24 (parallel
       session). M3–M11 landed first; the final re-arm rides the quiet tree
       (receipt recorded here when green).
-
 
 - [ ] **Two lint lessons learned the hard way (record them)**:
       `exhaustruct_v5` requires complete struct literals for SAME-PACKAGE
@@ -1022,9 +1059,6 @@ the boundary. Verified against this repo's source on 2026-10-15.
 
 - [ ] **TestEngineHealth_CatchUpUnderConcurrentApplies load-sensitivity** — failed once under the full metaengine package suite ("primary ticks = 2001, want exactly 2000"); passes 5/5 isolated — genuine timing sensitivity to full-suite contention, no correctness signal observed since. Revisit only if it recurs. **Receipt 2026-09-28: still no recurrence — 15/15 green under `-race` (isolated), full metaengine package suite green ×2 this session (including once with concurrent edits in flight). Keep as observe-only.** _(Effort: S — observe)_
 
-- [x] **RESOLVED 2026-11-15: projectionhost `TestLiveCheckpoint_IntervalFlushesAfterElapsed` exact-count assertion (found 2026-10-23)** — the test asserts `checkpoint saves == 3` over a 120 ms cadence window; the full-workspace `-race` sweep produced `saves = 4` (projection `count` was still exactly 5 then 6, so it is NOT double-apply — only one extra checkpoint flush, which can only shrink the at-least-once reprocessing window). Intermittent and non-load-monotonic: failed at load1 ~102, passed in the next sweep at load1 ~312, passes 5/5 isolated, 3/3 whole-package `-race`, 10/10 under 48 synthetic CPU soakers. No mechanism established. A clock seam (or asserting `>= 3` plus the persisted-checkpoint property) would remove the flake; not done because the failure could also hide a real future cadence regression and the mechanism is unproven. Revisit if it recurs in CI. _(Effort: S — observe)_
-      RESOLVED 2026-11-15 (W1/M40 :839): mechanism ESTABLISHED — `shouldFlushCheckpoint` compares wall-clock `time.Since(cpLastSave)` on the worker goroutine; under scheduler starvation the second live event's handling can trail the first flush by >interval, so the interval threshold legitimately fires the extra save (scheduling-dependent test, not a cadence bug). Fixed via the clock seam the row proposed: `projectionhost.WithClock(now func() time.Time)` (ADR-0153 D4 additive seam, same shape as `scheduling.WithClock`; `hostOptions.now`, worker reads `ProcessedAt`/interval/`cpLastSave` through it; catch-up drain path untouched — it saves per batch directly and never sets `cpLastSave`, preserving the zero-value first-flush premise). Rewritten test advances time only when it chooses, pins the documented "at least d elapsed" boundary EXACTLY (advance == 120ms interval ⇒ flush), asserts the post-Stop no-pending count, and drops its 150ms sleep (check-test-sleeps shrinks). Exact counts KEPT — determinism no longer depends on the scheduler. Mutation-verified: green on `>=`, red on `>`; cadence suite 5×`-race` + full package `-race` green. Same-edit: api golden (+`projectionhost.WithClock`; regen also repaired 7 lines of parallel-session metaengine v4.25.0 surface committed in ddcdfcce5 without golden regen — `TrimPlannedBefore`/`PlannedTableSweeper`/`AutoCRUDTyped`/`AutoInsertTyped`/`AutoUpdateTyped`/`AutoDeleteTyped`), CHANGELOG Added row, readmodels.md cadence-testing sentence, doc-check 1391 refs green, changelog-symbols 22 citations green.
-
 ## Turso materialized views (ADR-0135) — upstream handoffs
 
 > Created 2026-09-07 (matview operator option shipped; three upstream
@@ -1344,68 +1378,6 @@ replace-free — 10-25 §a2/§a3, now archived).
       metaengine-local (JSON 3540 vs CBOR 3435 ns/op at 200ms benchtime);
       repeat per engine before quoting them as a routing fact (plan T20).
       _(Effort: M)_
-- [x] **RESOLVED 2026-11-15 — was 🔥 NEW (2026-10-25): `encoding/json/v2` non-deterministic map-key order
-      — persisted `map[string]any` bytes are iteration-order dependent.**
-      Proven during the wave-1 byte-pin work (identical 3-key map marshaled to
-      two different orders in one process; a 2-key byte pin failed within 50
-      runs; Go source `v2_options.go` documents the v1→v2 behavior change).
-      Affects every engine value encoder (`keycodec.EncodeJSONErr`,
-      `sqliteengine.encodeValue`, `metaengine.EncodeStreamValueErr`-backed
-      paths). Byte-level reproducibility (backups, dedup-by-bytes, hash
-      caches) silently lost vs v1. Verified fix form:
-      `json.Marshal(v, json.Deterministic(true))` — confirmed sorted + stable.
-      Own wave: touches every encoder + all byte-expectation tests.
-      _(Effort: M)_
-      RESOLVED 2026-11-15 (W2/M52 values tail): the canonical encoders were
-      already fixed by the T05 wave (5 write sites + byte pins, 11-09 era);
-      this session closed the TAIL — nine remaining marshal sites now carry
-      `json.Deterministic(true)`: `PlanFingerprint` (hashed nondeterministic
-      bytes into a SHA-256 “stable for structurally identical plans” contract
-      — latent, no map fields in Serializable* today), `ExportStore` rows
-      (backup byte-identity), `VectorMetadataArg` (stored metadata,
-      contract-27), `SaveManifest`, SSE wire payloads ×3, `InspectJSON`,
-      trace lines. `reify`/`reifyReflect` stay deliberately plain (transient
-      in-process round-trips, bytes never persisted). New pin:
-      `TestPlanFingerprint_StructurallyIdenticalPlansAgree` (20× rebuild →
-      equal fingerprint). Scoped suites green (metaengine root, keycodec).
-- [x] **RESOLVED 2026-11-15 — was 🔥 NEW (2026-10-25): map-typed STORAGE KEYS are also non-deterministic
-      under json/v2 — same root cause, worse blast radius.**
-      `EncodeKeyStr`/`encodeKey` on a `map[string]any` key marshals in
-      iteration order, so the SAME logical key can land on DIFFERENT storage
-      keys across runs/replicas: not just unreadable bytes but split reads
-      (a Get misses the row a Set wrote), broken uniqueness, and orphaned
-      rows on delete. Distinct from the value-bytes row above and strictly
-      more dangerous. Same candidate fix (`json.Deterministic(true)` in the
-      key encoders) — fold into the same decision wave, but pin keys FIRST
-      when it lands: key nondeterminism corrupts state, values only
-      byte-identity. _(Effort: S to pin the risk, M in the Q2 wave)_
-      RESOLVED 2026-11-15 (W2/M52 keys): the key encoders were already
-      deterministic (`keycodec.EncodeJSON` — which `EncodeKeyStr` routes
-      through — and `sqliteengine.encodeKey` both carry
-      `json.Deterministic(true)` since T05; `bigtableengine.encodeKey` never
-      JSON-marshals — `fmt.Sprint` sorts map keys since Go 1.12). What was
-      MISSING was the engine-level pin the row demanded: new
-      `adttest.AssertMapKeyIdentity` proves Set→Get (split read),
-      Set→Set-overwrite (uniqueness), and Delete (orphan) all resolve ONE
-      storage key for equal-but-differently-built map keys; wired on pebble,
-      bbolt, badger, sqlite alongside the value-bytes assert (badger/bbolt
-      value halves skip on no-RawValueReader — the keys half needs only
-      MapBackend, so it RUNS there). Mutation-verified: stripping
-      Deterministic from `keycodec.EncodeJSON` fails the engine pin
-      immediately (pebble -count=5); restored, 4 engine suites green 3×.
-
-  _Closed 2026-10-25 (was "remaining `fmt.Sprintf("%v")` value encoders"):_ the
-  silent-loss class is now 4/4 fixed. sqlite/turso reject (dedicated specs,
-  `sqliteengine.encode_value`); LSM engines reject on all 21 sites
-  (`keycodec.EncodeJSONErr`, pinned per engine by
-  `adttest.AssertValueEncodeRejection`); **bigtableengine migrated 2026-10-25**
-  (cell-value writer → `EncodeJSONErr`, adttest pin on the `bttest` fake);
-  **graph encoders verified value-free** — `mysqlengine`/`duckdbengine`/
-  `pgengine`/`badgerengine` graph tables carry only
-  `(collection, from_node, to_node)` identity; their stringifier helpers are
-  key-identity lenient by design (same contract as `encodeKey`/
-  `indexKeyValue`). The `memory` engine is unaffected (stores Go values
-  as-is).
 
 > Cap-primitive harvest (2026-10-23, issue #72 — `WithCap` / `EnforceCap` /
 > `EnforceCaps`). Verified against the MEMORY engine only; the SQL pushdown
@@ -1426,28 +1398,6 @@ replace-free — 10-25 §a2/§a3, now archived).
 - [ ] **#72 `WithCapOnWrite` variant** — for SQL engines the trim can happen
       inside the fold instead of as an explicit second pass. Decide whether
       the extra surface earns its keep. _(Effort: M)_
-
-- [x] **RESOLVED 2026-11-15: 🔥 Write the idempotency-retirement ADR + route the decision** — retire
-      `idempotency/{kvstore,sqlstore}` (pre-ADR-0142 fossils; parent module
-      deleted at ADR-0128) in favor of a `system`-exposed dedup facade over
-      `metaengine.DedupStore`; fleet consumers enumerated (10 repos). The
-      2026-10-11 analysis session ended with the verdict but NO artifact —
-      the ADR (run `nix run .#check-adr-numbering` before AND after), a
-      decision-queue/TODO routing entry, and the ADR-0152 ghost-verdict
-      addendum for `idempotency/kvstore` are the owed artifacts. Design
-      questions (facade shape, `collection`/`now` args, bool vs sentinel
-      return) are pre-enumerated in the source report §f5–f12.
-      Source: docs/status/2026-10-11_07-28 report §f1–f4. _(Effort: M)_
-      DONE 2026-11-15 (W3/M51): [ADR-0167](docs/adr/0167-idempotency-retirement-system-dedup-facade.md)
-      written (Status: Proposed — retirement verdict captured, facade design questions
-      routed); both indexes rowed (docs/adr/README.md + docs/README.md);
-      check-adr-numbering green before AND after (165 ADRs). FLEET TRUTH CORRECTED during
-      drafting: idempotency/kvstore was ALREADY deleted 2026-10-17 (ADR-0152 delete-at-zero
-      addendum) — only sqlstore survives (5 direct consumers: DiscordSync, browser-history ×2,
-      KeyCountdown, discordsync; census 2026-11-15); parent idempotency/v4 (MemoryStore,
-      8 direct) NOT in scope. ADR-0152 ghost-verdict addendum recorded (resolved-by-deletion,
-      no owner action remains). Design questions → decision sheet D27; migration/codemod rows
-      (source §f13–f20) stay parked until D27 rules.
 
 - [ ] **Post-v4.9.0 metaengine tag wave** — publish the [Unreleased]
       metaengine surface: G-T13 ADTSet parity (pg/mysql, mysql VM leg still
@@ -1533,20 +1483,6 @@ replace-free — 10-25 §a2/§a3, now archived).
       re-anchor there anyway). ADTMap is already O1 (2026-09-07);
       Set/Multimap/Log/StreamLog still OLogN. — source:
       archived 22-33 §g1, 04-35 §f9/§f15
-- [x] **RESOLVED 2026-11-15: [RULED 2026-10-08] CapabilityGaps reach into Doctor (Q2)** —
-      **RULED: YES** — documented gaps must silence Doctor's `--- Capability ---`
-      violation lines too (consistency: a documented gap suppressing PLAN
-      diagnostics but not Doctor noise is a split brain). XS impl: thread the
-      gaps into `CapabilityAudit` (receives nil today); rides W2.
-      Original: documented gaps silence PLAN diagnostics today.
-      — source: archived 22-33 §g2, 04-35 §f17
-      DONE 2026-11-15 (W3/M51): `capabilityDoctorSection` now passes
-      `s.capabilityGaps[profile.Name]` instead of nil (immutable-after-New config map,
-      nil-map read safe); regression test
-      `TestDoctor_CapabilitySectionRespectsDocumentedGaps` pins BOTH halves — Doctor
-      suppresses the under-declared violation (5→4) AND `CapabilityAudit.Table`
-      surfaces "KNOWN GAP: <reason>" at audit level. Fixture gained a safe `Close()`
-      (the auditLyingEngine's nil embedded Engine panicked the deferred store.Close).
 - [ ] **Conformance-sweep + hot-path tail — live-server runs remain** — (a) dedup
       no-op case shipped (`TestApplyIdempotent_DuplicateIsNoOp`); (b) micro-bench
       DONE 2026-09-16 (struct hot path 1.9 ns / 0 allocs through the shared
@@ -1573,7 +1509,6 @@ replace-free — 10-25 §a2/§a3, now archived).
 
 - [ ] **Ratchet guards the 2026-10-23 pass could not finish** — **(a) DONE 2026-11-14 (M39/F250a)**: `check-coverage.sh --update` now REFUSES any module- or package-floor decrease unless `--issue <ref>` names the owner (the ref is stamped into the baseline header as an audit trail); decrease-detection logic standalone-tested (75.3→74.9 caught, none-mode exempt, pipe-separated pkg shape handled); self-test 9/9 green post-guard. **(c) DONE 2026-11-14 (F250c)**: `check-nix-hashes.sh` default scan widened from flake.nix to EVERY tracked `*.nix` (6 files at HEAD, all clean); self-test 5/5 green. **(b) DONE 2026-11-15 (M39, leg 1 of the F250b design)**: `scripts/check-flake-lock-coherence.sh` + `nix run .#check-flake-lock-coherence` refuses the incoherent COMMIT SHAPE — a HASH-PINNED lock input's rev (`HASH_PINNED_INPUTS` = md-go-validator, go-finding; the only inputs feeding hash-bearing derivations, verified against mkPreparedSource topology) bumped with ZERO sha256-line changes in tracked `.nix` files; path-consumed inputs (the sibling use-block checkouts) are exempt (their rev bumps legitimately never move a hash — the coarse any-rev rule false-positived on real history, caught in testing); hash-changes-without-rev-change stays warn-only (re-pin class). Default compares HEAD vs worktree (pre-commit shape); `--baseline <rev>` audits ranges (already caught a genuine historical incoherence at HEAD~30: go-finding rev bump, zero hash movement). Self-test 5 fixtures green through the nix app. The FULL per-attr rev↔vendorHash mapping stays the documented next step — attr-path-sensitive, brittle to nix restructuring, deliberately not rushed. — original: (a) refuse a coverage-floor DECREASE without an issue reference; (b) flake.lock coherence check; (c) check-nix-hashes beyond flake.nix.
       _(Effort: M)_
-- [x] **`#verify-serial` fallback tier** — **DONE 2026-11-15 (M39)**: `nix run .#verify-serial` = `scripts/verify-serial.sh` → `VERIFY_FORCE=1 VERIFY_TEST_P=1 nix run .#verify` under an outer `timeout --kill-after=5m ${VERIFY_SERIAL_MAX:-6h}`. Same gate list BY CONSTRUCTION (runs #verify — no second copy to drift), `-p 1` package parallelism, no aggregate load precondition; per-PACKAGE timeouts stay #verify's own (10m/12m) and the outer bound catches a hang anywhere else (per-GATE timeouts would need the gate list lifted out of flake.nix — deliberately not done, two copies of the list are a drift factory; honesty note in the script header). `--self-test` verifies the plumbing knobs still exist (VERIFY_FORCE in verify-load-guard.sh, VERIFY_TEST_P in flake.nix, timeout on PATH) — green through the nix app. _(was: the composed gate requires load1 AND load5 < 10 … a documented serial tier would give a real composed proof on a loud box. Effort: M)_
 - [ ] **tursogo v0.8.2 native binding SEGFAULTS on GitHub-hosted runners (upstream ask)** —
       `TestCheckpointScheduler_StartStop` (and any first `turso_database_new` under
       load) crashes with SIGSEGV inside `tursogo@v0.8.2/bindings_db.go:397` on
@@ -1830,7 +1765,6 @@ release-train tail row below. — source: archived 06-47 §f6-8, 12-02 §f9/11/1
       stabilizes — the golden gate is kind+name only.
       — source: 13-50-10-10 report §f3/f9; 2026-10-16 closure discovery
       _(Effort: L)_
-- [x] **`#check-lint-config` blindness to settings loss** — **FIXED 2026-11-14 (M39/F248)**: new `scripts/check-lint-settings.sh` settings-canary (wired as the 6th leg of `#check-lint-config`): pins the `linters.settings` KEY-SET (additions-only) + asserts `cyclop.max-complexity: 25` + `errcheck.exclude-functions` presence — mutation-verified (dropping the cyclop block fails rc=1; clean config rc=0). A settings drop now fails even after a hash re-pin. — source: 13-50-10-10 report §f5
 - [ ] **Lint-config guard: install the systemd timer (OWNER, one command)** —
       incident 13 (2026-10-14 17:31, auto-commit `17b40d303`, depguard block
       deleted ~4th recurrence) proved the daemon commits corruption faster
@@ -1867,8 +1801,6 @@ release-train tail row below. — source: archived 06-47 §f6-8, 12-02 §f9/11/1
       real consolidation signal for the v5 core, not noise. Policy decision
       pending (see report §g1).
       — source: 13-50-10-10 report §f7 _(Effort: S + decision)_
-- [x] **Root-cause the `nix fmt` gofumpt exit-2** — **VERDICT 2026-11-14 (M39/F249): BENIGN-TRANSIENT, not reproducing** — two clean `nix fmt` runs today (RC=0, 7033 traversed, formatting 26 incl. this session's edits; the annotated-report strikes survived the formatter byte-intact per the both-sides check-rows canon). The exit-2 class matches the standing hypothesis (sibling mid-write file racing fail-on-change under the daemon) — no code defect found; CI's `nix fmt --fail-on-change` gate healthy. If it recurs, capture `--verbose` output at the moment of failure before it self-heals. — source: 13-50-10-10 report §f4 _(was: persists while the tree comes up clean — unproven)_
-- [x] **Verify the nightly weekly load-sweep leg fires** — **DONE 2026-11-15 (M39)**: first real Sunday run FIRED (timer + Sunday guard proven: `[2026-11-15T02:25:50Z] weekly load-sweep leg (Sundays)` in `/var/tmp/cqrs-nightly/2026-11-15.log`) but did NOT log cleanly: `scripts/load-sweep.sh: Permission denied` — the file shipped without +x (masked until now because the `#load-sweep` flake app calls it through `bash`; the nightly's direct exec exposed it). +x fixed same day (mode-only change); the same night's bench-leg noise-gate failures are the known extreme-load class (load1 ~1000). Re-observe next Sunday (2026-11-22) for the first CLEAN sweep log. — source: 14-52 addendum 2, 16-37 §f31 _(was Effort: XS, observe)_
 
 - [ ] **Pre-existing red needs ONE owning decision (triage row)** — noticed
       2026-10-09/10, untouched by the graph waves (user default: leave
@@ -1894,8 +1826,6 @@ release-train tail row below. — source: archived 06-47 §f6-8, 12-02 §f9/11/1
 
 ## Code Quality
 
-- [x] **`generate-error-taxonomy.sh` sentinel-attribution drift** — **FIXED 2026-11-14 (M39/F247)**: the generator now consults a repo-wide sentinel-declaration census (rg -U multiline over every `var Err… = errorfamily.*("code")` declaration, 85 sentinels at HEAD) as a fallback BEFORE degrading a name to `-` — erraudit's per-run `.errors` array can miss sentinels declared in sibling fan-out modules (the 10-24 incident shape: ErrNoDatabase ×3 engines, ErrStreamIDMismatch/TypeMismatch, ErrMemorySync all verified caught by the census). Codes with no declaration anywhere keep `-` honestly (true inline mints). End-to-end proof rides the next taxonomy regen/gate run. _(was: the 2026-10-24 run re-attributed live sentinels to `-` while declarations existed; gate diffs codes/families so the SENTINEL column silently degraded — fix the generator or pin with a golden)_
-      _(Effort: S)_
 - [ ] **`core/v5` needs a `.go-arch-lint.yml`** — 14 production packages and
       growing, `TestMultiPackageModulesHaveArchLintConfig`
       (cmd/api-stability) is red since the package count crossed the
@@ -1967,26 +1897,6 @@ release-train tail row below. — source: archived 06-47 §f6-8, 12-02 §f9/11/1
       an analogous transient-abort class worth the same treatment. — source:
       02-16 §f19
       _(Effort: M)_
-- [x] **RESOLVED 2026-11-15 (observed-out): Watch dgraph + redis CI jobs (~10 shuffled runs)** — record any
-      seed that fails; rare orderings WILL eventually appear in CI (that is
-      the point of shuffling). — source: 02-16 §e7/§f10
-      _(Effort: XS)_
-      OBSERVED-OUT 2026-11-15 (W1/M40 :1764): the ~10-shuffled-run window
-      elapsed many times over (row is 02-16 era; ~9 months of shuffled CI
-      since) with ZERO order-dependent dgraph/redis failures recorded —
-      TODO_LIST carries no such seed row (the mysql seed-replay class above
-      is the only shuffle-failure lineage, different engines), and
-      `build/shuffle-seeds.log` has no dgraph/redis failure entry. Recent
-      verdicts: 2026-11-15 CI runs 43688584591 + 43686251073 both show
-      `Dgraph Integration (ephemeral)=success` +
-      `Redis Broker Integration (ephemeral)=success`; weekly Dgraph soaks
-      green 3× (11-01, 11-08, 11-15). The 11-11→11-14 CI red wave is fully
-      attributed to coverage/lint/file-size gates (W0/W1 status reports),
-      not these legs. Future recurrences stay diagnosable WITHOUT this row:
-      seeds are logged (`build/shuffle-seeds.log`, labels `dgraphengine`/
-      `redis`) and ci.yml uploads the `shuffle-seeds-redis` artifact
-      (ci.yml:1104); replay via `nix run .#rerun-shuffle-seed -- <seed>` —
-      a recurrence gets its own row like the mysql one above.
 
 ---
 
@@ -2839,7 +2749,6 @@ re-checked by T23, never re-executed.
       — source: CV 2026-10-24 deep-dive §f-50 _(Effort: XS per project)_
 
 ## Untagged-API incident (found 2026-10-24 during the fleet-audit follow-up)
-
 
 ## Testing improvements (2026-10-25 plan)
 

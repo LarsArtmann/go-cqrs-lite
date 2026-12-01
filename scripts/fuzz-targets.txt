@@ -90,6 +90,7 @@ schema/v4	.	FuzzNewVersionedStore_NilStore
 schema/v4	.	FuzzVersionedStore_LoadFromArbitraryStream
 schema/v4	.	FuzzVersionedStore_Load_NilSource
 schema/v4	.	FuzzVersionedStore_UpcastAll
+search/v4	.	FuzzScore
 signing/v4	.	FuzzEd25519_SignVerifyRoundtrip
 signing/v4	.	FuzzEd25519_TamperReject
 signing/v4	.	FuzzExtractSignature_FromRandomEvent

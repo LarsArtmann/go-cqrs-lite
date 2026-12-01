@@ -64,6 +64,7 @@ func (a *AutoIndexer) beginAnalysis() bool {
 	if a.analyzing {
 		return false
 	}
+
 	a.analyzing = true
 
 	return true

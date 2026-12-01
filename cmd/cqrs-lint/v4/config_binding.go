@@ -53,6 +53,7 @@ func rebindForeignCwdConfig(w io.Writer, cfg *AppConfig) {
 	cfg.Rules = analyzer.RulesConfig{}
 	cfg.Health = HealthConfig{}
 	cfg.ScorecardSettings = analyzer.ScorecardSettings{}
+	cfg.Policy = analyzer.PolicySettings{}
 
 	target := AppConfig{}
 	source := "tag defaults"
@@ -73,6 +74,7 @@ func rebindForeignCwdConfig(w io.Writer, cfg *AppConfig) {
 		cfg.Rules = target.Rules
 		cfg.Health = target.Health
 		cfg.ScorecardSettings = target.ScorecardSettings
+		cfg.Policy = target.Policy
 		source = "the target's own " + analyzer.ConfigFileName
 	}
 

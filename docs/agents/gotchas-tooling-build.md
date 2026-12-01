@@ -613,3 +613,18 @@ Two micro-disciplines that each cost a failed edit this stream:
   session has in flight; run `gofumpt -w`, `goimports -local
   github.com/larsartmann/go-cqrs-lite -w` and `golines --max-len=120` on the
   changed files instead.
+
+## A branch sync can set `core.bare` on the shared config while a hook-driven commit runs (2026-11-28)
+
+A `git commit` through the pre-commit hook in a linked worktree came out with 7,306 deletions from an index of 109 entries. Another session's branch sync had set `core.bare` on the shared config in between, so the hook's staging step saw no working tree. Caught before the push by reading the commit output; discarded with `git reset --mixed`.
+
+- Before any authored commit in a shared tree: `git config --get core.bare` must print nothing (or `false`), and `git worktree list` must resolve.
+- Build the commit from a verified tree instead of trusting the hook: `git write-tree`, then `git diff-tree -r --name-status <parent> <tree>` must list the intended files and zero deletions, then `git commit-tree` and `git update-ref HEAD` (the plan's M04 protocol).
+- Read `git show --stat HEAD` before every push. A commit that deletes thousands of lines was never intended here.
+
+## The pre-commit hook re-stages files another session left modified (2026-11-28)
+
+`git commit -m msg -- <own paths>` still ran the hook, which staged an unrelated modified file from the working tree (a README row of another session). Amended with plumbing (`git commit-tree` on a tree built from the own paths only).
+
+- A shared dirty tree is the normal state of this repo. Commit own paths only, and verify the commit's file list before it leaves the machine.
+- Never stash, restore or reset the other session's files to make the tree clean.
