@@ -58,24 +58,24 @@
 
 > `import "github.com/larsartmann/go-cqrs-lite/query/v4"`
 
-| Feature                | Detail                                                                                                                                         | Status |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| Query dispatch         | `Dispatcher.Dispatch(ctx, query)` returns `(any, error)`                                                                                       | ✅     |
-| Typed dispatch         | `DispatchTyped[T](ctx, dispatcher, query)` — generic type-safe result extraction                                                               | ✅     |
-| Handler registration   | Same pattern as command — duplicate guard, lifecycle                                                                                           | ✅     |
-| Middleware chain       | Same pattern as command                                                                                                                        | ✅     |
-| Pagination             | `Pagination` struct with `Page`, `PageSize`, `Offset()`, `Validate()`                                                                          | ✅     |
-| Paginated results      | `PaginatedResult[T]` with `HasNext()`, `HasPrev()`, computed `TotalPages`                                                                      | ✅     |
-| TypedHandler[Q, R]     | `RegisterTyped[Q, R]` — type-safe handler receiving `Q` and returning `(R, error)`                                                             | ✅     |
-| PersistedQuery         | Stored query with full audit metadata (ID, Type, ReceivedAt, Payload, Metadata)                                                                | ✅     |
-| Query store interfaces | `QuerySink`, `QuerySource`, `QueryStore` (Sink+Source) — persisted query log                                                                   | ✅     |
-| QueryJournal           | `ReadAllQueries(ctx)` — global query log for audit ("who queried what and when?")                                                              | ✅     |
-| SeekableQueryJournal   | `ReadQueriesFrom(ctx, afterRequestID, limit)` — position-based query replay                                                                    | ✅     |
-| Audit recorder         | `AuditMiddleware(sink, level, logger)` with `AuditOff` / `AuditMetadata` / `AuditFull`; a save failure is logged and never fails the read      | ✅     |
-| Audit log retention  | `System.TrimQueryLogBefore(ctx, cutoff)` and `System.TrimCommandLogBefore(ctx, cutoff)` cut the two audit logs by age on a sweeping engine (SQLite, Turso); `system.ErrTrimUnavailable` elsewhere, nothing removed | ✅     |
-| Device key             | `MetadataKeyClientID` (`client.id`, the event convention) + `WithClientID` — an anonymous read maps to a device                                | ✅     |
-| Reads by issuer        | `ForUser(ctx, journal, userID)`, `ForActor(ctx, journal, actorID)` — one journal scan in journal order; `ErrJournalRequired` for a nil journal | ✅     |
-| Record adapter         | `AsRecord(*PersistedQuery) record.Record` — bridges persisted queries to `record.Record` (v4.6.0+)                                             | ✅     |
+| Feature                | Detail                                                                                                                                                                                                             | Status |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ |
+| Query dispatch         | `Dispatcher.Dispatch(ctx, query)` returns `(any, error)`                                                                                                                                                           | ✅     |
+| Typed dispatch         | `DispatchTyped[T](ctx, dispatcher, query)` — generic type-safe result extraction                                                                                                                                   | ✅     |
+| Handler registration   | Same pattern as command — duplicate guard, lifecycle                                                                                                                                                               | ✅     |
+| Middleware chain       | Same pattern as command                                                                                                                                                                                            | ✅     |
+| Pagination             | `Pagination` struct with `Page`, `PageSize`, `Offset()`, `Validate()`                                                                                                                                              | ✅     |
+| Paginated results      | `PaginatedResult[T]` with `HasNext()`, `HasPrev()`, computed `TotalPages`                                                                                                                                          | ✅     |
+| TypedHandler[Q, R]     | `RegisterTyped[Q, R]` — type-safe handler receiving `Q` and returning `(R, error)`                                                                                                                                 | ✅     |
+| PersistedQuery         | Stored query with full audit metadata (ID, Type, ReceivedAt, Payload, Metadata)                                                                                                                                    | ✅     |
+| Query store interfaces | `QuerySink`, `QuerySource`, `QueryStore` (Sink+Source) — persisted query log                                                                                                                                       | ✅     |
+| QueryJournal           | `ReadAllQueries(ctx)` — global query log for audit ("who queried what and when?")                                                                                                                                  | ✅     |
+| SeekableQueryJournal   | `ReadQueriesFrom(ctx, afterRequestID, limit)` — position-based query replay                                                                                                                                        | ✅     |
+| Audit recorder         | `AuditMiddleware(sink, level, logger)` with `AuditOff` / `AuditMetadata` / `AuditFull`; a save failure is logged and never fails the read                                                                          | ✅     |
+| Audit log retention    | `System.TrimQueryLogBefore(ctx, cutoff)` and `System.TrimCommandLogBefore(ctx, cutoff)` cut the two audit logs by age on a sweeping engine (SQLite, Turso); `system.ErrTrimUnavailable` elsewhere, nothing removed | ✅     |
+| Device key             | `MetadataKeyClientID` (`client.id`, the event convention) + `WithClientID` — an anonymous read maps to a device                                                                                                    | ✅     |
+| Reads by issuer        | `ForUser(ctx, journal, userID)`, `ForActor(ctx, journal, actorID)` — one journal scan in journal order; `ErrJournalRequired` for a nil journal                                                                     | ✅     |
+| Record adapter         | `AsRecord(*PersistedQuery) record.Record` — bridges persisted queries to `record.Record` (v4.6.0+)                                                                                                                 | ✅     |
 
 **Defaults:** Page 1, PageSize 20, max 100.
 **Sentinel errors:** `ErrHandlerNotFound`, `ErrDispatcherClosed`, `ErrEmptyQueryType`, `ErrTypeAssertion`, `ErrJournalRequired`
