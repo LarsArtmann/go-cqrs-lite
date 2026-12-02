@@ -192,7 +192,14 @@ func applyConfigOverrides(cfg *AppConfig, actx *analyzer.AnalysisContext) {
 	// the lint target (the cmdguard loader is cwd-relative) — before any
 	// preset resolution reads them.
 	rebindForeignCwdConfig(os.Stderr, cfg)
+	normalizeConfig(cfg, actx)
+}
 
+// normalizeConfig resolves the preset defaults, validates the rule keys and
+// merges the ancestor configs onto an already-bound config. It reads nothing
+// from the process cwd: a caller that bound its config another way (the
+// `policy` command reads the target's file) runs this half alone.
+func normalizeConfig(cfg *AppConfig, actx *analyzer.AnalysisContext) {
 	// Warn on unknown preset name (typo detection — consistent with rules-key validation).
 	validatePresetName(os.Stderr, cfg.Preset)
 

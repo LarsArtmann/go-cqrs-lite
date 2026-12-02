@@ -53,15 +53,14 @@ func TestReadProjectConfig_NoConfigFile(t *testing.T) {
 func TestReadProjectPolicyConfig_QuietRead(t *testing.T) {
 	t.Parallel()
 
-	cfg, found, err := ReadProjectPolicyConfig(t.TempDir())
-	if found || err != nil {
+	if _, found, err := ReadProjectPolicyConfig(t.TempDir()); found || err != nil {
 		t.Fatalf("no config file: found %v, err %v; want false, nil", found, err)
 	}
 
 	dir := t.TempDir()
 	writeConfig(t, dir, violatingConfig)
 
-	cfg, found, err = ReadProjectPolicyConfig(dir)
+	cfg, found, err := ReadProjectPolicyConfig(dir)
 	if err != nil || !found {
 		t.Fatalf("ReadProjectPolicyConfig = found %v, err %v; want the config and no error", found, err)
 	}

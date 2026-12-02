@@ -258,9 +258,11 @@ that ancestor contributes to the modules below it. A project that does not impor
 
 `cqrs-lint policy` runs the check on its own and lists EVERY violation of the target and its
 ancestor configs, where a lint run fails at the first. It loads no package, so a fleet census
-can run it per repository cheaply. Text prints one line per violation; `--format json` prints
-a deterministic array (`scope`, `path`, `message`), empty rather than `null` when clean. Exit
-code 1 when there is at least one violation, 0 otherwise.
+can run it per repository cheaply. Unlike a lint run, it reads the target's config from `--path`
+itself, never from the process cwd, so it gives the same verdict from any directory. Text prints
+one line per violation; `--format json` prints a deterministic array (`scope`, `path`, `kind`,
+`rule`, `where`, `reason`, `class`, `message`), empty rather than `null` when clean. Exit code 1
+when there is at least one violation, 0 otherwise.
 
 ## Feature Profiles
 

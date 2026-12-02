@@ -137,13 +137,16 @@ probe_scorecard_path_preset() {
 
 # probe_policy <bin>: `policy` alone prints a JSON array for a clean module
 # (exit 0) and fails on a locked rule disabled without a waiver (exit 1) —
-# pins the standalone gate at the binary level.
+# pins the standalone gate at the binary level, invoked from a config-less
+# cwd so --path must carry the target's config by itself.
 probe_policy() {
 	local clean="$WORK_DIR/policy-clean" bad="$WORK_DIR/policy-bad" out
 	make_clean_module "$clean"
 	make_clean_module "$bad"
 	printf '{"rules": {"disable": ["S003"]}}\n' >"$bad/.cqrs-lint.json"
-	out="$("$1" policy --format json --path "$clean" 2>/dev/null)" || {
+	# Run from a directory WITHOUT a config: the unit tests sit in a package
+	# directory that carries one, so a cwd-bound regression is invisible there.
+	out="$(cd "$WORK_DIR" && "$1" policy --format json --path "$clean" 2>/dev/null)" || {
 		echo "clean policy run must exit 0" >&2
 		return 1
 	}
@@ -151,7 +154,7 @@ probe_policy() {
 		echo "clean policy --format json must print [], got: ${out:0:80}" >&2
 		return 1
 	fi
-	if "$1" policy --path "$bad" >/dev/null 2>&1; then
+	if (cd "$WORK_DIR" && "$1" policy --path "$bad" >/dev/null 2>&1); then
 		echo "a locked rule disabled without a waiver must make policy exit nonzero" >&2
 		return 1
 	fi

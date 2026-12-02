@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"strings"
 
 	cmdguard "github.com/larsartmann/cmdguard/v5/pkg/cmdguard/v5"
@@ -31,10 +32,25 @@ func setupPolicyCommand(cli *cmdguard.CLI[AppConfig]) error {
 				return err
 			}
 
-			// The normalization a lint run applies to the configuration,
-			// minus the package load: the config rebound to --path, preset
-			// defaults, rule-key validation and the ancestor merge.
-			applyConfigOverrides(cfg, &analyzer.AnalysisContext{})
+			// The lint target's own config is the whole subject here, so it is
+			// read from --path directly. A lint run binds the config from the
+			// process cwd and only rebinds when that cwd carries a config of
+			// its own; run from a config-less directory, this command would
+			// judge tag defaults and report a false clean.
+			target, found, err := readPolicyTarget(cfg.Path)
+			if err != nil {
+				return err
+			}
+			if found {
+				target.Format = cfg.Format
+				target.Color = cfg.Color
+				*cfg = target
+			}
+
+			// The normalization a lint run applies to an already-bound
+			// config: preset defaults, rule-key validation and the ancestor
+			// merge.
+			normalizeConfig(cfg, &analyzer.AnalysisContext{})
 
 			violations, err := policyViolations(cfg)
 			if err != nil {
@@ -64,6 +80,27 @@ func setupPolicyCommand(cli *cmdguard.CLI[AppConfig]) error {
 	)
 
 	return registerCommand(cli, "policy", cmd, err)
+}
+
+// readPolicyTarget reads the config of the directory --path names into an
+// AppConfig, the way a lint run started inside that directory would have
+// bound it. found is false when the target has no config file; its
+// ancestors are read by policyViolations, not here.
+func readPolicyTarget(path string) (AppConfig, bool, error) {
+	data := loadConfigFileBytes(filepath.Join(path, analyzer.ConfigFileName))
+	if data == nil {
+		return AppConfig{}, false, nil
+	}
+
+	var cfg AppConfig
+	if _, err := (JSONCLoader{}).Load(data, &cfg); err != nil {
+		return AppConfig{}, true, fmt.Errorf(
+			"cqrs-lint: %s: %w", filepath.Join(path, analyzer.ConfigFileName), err,
+		)
+	}
+	cfg.Path = path
+
+	return cfg, true, nil
 }
 
 // renderPolicyText prints one line per violation, the clean case included.

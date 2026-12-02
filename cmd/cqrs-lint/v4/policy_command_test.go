@@ -193,3 +193,34 @@ func runPolicy(t *testing.T, dir string) (string, error) {
 
 	return out, err
 }
+
+// TestPolicyCommand_BindsTargetFromConfiglessCwd pins the regression the
+// other policy tests could not see: they run with the package directory as
+// cwd, which carries its own .cqrs-lint.json, so the lint run's foreign-cwd
+// rebind happened to fire. From a directory WITHOUT a config (a CI runner,
+// a scratch dir, the fleet census) nothing rebinds, and the command used to
+// judge tag defaults and report a false clean.
+func TestPolicyCommand_BindsTargetFromConfiglessCwd(t *testing.T) {
+	dir := tempDirWithConfig(t, `{
+		"rules": {
+			"disable": ["S003"],
+			"disable-reasons": {"S003": "the store only runs on localhost"}
+		}
+	}`)
+
+	t.Chdir(t.TempDir())
+
+	cli := newTestCLI(t)
+	var err error
+	out := captureStdout(t, func() {
+		err = cli.ExecuteWithArgs(context.Background(), []string{"policy", "--path", dir})
+	})
+	if !errors.Is(err, errPolicyViolations) {
+		t.Fatalf("the target's config must be judged from a config-less cwd, got err %v, output:\n%s", err, out)
+	}
+	for _, want := range []string{"refused reason in disable-reasons for S003", "locked rule S003"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("output must contain %q, got:\n%s", want, out)
+		}
+	}
+}
