@@ -6383,7 +6383,9 @@ system/v4/method StreamID
 system/v4/method StreamType
 system/v4/method TimerEngine
 system/v4/method ToAny
+system/v4/method TrimCommandLogBefore
 system/v4/method TrimJournalBefore
+system/v4/method TrimQueryLogBefore
 system/v4/method TrimStream
 system/v4/method TypeDecoder
 system/v4/method Unmarshal

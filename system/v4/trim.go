@@ -10,10 +10,11 @@ import (
 	"github.com/larsartmann/go-cqrs-lite/metaengine/v4"
 )
 
-// ErrTrimUnavailable names the missing-capability class: the configured event
-// store's backend implements neither (or not the requested one) of the
-// metaengine trim capabilities. nil-surface facts, not miswires: the System
-// simply was not built over an erasable journal.
+// ErrTrimUnavailable names the missing-capability class: the backend behind
+// the configured event store, or behind one of the two audit logs, implements
+// neither (or not the requested one) of the metaengine trim capabilities.
+// nil-surface facts, not miswires: the System simply was not built over an
+// erasable journal.
 var ErrTrimUnavailable = errors.New("system: journal trimming is not available on the configured event store")
 
 // snapshotsCollection is the system's snapshot namespace on the engine's
@@ -120,6 +121,65 @@ func (s *System) TrimJournalBefore(ctx context.Context, cutoff time.Time) (int64
 	removed, err := sweeper.TrimJournalBefore(ctx, collection, snapshotsCollection, cutoff)
 	if err != nil {
 		return removed, fmt.Errorf("system: sweep journal before %s: %w", cutoff.Format(time.RFC3339), err)
+	}
+
+	return removed, nil
+}
+
+// TrimQueryLogBefore erases every query audit record older than cutoff
+// (#118, metaengine.JournalSweeper): the retention primitive for the log that
+// [DomainConfig.QueryAudit] writes. An audit record is neither an event nor
+// domain data, so what remains folds to the same state and no snapshot is
+// co-trimmed. The backend must implement metaengine.JournalSweeper (the
+// SQLite and Turso engines do); on any other engine, and on a deployment
+// without a query store, the error matches [ErrTrimUnavailable]. Returns the
+// number of records removed.
+func (s *System) TrimQueryLogBefore(ctx context.Context, cutoff time.Time) (int64, error) {
+	ad, ok := s.queryStore.(*QueryAdapter)
+	if !ok || ad == nil {
+		return 0, fmt.Errorf("%w: query store %T is not the engine adapter", ErrTrimUnavailable, s.queryStore)
+	}
+
+	return sweepAuditLogBefore(ctx, ad.Backend, ad.Collection, cutoff)
+}
+
+// TrimCommandLogBefore erases every command audit record older than cutoff
+// over the store behind [System.CommandStore]. The contract is that of
+// [System.TrimQueryLogBefore]: no snapshot is co-trimmed, the backend must
+// implement metaengine.JournalSweeper, and a deployment without a command
+// store answers [ErrTrimUnavailable]. Returns the number of records removed.
+func (s *System) TrimCommandLogBefore(ctx context.Context, cutoff time.Time) (int64, error) {
+	ad, ok := s.cmdStore.(*CommandAdapter)
+	if !ok || ad == nil {
+		return 0, fmt.Errorf("%w: command store %T is not the engine adapter", ErrTrimUnavailable, s.cmdStore)
+	}
+
+	return sweepAuditLogBefore(ctx, ad.Backend, ad.Collection, cutoff)
+}
+
+// sweepAuditLogBefore runs one age sweep over an audit log's journal. Like
+// the other trim surfaces it is maintenance-only: it reads the immutable
+// adapter wiring (set once in New), so no System lock is taken. Audit records
+// have no snapshots, so the snapshot collection is empty.
+func sweepAuditLogBefore(
+	ctx context.Context,
+	backend metaengine.StreamLogBackend,
+	collection string,
+	cutoff time.Time,
+) (int64, error) {
+	sweeper, ok := backend.(metaengine.JournalSweeper)
+	if !ok {
+		return 0, fmt.Errorf("%w: backend %T implements metaengine.JournalSweeper nowhere", ErrTrimUnavailable, backend)
+	}
+
+	removed, err := sweeper.TrimJournalBefore(ctx, collection, "", cutoff)
+	if err != nil {
+		return removed, fmt.Errorf(
+			"system: sweep %s journal before %s: %w",
+			collection,
+			cutoff.Format(time.RFC3339),
+			err,
+		)
 	}
 
 	return removed, nil
