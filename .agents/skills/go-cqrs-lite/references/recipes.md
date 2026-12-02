@@ -4051,24 +4051,33 @@ it takes the structural `record.Actor`). Both cost one scan of the query log
 outgrows tens of thousands of records should move to subject-keyed streams.
 
 Audit records are not events and not domain data, so they expire on their
-own schedule. On an engine with a sweeper (SQLite, Turso) cut them by age
-through `metaengine.JournalSweeper`; the SQLite typed WAL stamps each audit
-row with the record's `received_at` since 2026-11-26 (rows written before
-stay unswept). Audit records have no snapshots, so the snapshot collection is
-empty:
+own schedule: `sys.TrimQueryLogBefore(ctx, cutoff)` cuts the query audit log
+by age and `sys.TrimCommandLogBefore` the command audit log behind
+`sys.CommandStore()`; each returns the number of records removed. Both need
+an engine with a sweeper (the SQLite and Turso engines). On any other engine,
+and on a deployment without that store, the error matches
+`system.ErrTrimUnavailable` and nothing is removed. The SQLite typed WAL
+stamps each audit row with the record's `received_at` since 2026-11-26 (rows
+written before stay unswept):
 
 ```go
-// TrimQueryLogBefore cuts the query audit log by age.
-func TrimQueryLogBefore(ctx context.Context, sys *system.System, cutoff time.Time) (int64, error) {
-	queries := sys.QueryStore().(*system.QueryAdapter)
+// Cut both audit logs to a 30 day window.
+cutoff := time.Now().Add(-30 * 24 * time.Hour)
 
-	sweeper, ok := queries.Backend.(metaengine.JournalSweeper)
-	if !ok {
-		return 0, fmt.Errorf("engine %T cannot sweep the journal", queries.Backend)
-	}
-
-	return sweeper.TrimJournalBefore(ctx, queries.Collection, "", cutoff)
+queries, err := sys.TrimQueryLogBefore(ctx, cutoff)
+if err != nil {
+	return err
 }
+
+commands, err := sys.TrimCommandLogBefore(ctx, cutoff)
+if err != nil {
+	return err
+}
+
+_ = queries
+_ = commands
 ```
 
-The command audit log is cut the same way over `sys.CommandStore()`.
+Pinned by `system/v4/trim_audit_test.go`: a sweep removes only the records
+older than the cutoff, each log only its own, and an engine without a
+sweeper (the memory engine) keeps every record and names the class.

@@ -503,24 +503,24 @@ sys, err := system.New(ctx, system.DomainConfig{
 ```
 
 Read it with `query.ForUser(ctx, journal, userID)` or `query.ForActor`,
-where `journal` is the store's `query.QueryJournal`. On an engine with a
-sweeper (SQLite, Turso) the audit records age out through
-`metaengine.JournalSweeper`; the SQLite typed WAL stamps each audit row with
-the record's `received_at` since 2026-11-26 (rows written before stay
-unswept). Audit records have no snapshots, so the snapshot collection is
-empty:
+where `journal` is the store's `query.QueryJournal`. Audit records are
+neither events nor domain data, so they expire on their own schedule:
+`sys.TrimQueryLogBefore(ctx, cutoff)` cuts the query audit log by age and
+`sys.TrimCommandLogBefore` the command audit log behind `CommandStore()`.
+Both need an engine with a sweeper (the SQLite and Turso engines); anywhere
+else the error matches `system.ErrTrimUnavailable`. The SQLite typed WAL
+stamps each audit row with the record's `received_at` since 2026-11-26 (rows
+written before stay unswept):
 
 ```go
-// TrimQueryLogBefore cuts the query audit log by age.
-func TrimQueryLogBefore(ctx context.Context, sys *system.System, cutoff time.Time) (int64, error) {
-    queries := sys.QueryStore().(*system.QueryAdapter)
+// sweepAuditLogs cuts both audit logs to the rows newer than cutoff.
+func sweepAuditLogs(ctx context.Context, sys *system.System, cutoff time.Time) error {
+	if _, err := sys.TrimQueryLogBefore(ctx, cutoff); err != nil {
+		return err
+	}
 
-    sweeper, ok := queries.Backend.(metaengine.JournalSweeper)
-    if !ok {
-        return 0, fmt.Errorf("engine %T cannot sweep the journal", queries.Backend)
-    }
-
-    return sweeper.TrimJournalBefore(ctx, queries.Collection, "", cutoff)
+	_, err := sys.TrimCommandLogBefore(ctx, cutoff)
+	return err
 }
 ```
 

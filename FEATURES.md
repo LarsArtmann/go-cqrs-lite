@@ -72,6 +72,7 @@
 | QueryJournal           | `ReadAllQueries(ctx)` — global query log for audit ("who queried what and when?")                                                              | ✅     |
 | SeekableQueryJournal   | `ReadQueriesFrom(ctx, afterRequestID, limit)` — position-based query replay                                                                    | ✅     |
 | Audit recorder         | `AuditMiddleware(sink, level, logger)` with `AuditOff` / `AuditMetadata` / `AuditFull`; a save failure is logged and never fails the read      | ✅     |
+| Audit log retention  | `System.TrimQueryLogBefore(ctx, cutoff)` and `System.TrimCommandLogBefore(ctx, cutoff)` cut the two audit logs by age on a sweeping engine (SQLite, Turso); `system.ErrTrimUnavailable` elsewhere, nothing removed | ✅     |
 | Device key             | `MetadataKeyClientID` (`client.id`, the event convention) + `WithClientID` — an anonymous read maps to a device                                | ✅     |
 | Reads by issuer        | `ForUser(ctx, journal, userID)`, `ForActor(ctx, journal, actorID)` — one journal scan in journal order; `ErrJournalRequired` for a nil journal | ✅     |
 | Record adapter         | `AsRecord(*PersistedQuery) record.Record` — bridges persisted queries to `record.Record` (v4.6.0+)                                             | ✅     |

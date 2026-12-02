@@ -158,12 +158,13 @@ var recipeCatalogB4 = map[string]recipeSpec{
 	"### 2.53 The Query Audit Trail — record every read, read it by user (system + query) #2": {
 		imports: []string{
 			`"context"`,
-			`"fmt"`,
 			`"time"`,
-			`"github.com/larsartmann/go-cqrs-lite/metaengine/v4"`,
 			`"github.com/larsartmann/go-cqrs-lite/system/v4"`,
 		},
-		trailers: "_ = TrimQueryLogBefore",
+		preamble: "var ctx = context.Background()\n" +
+			"var sys *system.System\n",
+		errFunc:  true,
+		trailers: "_ = queries\n_ = commands",
 	},
 }
 
