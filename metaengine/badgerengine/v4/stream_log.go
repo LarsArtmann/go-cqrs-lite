@@ -312,30 +312,6 @@ func streamBadgerEntries(
 	iter := txn.NewIterator(badger.IteratorOptions{Prefix: prefix})
 	defer iter.Close()
 
-	if sort == nil {
-		for iter.Rewind(); iter.Valid(); iter.Next() {
-			val, err := iter.Item().ValueCopy(nil)
-			if err != nil {
-				yield(nil, err)
-
-				return nil
-			}
-
-			decoded := decodeJSON(val)
-
-			if len(filters) > 0 && !metaengine.PassesFilterSpecs(decoded, filters) {
-				continue
-			}
-
-			if !yield(decoded, nil) {
-				return nil
-			}
-		}
-
-		return nil
-	}
-
-	// Sorted path: collect, sort, then stream.
 	var matched []any
 
 	for iter.Rewind(); iter.Valid(); iter.Next() {
@@ -352,7 +328,19 @@ func streamBadgerEntries(
 			continue
 		}
 
+		if sort == nil {
+			if !yield(decoded, nil) {
+				return nil
+			}
+
+			continue
+		}
+
 		matched = append(matched, decoded)
+	}
+
+	if sort == nil {
+		return nil
 	}
 
 	sortMatchedFunc(matched, sort)

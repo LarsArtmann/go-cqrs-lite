@@ -154,7 +154,10 @@ func testReadAllQueries(t *testing.T, store StoreSuite) {
 	}
 
 	if len(all) != suiteAppendCount {
-		t.Fatalf("expected 3 queries, got %d", len(all))
+		t.Fatalf(
+			"expected 3 queries, got %d",
+			len(all),
+		) // art-dupl:accept ADR-0152 v5 copy-forward twin of the v4 train; removed with v4 in T26
 	}
 }
 
@@ -166,7 +169,10 @@ func testReadQueriesFrom(t *testing.T, store StoreSuite) {
 	queryIDs := make([]id.RequestID, 0, suiteBatch)
 
 	for range suiteBatch {
-		q := MustCreateQuery(t, "user.list")
+		q := MustCreateQuery(
+			t,
+			"user.list",
+		) // art-dupl:accept ADR-0152 v5 copy-forward twin of the v4 train; removed with v4 in T26
 		queryIDs = append(queryIDs, q.ID())
 
 		if err := store.SaveQuery(ctx, q); err != nil {
@@ -183,7 +189,10 @@ func testReadQueriesFrom(t *testing.T, store StoreSuite) {
 	}
 
 	if len(all) != suiteBatch {
-		t.Fatalf("expected 5, got %d", len(all))
+		t.Fatalf(
+			"expected 5, got %d",
+			len(all),
+		) // art-dupl:accept ADR-0152 v5 copy-forward twin of the v4 train; removed with v4 in T26
 	}
 
 	// Read after 2nd query with limit 2

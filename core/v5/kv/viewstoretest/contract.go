@@ -116,9 +116,8 @@ func subtestsetGet[V any, K fmt.Stringer](t *testing.T, ctx context.Context, cfg
 	}
 }
 
-// subtestsetOverwrite is the SetOverwrite leg of RunSuite (extracted so the
-// suite runner stays a flat list).
-func subtestsetOverwrite[V any, K fmt.Stringer](t *testing.T, ctx context.Context, cfg Config[V, K]) {
+// seededStore returns a fresh store holding one value under the key "u1".
+func seededStore[V any, K fmt.Stringer](t *testing.T, ctx context.Context, cfg Config[V, K]) (kv.ViewStore[V, K], K) {
 	t.Helper()
 
 	store := cfg.Factory(t)
@@ -126,12 +125,22 @@ func subtestsetOverwrite[V any, K fmt.Stringer](t *testing.T, ctx context.Contex
 
 	err := store.Set(ctx, key, cfg.MakeValue("Alice"))
 	if err != nil {
-		t.Fatalf("Set initial: %v", err)
+		t.Fatalf("Set: %v", err)
 	}
+
+	return store, key
+}
+
+// subtestsetOverwrite is the SetOverwrite leg of RunSuite (extracted so the
+// suite runner stays a flat list).
+func subtestsetOverwrite[V any, K fmt.Stringer](t *testing.T, ctx context.Context, cfg Config[V, K]) {
+	t.Helper()
+
+	store, key := seededStore(t, ctx, cfg)
 
 	updated := cfg.MakeValue("Bob")
 
-	err = store.Set(ctx, key, updated)
+	err := store.Set(ctx, key, updated)
 	if err != nil {
 		t.Fatalf("Set overwrite: %v", err)
 	}
@@ -151,15 +160,9 @@ func subtestsetOverwrite[V any, K fmt.Stringer](t *testing.T, ctx context.Contex
 func subtestdelete[V any, K fmt.Stringer](t *testing.T, ctx context.Context, cfg Config[V, K]) {
 	t.Helper()
 
-	store := cfg.Factory(t)
-	key := cfg.MakeKey("u1")
+	store, key := seededStore(t, ctx, cfg)
 
-	err := store.Set(ctx, key, cfg.MakeValue("Alice"))
-	if err != nil {
-		t.Fatalf("Set: %v", err)
-	}
-
-	err = store.Delete(ctx, key)
+	err := store.Delete(ctx, key)
 	if err != nil {
 		t.Fatalf("Delete: %v", err)
 	}

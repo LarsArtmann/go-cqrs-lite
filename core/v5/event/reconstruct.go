@@ -163,7 +163,11 @@ func reconstructOpts(
 	// baseOpts = eventID + occurredAt + schemaVersion (conditional)
 	opts := make([]Option, 0, baseOptsCount+len(metaOpts))
 
-	opts = append(opts, WithEventID(eventID), WithOccurredAt(occurredAt))
+	opts = append(
+		opts,
+		WithEventID(eventID),
+		WithOccurredAt(occurredAt),
+	) // art-dupl:accept ADR-0152 v5 copy-forward twin of the v4 train; removed with v4 in T26
 	if schemaVersion > 0 {
 		opts = append(opts, WithSchemaVersion(SchemaVersion(schemaVersion)))
 	}

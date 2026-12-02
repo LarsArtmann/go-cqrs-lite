@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 )
@@ -163,14 +164,7 @@ func collectQueries(cat *Catalog) []string {
 }
 
 func sortedKeys(seen map[string]struct{}) []string {
-	out := make([]string, 0, len(seen))
-	for id := range seen {
-		out = append(out, id)
-	}
-
-	slices.Sort(out)
-
-	return out
+	return slices.Sorted(maps.Keys(seen))
 }
 
 // difference returns the sorted elements of a absent from b (both must be

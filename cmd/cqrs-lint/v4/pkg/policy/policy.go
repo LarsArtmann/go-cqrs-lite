@@ -5,6 +5,7 @@ package policy
 
 import (
 	"errors"
+	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -103,12 +104,7 @@ func IsLocked(id string) bool {
 
 // LockedIDs returns the locked rule IDs, sorted.
 func LockedIDs() []string {
-	ids := make([]string, 0, len(lockedRules))
-	for id := range lockedRules {
-		ids = append(ids, id)
-	}
-	slices.Sort(ids)
-	return ids
+	return slices.Sorted(maps.Keys(lockedRules))
 }
 
 // Check validates one project configuration against the owner policy

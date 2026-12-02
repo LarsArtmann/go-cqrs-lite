@@ -15,7 +15,7 @@ import (
 )
 
 // keySegments is the collection/key/value split arity of the KV key form.
-const keySegments = 3
+const keySegments = 3 // art-dupl:accept cross-module KV engine pattern — separate go.mod (keySegments + seqCounter twin of badgerengine/backends.go)
 
 // seqCounter returns (storing on first use) the per-key monotonic counter.
 // The type assertion cannot fail: every value in m is stored by this helper

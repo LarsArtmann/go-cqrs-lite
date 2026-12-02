@@ -403,7 +403,7 @@ func TestDecodePayload_CBOREventWithJSONCodec_Rejected(t *testing.T) {
 }
 
 func TestPayloadReadOnly_ReturnsInternalReference(t *testing.T) {
-	t.Parallel()
+	t.Parallel() // art-dupl:accept ADR-0152 v5 copy-forward twin of the v4 train; removed with v4 in T26
 
 	payload := []byte(`{"name":"Alice"}`)
 	streamID := id.NewStreamID()

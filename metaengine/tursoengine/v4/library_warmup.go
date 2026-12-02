@@ -13,13 +13,13 @@ import (
 // warmupRetryDelay paces the library-extraction retry loop.
 const warmupRetryDelay = 25 * time.Millisecond
 
-// art-dupl:accept dep-isolated twin of storage/turso/library_warmup.go: no legal shared home (tier rules forbid importing that Tier-4 module from here), same pattern as the register.go driver twins
 // tursoLibraryWarmupTimeout bounds how long this process waits for a
 // concurrent process to finish the one-time library extraction before
 // proceeding unlocked (stale-lock fallback — same behavior as without this
 // package).
 const tursoLibraryWarmupTimeout = 30 * time.Second
 
+// art-dupl:accept dep-isolated twin of storage/turso/library_warmup.go: no legal shared home (tier rules forbid importing that Tier-4 module from here), same pattern as the register.go driver twins
 var (
 	warmTursoLibraryOnce  sync.Once //nolint:gochecknoglobals // idiomatic lazy init; pair of the errXxx below
 	errTursoLibraryWarmup error
@@ -84,7 +84,9 @@ func withTursoLibraryLock(ping func() error) error {
 // acquireTursoLockFile blocks until it exclusively creates lockPath, the
 // warmup timeout elapses (stale lock), or creation fails outright. It
 // reports whether the lock is held.
-func acquireTursoLockFile(lockPath string) (*os.File, bool) {
+func acquireTursoLockFile(
+	lockPath string,
+) (*os.File, bool) { // art-dupl:accept dep-isolated twin of storage/turso/library_warmup.go
 	deadline := time.Now().Add(tursoLibraryWarmupTimeout)
 
 	for {
@@ -108,7 +110,7 @@ func acquireTursoLockFile(lockPath string) (*os.File, bool) {
 // tursoLibraryLockPath resolves the lockfile next to the cache directory
 // the upstream loader itself uses (TURSO_GO_CACHE_DIR override, then
 // os.UserCacheDir(), then os.TempDir() — mirroring its precedence).
-func tursoLibraryLockPath() string {
+func tursoLibraryLockPath() string { // art-dupl:accept dep-isolated twin of storage/turso/library_warmup.go
 	root := os.Getenv("TURSO_GO_CACHE_DIR")
 	if root == "" {
 		if dir, err := os.UserCacheDir(); err == nil {

@@ -174,7 +174,10 @@ func testAppendBatch(t *testing.T, store StoreSuite) {
 	}
 
 	if len(loaded) != suiteAppendCount {
-		t.Fatalf("expected 3 commands, got %d", len(loaded))
+		t.Fatalf(
+			"expected 3 commands, got %d",
+			len(loaded),
+		) // art-dupl:accept ADR-0152 v5 copy-forward twin of the v4 train; removed with v4 in T26
 	}
 }
 
@@ -218,7 +221,11 @@ func testReadFrom(t *testing.T, store StoreSuite) {
 	cmdIDs := make([]id.CommandID, 0, suiteBatch)
 
 	for range suiteBatch {
-		cmd := MustCreateCommand(t, "user.action", ref)
+		cmd := MustCreateCommand(
+			t,
+			"user.action",
+			ref,
+		) // art-dupl:accept ADR-0152 v5 copy-forward twin of the v4 train; removed with v4 in T26
 		cmdIDs = append(cmdIDs, cmd.ID())
 
 		if err := store.Save(ctx, ref, cmd); err != nil {
@@ -235,7 +242,10 @@ func testReadFrom(t *testing.T, store StoreSuite) {
 	}
 
 	if len(all) != suiteBatch {
-		t.Fatalf("expected 5, got %d", len(all))
+		t.Fatalf(
+			"expected 5, got %d",
+			len(all),
+		) // art-dupl:accept ADR-0152 v5 copy-forward twin of the v4 train; removed with v4 in T26
 	}
 
 	// Read after 3rd command with limit 2

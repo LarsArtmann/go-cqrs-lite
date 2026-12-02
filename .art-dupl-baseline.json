@@ -77,6 +77,14 @@
       "tokens": 8
     },
     {
+      "hash": "0ce90bf2e6327d0f",
+      "files": [
+        "catalog/v4/docserver/eventcatalogview.templ",
+        "catalog/v4/docserver/eventcatalogview.templ"
+      ],
+      "tokens": 6
+    },
+    {
       "hash": "0d471e7b0e26a7b3",
       "files": [
         "queue/postgres/open.go",
@@ -147,6 +155,14 @@
       "files": [
         "metaengine/pebbleengine/vector.go",
         "metaengine/badgerengine/vector.go"
+      ],
+      "tokens": 6
+    },
+    {
+      "hash": "1e0a4ac4b5570d91",
+      "files": [
+        "catalog/v4/docserver/specview.templ",
+        "catalog/v4/docserver/specview.templ"
       ],
       "tokens": 6
     },
@@ -370,6 +386,14 @@
         "storage/pebble/serialization.go"
       ],
       "tokens": 8
+    },
+    {
+      "hash": "3ff8e9ce407c8d7b",
+      "files": [
+        "catalog/v4/docserver/eventcatalogview.templ",
+        "catalog/v4/docserver/eventcatalogview.templ"
+      ],
+      "tokens": 10
     },
     {
       "hash": "42b57bad6267d9ad",
@@ -912,6 +936,14 @@
       "files": [
         "metaengine/memory_graph.go",
         "metaengine/memory_graph.go"
+      ],
+      "tokens": 6
+    },
+    {
+      "hash": "98925078b983ccdf",
+      "files": [
+        "catalog/v4/architecture/index.go",
+        "cmd/cqrs-lint/v4/discordsync_fixture_test.go"
       ],
       "tokens": 6
     },

@@ -67,7 +67,7 @@ func RequestScopeEnricher(ctx context.Context) []Option {
 	// requestScopeOpts = correlation, causation, actor, userID, requestID
 	opts := make([]Option, 0, requestScopeOptsCount)
 
-	if !scope.CorrelationID.IsZero() {
+	if !scope.CorrelationID.IsZero() { // art-dupl:accept ADR-0152 v5 copy-forward twin of the v4 train; removed with v4 in T26
 		opts = append(opts, WithCorrelationID(scope.CorrelationID))
 	}
 

@@ -180,7 +180,10 @@ func (cs *Cache[T, K]) Set(ctx context.Context, keyID K, val *T) error {
 
 // Delete removes the value from the store and invalidates the cache entry.
 func (cs *Cache[T, K]) Delete(ctx context.Context, keyID K) error {
-	err := cs.store.Delete(ctx, keyID)
+	err := cs.store.Delete(
+		ctx,
+		keyID,
+	) // art-dupl:accept ADR-0152 v5 copy-forward twin of the v4 train; removed with v4 in T26
 	if err != nil {
 		return err
 	}

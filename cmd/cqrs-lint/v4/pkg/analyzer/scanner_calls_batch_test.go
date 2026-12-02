@@ -1,6 +1,7 @@
 package analyzer_test
 
 import (
+	"maps"
 	"slices"
 	"testing"
 
@@ -24,14 +25,7 @@ func _() {
 }
 
 func emittedTypes(ctx *analyzer.AnalysisContext) []string {
-	types := make([]string, 0, len(ctx.Registry.EventTypesEmitted))
-	for eventType := range ctx.Registry.EventTypesEmitted {
-		types = append(types, eventType)
-	}
-
-	slices.Sort(types)
-
-	return types
+	return slices.Sorted(maps.Keys(ctx.Registry.EventTypesEmitted))
 }
 
 func TestScanCallExpr_NewEvents_LiteralSlice(t *testing.T) {
