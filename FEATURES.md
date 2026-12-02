@@ -1506,6 +1506,7 @@ Derives the wiring a marked message implies, and nothing else: no folds, no proj
 | Config file | `.cqrs-lint.json` via cmdguard; presets (local-cli, library, server, full-stack) | ✅ |
 | Config presets | `local-cli`, `library`, `server`, `full-stack` — sugar over feature flags | ✅ |
 | JSONC config loader | `.cqrs-lint.json` supports comments (`//`, `/* */`) via `stripJSONComments` parser | ✅ |
+| Owner policy (ADR-0170) | Ten rules are locked (F003, F004, F005, F007, F032, S002, S003, S006, D013, E021) and five reason classes are refused; a violating `.cqrs-lint.json` fails the lint, the embedded path and the scorecard alike. `cqrs-lint policy [--path] [--format text\|json]` lists EVERY violation of a target and its ancestors (the fleet census data source) | ✅ |
 | Feature profile system | Auto-detects which go-cqrs-lite modules a consumer uses (store, command-flow, server, soft-delete, tracing, snapshot) and adapts rules | ✅ |
 | Per-module detection | All 28 adoption (F003–F029) + resilience (B029–B031) rules evaluate per-module via `coachingScopes()` + `ProfileForFile`. 86 per-module profiles verified by `integration_multimodule_test.go`. F001/F002/F005/F014 remain workspace-global by design | ✅ |
 | Self-lint mode | `IsLibrarySelfLint()` auto-skips 29 consumer-coaching rules when linting the library source | ✅ |

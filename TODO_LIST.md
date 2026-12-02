@@ -183,7 +183,8 @@ The Declined section at the bottom is a do-not-re-litigate guard, not a backlog.
 - [ ] **M76 service template** ships the compliant default. _(Effort: S)_
 - [ ] **M77 cqrs-gen re-spike** in profileagent; re-adjudicate B004 and B010 in four repos. _(Effort: M)_
 - [ ] **M78 stale-disable sweep** — re-test D005, V006, C040 at current pins. _(Effort: M)_
-- [ ] **M80 census script** `scripts/census-lint-configs.sh --self-test` writing `docs/evidence/`; **M81** re-run it after each linter release and track the locked-disable count. _(Effort: M)_
+- [x] **M80 census script** `scripts/census-lint-configs.sh --self-test` writing `docs/evidence/` — shipped 2026-12-02: fleet set fixed in the header (`<FLEET_ROOT>/*/.cqrs-lint.json`, depth 1, hidden and `go-cqrs-lite*` excluded, worktrees flagged not deduplicated), fed by `cqrs-lint policy --format json`, 11 fault classes mutation-tested, self-test rides `#check-release-scripts`; first artifact `lint-config-census-2026-12-02_05-40.json` (33 configs, 205 disables, 76 violations in 26 repos, 0 owner waivers). _(Effort: M)_
+- [ ] **M81 trend line** re-run `bash scripts/census-lint-configs.sh` after each cqrs-lint release and after a fleet adoption wave, append a row to `docs/evidence/lint-config-census-trend.txt` (first row 2026-12-02; the number to move is `locked_disables` 50 → 0). _(Effort: S)_
 - [ ] **M82 spread the two guards** (DiscordSync's documented-disables test, bank-sync's audit marker) and **M83** a final exclusive `nix run .#verify`. _(Effort: M)_
 
 ### Session follow-ups (2026-12-01)

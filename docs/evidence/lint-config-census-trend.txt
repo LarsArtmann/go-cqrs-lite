@@ -1,0 +1,6 @@
+# Owner-policy trend, one row per lint-config census (M81; ADR-0170).
+# Source: scripts/census-lint-configs.sh -> lint-config-census-<ts>.json.
+# Re-run after each cqrs-lint release and after a fleet adoption wave.
+# Columns: date  configs  disable_entries  locked_disables  refused_reasons
+#          total_violations  repos_with_violations  owner_waivers  artifact
+2026-12-02  33  205  50  26  76  26  0  lint-config-census-2026-12-02_05-40.json

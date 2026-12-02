@@ -1,0 +1,3291 @@
+{
+ "adoption": {
+  "benchkit/v4": [
+   "dnsblockd"
+  ],
+  "catalog/v4": [
+   "CV",
+   "ChastityAPI",
+   "Code-To-CV-Agent",
+   "DiscordSync",
+   "InboxClean",
+   "PapDashboard",
+   "Zlota44",
+   "bank-sync",
+   "browser-history",
+   "cqrs-htmx",
+   "cqrs-htmx-w3",
+   "crm",
+   "crm-stage-contactsets",
+   "crm-stage-golines",
+   "crm-stage-reasons",
+   "crm-stage-reasons2",
+   "crush-daily",
+   "go-appkit",
+   "invoices",
+   "journal",
+   "profileagent",
+   "quotaboard",
+   "webphone"
+  ],
+  "cmd/cqrs-lint/v4": [
+   "BuildFlow"
+  ],
+  "command/v4": [
+   "CV",
+   "Code-To-CV-Agent",
+   "DiscordSync",
+   "InboxClean",
+   "KeyHolderAI",
+   "Zlota44",
+   "bank-sync",
+   "browser-history",
+   "cqrs-htmx",
+   "cqrs-htmx-w3",
+   "crm",
+   "crm-stage-contactsets",
+   "crm-stage-golines",
+   "crm-stage-reasons",
+   "crm-stage-reasons2",
+   "crush-daily",
+   "dnsblockd",
+   "go-appkit",
+   "go-credentials-store",
+   "graph-features-language",
+   "index",
+   "invoices",
+   "journal",
+   "media-atlas",
+   "nsfw-classifier",
+   "profileagent",
+   "quotaboard",
+   "webphone"
+  ],
+  "commandlifecycle/projections/v4": [
+   "go-appkit",
+   "invoices"
+  ],
+  "commandlifecycle/v4": [
+   "cqrs-htmx",
+   "cqrs-htmx-w3",
+   "crm",
+   "crm-stage-golines",
+   "crm-stage-reasons",
+   "crm-stage-reasons2",
+   "invoices"
+  ],
+  "decider/v4": [
+   "CV",
+   "Code-To-CV-Agent",
+   "InboxClean",
+   "PapDashboard",
+   "Zlota44",
+   "bank-sync",
+   "browser-history",
+   "cqrs-htmx",
+   "cqrs-htmx-w3",
+   "crm",
+   "crm-stage-contactsets",
+   "crm-stage-golines",
+   "crm-stage-reasons",
+   "crm-stage-reasons2",
+   "crush-daily",
+   "go-appkit",
+   "go-credentials-store",
+   "graph-features-language",
+   "index",
+   "invoices",
+   "journal",
+   "media-atlas",
+   "nsfw-classifier",
+   "profileagent",
+   "quotaboard",
+   "webphone"
+  ],
+  "dedup/v4": [
+   "cqrs-htmx",
+   "cqrs-htmx-w3"
+  ],
+  "deriver/v4": [
+   "cqrs-htmx",
+   "cqrs-htmx-w3",
+   "graph-features-language"
+  ],
+  "encryption/v4": [
+   "CV",
+   "DiscordSync",
+   "bank-sync",
+   "cqrs-htmx",
+   "cqrs-htmx-w3",
+   "go-credentials-store",
+   "profileagent"
+  ],
+  "event/v4": [
+   "CV",
+   "ChastityAPI",
+   "Code-To-CV-Agent",
+   "Cyberdom",
+   "DiscordSync",
+   "InboxClean",
+   "PapDashboard",
+   "Zlota44",
+   "bank-sync",
+   "browser-history",
+   "cqrs-htmx",
+   "cqrs-htmx-w3",
+   "crm",
+   "crm-stage-contactsets",
+   "crm-stage-golines",
+   "crm-stage-reasons",
+   "crm-stage-reasons2",
+   "crush-daily",
+   "dnsblockd",
+   "go-appkit",
+   "go-credentials-store",
+   "go-taskqueue",
+   "graph-features-language",
+   "index",
+   "invoices",
+   "journal",
+   "media-atlas",
+   "nsfw-classifier",
+   "profileagent",
+   "quotaboard",
+   "webphone"
+  ],
+  "event/v4/eventtest": [
+   "InboxClean",
+   "PapDashboard",
+   "cqrs-htmx",
+   "cqrs-htmx-w3",
+   "crush-daily"
+  ],
+  "id/v4": [
+   "CV",
+   "ChastityAPI",
+   "Code-To-CV-Agent",
+   "Cyberdom",
+   "DiscordSync",
+   "InboxClean",
+   "KeyHolderAI",
+   "PapDashboard",
+   "Zlota44",
+   "bank-sync",
+   "browser-history",
+   "cqrs-htmx",
+   "cqrs-htmx-w3",
+   "crm",
+   "crm-stage-contactsets",
+   "crm-stage-golines",
+   "crm-stage-reasons",
+   "crm-stage-reasons2",
+   "crush-daily",
+   "dnsblockd",
+   "go-appkit",
+   "go-credentials-store",
+   "go-taskqueue",
+   "graph-features-language",
+   "index",
+   "invoices",
+   "journal",
+   "media-atlas",
+   "nsfw-classifier",
+   "profileagent",
+   "quotaboard",
+   "webphone"
+  ],
+  "idempotency/sqlstore/v4": [
+   "DiscordSync",
+   "browser-history"
+  ],
+  "idempotency/v4": [
+   "Zlota44",
+   "browser-history"
+  ],
+  "kv/v4": [
+   "DiscordSync",
+   "cqrs-htmx",
+   "cqrs-htmx-w3"
+  ],
+  "listing/v4": [
+   "bank-sync",
+   "cqrs-htmx",
+   "cqrs-htmx-w3"
+  ],
+  "metadata/v4": [
+   "CV",
+   "Code-To-CV-Agent",
+   "PapDashboard",
+   "crush-daily"
+  ],
+  "metaengine/bboltengine/v4": [
+   "cqrs-htmx",
+   "cqrs-htmx-w3"
+  ],
+  "metaengine/projectionadapter/v4": [
+   "ChastityAPI",
+   "Code-To-CV-Agent",
+   "bank-sync",
+   "cqrs-htmx",
+   "cqrs-htmx-w3",
+   "crm",
+   "crm-stage-contactsets",
+   "crm-stage-golines",
+   "crm-stage-reasons",
+   "crm-stage-reasons2",
+   "index",
+   "invoices",
+   "journal",
+   "nsfw-classifier",
+   "quotaboard"
+  ],
+  "metaengine/sqliteengine/v4": [
+   "CV",
+   "ChastityAPI",
+   "Code-To-CV-Agent",
+   "Cyberdom",
+   "InboxClean",
+   "PapDashboard",
+   "bank-sync",
+   "browser-history",
+   "cqrs-htmx",
+   "cqrs-htmx-w3",
+   "crm",
+   "crm-stage-contactsets",
+   "crm-stage-golines",
+   "crm-stage-reasons",
+   "crm-stage-reasons2",
+   "dnsblockd",
+   "go-appkit",
+   "go-credentials-store",
+   "go-taskqueue",
+   "index",
+   "invoices",
+   "journal",
+   "media-atlas",
+   "nsfw-classifier",
+   "profileagent",
+   "quotaboard",
+   "webphone"
+  ],
+  "metaengine/v4": [
+   "CV",
+   "ChastityAPI",
+   "Code-To-CV-Agent",
+   "Cyberdom",
+   "InboxClean",
+   "PapDashboard",
+   "bank-sync",
+   "browser-history",
+   "cqrs-htmx",
+   "cqrs-htmx-w3",
+   "crm",
+   "crm-stage-contactsets",
+   "crm-stage-golines",
+   "crm-stage-reasons",
+   "crm-stage-reasons2",
+   "dnsblockd",
+   "go-appkit",
+   "go-credentials-store",
+   "go-taskqueue",
+   "graph-features-language",
+   "index",
+   "invoices",
+   "journal",
+   "media-atlas",
+   "nsfw-classifier",
+   "profileagent",
+   "quotaboard",
+   "webphone"
+  ],
+  "middleware/v4": [
+   "Cyberdom",
+   "DiscordSync",
+   "InboxClean",
+   "KeyHolderAI",
+   "Zlota44",
+   "bank-sync",
+   "browser-history",
+   "cqrs-htmx",
+   "cqrs-htmx-w3",
+   "crush-daily",
+   "go-appkit",
+   "index",
+   "journal",
+   "profileagent",
+   "quotaboard"
+  ],
+  "otel/v4": [
+   "Cyberdom",
+   "DiscordSync",
+   "bank-sync",
+   "browser-history",
+   "cqrs-htmx",
+   "cqrs-htmx-w3",
+   "crush-daily",
+   "go-appkit",
+   "index",
+   "journal"
+  ],
+  "projection/v4": [
+   "DiscordSync",
+   "InboxClean",
+   "browser-history",
+   "cqrs-htmx",
+   "cqrs-htmx-w3",
+   "go-appkit",
+   "go-taskqueue"
+  ],
+  "projectionhost/v4": [
+   "DiscordSync",
+   "InboxClean",
+   "bank-sync",
+   "cqrs-htmx",
+   "cqrs-htmx-w3",
+   "go-appkit",
+   "go-credentials-store",
+   "go-taskqueue",
+   "index",
+   "invoices",
+   "media-atlas",
+   "webphone"
+  ],
+  "prometheus/v4": [
+   "DiscordSync",
+   "bank-sync",
+   "cqrs-htmx",
+   "cqrs-htmx-w3",
+   "crush-daily"
+  ],
+  "query/v4": [
+   "KeyHolderAI",
+   "PapDashboard",
+   "Zlota44",
+   "bank-sync",
+   "browser-history",
+   "cqrs-htmx",
+   "cqrs-htmx-w3",
+   "crm",
+   "crm-stage-golines",
+   "crm-stage-reasons",
+   "crm-stage-reasons2",
+   "crush-daily",
+   "dnsblockd",
+   "go-appkit",
+   "go-credentials-store",
+   "nsfw-classifier",
+   "profileagent",
+   "quotaboard"
+  ],
+  "queue/v4": [
+   "go-taskqueue"
+  ],
+  "record/v4": [
+   "ChastityAPI",
+   "Code-To-CV-Agent",
+   "PapDashboard",
+   "bank-sync",
+   "browser-history",
+   "cqrs-htmx",
+   "cqrs-htmx-w3",
+   "crm",
+   "crm-stage-contactsets",
+   "crm-stage-golines",
+   "crm-stage-reasons",
+   "crm-stage-reasons2",
+   "dnsblockd",
+   "go-taskqueue",
+   "index",
+   "invoices",
+   "journal",
+   "media-atlas",
+   "nsfw-classifier",
+   "quotaboard",
+   "webphone"
+  ],
+  "scenario/v4": [
+   "DiscordSync",
+   "InboxClean",
+   "bank-sync",
+   "cqrs-htmx",
+   "cqrs-htmx-w3"
+  ],
+  "scheduling/engine/v4": [
+   "index",
+   "profileagent"
+  ],
+  "scheduling/v4": [
+   "CV",
+   "ChastityAPI",
+   "index",
+   "profileagent"
+  ],
+  "schema/v4": [
+   "DiscordSync",
+   "bank-sync",
+   "cqrs-htmx",
+   "cqrs-htmx-w3",
+   "invoices",
+   "journal"
+  ],
+  "signing/v4": [
+   "DiscordSync",
+   "cqrs-htmx",
+   "cqrs-htmx-w3"
+  ],
+  "snapshot/v4": [
+   "InboxClean",
+   "bank-sync",
+   "cqrs-htmx",
+   "cqrs-htmx-w3",
+   "crush-daily",
+   "index",
+   "profileagent",
+   "quotaboard",
+   "webphone"
+  ],
+  "stack/sqlite/v4": [
+   "crm",
+   "crm-stage-contactsets",
+   "crm-stage-golines",
+   "crm-stage-reasons",
+   "crm-stage-reasons2"
+  ],
+  "stack/v4": [
+   "cqrs-htmx",
+   "cqrs-htmx-w3",
+   "crm",
+   "crm-stage-contactsets",
+   "crm-stage-golines",
+   "crm-stage-reasons",
+   "crm-stage-reasons2"
+  ],
+  "storage/memory/v4": [
+   "CV",
+   "Zlota44",
+   "browser-history",
+   "cqrs-htmx",
+   "cqrs-htmx-w3",
+   "crush-daily",
+   "go-appkit"
+  ],
+  "storage/turso/v4": [
+   "DiscordSync"
+  ],
+  "storage/v4": [
+   "Cyberdom",
+   "DiscordSync",
+   "InboxClean",
+   "Zlota44",
+   "bank-sync",
+   "browser-history",
+   "cqrs-htmx",
+   "cqrs-htmx-w3",
+   "crush-daily",
+   "journal"
+  ],
+  "system/v4": [
+   "CV",
+   "Code-To-CV-Agent",
+   "Cyberdom",
+   "InboxClean",
+   "bank-sync",
+   "browser-history",
+   "cqrs-htmx",
+   "cqrs-htmx-w3",
+   "crm",
+   "crm-stage-contactsets",
+   "crm-stage-golines",
+   "crm-stage-reasons",
+   "crm-stage-reasons2",
+   "dnsblockd",
+   "go-appkit",
+   "go-credentials-store",
+   "go-taskqueue",
+   "graph-features-language",
+   "index",
+   "invoices",
+   "journal",
+   "media-atlas",
+   "nsfw-classifier",
+   "profileagent",
+   "quotaboard",
+   "webphone"
+  ],
+  "systemcatalog/v4": [
+   "Code-To-CV-Agent",
+   "cqrs-htmx",
+   "cqrs-htmx-w3",
+   "journal",
+   "quotaboard"
+  ],
+  "systemscenario/v4": [
+   "Code-To-CV-Agent",
+   "InboxClean",
+   "cqrs-htmx",
+   "cqrs-htmx-w3",
+   "go-appkit",
+   "go-credentials-store",
+   "graph-features-language",
+   "invoices",
+   "media-atlas",
+   "profileagent"
+  ],
+  "testutil/v4": [
+   "DiscordSync"
+  ],
+  "watermill/v4": [
+   "Cyberdom",
+   "DiscordSync",
+   "InboxClean",
+   "Zlota44",
+   "bank-sync",
+   "browser-history",
+   "cqrs-htmx",
+   "cqrs-htmx-w3",
+   "crush-daily"
+  ]
+ },
+ "config_count": 33,
+ "disable_entries": 205,
+ "family_tally": {
+  "A": 26,
+  "B": 23,
+  "C": 10,
+  "D": 10,
+  "E": 27,
+  "F": 80,
+  "P": 2,
+  "S": 18,
+  "V": 9
+ },
+ "fleet_root": "/home/lars/projects",
+ "fleet_set": "<fleet_root>/*/.cqrs-lint.json, depth 1, hidden excluded, worktrees not deduplicated",
+ "generated_at": "2026-12-02T05:40:51",
+ "locked_disable_tally": {
+  "D013": 2,
+  "F003": 3,
+  "F004": 6,
+  "F005": 11,
+  "F007": 6,
+  "F032": 8,
+  "S002": 7,
+  "S003": 3,
+  "S006": 4
+ },
+ "owner_waivers_recorded": 0,
+ "parse_errors": [],
+ "policy_errors": [],
+ "premise_hits": [
+  {
+   "reason": "No OTel middleware wired, by intent (features.tracing: off) \u2014 single-process service, no distributed traces to correlate.",
+   "repo": "KeyHolderAI",
+   "rule": "B014"
+  },
+  {
+   "reason": "Simulation/wager timing (turn expiry, penalty days) is in-process by design in this single-process game backend; durable scheduling is the same v5/system-scale roadmap decision as A009/F015, not a lint fix.",
+   "repo": "KeyHolderAI",
+   "rule": "F009"
+  }
+ ],
+ "refused_class_violations": [
+  {
+   "class": "single-user",
+   "reason": "No OTel middleware wired, by intent (features.tracing: off) \u2014 single-process service, no distributed traces to correlate.",
+   "repo": "KeyHolderAI",
+   "rule": "B014",
+   "where": "disable-reasons for B014"
+  },
+  {
+   "class": "single-user",
+   "reason": "Simulation/wager timing (turn expiry, penalty days) is in-process by design in this single-process game backend; durable scheduling is the same v5/system-scale roadmap decision as A009/F015, not a lint fix.",
+   "repo": "KeyHolderAI",
+   "rule": "F009",
+   "where": "disable-reasons for F009"
+  },
+  {
+   "class": "single-user",
+   "reason": "Same rationale as the S002 disable: the plaintext journal IS the product (greppable, exportable, restorable); LUKS protects the single-user laptop deployment.",
+   "repo": "crm-stage-contactsets",
+   "rule": "",
+   "where": "scorecard waiver"
+  },
+  {
+   "class": "full-disk-encryption",
+   "reason": "Tamper-proofing is OS-level (LUKS, private repo); HMAC/Ed25519 event signing would break the portable greppable journal contract.",
+   "repo": "crm-stage-contactsets",
+   "rule": "",
+   "where": "scorecard waiver"
+  },
+  {
+   "class": "locality",
+   "reason": "Single-user localhost tool with no distributed traces to correlate; the journal is the observability surface.",
+   "repo": "crm-stage-contactsets",
+   "rule": "",
+   "where": "scorecard waiver"
+  },
+  {
+   "class": "synchronous-dispatch",
+   "reason": "Intake is PRG forms + server-side find-or-create gates (the /rest dedupe IS the idempotency); no at-least-once redelivery surface exists.",
+   "repo": "crm-stage-contactsets",
+   "rule": "",
+   "where": "scorecard waiver"
+  },
+  {
+   "class": "single-user",
+   "reason": "Same rationale as the S002 disable: the plaintext journal IS the product (greppable, exportable, restorable); LUKS protects the single-user laptop deployment.",
+   "repo": "crm-stage-golines",
+   "rule": "",
+   "where": "scorecard waiver"
+  },
+  {
+   "class": "full-disk-encryption",
+   "reason": "Tamper-proofing is OS-level (LUKS, private repo); HMAC/Ed25519 event signing would break the portable greppable journal contract.",
+   "repo": "crm-stage-golines",
+   "rule": "",
+   "where": "scorecard waiver"
+  },
+  {
+   "class": "locality",
+   "reason": "Single-user localhost tool with no distributed traces to correlate; the journal is the observability surface.",
+   "repo": "crm-stage-golines",
+   "rule": "",
+   "where": "scorecard waiver"
+  },
+  {
+   "class": "synchronous-dispatch",
+   "reason": "Intake is PRG forms + server-side find-or-create gates (the /rest dedupe IS the idempotency); no at-least-once redelivery surface exists. Known gap (2026-11-27): the form_key replay guard is in memory, so a double-submit across a restart is not caught \u2014 accepted while the guard stays a UX aid rather than a safety gate (the domain decides converges).",
+   "repo": "crm-stage-golines",
+   "rule": "",
+   "where": "scorecard waiver"
+  },
+  {
+   "class": "single-user",
+   "reason": "Same rationale as the S002 disable: the plaintext journal IS the product (greppable, exportable, restorable); LUKS protects the single-user laptop deployment.",
+   "repo": "crm-stage-reasons",
+   "rule": "",
+   "where": "scorecard waiver"
+  },
+  {
+   "class": "full-disk-encryption",
+   "reason": "Tamper-proofing is OS-level (LUKS, private repo); HMAC/Ed25519 event signing would break the portable greppable journal contract.",
+   "repo": "crm-stage-reasons",
+   "rule": "",
+   "where": "scorecard waiver"
+  },
+  {
+   "class": "locality",
+   "reason": "Single-user localhost tool with no distributed traces to correlate; the journal is the observability surface.",
+   "repo": "crm-stage-reasons",
+   "rule": "",
+   "where": "scorecard waiver"
+  },
+  {
+   "class": "synchronous-dispatch",
+   "reason": "Intake is PRG forms + server-side find-or-create gates (the /rest dedupe IS the idempotency); no at-least-once redelivery surface exists. Known gap (2026-11-27): the form_key replay guard is in memory, so a double-submit across a restart is not caught \u2014 accepted while the guard stays a UX aid rather than a safety gate (the domain decides converges).",
+   "repo": "crm-stage-reasons",
+   "rule": "",
+   "where": "scorecard waiver"
+  },
+  {
+   "class": "single-user",
+   "reason": "Same rationale as the S002 disable: the plaintext journal IS the product (greppable, exportable, restorable); LUKS protects the single-user laptop deployment.",
+   "repo": "crm-stage-reasons2",
+   "rule": "",
+   "where": "scorecard waiver"
+  },
+  {
+   "class": "full-disk-encryption",
+   "reason": "Tamper-proofing is OS-level (LUKS, private repo); HMAC/Ed25519 event signing would break the portable greppable journal contract.",
+   "repo": "crm-stage-reasons2",
+   "rule": "",
+   "where": "scorecard waiver"
+  },
+  {
+   "class": "locality",
+   "reason": "Single-user localhost tool with no distributed traces to correlate; the journal is the observability surface.",
+   "repo": "crm-stage-reasons2",
+   "rule": "",
+   "where": "scorecard waiver"
+  },
+  {
+   "class": "synchronous-dispatch",
+   "reason": "Intake is PRG forms + server-side find-or-create gates (the /rest dedupe IS the idempotency); no at-least-once redelivery surface exists. Known gap (2026-11-27): the form_key replay guard is in memory, so a double-submit across a restart is not caught \u2014 accepted while the guard stays a UX aid rather than a safety gate (the domain decides converges).",
+   "repo": "crm-stage-reasons2",
+   "rule": "",
+   "where": "scorecard waiver"
+  },
+  {
+   "class": "single-user",
+   "reason": "Same rationale as the S002 disable: the plaintext journal IS the product (greppable, exportable, restorable); LUKS protects the single-user laptop deployment.",
+   "repo": "crm",
+   "rule": "",
+   "where": "scorecard waiver"
+  },
+  {
+   "class": "full-disk-encryption",
+   "reason": "Tamper-proofing is OS-level (LUKS, private repo); HMAC/Ed25519 event signing would break the portable greppable journal contract.",
+   "repo": "crm",
+   "rule": "",
+   "where": "scorecard waiver"
+  },
+  {
+   "class": "locality",
+   "reason": "Single-user localhost tool with no distributed traces to correlate; the journal is the observability surface.",
+   "repo": "crm",
+   "rule": "",
+   "where": "scorecard waiver"
+  },
+  {
+   "class": "synchronous-dispatch",
+   "reason": "Intake is PRG forms + server-side find-or-create gates (the /rest dedupe IS the idempotency); no at-least-once redelivery surface exists. Known gap (2026-11-27): the form_key replay guard is in memory, so a double-submit across a restart is not caught \u2014 accepted while the guard stays a UX aid rather than a safety gate (the domain decides converges).",
+   "repo": "crm",
+   "rule": "",
+   "where": "scorecard waiver"
+  },
+  {
+   "class": "locality",
+   "reason": "single-operator deployment with a local journal; tamper-proofing buys nothing (ADR 0006)",
+   "repo": "crush-daily",
+   "rule": "",
+   "where": "scorecard waiver"
+  },
+  {
+   "class": "schema-v1",
+   "reason": "no payload schema has changed since WithSchemaVersion(1); an upcaster arrives with the first breaking change",
+   "repo": "crush-daily",
+   "rule": "",
+   "where": "scorecard waiver"
+  },
+  {
+   "class": "synchronous-dispatch",
+   "reason": "the Watermill bus is the non-persistent in-process GoChannel (NewEventBus without WithBackend): nothing is stored, so there is no stream to resume and no redelivery",
+   "repo": "crush-daily",
+   "rule": "",
+   "where": "scorecard waiver"
+  },
+  {
+   "class": "schema-v1",
+   "reason": "the fixtures stamp explicit schemaVersion 1 (the initial version); upcasters translate pre-v2 stored events and only exist after a first schema change, which frozen test scaffolding never undergoes",
+   "repo": "graph-features-language",
+   "rule": "F005",
+   "where": "disable-reasons for F005"
+  }
+ ],
+ "rejected_premise_hits": 2,
+ "repo_count": 33,
+ "repos": [
+  {
+   "config": "/home/lars/projects/BuildFlow/.cqrs-lint.json",
+   "direct_requires": [
+    "cmd/cqrs-lint/v4"
+   ],
+   "disable_reasons": {},
+   "disables": [
+    "A009",
+    "A018",
+    "D003",
+    "D005"
+   ],
+   "features": {},
+   "keys": [
+    "preset",
+    "rules"
+   ],
+   "owner_waivers": [],
+   "path": "/home/lars/projects/BuildFlow",
+   "policy": {
+    "violations": []
+   },
+   "preset": "library-framework",
+   "repo": "BuildFlow",
+   "scorecard_waivers": [],
+   "worktree_of": null
+  },
+  {
+   "config": "/home/lars/projects/CV/.cqrs-lint.json",
+   "direct_requires": [
+    "catalog/v4",
+    "command/v4",
+    "decider/v4",
+    "encryption/v4",
+    "event/v4",
+    "id/v4",
+    "metadata/v4",
+    "metaengine/sqliteengine/v4",
+    "metaengine/v4",
+    "scheduling/v4",
+    "storage/memory/v4",
+    "system/v4"
+   ],
+   "disable_reasons": {},
+   "disables": [
+    "A013",
+    "A017",
+    "A032",
+    "B004",
+    "B025",
+    "C013",
+    "C023",
+    "D013",
+    "E003",
+    "E004",
+    "E006",
+    "E023",
+    "F002",
+    "F003",
+    "F004",
+    "F005",
+    "F007",
+    "F009",
+    "F011",
+    "F022",
+    "F023",
+    "F024",
+    "F025",
+    "F028",
+    "S006"
+   ],
+   "features": {
+    "command-flow": "commands",
+    "domain": "internal",
+    "monetary": "off",
+    "server": true,
+    "transport": false
+   },
+   "keys": [
+    "features",
+    "rules"
+   ],
+   "owner_waivers": [],
+   "path": "/home/lars/projects/CV",
+   "policy": {
+    "violations": [
+     {
+      "kind": "locked-disable",
+      "message": "owner policy: locked rule F003 (no-otel-tracing) is disabled: OTel tracing is expected in every process (ADR-0170). Remove it from rules.disable, or record an owner waiver: {\"policy\":{\"owner-waivers\":[{\"rule\":\"F003\",\"reason\":\"...\",\"until\":\"YYYY-MM-DD\"}]}}",
+      "path": "/home/lars/projects/CV",
+      "rule": "F003",
+      "scope": "effective",
+      "where": "rules.disable"
+     },
+     {
+      "kind": "locked-disable",
+      "message": "owner policy: locked rule F004 (no-prometheus-metrics) is disabled: Prometheus metrics are expected in every process (ADR-0170). Remove it from rules.disable, or record an owner waiver: {\"policy\":{\"owner-waivers\":[{\"rule\":\"F004\",\"reason\":\"...\",\"until\":\"YYYY-MM-DD\"}]}}",
+      "path": "/home/lars/projects/CV",
+      "rule": "F004",
+      "scope": "effective",
+      "where": "rules.disable"
+     },
+     {
+      "kind": "locked-disable",
+      "message": "owner policy: locked rule F007 (no-idempotency-middleware) is disabled: command idempotency is mandatory under at-least-once dispatch (ADR-0170). Remove it from rules.disable, or record an owner waiver: {\"policy\":{\"owner-waivers\":[{\"rule\":\"F007\",\"reason\":\"...\",\"until\":\"YYYY-MM-DD\"}]}}",
+      "path": "/home/lars/projects/CV",
+      "rule": "F007",
+      "scope": "effective",
+      "where": "rules.disable"
+     },
+     {
+      "kind": "locked-disable",
+      "message": "owner policy: locked rule D013 (missing-schema-version) is disabled: every event is stamped with its schema version (ADR-0170). Remove it from rules.disable, or record an owner waiver: {\"policy\":{\"owner-waivers\":[{\"rule\":\"D013\",\"reason\":\"...\",\"until\":\"YYYY-MM-DD\"}]}}",
+      "path": "/home/lars/projects/CV",
+      "rule": "D013",
+      "scope": "effective",
+      "where": "rules.disable"
+     },
+     {
+      "kind": "locked-disable",
+      "message": "owner policy: locked rule S006 (financial-data-without-encryption) is disabled: financial payloads are encrypted (ADR-0170). Remove it from rules.disable, or record an owner waiver: {\"policy\":{\"owner-waivers\":[{\"rule\":\"S006\",\"reason\":\"...\",\"until\":\"YYYY-MM-DD\"}]}}",
+      "path": "/home/lars/projects/CV",
+      "rule": "S006",
+      "scope": "effective",
+      "where": "rules.disable"
+     },
+     {
+      "kind": "locked-disable",
+      "message": "owner policy: locked rule F005 (no-schema-upcasters) is disabled: schema declarations and upcasters exist from day one (ADR-0170). Remove it from rules.disable, or record an owner waiver: {\"policy\":{\"owner-waivers\":[{\"rule\":\"F005\",\"reason\":\"...\",\"until\":\"YYYY-MM-DD\"}]}}",
+      "path": "/home/lars/projects/CV",
+      "rule": "F005",
+      "scope": "effective",
+      "where": "rules.disable"
+     }
+    ]
+   },
+   "preset": "",
+   "repo": "CV",
+   "scorecard_waivers": [],
+   "worktree_of": null
+  },
+  {
+   "config": "/home/lars/projects/ChastityAPI/.cqrs-lint.json",
+   "direct_requires": [
+    "catalog/v4",
+    "event/v4",
+    "id/v4",
+    "metaengine/projectionadapter/v4",
+    "metaengine/sqliteengine/v4",
+    "metaengine/v4",
+    "record/v4",
+    "scheduling/v4"
+   ],
+   "disable_reasons": {},
+   "disables": [
+    "A009",
+    "A018",
+    "E023",
+    "F003",
+    "F004"
+   ],
+   "features": {
+    "command-flow": "read-only",
+    "server": true,
+    "snapshot": "on",
+    "store": "sqlite"
+   },
+   "keys": [
+    "features",
+    "rules"
+   ],
+   "owner_waivers": [],
+   "path": "/home/lars/projects/ChastityAPI",
+   "policy": {
+    "violations": [
+     {
+      "kind": "locked-disable",
+      "message": "owner policy: locked rule F003 (no-otel-tracing) is disabled: OTel tracing is expected in every process (ADR-0170). Remove it from rules.disable, or record an owner waiver: {\"policy\":{\"owner-waivers\":[{\"rule\":\"F003\",\"reason\":\"...\",\"until\":\"YYYY-MM-DD\"}]}}",
+      "path": "/home/lars/projects/ChastityAPI",
+      "rule": "F003",
+      "scope": "effective",
+      "where": "rules.disable"
+     },
+     {
+      "kind": "locked-disable",
+      "message": "owner policy: locked rule F004 (no-prometheus-metrics) is disabled: Prometheus metrics are expected in every process (ADR-0170). Remove it from rules.disable, or record an owner waiver: {\"policy\":{\"owner-waivers\":[{\"rule\":\"F004\",\"reason\":\"...\",\"until\":\"YYYY-MM-DD\"}]}}",
+      "path": "/home/lars/projects/ChastityAPI",
+      "rule": "F004",
+      "scope": "effective",
+      "where": "rules.disable"
+     }
+    ]
+   },
+   "preset": "",
+   "repo": "ChastityAPI",
+   "scorecard_waivers": [],
+   "worktree_of": null
+  },
+  {
+   "config": "/home/lars/projects/Code-To-CV-Agent/.cqrs-lint.json",
+   "direct_requires": [
+    "catalog/v4",
+    "command/v4",
+    "decider/v4",
+    "event/v4",
+    "id/v4",
+    "metadata/v4",
+    "metaengine/projectionadapter/v4",
+    "metaengine/sqliteengine/v4",
+    "metaengine/v4",
+    "record/v4",
+    "system/v4",
+    "systemcatalog/v4",
+    "systemscenario/v4"
+   ],
+   "disable_reasons": {},
+   "disables": [
+    "F005",
+    "F007",
+    "V003"
+   ],
+   "features": {},
+   "keys": [
+    "rules"
+   ],
+   "owner_waivers": [],
+   "path": "/home/lars/projects/Code-To-CV-Agent",
+   "policy": {
+    "violations": [
+     {
+      "kind": "locked-disable",
+      "message": "owner policy: locked rule F005 (no-schema-upcasters) is disabled: schema declarations and upcasters exist from day one (ADR-0170). Remove it from rules.disable, or record an owner waiver: {\"policy\":{\"owner-waivers\":[{\"rule\":\"F005\",\"reason\":\"...\",\"until\":\"YYYY-MM-DD\"}]}}",
+      "path": "/home/lars/projects/Code-To-CV-Agent",
+      "rule": "F005",
+      "scope": "effective",
+      "where": "rules.disable"
+     },
+     {
+      "kind": "locked-disable",
+      "message": "owner policy: locked rule F007 (no-idempotency-middleware) is disabled: command idempotency is mandatory under at-least-once dispatch (ADR-0170). Remove it from rules.disable, or record an owner waiver: {\"policy\":{\"owner-waivers\":[{\"rule\":\"F007\",\"reason\":\"...\",\"until\":\"YYYY-MM-DD\"}]}}",
+      "path": "/home/lars/projects/Code-To-CV-Agent",
+      "rule": "F007",
+      "scope": "effective",
+      "where": "rules.disable"
+     }
+    ]
+   },
+   "preset": "",
+   "repo": "Code-To-CV-Agent",
+   "scorecard_waivers": [],
+   "worktree_of": null
+  },
+  {
+   "config": "/home/lars/projects/Cyberdom/.cqrs-lint.json",
+   "direct_requires": [
+    "event/v4",
+    "id/v4",
+    "metaengine/sqliteengine/v4",
+    "metaengine/v4",
+    "middleware/v4",
+    "otel/v4",
+    "storage/v4",
+    "system/v4",
+    "watermill/v4"
+   ],
+   "disable_reasons": {},
+   "disables": [
+    "A026",
+    "B007",
+    "B029",
+    "B030",
+    "E016",
+    "F004",
+    "F005",
+    "F029",
+    "S003",
+    "V006"
+   ],
+   "features": {
+    "async-bus": true,
+    "command-flow": "read-only",
+    "server": true,
+    "snapshot": "off",
+    "soft-delete": false,
+    "store": "sqlite",
+    "tracing": "on",
+    "transport": true
+   },
+   "keys": [
+    "features",
+    "rules"
+   ],
+   "owner_waivers": [],
+   "path": "/home/lars/projects/Cyberdom",
+   "policy": {
+    "violations": [
+     {
+      "kind": "locked-disable",
+      "message": "owner policy: locked rule S003 (missing-event-signing) is disabled: every journal is signed (ADR-0170). Remove it from rules.disable, or record an owner waiver: {\"policy\":{\"owner-waivers\":[{\"rule\":\"S003\",\"reason\":\"...\",\"until\":\"YYYY-MM-DD\"}]}}",
+      "path": "/home/lars/projects/Cyberdom",
+      "rule": "S003",
+      "scope": "effective",
+      "where": "rules.disable"
+     },
+     {
+      "kind": "locked-disable",
+      "message": "owner policy: locked rule F004 (no-prometheus-metrics) is disabled: Prometheus metrics are expected in every process (ADR-0170). Remove it from rules.disable, or record an owner waiver: {\"policy\":{\"owner-waivers\":[{\"rule\":\"F004\",\"reason\":\"...\",\"until\":\"YYYY-MM-DD\"}]}}",
+      "path": "/home/lars/projects/Cyberdom",
+      "rule": "F004",
+      "scope": "effective",
+      "where": "rules.disable"
+     },
+     {
+      "kind": "locked-disable",
+      "message": "owner policy: locked rule F005 (no-schema-upcasters) is disabled: schema declarations and upcasters exist from day one (ADR-0170). Remove it from rules.disable, or record an owner waiver: {\"policy\":{\"owner-waivers\":[{\"rule\":\"F005\",\"reason\":\"...\",\"until\":\"YYYY-MM-DD\"}]}}",
+      "path": "/home/lars/projects/Cyberdom",
+      "rule": "F005",
+      "scope": "effective",
+      "where": "rules.disable"
+     }
+    ]
+   },
+   "preset": "",
+   "repo": "Cyberdom",
+   "scorecard_waivers": [],
+   "worktree_of": null
+  },
+  {
+   "config": "/home/lars/projects/DiscordSync/.cqrs-lint.json",
+   "direct_requires": [
+    "catalog/v4",
+    "command/v4",
+    "encryption/v4",
+    "event/v4",
+    "id/v4",
+    "idempotency/sqlstore/v4",
+    "kv/v4",
+    "middleware/v4",
+    "otel/v4",
+    "projection/v4",
+    "projectionhost/v4",
+    "prometheus/v4",
+    "scenario/v4",
+    "schema/v4",
+    "signing/v4",
+    "storage/turso/v4",
+    "storage/v4",
+    "testutil/v4",
+    "watermill/v4"
+   ],
+   "disable_reasons": {},
+   "disables": [
+    "A013",
+    "A015",
+    "B029",
+    "B030",
+    "C044",
+    "D005",
+    "E014",
+    "E023",
+    "F005",
+    "F009",
+    "F011",
+    "F022",
+    "F029",
+    "P012",
+    "P013",
+    "S001",
+    "S008",
+    "V006",
+    "V007"
+   ],
+   "features": {
+    "command-flow": "commands",
+    "server": true,
+    "snapshot": "off",
+    "soft-delete": false,
+    "store": "sqlite",
+    "tracing": "on",
+    "transport": true
+   },
+   "keys": [
+    "exclude",
+    "features",
+    "format",
+    "min-confidence",
+    "min-severity",
+    "only",
+    "preset",
+    "rules"
+   ],
+   "owner_waivers": [],
+   "path": "/home/lars/projects/DiscordSync",
+   "policy": {
+    "violations": [
+     {
+      "kind": "locked-disable",
+      "message": "owner policy: locked rule F005 (no-schema-upcasters) is disabled: schema declarations and upcasters exist from day one (ADR-0170). Remove it from rules.disable, or record an owner waiver: {\"policy\":{\"owner-waivers\":[{\"rule\":\"F005\",\"reason\":\"...\",\"until\":\"YYYY-MM-DD\"}]}}",
+      "path": "/home/lars/projects/DiscordSync",
+      "rule": "F005",
+      "scope": "effective",
+      "where": "rules.disable"
+     }
+    ]
+   },
+   "preset": "",
+   "repo": "DiscordSync",
+   "scorecard_waivers": [],
+   "worktree_of": null
+  },
+  {
+   "config": "/home/lars/projects/InboxClean/.cqrs-lint.json",
+   "direct_requires": [
+    "catalog/v4",
+    "command/v4",
+    "decider/v4",
+    "event/v4",
+    "event/v4/eventtest",
+    "id/v4",
+    "metaengine/sqliteengine/v4",
+    "metaengine/v4",
+    "middleware/v4",
+    "projection/v4",
+    "projectionhost/v4",
+    "scenario/v4",
+    "snapshot/v4",
+    "storage/v4",
+    "system/v4",
+    "systemscenario/v4",
+    "watermill/v4"
+   ],
+   "disable_reasons": {},
+   "disables": [],
+   "features": {},
+   "keys": [
+    "min-severity"
+   ],
+   "owner_waivers": [],
+   "path": "/home/lars/projects/InboxClean",
+   "policy": {
+    "violations": []
+   },
+   "preset": "",
+   "repo": "InboxClean",
+   "scorecard_waivers": [],
+   "worktree_of": null
+  },
+  {
+   "config": "/home/lars/projects/KeyHolderAI/.cqrs-lint.json",
+   "direct_requires": [
+    "command/v4",
+    "id/v4",
+    "middleware/v4",
+    "query/v4"
+   ],
+   "disable_reasons": {
+    "A009": "stack/ presets are REMOVED in go-cqrs-lite v5 (ADR-0123); the v5 direction is system.New + metaengine, and migrating our SQLC repositories onto metaengine is a ROADMAP-scale project, not a lint fix.",
+    "A025": "CQRS without event sourcing is intentional: in-memory state with optional SQLite persistence (AGENTS.md Known Issues).",
+    "B014": "No OTel middleware wired, by intent (features.tracing: off) \u2014 single-process service, no distributed traces to correlate.",
+    "F004": "False premise: routes/registry.go registers GET /metrics (Prometheus) \u2014 runtime observability exists; the rule scans only for the library metrics module.",
+    "F009": "Simulation/wager timing (turn expiry, penalty days) is in-process by design in this single-process game backend; durable scheduling is the same v5/system-scale roadmap decision as A009/F015, not a lint fix.",
+    "F015": "metaengine adoption is the same ROADMAP-scale v5 migration as A009 \u2014 rejected until a v5 stable release AND a second storage engine become real requirements (see ROADMAP.md CQRS expansion).",
+    "F028": "False premise in effect: main.go constructs and injects an explicit slog logger (JSON handler); zero bare slog.Info/Warn/Error/Debug calls anywhere, so the unconfigured default is never relied upon."
+   },
+   "disables": [
+    "A009",
+    "A025",
+    "B014",
+    "F004",
+    "F009",
+    "F015",
+    "F028"
+   ],
+   "features": {
+    "command-flow": "commands",
+    "server": true,
+    "snapshot": "off",
+    "soft-delete": false,
+    "store": "sqlite",
+    "tracing": "off",
+    "transport": true
+   },
+   "keys": [
+    "features",
+    "rules"
+   ],
+   "owner_waivers": [],
+   "path": "/home/lars/projects/KeyHolderAI",
+   "policy": {
+    "violations": [
+     {
+      "class": "single-user",
+      "kind": "refused-reason",
+      "message": "owner policy: refused reason in disable-reasons for B014: \"No OTel middleware wired, by intent (features.tracing: off) \u2014 single-process service, no distributed traces to correlate.\" cites the refused class \"single-user\" (\"single-user\", \"single-operator\" and \"single-process\" are not arguments either). State what makes the rule inapplicable without that argument, or enable the rule",
+      "path": "/home/lars/projects/KeyHolderAI",
+      "reason": "No OTel middleware wired, by intent (features.tracing: off) \u2014 single-process service, no distributed traces to correlate.",
+      "rule": "B014",
+      "scope": "effective",
+      "where": "disable-reasons for B014"
+     },
+     {
+      "class": "single-user",
+      "kind": "refused-reason",
+      "message": "owner policy: refused reason in disable-reasons for F009: \"Simulation/wager timing (turn expiry, penalty days) is in-process by design in this single-process game backend; durable scheduling is the same v5/system-scale roadmap decision as A009/F015, not a lint fix.\" cites the refused class \"single-user\" (\"single-user\", \"single-operator\" and \"single-process\" are not arguments either). State what makes the rule inapplicable without that argument, or enable the rule",
+      "path": "/home/lars/projects/KeyHolderAI",
+      "reason": "Simulation/wager timing (turn expiry, penalty days) is in-process by design in this single-process game backend; durable scheduling is the same v5/system-scale roadmap decision as A009/F015, not a lint fix.",
+      "rule": "F009",
+      "scope": "effective",
+      "where": "disable-reasons for F009"
+     },
+     {
+      "kind": "locked-disable",
+      "message": "owner policy: locked rule F004 (no-prometheus-metrics) is disabled: Prometheus metrics are expected in every process (ADR-0170). Remove it from rules.disable, or record an owner waiver: {\"policy\":{\"owner-waivers\":[{\"rule\":\"F004\",\"reason\":\"...\",\"until\":\"YYYY-MM-DD\"}]}}",
+      "path": "/home/lars/projects/KeyHolderAI",
+      "rule": "F004",
+      "scope": "effective",
+      "where": "rules.disable"
+     }
+    ]
+   },
+   "preset": "",
+   "repo": "KeyHolderAI",
+   "scorecard_waivers": [],
+   "worktree_of": null
+  },
+  {
+   "config": "/home/lars/projects/PapDashboard/.cqrs-lint.json",
+   "direct_requires": [
+    "catalog/v4",
+    "decider/v4",
+    "event/v4",
+    "event/v4/eventtest",
+    "id/v4",
+    "metadata/v4",
+    "metaengine/sqliteengine/v4",
+    "metaengine/v4",
+    "query/v4",
+    "record/v4"
+   ],
+   "disable_reasons": {},
+   "disables": [],
+   "features": {
+    "command-flow": "read-only",
+    "domain": "internal",
+    "monetary": "off",
+    "server": true,
+    "snapshot": "off",
+    "soft-delete": false,
+    "store": "sqlite",
+    "tracing": "off"
+   },
+   "keys": [
+    "exclude",
+    "exclude-rules",
+    "features",
+    "format",
+    "min-confidence",
+    "min-severity",
+    "only",
+    "preset",
+    "rules"
+   ],
+   "owner_waivers": [],
+   "path": "/home/lars/projects/PapDashboard",
+   "policy": {
+    "violations": []
+   },
+   "preset": "",
+   "repo": "PapDashboard",
+   "scorecard_waivers": [],
+   "worktree_of": null
+  },
+  {
+   "config": "/home/lars/projects/Zlota44/.cqrs-lint.json",
+   "direct_requires": [
+    "catalog/v4",
+    "command/v4",
+    "decider/v4",
+    "event/v4",
+    "id/v4",
+    "idempotency/v4",
+    "middleware/v4",
+    "query/v4",
+    "storage/memory/v4",
+    "storage/v4",
+    "watermill/v4"
+   ],
+   "disable_reasons": {},
+   "disables": [],
+   "features": {},
+   "keys": [
+    "exclude",
+    "features",
+    "format",
+    "min-confidence",
+    "min-severity",
+    "only",
+    "preset"
+   ],
+   "owner_waivers": [],
+   "path": "/home/lars/projects/Zlota44",
+   "policy": {
+    "violations": []
+   },
+   "preset": "",
+   "repo": "Zlota44",
+   "scorecard_waivers": [],
+   "worktree_of": null
+  },
+  {
+   "config": "/home/lars/projects/bank-sync/.cqrs-lint.json",
+   "direct_requires": [
+    "catalog/v4",
+    "command/v4",
+    "decider/v4",
+    "encryption/v4",
+    "event/v4",
+    "id/v4",
+    "listing/v4",
+    "metaengine/projectionadapter/v4",
+    "metaengine/sqliteengine/v4",
+    "metaengine/v4",
+    "middleware/v4",
+    "otel/v4",
+    "projectionhost/v4",
+    "prometheus/v4",
+    "query/v4",
+    "record/v4",
+    "scenario/v4",
+    "schema/v4",
+    "snapshot/v4",
+    "storage/v4",
+    "system/v4",
+    "watermill/v4"
+   ],
+   "disable_reasons": {},
+   "disables": [
+    "C040",
+    "D003",
+    "E003",
+    "E004",
+    "E014",
+    "F005",
+    "F011",
+    "F028"
+   ],
+   "features": {
+    "async-bus": true,
+    "command-flow": "commands",
+    "domain": "financial",
+    "server": true,
+    "snapshot": "on",
+    "soft-delete": false,
+    "store": "sqlite",
+    "tracing": "on",
+    "transport": true
+   },
+   "keys": [
+    "exclude",
+    "features",
+    "format",
+    "min-confidence",
+    "min-severity",
+    "only",
+    "preset",
+    "rules"
+   ],
+   "owner_waivers": [],
+   "path": "/home/lars/projects/bank-sync",
+   "policy": {
+    "violations": [
+     {
+      "kind": "locked-disable",
+      "message": "owner policy: locked rule F005 (no-schema-upcasters) is disabled: schema declarations and upcasters exist from day one (ADR-0170). Remove it from rules.disable, or record an owner waiver: {\"policy\":{\"owner-waivers\":[{\"rule\":\"F005\",\"reason\":\"...\",\"until\":\"YYYY-MM-DD\"}]}}",
+      "path": "/home/lars/projects/bank-sync",
+      "rule": "F005",
+      "scope": "effective",
+      "where": "rules.disable"
+     }
+    ]
+   },
+   "preset": "",
+   "repo": "bank-sync",
+   "scorecard_waivers": [],
+   "worktree_of": null
+  },
+  {
+   "config": "/home/lars/projects/browser-history/.cqrs-lint.json",
+   "direct_requires": [
+    "catalog/v4",
+    "command/v4",
+    "decider/v4",
+    "event/v4",
+    "id/v4",
+    "idempotency/sqlstore/v4",
+    "idempotency/v4",
+    "metaengine/sqliteengine/v4",
+    "metaengine/v4",
+    "middleware/v4",
+    "otel/v4",
+    "projection/v4",
+    "query/v4",
+    "record/v4",
+    "storage/memory/v4",
+    "storage/v4",
+    "system/v4",
+    "watermill/v4"
+   ],
+   "disable_reasons": {
+    "C014": "Local-render contract: api converts UTC to local at format boundaries BY DESIGN (pinned by localtime_render_test.go); 11/14 findings were in generated *_templ.go",
+    "F015": "metaengine adoption is the ADR-0123 v5 migration target, not a lint fix; anchor drifts between files",
+    "F028": "api is a library package injecting *slog.Logger; slog.SetDefault belongs to cmd/browser-history-server/main.go"
+   },
+   "disables": [
+    "C014",
+    "F015",
+    "F028"
+   ],
+   "features": {
+    "async-bus": true,
+    "soft-delete": false,
+    "store": "sqlite",
+    "tracing": "on",
+    "transport": true
+   },
+   "keys": [
+    "exclude",
+    "features",
+    "rules"
+   ],
+   "owner_waivers": [],
+   "path": "/home/lars/projects/browser-history",
+   "policy": {
+    "violations": []
+   },
+   "preset": "",
+   "repo": "browser-history",
+   "scorecard_waivers": [],
+   "worktree_of": null
+  },
+  {
+   "config": "/home/lars/projects/cqrs-htmx-w3/.cqrs-lint.json",
+   "direct_requires": [
+    "catalog/v4",
+    "command/v4",
+    "commandlifecycle/v4",
+    "decider/v4",
+    "dedup/v4",
+    "deriver/v4",
+    "encryption/v4",
+    "event/v4",
+    "event/v4/eventtest",
+    "id/v4",
+    "kv/v4",
+    "listing/v4",
+    "metaengine/bboltengine/v4",
+    "metaengine/projectionadapter/v4",
+    "metaengine/sqliteengine/v4",
+    "metaengine/v4",
+    "middleware/v4",
+    "otel/v4",
+    "projection/v4",
+    "projectionhost/v4",
+    "prometheus/v4",
+    "query/v4",
+    "record/v4",
+    "scenario/v4",
+    "schema/v4",
+    "signing/v4",
+    "snapshot/v4",
+    "stack/v4",
+    "storage/memory/v4",
+    "storage/v4",
+    "system/v4",
+    "systemcatalog/v4",
+    "systemscenario/v4",
+    "watermill/v4"
+   ],
+   "disable_reasons": {},
+   "disables": [
+    "A009",
+    "D005",
+    "E014",
+    "F002",
+    "F006",
+    "F009",
+    "F010",
+    "F011",
+    "F032",
+    "S002",
+    "S003",
+    "S007"
+   ],
+   "features": {},
+   "keys": [
+    "preset",
+    "rules"
+   ],
+   "owner_waivers": [],
+   "path": "/home/lars/projects/cqrs-htmx-w3",
+   "policy": {
+    "violations": [
+     {
+      "kind": "locked-disable",
+      "message": "owner policy: locked rule S002 (missing-encryption-for-sensitive-payloads) is disabled: every journal is encrypted (ADR-0170). Remove it from rules.disable, or record an owner waiver: {\"policy\":{\"owner-waivers\":[{\"rule\":\"S002\",\"reason\":\"...\",\"until\":\"YYYY-MM-DD\"}]}}",
+      "path": "/home/lars/projects/cqrs-htmx-w3",
+      "rule": "S002",
+      "scope": "effective",
+      "where": "rules.disable"
+     },
+     {
+      "kind": "locked-disable",
+      "message": "owner policy: locked rule S003 (missing-event-signing) is disabled: every journal is signed (ADR-0170). Remove it from rules.disable, or record an owner waiver: {\"policy\":{\"owner-waivers\":[{\"rule\":\"S003\",\"reason\":\"...\",\"until\":\"YYYY-MM-DD\"}]}}",
+      "path": "/home/lars/projects/cqrs-htmx-w3",
+      "rule": "S003",
+      "scope": "effective",
+      "where": "rules.disable"
+     },
+     {
+      "kind": "locked-disable",
+      "message": "owner policy: locked rule F032 (no-catalog-import) is disabled: catalog docs are generated for every domain (ADR-0170). Remove it from rules.disable, or record an owner waiver: {\"policy\":{\"owner-waivers\":[{\"rule\":\"F032\",\"reason\":\"...\",\"until\":\"YYYY-MM-DD\"}]}}",
+      "path": "/home/lars/projects/cqrs-htmx-w3",
+      "rule": "F032",
+      "scope": "effective",
+      "where": "rules.disable"
+     }
+    ]
+   },
+   "preset": "library",
+   "repo": "cqrs-htmx-w3",
+   "scorecard_waivers": [],
+   "worktree_of": [
+    "cqrs-htmx",
+    "cqrs-htmx-w3"
+   ]
+  },
+  {
+   "config": "/home/lars/projects/cqrs-htmx/.cqrs-lint.json",
+   "direct_requires": [
+    "catalog/v4",
+    "command/v4",
+    "commandlifecycle/v4",
+    "decider/v4",
+    "dedup/v4",
+    "deriver/v4",
+    "encryption/v4",
+    "event/v4",
+    "event/v4/eventtest",
+    "id/v4",
+    "kv/v4",
+    "listing/v4",
+    "metaengine/bboltengine/v4",
+    "metaengine/projectionadapter/v4",
+    "metaengine/sqliteengine/v4",
+    "metaengine/v4",
+    "middleware/v4",
+    "otel/v4",
+    "projection/v4",
+    "projectionhost/v4",
+    "prometheus/v4",
+    "query/v4",
+    "record/v4",
+    "scenario/v4",
+    "schema/v4",
+    "signing/v4",
+    "snapshot/v4",
+    "stack/v4",
+    "storage/memory/v4",
+    "storage/v4",
+    "system/v4",
+    "systemcatalog/v4",
+    "systemscenario/v4",
+    "watermill/v4"
+   ],
+   "disable_reasons": {},
+   "disables": [
+    "A009",
+    "D005",
+    "E014",
+    "F002",
+    "F006",
+    "F009",
+    "F010",
+    "F011",
+    "F032",
+    "S002",
+    "S003",
+    "S007"
+   ],
+   "features": {},
+   "keys": [
+    "preset",
+    "rules"
+   ],
+   "owner_waivers": [],
+   "path": "/home/lars/projects/cqrs-htmx",
+   "policy": {
+    "violations": [
+     {
+      "kind": "locked-disable",
+      "message": "owner policy: locked rule S002 (missing-encryption-for-sensitive-payloads) is disabled: every journal is encrypted (ADR-0170). Remove it from rules.disable, or record an owner waiver: {\"policy\":{\"owner-waivers\":[{\"rule\":\"S002\",\"reason\":\"...\",\"until\":\"YYYY-MM-DD\"}]}}",
+      "path": "/home/lars/projects/cqrs-htmx",
+      "rule": "S002",
+      "scope": "effective",
+      "where": "rules.disable"
+     },
+     {
+      "kind": "locked-disable",
+      "message": "owner policy: locked rule S003 (missing-event-signing) is disabled: every journal is signed (ADR-0170). Remove it from rules.disable, or record an owner waiver: {\"policy\":{\"owner-waivers\":[{\"rule\":\"S003\",\"reason\":\"...\",\"until\":\"YYYY-MM-DD\"}]}}",
+      "path": "/home/lars/projects/cqrs-htmx",
+      "rule": "S003",
+      "scope": "effective",
+      "where": "rules.disable"
+     },
+     {
+      "kind": "locked-disable",
+      "message": "owner policy: locked rule F032 (no-catalog-import) is disabled: catalog docs are generated for every domain (ADR-0170). Remove it from rules.disable, or record an owner waiver: {\"policy\":{\"owner-waivers\":[{\"rule\":\"F032\",\"reason\":\"...\",\"until\":\"YYYY-MM-DD\"}]}}",
+      "path": "/home/lars/projects/cqrs-htmx",
+      "rule": "F032",
+      "scope": "effective",
+      "where": "rules.disable"
+     }
+    ]
+   },
+   "preset": "library",
+   "repo": "cqrs-htmx",
+   "scorecard_waivers": [],
+   "worktree_of": [
+    "cqrs-htmx",
+    "cqrs-htmx-w3"
+   ]
+  },
+  {
+   "config": "/home/lars/projects/crm-stage-contactsets/.cqrs-lint.json",
+   "direct_requires": [
+    "catalog/v4",
+    "command/v4",
+    "decider/v4",
+    "event/v4",
+    "id/v4",
+    "metaengine/projectionadapter/v4",
+    "metaengine/sqliteengine/v4",
+    "metaengine/v4",
+    "record/v4",
+    "stack/sqlite/v4",
+    "stack/v4",
+    "system/v4"
+   ],
+   "disable_reasons": {},
+   "disables": [
+    "E003",
+    "S002"
+   ],
+   "features": {
+    "command-flow": "commands",
+    "monetary": "on",
+    "server": true,
+    "snapshot": "off",
+    "soft-delete": true,
+    "store": "sqlite",
+    "transport": true
+   },
+   "keys": [
+    "baseline",
+    "features",
+    "rules",
+    "scorecard"
+   ],
+   "owner_waivers": [],
+   "path": "/home/lars/projects/crm-stage-contactsets",
+   "policy": {
+    "violations": [
+     {
+      "class": "single-user",
+      "kind": "refused-reason",
+      "message": "owner policy: refused reason in scorecard waiver: \"Same rationale as the S002 disable: the plaintext journal IS the product (greppable, exportable, restorable); LUKS protects the single-user laptop deployment.\" cites the refused class \"single-user\" (\"single-user\", \"single-operator\" and \"single-process\" are not arguments either). State what makes the rule inapplicable without that argument, or enable the rule",
+      "path": "/home/lars/projects/crm-stage-contactsets",
+      "reason": "Same rationale as the S002 disable: the plaintext journal IS the product (greppable, exportable, restorable); LUKS protects the single-user laptop deployment.",
+      "scope": "effective",
+      "where": "scorecard waiver"
+     },
+     {
+      "class": "full-disk-encryption",
+      "kind": "refused-reason",
+      "message": "owner policy: refused reason in scorecard waiver: \"Tamper-proofing is OS-level (LUKS, private repo); HMAC/Ed25519 event signing would break the portable greppable journal contract.\" cites the refused class \"full-disk-encryption\" (no deployment has full-disk encryption; \"protected by LUKS\" is false). State what makes the rule inapplicable without that argument, or enable the rule",
+      "path": "/home/lars/projects/crm-stage-contactsets",
+      "reason": "Tamper-proofing is OS-level (LUKS, private repo); HMAC/Ed25519 event signing would break the portable greppable journal contract.",
+      "scope": "effective",
+      "where": "scorecard waiver"
+     },
+     {
+      "class": "locality",
+      "kind": "refused-reason",
+      "message": "owner policy: refused reason in scorecard waiver: \"Single-user localhost tool with no distributed traces to correlate; the journal is the observability surface.\" cites the refused class \"locality\" (\"localhost\" and \"local-only\" are not arguments against signing, encryption, tracing or idempotency). State what makes the rule inapplicable without that argument, or enable the rule",
+      "path": "/home/lars/projects/crm-stage-contactsets",
+      "reason": "Single-user localhost tool with no distributed traces to correlate; the journal is the observability surface.",
+      "scope": "effective",
+      "where": "scorecard waiver"
+     },
+     {
+      "class": "synchronous-dispatch",
+      "kind": "refused-reason",
+      "message": "owner policy: refused reason in scorecard waiver: \"Intake is PRG forms + server-side find-or-create gates (the /rest dedupe IS the idempotency); no at-least-once redelivery surface exists.\" cites the refused class \"synchronous-dispatch\" (\"dispatch is synchronous, nothing is redelivered\" is not a reason to skip idempotency or dedup). State what makes the rule inapplicable without that argument, or enable the rule",
+      "path": "/home/lars/projects/crm-stage-contactsets",
+      "reason": "Intake is PRG forms + server-side find-or-create gates (the /rest dedupe IS the idempotency); no at-least-once redelivery surface exists.",
+      "scope": "effective",
+      "where": "scorecard waiver"
+     },
+     {
+      "kind": "locked-disable",
+      "message": "owner policy: locked rule S002 (missing-encryption-for-sensitive-payloads) is disabled: every journal is encrypted (ADR-0170). Remove it from rules.disable, or record an owner waiver: {\"policy\":{\"owner-waivers\":[{\"rule\":\"S002\",\"reason\":\"...\",\"until\":\"YYYY-MM-DD\"}]}}",
+      "path": "/home/lars/projects/crm-stage-contactsets",
+      "rule": "S002",
+      "scope": "effective",
+      "where": "rules.disable"
+     }
+    ]
+   },
+   "preset": "",
+   "repo": "crm-stage-contactsets",
+   "scorecard_waivers": [
+    "encryption",
+    "signing",
+    "otel",
+    "scheduling",
+    "idempotency",
+    "listing",
+    "schema",
+    "snapshot"
+   ],
+   "worktree_of": [
+    "crm",
+    "crm-stage-contactsets",
+    "crm-stage-golines",
+    "crm-stage-reasons",
+    "crm-stage-reasons2"
+   ]
+  },
+  {
+   "config": "/home/lars/projects/crm-stage-golines/.cqrs-lint.json",
+   "direct_requires": [
+    "catalog/v4",
+    "command/v4",
+    "commandlifecycle/v4",
+    "decider/v4",
+    "event/v4",
+    "id/v4",
+    "metaengine/projectionadapter/v4",
+    "metaengine/sqliteengine/v4",
+    "metaengine/v4",
+    "query/v4",
+    "record/v4",
+    "stack/sqlite/v4",
+    "stack/v4",
+    "system/v4"
+   ],
+   "disable_reasons": {},
+   "disables": [
+    "E003",
+    "S002"
+   ],
+   "features": {
+    "command-flow": "commands",
+    "monetary": "on",
+    "server": true,
+    "snapshot": "off",
+    "soft-delete": true,
+    "store": "sqlite",
+    "transport": true
+   },
+   "keys": [
+    "baseline",
+    "features",
+    "rules",
+    "scorecard"
+   ],
+   "owner_waivers": [],
+   "path": "/home/lars/projects/crm-stage-golines",
+   "policy": {
+    "violations": [
+     {
+      "class": "single-user",
+      "kind": "refused-reason",
+      "message": "owner policy: refused reason in scorecard waiver: \"Same rationale as the S002 disable: the plaintext journal IS the product (greppable, exportable, restorable); LUKS protects the single-user laptop deployment.\" cites the refused class \"single-user\" (\"single-user\", \"single-operator\" and \"single-process\" are not arguments either). State what makes the rule inapplicable without that argument, or enable the rule",
+      "path": "/home/lars/projects/crm-stage-golines",
+      "reason": "Same rationale as the S002 disable: the plaintext journal IS the product (greppable, exportable, restorable); LUKS protects the single-user laptop deployment.",
+      "scope": "effective",
+      "where": "scorecard waiver"
+     },
+     {
+      "class": "full-disk-encryption",
+      "kind": "refused-reason",
+      "message": "owner policy: refused reason in scorecard waiver: \"Tamper-proofing is OS-level (LUKS, private repo); HMAC/Ed25519 event signing would break the portable greppable journal contract.\" cites the refused class \"full-disk-encryption\" (no deployment has full-disk encryption; \"protected by LUKS\" is false). State what makes the rule inapplicable without that argument, or enable the rule",
+      "path": "/home/lars/projects/crm-stage-golines",
+      "reason": "Tamper-proofing is OS-level (LUKS, private repo); HMAC/Ed25519 event signing would break the portable greppable journal contract.",
+      "scope": "effective",
+      "where": "scorecard waiver"
+     },
+     {
+      "class": "locality",
+      "kind": "refused-reason",
+      "message": "owner policy: refused reason in scorecard waiver: \"Single-user localhost tool with no distributed traces to correlate; the journal is the observability surface.\" cites the refused class \"locality\" (\"localhost\" and \"local-only\" are not arguments against signing, encryption, tracing or idempotency). State what makes the rule inapplicable without that argument, or enable the rule",
+      "path": "/home/lars/projects/crm-stage-golines",
+      "reason": "Single-user localhost tool with no distributed traces to correlate; the journal is the observability surface.",
+      "scope": "effective",
+      "where": "scorecard waiver"
+     },
+     {
+      "class": "synchronous-dispatch",
+      "kind": "refused-reason",
+      "message": "owner policy: refused reason in scorecard waiver: \"Intake is PRG forms + server-side find-or-create gates (the /rest dedupe IS the idempotency); no at-least-once redelivery surface exists. Known gap (2026-11-27): the form_key replay guard is in memory, so a double-submit across a restart is not caught \u2014 accepted while the guard stays a UX aid rather than a safety gate (the domain decides converges).\" cites the refused class \"synchronous-dispatch\" (\"dispatch is synchronous, nothing is redelivered\" is not a reason to skip idempotency or dedup). State what makes the rule inapplicable without that argument, or enable the rule",
+      "path": "/home/lars/projects/crm-stage-golines",
+      "reason": "Intake is PRG forms + server-side find-or-create gates (the /rest dedupe IS the idempotency); no at-least-once redelivery surface exists. Known gap (2026-11-27): the form_key replay guard is in memory, so a double-submit across a restart is not caught \u2014 accepted while the guard stays a UX aid rather than a safety gate (the domain decides converges).",
+      "scope": "effective",
+      "where": "scorecard waiver"
+     },
+     {
+      "kind": "locked-disable",
+      "message": "owner policy: locked rule S002 (missing-encryption-for-sensitive-payloads) is disabled: every journal is encrypted (ADR-0170). Remove it from rules.disable, or record an owner waiver: {\"policy\":{\"owner-waivers\":[{\"rule\":\"S002\",\"reason\":\"...\",\"until\":\"YYYY-MM-DD\"}]}}",
+      "path": "/home/lars/projects/crm-stage-golines",
+      "rule": "S002",
+      "scope": "effective",
+      "where": "rules.disable"
+     }
+    ]
+   },
+   "preset": "",
+   "repo": "crm-stage-golines",
+   "scorecard_waivers": [
+    "encryption",
+    "signing",
+    "otel",
+    "scheduling",
+    "idempotency",
+    "listing",
+    "schema",
+    "snapshot"
+   ],
+   "worktree_of": [
+    "crm",
+    "crm-stage-contactsets",
+    "crm-stage-golines",
+    "crm-stage-reasons",
+    "crm-stage-reasons2"
+   ]
+  },
+  {
+   "config": "/home/lars/projects/crm-stage-reasons/.cqrs-lint.json",
+   "direct_requires": [
+    "catalog/v4",
+    "command/v4",
+    "commandlifecycle/v4",
+    "decider/v4",
+    "event/v4",
+    "id/v4",
+    "metaengine/projectionadapter/v4",
+    "metaengine/sqliteengine/v4",
+    "metaengine/v4",
+    "query/v4",
+    "record/v4",
+    "stack/sqlite/v4",
+    "stack/v4",
+    "system/v4"
+   ],
+   "disable_reasons": {},
+   "disables": [
+    "E003",
+    "S002"
+   ],
+   "features": {
+    "command-flow": "commands",
+    "monetary": "on",
+    "server": true,
+    "snapshot": "off",
+    "soft-delete": true,
+    "store": "sqlite",
+    "transport": true
+   },
+   "keys": [
+    "baseline",
+    "features",
+    "rules",
+    "scorecard"
+   ],
+   "owner_waivers": [],
+   "path": "/home/lars/projects/crm-stage-reasons",
+   "policy": {
+    "violations": [
+     {
+      "class": "single-user",
+      "kind": "refused-reason",
+      "message": "owner policy: refused reason in scorecard waiver: \"Same rationale as the S002 disable: the plaintext journal IS the product (greppable, exportable, restorable); LUKS protects the single-user laptop deployment.\" cites the refused class \"single-user\" (\"single-user\", \"single-operator\" and \"single-process\" are not arguments either). State what makes the rule inapplicable without that argument, or enable the rule",
+      "path": "/home/lars/projects/crm-stage-reasons",
+      "reason": "Same rationale as the S002 disable: the plaintext journal IS the product (greppable, exportable, restorable); LUKS protects the single-user laptop deployment.",
+      "scope": "effective",
+      "where": "scorecard waiver"
+     },
+     {
+      "class": "full-disk-encryption",
+      "kind": "refused-reason",
+      "message": "owner policy: refused reason in scorecard waiver: \"Tamper-proofing is OS-level (LUKS, private repo); HMAC/Ed25519 event signing would break the portable greppable journal contract.\" cites the refused class \"full-disk-encryption\" (no deployment has full-disk encryption; \"protected by LUKS\" is false). State what makes the rule inapplicable without that argument, or enable the rule",
+      "path": "/home/lars/projects/crm-stage-reasons",
+      "reason": "Tamper-proofing is OS-level (LUKS, private repo); HMAC/Ed25519 event signing would break the portable greppable journal contract.",
+      "scope": "effective",
+      "where": "scorecard waiver"
+     },
+     {
+      "class": "locality",
+      "kind": "refused-reason",
+      "message": "owner policy: refused reason in scorecard waiver: \"Single-user localhost tool with no distributed traces to correlate; the journal is the observability surface.\" cites the refused class \"locality\" (\"localhost\" and \"local-only\" are not arguments against signing, encryption, tracing or idempotency). State what makes the rule inapplicable without that argument, or enable the rule",
+      "path": "/home/lars/projects/crm-stage-reasons",
+      "reason": "Single-user localhost tool with no distributed traces to correlate; the journal is the observability surface.",
+      "scope": "effective",
+      "where": "scorecard waiver"
+     },
+     {
+      "class": "synchronous-dispatch",
+      "kind": "refused-reason",
+      "message": "owner policy: refused reason in scorecard waiver: \"Intake is PRG forms + server-side find-or-create gates (the /rest dedupe IS the idempotency); no at-least-once redelivery surface exists. Known gap (2026-11-27): the form_key replay guard is in memory, so a double-submit across a restart is not caught \u2014 accepted while the guard stays a UX aid rather than a safety gate (the domain decides converges).\" cites the refused class \"synchronous-dispatch\" (\"dispatch is synchronous, nothing is redelivered\" is not a reason to skip idempotency or dedup). State what makes the rule inapplicable without that argument, or enable the rule",
+      "path": "/home/lars/projects/crm-stage-reasons",
+      "reason": "Intake is PRG forms + server-side find-or-create gates (the /rest dedupe IS the idempotency); no at-least-once redelivery surface exists. Known gap (2026-11-27): the form_key replay guard is in memory, so a double-submit across a restart is not caught \u2014 accepted while the guard stays a UX aid rather than a safety gate (the domain decides converges).",
+      "scope": "effective",
+      "where": "scorecard waiver"
+     },
+     {
+      "kind": "locked-disable",
+      "message": "owner policy: locked rule S002 (missing-encryption-for-sensitive-payloads) is disabled: every journal is encrypted (ADR-0170). Remove it from rules.disable, or record an owner waiver: {\"policy\":{\"owner-waivers\":[{\"rule\":\"S002\",\"reason\":\"...\",\"until\":\"YYYY-MM-DD\"}]}}",
+      "path": "/home/lars/projects/crm-stage-reasons",
+      "rule": "S002",
+      "scope": "effective",
+      "where": "rules.disable"
+     }
+    ]
+   },
+   "preset": "",
+   "repo": "crm-stage-reasons",
+   "scorecard_waivers": [
+    "encryption",
+    "signing",
+    "otel",
+    "scheduling",
+    "idempotency",
+    "listing",
+    "schema",
+    "snapshot"
+   ],
+   "worktree_of": [
+    "crm",
+    "crm-stage-contactsets",
+    "crm-stage-golines",
+    "crm-stage-reasons",
+    "crm-stage-reasons2"
+   ]
+  },
+  {
+   "config": "/home/lars/projects/crm-stage-reasons2/.cqrs-lint.json",
+   "direct_requires": [
+    "catalog/v4",
+    "command/v4",
+    "commandlifecycle/v4",
+    "decider/v4",
+    "event/v4",
+    "id/v4",
+    "metaengine/projectionadapter/v4",
+    "metaengine/sqliteengine/v4",
+    "metaengine/v4",
+    "query/v4",
+    "record/v4",
+    "stack/sqlite/v4",
+    "stack/v4",
+    "system/v4"
+   ],
+   "disable_reasons": {},
+   "disables": [
+    "E003",
+    "S002"
+   ],
+   "features": {
+    "command-flow": "commands",
+    "monetary": "on",
+    "server": true,
+    "snapshot": "off",
+    "soft-delete": true,
+    "store": "sqlite",
+    "transport": true
+   },
+   "keys": [
+    "baseline",
+    "features",
+    "rules",
+    "scorecard"
+   ],
+   "owner_waivers": [],
+   "path": "/home/lars/projects/crm-stage-reasons2",
+   "policy": {
+    "violations": [
+     {
+      "class": "single-user",
+      "kind": "refused-reason",
+      "message": "owner policy: refused reason in scorecard waiver: \"Same rationale as the S002 disable: the plaintext journal IS the product (greppable, exportable, restorable); LUKS protects the single-user laptop deployment.\" cites the refused class \"single-user\" (\"single-user\", \"single-operator\" and \"single-process\" are not arguments either). State what makes the rule inapplicable without that argument, or enable the rule",
+      "path": "/home/lars/projects/crm-stage-reasons2",
+      "reason": "Same rationale as the S002 disable: the plaintext journal IS the product (greppable, exportable, restorable); LUKS protects the single-user laptop deployment.",
+      "scope": "effective",
+      "where": "scorecard waiver"
+     },
+     {
+      "class": "full-disk-encryption",
+      "kind": "refused-reason",
+      "message": "owner policy: refused reason in scorecard waiver: \"Tamper-proofing is OS-level (LUKS, private repo); HMAC/Ed25519 event signing would break the portable greppable journal contract.\" cites the refused class \"full-disk-encryption\" (no deployment has full-disk encryption; \"protected by LUKS\" is false). State what makes the rule inapplicable without that argument, or enable the rule",
+      "path": "/home/lars/projects/crm-stage-reasons2",
+      "reason": "Tamper-proofing is OS-level (LUKS, private repo); HMAC/Ed25519 event signing would break the portable greppable journal contract.",
+      "scope": "effective",
+      "where": "scorecard waiver"
+     },
+     {
+      "class": "locality",
+      "kind": "refused-reason",
+      "message": "owner policy: refused reason in scorecard waiver: \"Single-user localhost tool with no distributed traces to correlate; the journal is the observability surface.\" cites the refused class \"locality\" (\"localhost\" and \"local-only\" are not arguments against signing, encryption, tracing or idempotency). State what makes the rule inapplicable without that argument, or enable the rule",
+      "path": "/home/lars/projects/crm-stage-reasons2",
+      "reason": "Single-user localhost tool with no distributed traces to correlate; the journal is the observability surface.",
+      "scope": "effective",
+      "where": "scorecard waiver"
+     },
+     {
+      "class": "synchronous-dispatch",
+      "kind": "refused-reason",
+      "message": "owner policy: refused reason in scorecard waiver: \"Intake is PRG forms + server-side find-or-create gates (the /rest dedupe IS the idempotency); no at-least-once redelivery surface exists. Known gap (2026-11-27): the form_key replay guard is in memory, so a double-submit across a restart is not caught \u2014 accepted while the guard stays a UX aid rather than a safety gate (the domain decides converges).\" cites the refused class \"synchronous-dispatch\" (\"dispatch is synchronous, nothing is redelivered\" is not a reason to skip idempotency or dedup). State what makes the rule inapplicable without that argument, or enable the rule",
+      "path": "/home/lars/projects/crm-stage-reasons2",
+      "reason": "Intake is PRG forms + server-side find-or-create gates (the /rest dedupe IS the idempotency); no at-least-once redelivery surface exists. Known gap (2026-11-27): the form_key replay guard is in memory, so a double-submit across a restart is not caught \u2014 accepted while the guard stays a UX aid rather than a safety gate (the domain decides converges).",
+      "scope": "effective",
+      "where": "scorecard waiver"
+     },
+     {
+      "kind": "locked-disable",
+      "message": "owner policy: locked rule S002 (missing-encryption-for-sensitive-payloads) is disabled: every journal is encrypted (ADR-0170). Remove it from rules.disable, or record an owner waiver: {\"policy\":{\"owner-waivers\":[{\"rule\":\"S002\",\"reason\":\"...\",\"until\":\"YYYY-MM-DD\"}]}}",
+      "path": "/home/lars/projects/crm-stage-reasons2",
+      "rule": "S002",
+      "scope": "effective",
+      "where": "rules.disable"
+     }
+    ]
+   },
+   "preset": "",
+   "repo": "crm-stage-reasons2",
+   "scorecard_waivers": [
+    "encryption",
+    "signing",
+    "otel",
+    "scheduling",
+    "idempotency",
+    "listing",
+    "schema",
+    "snapshot"
+   ],
+   "worktree_of": [
+    "crm",
+    "crm-stage-contactsets",
+    "crm-stage-golines",
+    "crm-stage-reasons",
+    "crm-stage-reasons2"
+   ]
+  },
+  {
+   "config": "/home/lars/projects/crm/.cqrs-lint.json",
+   "direct_requires": [
+    "catalog/v4",
+    "command/v4",
+    "commandlifecycle/v4",
+    "decider/v4",
+    "event/v4",
+    "id/v4",
+    "metaengine/projectionadapter/v4",
+    "metaengine/sqliteengine/v4",
+    "metaengine/v4",
+    "query/v4",
+    "record/v4",
+    "stack/sqlite/v4",
+    "stack/v4",
+    "system/v4"
+   ],
+   "disable_reasons": {},
+   "disables": [
+    "B032",
+    "E003",
+    "S002"
+   ],
+   "features": {
+    "command-flow": "commands",
+    "monetary": "on",
+    "server": true,
+    "snapshot": "off",
+    "soft-delete": true,
+    "store": "sqlite",
+    "transport": true
+   },
+   "keys": [
+    "baseline",
+    "features",
+    "rules",
+    "scorecard"
+   ],
+   "owner_waivers": [],
+   "path": "/home/lars/projects/crm",
+   "policy": {
+    "violations": [
+     {
+      "class": "single-user",
+      "kind": "refused-reason",
+      "message": "owner policy: refused reason in scorecard waiver: \"Same rationale as the S002 disable: the plaintext journal IS the product (greppable, exportable, restorable); LUKS protects the single-user laptop deployment.\" cites the refused class \"single-user\" (\"single-user\", \"single-operator\" and \"single-process\" are not arguments either). State what makes the rule inapplicable without that argument, or enable the rule",
+      "path": "/home/lars/projects/crm",
+      "reason": "Same rationale as the S002 disable: the plaintext journal IS the product (greppable, exportable, restorable); LUKS protects the single-user laptop deployment.",
+      "scope": "effective",
+      "where": "scorecard waiver"
+     },
+     {
+      "class": "full-disk-encryption",
+      "kind": "refused-reason",
+      "message": "owner policy: refused reason in scorecard waiver: \"Tamper-proofing is OS-level (LUKS, private repo); HMAC/Ed25519 event signing would break the portable greppable journal contract.\" cites the refused class \"full-disk-encryption\" (no deployment has full-disk encryption; \"protected by LUKS\" is false). State what makes the rule inapplicable without that argument, or enable the rule",
+      "path": "/home/lars/projects/crm",
+      "reason": "Tamper-proofing is OS-level (LUKS, private repo); HMAC/Ed25519 event signing would break the portable greppable journal contract.",
+      "scope": "effective",
+      "where": "scorecard waiver"
+     },
+     {
+      "class": "locality",
+      "kind": "refused-reason",
+      "message": "owner policy: refused reason in scorecard waiver: \"Single-user localhost tool with no distributed traces to correlate; the journal is the observability surface.\" cites the refused class \"locality\" (\"localhost\" and \"local-only\" are not arguments against signing, encryption, tracing or idempotency). State what makes the rule inapplicable without that argument, or enable the rule",
+      "path": "/home/lars/projects/crm",
+      "reason": "Single-user localhost tool with no distributed traces to correlate; the journal is the observability surface.",
+      "scope": "effective",
+      "where": "scorecard waiver"
+     },
+     {
+      "class": "synchronous-dispatch",
+      "kind": "refused-reason",
+      "message": "owner policy: refused reason in scorecard waiver: \"Intake is PRG forms + server-side find-or-create gates (the /rest dedupe IS the idempotency); no at-least-once redelivery surface exists. Known gap (2026-11-27): the form_key replay guard is in memory, so a double-submit across a restart is not caught \u2014 accepted while the guard stays a UX aid rather than a safety gate (the domain decides converges).\" cites the refused class \"synchronous-dispatch\" (\"dispatch is synchronous, nothing is redelivered\" is not a reason to skip idempotency or dedup). State what makes the rule inapplicable without that argument, or enable the rule",
+      "path": "/home/lars/projects/crm",
+      "reason": "Intake is PRG forms + server-side find-or-create gates (the /rest dedupe IS the idempotency); no at-least-once redelivery surface exists. Known gap (2026-11-27): the form_key replay guard is in memory, so a double-submit across a restart is not caught \u2014 accepted while the guard stays a UX aid rather than a safety gate (the domain decides converges).",
+      "scope": "effective",
+      "where": "scorecard waiver"
+     },
+     {
+      "kind": "locked-disable",
+      "message": "owner policy: locked rule S002 (missing-encryption-for-sensitive-payloads) is disabled: every journal is encrypted (ADR-0170). Remove it from rules.disable, or record an owner waiver: {\"policy\":{\"owner-waivers\":[{\"rule\":\"S002\",\"reason\":\"...\",\"until\":\"YYYY-MM-DD\"}]}}",
+      "path": "/home/lars/projects/crm",
+      "rule": "S002",
+      "scope": "effective",
+      "where": "rules.disable"
+     }
+    ]
+   },
+   "preset": "",
+   "repo": "crm",
+   "scorecard_waivers": [
+    "encryption",
+    "signing",
+    "otel",
+    "scheduling",
+    "idempotency",
+    "listing",
+    "schema",
+    "snapshot"
+   ],
+   "worktree_of": [
+    "crm",
+    "crm-stage-contactsets",
+    "crm-stage-golines",
+    "crm-stage-reasons",
+    "crm-stage-reasons2"
+   ]
+  },
+  {
+   "config": "/home/lars/projects/crush-daily/.cqrs-lint.json",
+   "direct_requires": [
+    "catalog/v4",
+    "command/v4",
+    "decider/v4",
+    "event/v4",
+    "event/v4/eventtest",
+    "id/v4",
+    "metadata/v4",
+    "middleware/v4",
+    "otel/v4",
+    "prometheus/v4",
+    "query/v4",
+    "snapshot/v4",
+    "storage/memory/v4",
+    "storage/v4",
+    "watermill/v4"
+   ],
+   "disable_reasons": {},
+   "disables": [
+    "A005",
+    "B005",
+    "B010",
+    "B017",
+    "B022",
+    "B029",
+    "B030",
+    "E023",
+    "F005",
+    "F008",
+    "F011",
+    "F016",
+    "F017",
+    "F022",
+    "F023",
+    "F024",
+    "F025",
+    "S006"
+   ],
+   "features": {},
+   "keys": [
+    "rules",
+    "scorecard"
+   ],
+   "owner_waivers": [],
+   "path": "/home/lars/projects/crush-daily",
+   "policy": {
+    "violations": [
+     {
+      "class": "locality",
+      "kind": "refused-reason",
+      "message": "owner policy: refused reason in scorecard waiver: \"single-operator deployment with a local journal; tamper-proofing buys nothing (ADR 0006)\" cites the refused class \"locality\" (\"localhost\" and \"local-only\" are not arguments against signing, encryption, tracing or idempotency). State what makes the rule inapplicable without that argument, or enable the rule",
+      "path": "/home/lars/projects/crush-daily",
+      "reason": "single-operator deployment with a local journal; tamper-proofing buys nothing (ADR 0006)",
+      "scope": "effective",
+      "where": "scorecard waiver"
+     },
+     {
+      "class": "schema-v1",
+      "kind": "refused-reason",
+      "message": "owner policy: refused reason in scorecard waiver: \"no payload schema has changed since WithSchemaVersion(1); an upcaster arrives with the first breaking change\" cites the refused class \"schema-v1\" (\"everything is schema v1\" setups get overwritten and the upcasters are forgotten). State what makes the rule inapplicable without that argument, or enable the rule",
+      "path": "/home/lars/projects/crush-daily",
+      "reason": "no payload schema has changed since WithSchemaVersion(1); an upcaster arrives with the first breaking change",
+      "scope": "effective",
+      "where": "scorecard waiver"
+     },
+     {
+      "class": "synchronous-dispatch",
+      "kind": "refused-reason",
+      "message": "owner policy: refused reason in scorecard waiver: \"the Watermill bus is the non-persistent in-process GoChannel (NewEventBus without WithBackend): nothing is stored, so there is no stream to resume and no redelivery\" cites the refused class \"synchronous-dispatch\" (\"dispatch is synchronous, nothing is redelivered\" is not a reason to skip idempotency or dedup). State what makes the rule inapplicable without that argument, or enable the rule",
+      "path": "/home/lars/projects/crush-daily",
+      "reason": "the Watermill bus is the non-persistent in-process GoChannel (NewEventBus without WithBackend): nothing is stored, so there is no stream to resume and no redelivery",
+      "scope": "effective",
+      "where": "scorecard waiver"
+     },
+     {
+      "kind": "locked-disable",
+      "message": "owner policy: locked rule F005 (no-schema-upcasters) is disabled: schema declarations and upcasters exist from day one (ADR-0170). Remove it from rules.disable, or record an owner waiver: {\"policy\":{\"owner-waivers\":[{\"rule\":\"F005\",\"reason\":\"...\",\"until\":\"YYYY-MM-DD\"}]}}",
+      "path": "/home/lars/projects/crush-daily",
+      "rule": "F005",
+      "scope": "effective",
+      "where": "rules.disable"
+     },
+     {
+      "kind": "locked-disable",
+      "message": "owner policy: locked rule S006 (financial-data-without-encryption) is disabled: financial payloads are encrypted (ADR-0170). Remove it from rules.disable, or record an owner waiver: {\"policy\":{\"owner-waivers\":[{\"rule\":\"S006\",\"reason\":\"...\",\"until\":\"YYYY-MM-DD\"}]}}",
+      "path": "/home/lars/projects/crush-daily",
+      "rule": "S006",
+      "scope": "effective",
+      "where": "rules.disable"
+     }
+    ]
+   },
+   "preset": "",
+   "repo": "crush-daily",
+   "scorecard_waivers": [
+    "encryption",
+    "signing",
+    "projectionhost",
+    "metaengine",
+    "schema",
+    "listing",
+    "dedup",
+    "idempotency",
+    "commandlifecycle",
+    "scheduling",
+    "deriver"
+   ],
+   "worktree_of": null
+  },
+  {
+   "config": "/home/lars/projects/dnsblockd/.cqrs-lint.json",
+   "direct_requires": [
+    "benchkit/v4",
+    "command/v4",
+    "event/v4",
+    "id/v4",
+    "metaengine/sqliteengine/v4",
+    "metaengine/v4",
+    "query/v4",
+    "record/v4",
+    "system/v4"
+   ],
+   "disable_reasons": {},
+   "disables": [
+    "D005",
+    "F005"
+   ],
+   "features": {},
+   "keys": [
+    "rules"
+   ],
+   "owner_waivers": [],
+   "path": "/home/lars/projects/dnsblockd",
+   "policy": {
+    "violations": [
+     {
+      "kind": "locked-disable",
+      "message": "owner policy: locked rule F005 (no-schema-upcasters) is disabled: schema declarations and upcasters exist from day one (ADR-0170). Remove it from rules.disable, or record an owner waiver: {\"policy\":{\"owner-waivers\":[{\"rule\":\"F005\",\"reason\":\"...\",\"until\":\"YYYY-MM-DD\"}]}}",
+      "path": "/home/lars/projects/dnsblockd",
+      "rule": "F005",
+      "scope": "effective",
+      "where": "rules.disable"
+     }
+    ]
+   },
+   "preset": "",
+   "repo": "dnsblockd",
+   "scorecard_waivers": [],
+   "worktree_of": null
+  },
+  {
+   "config": "/home/lars/projects/go-appkit/.cqrs-lint.json",
+   "direct_requires": [
+    "catalog/v4",
+    "command/v4",
+    "commandlifecycle/projections/v4",
+    "decider/v4",
+    "event/v4",
+    "id/v4",
+    "metaengine/sqliteengine/v4",
+    "metaengine/v4",
+    "middleware/v4",
+    "otel/v4",
+    "projection/v4",
+    "projectionhost/v4",
+    "query/v4",
+    "storage/memory/v4",
+    "system/v4",
+    "systemscenario/v4"
+   ],
+   "disable_reasons": {},
+   "disables": [
+    "A016",
+    "A024",
+    "E009",
+    "E014",
+    "F007",
+    "F032",
+    "V006"
+   ],
+   "features": {},
+   "keys": [
+    "rules"
+   ],
+   "owner_waivers": [],
+   "path": "/home/lars/projects/go-appkit",
+   "policy": {
+    "violations": [
+     {
+      "kind": "locked-disable",
+      "message": "owner policy: locked rule F032 (no-catalog-import) is disabled: catalog docs are generated for every domain (ADR-0170). Remove it from rules.disable, or record an owner waiver: {\"policy\":{\"owner-waivers\":[{\"rule\":\"F032\",\"reason\":\"...\",\"until\":\"YYYY-MM-DD\"}]}}",
+      "path": "/home/lars/projects/go-appkit",
+      "rule": "F032",
+      "scope": "effective",
+      "where": "rules.disable"
+     },
+     {
+      "kind": "locked-disable",
+      "message": "owner policy: locked rule F007 (no-idempotency-middleware) is disabled: command idempotency is mandatory under at-least-once dispatch (ADR-0170). Remove it from rules.disable, or record an owner waiver: {\"policy\":{\"owner-waivers\":[{\"rule\":\"F007\",\"reason\":\"...\",\"until\":\"YYYY-MM-DD\"}]}}",
+      "path": "/home/lars/projects/go-appkit",
+      "rule": "F007",
+      "scope": "effective",
+      "where": "rules.disable"
+     }
+    ]
+   },
+   "preset": "",
+   "repo": "go-appkit",
+   "scorecard_waivers": [],
+   "worktree_of": null
+  },
+  {
+   "config": "/home/lars/projects/go-credentials-store/.cqrs-lint.json",
+   "direct_requires": [
+    "command/v4",
+    "decider/v4",
+    "encryption/v4",
+    "event/v4",
+    "id/v4",
+    "metaengine/sqliteengine/v4",
+    "metaengine/v4",
+    "projectionhost/v4",
+    "query/v4",
+    "system/v4",
+    "systemscenario/v4"
+   ],
+   "disable_reasons": {},
+   "disables": [],
+   "features": {
+    "command-flow": "commands",
+    "domain": "security",
+    "snapshot": "off",
+    "store": "sqlite"
+   },
+   "keys": [
+    "features"
+   ],
+   "owner_waivers": [],
+   "path": "/home/lars/projects/go-credentials-store",
+   "policy": {
+    "violations": []
+   },
+   "preset": "",
+   "repo": "go-credentials-store",
+   "scorecard_waivers": [],
+   "worktree_of": null
+  },
+  {
+   "config": "/home/lars/projects/go-taskqueue/.cqrs-lint.json",
+   "direct_requires": [
+    "event/v4",
+    "id/v4",
+    "metaengine/sqliteengine/v4",
+    "metaengine/v4",
+    "projection/v4",
+    "projectionhost/v4",
+    "queue/v4",
+    "record/v4",
+    "system/v4"
+   ],
+   "disable_reasons": {},
+   "disables": [
+    "A009",
+    "A018",
+    "F032",
+    "V006"
+   ],
+   "features": {
+    "command-flow": "read-only"
+   },
+   "keys": [
+    "features",
+    "health",
+    "preset",
+    "rules"
+   ],
+   "owner_waivers": [],
+   "path": "/home/lars/projects/go-taskqueue",
+   "policy": {
+    "violations": [
+     {
+      "kind": "locked-disable",
+      "message": "owner policy: locked rule F032 (no-catalog-import) is disabled: catalog docs are generated for every domain (ADR-0170). Remove it from rules.disable, or record an owner waiver: {\"policy\":{\"owner-waivers\":[{\"rule\":\"F032\",\"reason\":\"...\",\"until\":\"YYYY-MM-DD\"}]}}",
+      "path": "/home/lars/projects/go-taskqueue",
+      "rule": "F032",
+      "scope": "effective",
+      "where": "rules.disable"
+     }
+    ]
+   },
+   "preset": "library-framework",
+   "repo": "go-taskqueue",
+   "scorecard_waivers": [],
+   "worktree_of": null
+  },
+  {
+   "config": "/home/lars/projects/graph-features-language/.cqrs-lint.json",
+   "direct_requires": [
+    "command/v4",
+    "decider/v4",
+    "deriver/v4",
+    "event/v4",
+    "id/v4",
+    "metaengine/v4",
+    "system/v4",
+    "systemscenario/v4"
+   ],
+   "disable_reasons": {
+    "A018": "fixture domains declare wiring only; the GENERATED systemscenario specs do the dispatching, so the packages intentionally call no Save/Publish themselves",
+    "C009": "all findings are deliberate fixture must-setup panics (system.DomainConfig.Commands closures cannot return errors; StreamID/command construction from package constants cannot fail; saga's async derived-dispatch panic is the ADR-0154-sanctioned loud failure); cmd/ and pkg/ contain zero panics and must keep it that way",
+    "E004": "catalog-family rule assumes a Go-side catalog exists; GFL's catalog is its .gfl spec corpus exported by pkg/export",
+    "E006": "false positive: both fixtures declare declarative projections (system.Count(...).On(...) in examples/counter and examples/saga) that the AST rule cannot trace",
+    "F005": "the fixtures stamp explicit schemaVersion 1 (the initial version); upcasters translate pre-v2 stored events and only exist after a first schema change, which frozen test scaffolding never undergoes",
+    "F032": "GFL is a DSL compiler: domain truth is .gfl specs and docs come from its own pkg/export EventCatalog exporter; deriving a Go systemcatalog over the fixture domains would be dead code with no consumer"
+   },
+   "disables": [
+    "A018",
+    "C009",
+    "E004",
+    "E006",
+    "F005",
+    "F032"
+   ],
+   "features": {},
+   "keys": [
+    "rules"
+   ],
+   "owner_waivers": [],
+   "path": "/home/lars/projects/graph-features-language",
+   "policy": {
+    "violations": [
+     {
+      "class": "schema-v1",
+      "kind": "refused-reason",
+      "message": "owner policy: refused reason in disable-reasons for F005: \"the fixtures stamp explicit schemaVersion 1 (the initial version); upcasters translate pre-v2 stored events and only exist after a first schema change, which frozen test scaffolding never undergoes\" cites the refused class \"schema-v1\" (\"everything is schema v1\" setups get overwritten and the upcasters are forgotten). State what makes the rule inapplicable without that argument, or enable the rule",
+      "path": "/home/lars/projects/graph-features-language",
+      "reason": "the fixtures stamp explicit schemaVersion 1 (the initial version); upcasters translate pre-v2 stored events and only exist after a first schema change, which frozen test scaffolding never undergoes",
+      "rule": "F005",
+      "scope": "effective",
+      "where": "disable-reasons for F005"
+     },
+     {
+      "kind": "locked-disable",
+      "message": "owner policy: locked rule F032 (no-catalog-import) is disabled: catalog docs are generated for every domain (ADR-0170). Remove it from rules.disable, or record an owner waiver: {\"policy\":{\"owner-waivers\":[{\"rule\":\"F032\",\"reason\":\"...\",\"until\":\"YYYY-MM-DD\"}]}}",
+      "path": "/home/lars/projects/graph-features-language",
+      "rule": "F032",
+      "scope": "effective",
+      "where": "rules.disable"
+     },
+     {
+      "kind": "locked-disable",
+      "message": "owner policy: locked rule F005 (no-schema-upcasters) is disabled: schema declarations and upcasters exist from day one (ADR-0170). Remove it from rules.disable, or record an owner waiver: {\"policy\":{\"owner-waivers\":[{\"rule\":\"F005\",\"reason\":\"...\",\"until\":\"YYYY-MM-DD\"}]}}",
+      "path": "/home/lars/projects/graph-features-language",
+      "rule": "F005",
+      "scope": "effective",
+      "where": "rules.disable"
+     }
+    ]
+   },
+   "preset": "",
+   "repo": "graph-features-language",
+   "scorecard_waivers": [],
+   "worktree_of": null
+  },
+  {
+   "config": "/home/lars/projects/index/.cqrs-lint.json",
+   "direct_requires": [
+    "command/v4",
+    "decider/v4",
+    "event/v4",
+    "id/v4",
+    "metaengine/projectionadapter/v4",
+    "metaengine/sqliteengine/v4",
+    "metaengine/v4",
+    "middleware/v4",
+    "otel/v4",
+    "projectionhost/v4",
+    "record/v4",
+    "scheduling/engine/v4",
+    "scheduling/v4",
+    "snapshot/v4",
+    "system/v4"
+   ],
+   "disable_reasons": {},
+   "disables": [
+    "A009",
+    "A013",
+    "B004",
+    "B005",
+    "C013",
+    "C035",
+    "D013",
+    "E005",
+    "E014",
+    "F004",
+    "F019",
+    "F028",
+    "F032",
+    "V003",
+    "V006"
+   ],
+   "features": {
+    "server": true,
+    "tracing": "off"
+   },
+   "keys": [
+    "features",
+    "rules"
+   ],
+   "owner_waivers": [],
+   "path": "/home/lars/projects/index",
+   "policy": {
+    "violations": [
+     {
+      "kind": "locked-disable",
+      "message": "owner policy: locked rule F032 (no-catalog-import) is disabled: catalog docs are generated for every domain (ADR-0170). Remove it from rules.disable, or record an owner waiver: {\"policy\":{\"owner-waivers\":[{\"rule\":\"F032\",\"reason\":\"...\",\"until\":\"YYYY-MM-DD\"}]}}",
+      "path": "/home/lars/projects/index",
+      "rule": "F032",
+      "scope": "effective",
+      "where": "rules.disable"
+     },
+     {
+      "kind": "locked-disable",
+      "message": "owner policy: locked rule D013 (missing-schema-version) is disabled: every event is stamped with its schema version (ADR-0170). Remove it from rules.disable, or record an owner waiver: {\"policy\":{\"owner-waivers\":[{\"rule\":\"D013\",\"reason\":\"...\",\"until\":\"YYYY-MM-DD\"}]}}",
+      "path": "/home/lars/projects/index",
+      "rule": "D013",
+      "scope": "effective",
+      "where": "rules.disable"
+     },
+     {
+      "kind": "locked-disable",
+      "message": "owner policy: locked rule F004 (no-prometheus-metrics) is disabled: Prometheus metrics are expected in every process (ADR-0170). Remove it from rules.disable, or record an owner waiver: {\"policy\":{\"owner-waivers\":[{\"rule\":\"F004\",\"reason\":\"...\",\"until\":\"YYYY-MM-DD\"}]}}",
+      "path": "/home/lars/projects/index",
+      "rule": "F004",
+      "scope": "effective",
+      "where": "rules.disable"
+     }
+    ]
+   },
+   "preset": "",
+   "repo": "index",
+   "scorecard_waivers": [],
+   "worktree_of": null
+  },
+  {
+   "config": "/home/lars/projects/invoices/.cqrs-lint.json",
+   "direct_requires": [
+    "catalog/v4",
+    "command/v4",
+    "commandlifecycle/projections/v4",
+    "commandlifecycle/v4",
+    "decider/v4",
+    "event/v4",
+    "id/v4",
+    "metaengine/projectionadapter/v4",
+    "metaengine/sqliteengine/v4",
+    "metaengine/v4",
+    "projectionhost/v4",
+    "record/v4",
+    "schema/v4",
+    "system/v4",
+    "systemscenario/v4"
+   ],
+   "disable_reasons": {},
+   "disables": [
+    "S006"
+   ],
+   "features": {
+    "server-local": true
+   },
+   "keys": [
+    "features",
+    "rules"
+   ],
+   "owner_waivers": [],
+   "path": "/home/lars/projects/invoices",
+   "policy": {
+    "violations": [
+     {
+      "kind": "locked-disable",
+      "message": "owner policy: locked rule S006 (financial-data-without-encryption) is disabled: financial payloads are encrypted (ADR-0170). Remove it from rules.disable, or record an owner waiver: {\"policy\":{\"owner-waivers\":[{\"rule\":\"S006\",\"reason\":\"...\",\"until\":\"YYYY-MM-DD\"}]}}",
+      "path": "/home/lars/projects/invoices",
+      "rule": "S006",
+      "scope": "effective",
+      "where": "rules.disable"
+     }
+    ]
+   },
+   "preset": "",
+   "repo": "invoices",
+   "scorecard_waivers": [],
+   "worktree_of": null
+  },
+  {
+   "config": "/home/lars/projects/journal/.cqrs-lint.json",
+   "direct_requires": [
+    "catalog/v4",
+    "command/v4",
+    "decider/v4",
+    "event/v4",
+    "id/v4",
+    "metaengine/projectionadapter/v4",
+    "metaengine/sqliteengine/v4",
+    "metaengine/v4",
+    "middleware/v4",
+    "otel/v4",
+    "record/v4",
+    "schema/v4",
+    "storage/v4",
+    "system/v4",
+    "systemcatalog/v4"
+   ],
+   "disable_reasons": {},
+   "disables": [
+    "A024",
+    "E023",
+    "F005",
+    "F007",
+    "F009",
+    "F021",
+    "F026",
+    "S006"
+   ],
+   "features": {
+    "async-bus": true,
+    "command-flow": "commands",
+    "domain": "financial",
+    "server": false,
+    "snapshot": "off",
+    "soft-delete": false,
+    "store": "sqlite",
+    "tracing": "off",
+    "transport": false
+   },
+   "keys": [
+    "features",
+    "format",
+    "min-confidence",
+    "min-severity",
+    "preset",
+    "rules"
+   ],
+   "owner_waivers": [],
+   "path": "/home/lars/projects/journal",
+   "policy": {
+    "violations": [
+     {
+      "kind": "locked-disable",
+      "message": "owner policy: locked rule S006 (financial-data-without-encryption) is disabled: financial payloads are encrypted (ADR-0170). Remove it from rules.disable, or record an owner waiver: {\"policy\":{\"owner-waivers\":[{\"rule\":\"S006\",\"reason\":\"...\",\"until\":\"YYYY-MM-DD\"}]}}",
+      "path": "/home/lars/projects/journal",
+      "rule": "S006",
+      "scope": "effective",
+      "where": "rules.disable"
+     },
+     {
+      "kind": "locked-disable",
+      "message": "owner policy: locked rule F005 (no-schema-upcasters) is disabled: schema declarations and upcasters exist from day one (ADR-0170). Remove it from rules.disable, or record an owner waiver: {\"policy\":{\"owner-waivers\":[{\"rule\":\"F005\",\"reason\":\"...\",\"until\":\"YYYY-MM-DD\"}]}}",
+      "path": "/home/lars/projects/journal",
+      "rule": "F005",
+      "scope": "effective",
+      "where": "rules.disable"
+     },
+     {
+      "kind": "locked-disable",
+      "message": "owner policy: locked rule F007 (no-idempotency-middleware) is disabled: command idempotency is mandatory under at-least-once dispatch (ADR-0170). Remove it from rules.disable, or record an owner waiver: {\"policy\":{\"owner-waivers\":[{\"rule\":\"F007\",\"reason\":\"...\",\"until\":\"YYYY-MM-DD\"}]}}",
+      "path": "/home/lars/projects/journal",
+      "rule": "F007",
+      "scope": "effective",
+      "where": "rules.disable"
+     }
+    ]
+   },
+   "preset": "",
+   "repo": "journal",
+   "scorecard_waivers": [],
+   "worktree_of": null
+  },
+  {
+   "config": "/home/lars/projects/media-atlas/.cqrs-lint.json",
+   "direct_requires": [
+    "command/v4",
+    "decider/v4",
+    "event/v4",
+    "id/v4",
+    "metaengine/sqliteengine/v4",
+    "metaengine/v4",
+    "projectionhost/v4",
+    "record/v4",
+    "system/v4",
+    "systemscenario/v4"
+   ],
+   "disable_reasons": {},
+   "disables": [
+    "F032"
+   ],
+   "features": {},
+   "keys": [
+    "rules"
+   ],
+   "owner_waivers": [],
+   "path": "/home/lars/projects/media-atlas",
+   "policy": {
+    "violations": [
+     {
+      "kind": "locked-disable",
+      "message": "owner policy: locked rule F032 (no-catalog-import) is disabled: catalog docs are generated for every domain (ADR-0170). Remove it from rules.disable, or record an owner waiver: {\"policy\":{\"owner-waivers\":[{\"rule\":\"F032\",\"reason\":\"...\",\"until\":\"YYYY-MM-DD\"}]}}",
+      "path": "/home/lars/projects/media-atlas",
+      "rule": "F032",
+      "scope": "effective",
+      "where": "rules.disable"
+     }
+    ]
+   },
+   "preset": "",
+   "repo": "media-atlas",
+   "scorecard_waivers": [],
+   "worktree_of": null
+  },
+  {
+   "config": "/home/lars/projects/nsfw-classifier/.cqrs-lint.json",
+   "direct_requires": [
+    "command/v4",
+    "decider/v4",
+    "event/v4",
+    "id/v4",
+    "metaengine/projectionadapter/v4",
+    "metaengine/sqliteengine/v4",
+    "metaengine/v4",
+    "query/v4",
+    "record/v4",
+    "system/v4"
+   ],
+   "disable_reasons": {},
+   "disables": [
+    "A009",
+    "A032",
+    "F003",
+    "F004",
+    "F007",
+    "F028",
+    "F032",
+    "V006"
+   ],
+   "features": {
+    "command-flow": "commands",
+    "server": true,
+    "snapshot": "off",
+    "soft-delete": true,
+    "store": "sqlite",
+    "tracing": "off",
+    "transport": true
+   },
+   "keys": [
+    "features",
+    "rules"
+   ],
+   "owner_waivers": [],
+   "path": "/home/lars/projects/nsfw-classifier",
+   "policy": {
+    "violations": [
+     {
+      "kind": "locked-disable",
+      "message": "owner policy: locked rule F007 (no-idempotency-middleware) is disabled: command idempotency is mandatory under at-least-once dispatch (ADR-0170). Remove it from rules.disable, or record an owner waiver: {\"policy\":{\"owner-waivers\":[{\"rule\":\"F007\",\"reason\":\"...\",\"until\":\"YYYY-MM-DD\"}]}}",
+      "path": "/home/lars/projects/nsfw-classifier",
+      "rule": "F007",
+      "scope": "effective",
+      "where": "rules.disable"
+     },
+     {
+      "kind": "locked-disable",
+      "message": "owner policy: locked rule F003 (no-otel-tracing) is disabled: OTel tracing is expected in every process (ADR-0170). Remove it from rules.disable, or record an owner waiver: {\"policy\":{\"owner-waivers\":[{\"rule\":\"F003\",\"reason\":\"...\",\"until\":\"YYYY-MM-DD\"}]}}",
+      "path": "/home/lars/projects/nsfw-classifier",
+      "rule": "F003",
+      "scope": "effective",
+      "where": "rules.disable"
+     },
+     {
+      "kind": "locked-disable",
+      "message": "owner policy: locked rule F004 (no-prometheus-metrics) is disabled: Prometheus metrics are expected in every process (ADR-0170). Remove it from rules.disable, or record an owner waiver: {\"policy\":{\"owner-waivers\":[{\"rule\":\"F004\",\"reason\":\"...\",\"until\":\"YYYY-MM-DD\"}]}}",
+      "path": "/home/lars/projects/nsfw-classifier",
+      "rule": "F004",
+      "scope": "effective",
+      "where": "rules.disable"
+     },
+     {
+      "kind": "locked-disable",
+      "message": "owner policy: locked rule F032 (no-catalog-import) is disabled: catalog docs are generated for every domain (ADR-0170). Remove it from rules.disable, or record an owner waiver: {\"policy\":{\"owner-waivers\":[{\"rule\":\"F032\",\"reason\":\"...\",\"until\":\"YYYY-MM-DD\"}]}}",
+      "path": "/home/lars/projects/nsfw-classifier",
+      "rule": "F032",
+      "scope": "effective",
+      "where": "rules.disable"
+     }
+    ]
+   },
+   "preset": "",
+   "repo": "nsfw-classifier",
+   "scorecard_waivers": [],
+   "worktree_of": null
+  },
+  {
+   "config": "/home/lars/projects/profileagent/.cqrs-lint.json",
+   "direct_requires": [
+    "catalog/v4",
+    "command/v4",
+    "decider/v4",
+    "encryption/v4",
+    "event/v4",
+    "id/v4",
+    "metaengine/sqliteengine/v4",
+    "metaengine/v4",
+    "middleware/v4",
+    "query/v4",
+    "scheduling/engine/v4",
+    "scheduling/v4",
+    "snapshot/v4",
+    "system/v4",
+    "systemscenario/v4"
+   ],
+   "disable_reasons": {},
+   "disables": [
+    "A016",
+    "B004",
+    "B005",
+    "B010",
+    "C013",
+    "F005",
+    "F007",
+    "F016"
+   ],
+   "features": {},
+   "keys": [
+    "rules"
+   ],
+   "owner_waivers": [],
+   "path": "/home/lars/projects/profileagent",
+   "policy": {
+    "violations": [
+     {
+      "kind": "locked-disable",
+      "message": "owner policy: locked rule F007 (no-idempotency-middleware) is disabled: command idempotency is mandatory under at-least-once dispatch (ADR-0170). Remove it from rules.disable, or record an owner waiver: {\"policy\":{\"owner-waivers\":[{\"rule\":\"F007\",\"reason\":\"...\",\"until\":\"YYYY-MM-DD\"}]}}",
+      "path": "/home/lars/projects/profileagent",
+      "rule": "F007",
+      "scope": "effective",
+      "where": "rules.disable"
+     },
+     {
+      "kind": "locked-disable",
+      "message": "owner policy: locked rule F005 (no-schema-upcasters) is disabled: schema declarations and upcasters exist from day one (ADR-0170). Remove it from rules.disable, or record an owner waiver: {\"policy\":{\"owner-waivers\":[{\"rule\":\"F005\",\"reason\":\"...\",\"until\":\"YYYY-MM-DD\"}]}}",
+      "path": "/home/lars/projects/profileagent",
+      "rule": "F005",
+      "scope": "effective",
+      "where": "rules.disable"
+     }
+    ]
+   },
+   "preset": "",
+   "repo": "profileagent",
+   "scorecard_waivers": [],
+   "worktree_of": null
+  },
+  {
+   "config": "/home/lars/projects/quotaboard/.cqrs-lint.json",
+   "direct_requires": [
+    "catalog/v4",
+    "command/v4",
+    "decider/v4",
+    "event/v4",
+    "id/v4",
+    "metaengine/projectionadapter/v4",
+    "metaengine/sqliteengine/v4",
+    "metaengine/v4",
+    "middleware/v4",
+    "query/v4",
+    "record/v4",
+    "snapshot/v4",
+    "system/v4",
+    "systemcatalog/v4"
+   ],
+   "disable_reasons": {
+    "F005": "journal is v1-only (quota.snapshot.recorded; a journal test pins SchemaVersion()==1); an upcaster arrives with the first v2 schema, so revisit then"
+   },
+   "disables": [
+    "F005"
+   ],
+   "features": {},
+   "keys": [
+    "rules"
+   ],
+   "owner_waivers": [],
+   "path": "/home/lars/projects/quotaboard",
+   "policy": {
+    "violations": [
+     {
+      "kind": "locked-disable",
+      "message": "owner policy: locked rule F005 (no-schema-upcasters) is disabled: schema declarations and upcasters exist from day one (ADR-0170). Remove it from rules.disable, or record an owner waiver: {\"policy\":{\"owner-waivers\":[{\"rule\":\"F005\",\"reason\":\"...\",\"until\":\"YYYY-MM-DD\"}]}}",
+      "path": "/home/lars/projects/quotaboard",
+      "rule": "F005",
+      "scope": "effective",
+      "where": "rules.disable"
+     }
+    ]
+   },
+   "preset": "",
+   "repo": "quotaboard",
+   "scorecard_waivers": [],
+   "worktree_of": null
+  },
+  {
+   "config": "/home/lars/projects/webphone/.cqrs-lint.json",
+   "direct_requires": [
+    "catalog/v4",
+    "command/v4",
+    "decider/v4",
+    "event/v4",
+    "id/v4",
+    "metaengine/sqliteengine/v4",
+    "metaengine/v4",
+    "projectionhost/v4",
+    "record/v4",
+    "snapshot/v4",
+    "system/v4"
+   ],
+   "disable_reasons": {
+    "B004": "cqrs-gen codegen declined: commands are hand-curated structs wired through system.RegisterCommand closures, reviewed like every other seam. No external Go consumers exist (single go.mod, ratified); a codegen step adds toolchain tax for zero gain \u2014 the same posture as the rejected cqrs-htmx setup bundle.",
+    "B007": "Explicit handler registrations ARE the route table here: each line carries its own limiter bucket (composeLimiter/contactsTemplLimiter/stateTemplLimiter classes) and middleware. AGENTS.md buckets the lanes explicitly; a loop or variadic indirection would hide the per-lane cost the buckets doctrine depends on.",
+    "B010": "Same cqrs-gen decline as B004: the catalog.Event registrations are hand-curated and reviewable.",
+    "C044": "The prefixed .String() form IS the internal key form here, used SYMMETRICALLY: metaengine collection keys, journal payload strings and fold comparisons all write AND read via .String(), and the parse doors (domain mustID parsers) accept both forms. No mixed-form bug exists; moving keys to bare .Get() values is a versioned data migration (stored collection keys AND historical journal bytes change shape) \u2014 priced as a dedicated train, not a lint cleanup. Reopen only via that migration train.",
+    "D005": "Detector misattribution: the rule takes the FIRST version-like token on any line mentioning go-cqrs-lite as the doc's version claim, so AGENTS.md lines naming sibling modules (metaengine v4.21.0 was the WithCapPerGroup release note; go.mod carries v4.23.0) false-positive. Evidence + repro drafted upstream (BuildFlow docs/drafts/cqrs-lint-d005-first-token-misattribution.md). Re-enable when the token-attachment fix ships.",
+    "E014": "Read-your-writes is owned by the D7 awaitOwnWrite worker checkpoint (250ms budget) \u2014 AGENTS.md owns that ruling; this detector cannot see the projectionhost seam it wraps. Revisit only if awaitOwnWrite is ever retired.",
+    "F028": "Logging is injected: slog loggers are threaded through handlers and Deps; slog.SetDefault is deliberately never used."
+   },
+   "disables": [
+    "B004",
+    "B007",
+    "B010",
+    "C044",
+    "D005",
+    "E014",
+    "F028"
+   ],
+   "features": {
+    "async-bus": false,
+    "command-flow": "commands",
+    "domain": "internal",
+    "metaengine": true,
+    "monetary": "off",
+    "server": true,
+    "server-local": false,
+    "snapshot": "on",
+    "soft-delete": false,
+    "store": "sqlite",
+    "transport": true
+   },
+   "keys": [
+    "features",
+    "rules",
+    "scorecard"
+   ],
+   "owner_waivers": [],
+   "path": "/home/lars/projects/webphone",
+   "policy": {
+    "violations": []
+   },
+   "preset": "",
+   "repo": "webphone",
+   "scorecard_waivers": [
+    "stack/bbolt",
+    "stack/duckdb",
+    "stack/mysql",
+    "stack/pebble",
+    "stack/postgres",
+    "stack/turso",
+    "stack/metaengine",
+    "graph",
+    "kv",
+    "listing",
+    "deriver",
+    "watermill"
+   ],
+   "worktree_of": null
+  }
+ ],
+ "repos_with_violations": 26,
+ "rule_tally": {
+  "A005": 1,
+  "A009": 8,
+  "A013": 3,
+  "A015": 1,
+  "A016": 2,
+  "A017": 1,
+  "A018": 4,
+  "A024": 2,
+  "A025": 1,
+  "A026": 1,
+  "A032": 2,
+  "B004": 4,
+  "B005": 3,
+  "B007": 2,
+  "B010": 3,
+  "B014": 1,
+  "B017": 1,
+  "B022": 1,
+  "B025": 1,
+  "B029": 3,
+  "B030": 3,
+  "B032": 1,
+  "C009": 1,
+  "C013": 3,
+  "C014": 1,
+  "C023": 1,
+  "C035": 1,
+  "C040": 1,
+  "C044": 2,
+  "D003": 2,
+  "D005": 6,
+  "D013": 2,
+  "E003": 7,
+  "E004": 3,
+  "E005": 1,
+  "E006": 2,
+  "E009": 1,
+  "E014": 7,
+  "E016": 1,
+  "E023": 5,
+  "F002": 3,
+  "F003": 3,
+  "F004": 6,
+  "F005": 11,
+  "F006": 2,
+  "F007": 6,
+  "F008": 1,
+  "F009": 6,
+  "F010": 2,
+  "F011": 6,
+  "F015": 2,
+  "F016": 2,
+  "F017": 1,
+  "F019": 1,
+  "F021": 1,
+  "F022": 3,
+  "F023": 2,
+  "F024": 2,
+  "F025": 2,
+  "F026": 1,
+  "F028": 7,
+  "F029": 2,
+  "F032": 8,
+  "P012": 1,
+  "P013": 1,
+  "S001": 1,
+  "S002": 7,
+  "S003": 3,
+  "S006": 4,
+  "S007": 2,
+  "S008": 1,
+  "V003": 2,
+  "V006": 6,
+  "V007": 1
+ },
+ "total_violations": 76,
+ "violations_per_repo": {
+  "BuildFlow": 0,
+  "CV": 6,
+  "ChastityAPI": 2,
+  "Code-To-CV-Agent": 2,
+  "Cyberdom": 3,
+  "DiscordSync": 1,
+  "InboxClean": 0,
+  "KeyHolderAI": 3,
+  "PapDashboard": 0,
+  "Zlota44": 0,
+  "bank-sync": 1,
+  "browser-history": 0,
+  "cqrs-htmx": 3,
+  "cqrs-htmx-w3": 3,
+  "crm": 5,
+  "crm-stage-contactsets": 5,
+  "crm-stage-golines": 5,
+  "crm-stage-reasons": 5,
+  "crm-stage-reasons2": 5,
+  "crush-daily": 5,
+  "dnsblockd": 1,
+  "go-appkit": 2,
+  "go-credentials-store": 0,
+  "go-taskqueue": 1,
+  "graph-features-language": 3,
+  "index": 3,
+  "invoices": 1,
+  "journal": 3,
+  "media-atlas": 1,
+  "nsfw-classifier": 4,
+  "profileagent": 2,
+  "quotaboard": 1,
+  "webphone": 0
+ },
+ "worktrees": {
+  "cqrs-htmx": [
+   "cqrs-htmx",
+   "cqrs-htmx-w3"
+  ],
+  "cqrs-htmx-w3": [
+   "cqrs-htmx",
+   "cqrs-htmx-w3"
+  ],
+  "crm": [
+   "crm",
+   "crm-stage-contactsets",
+   "crm-stage-golines",
+   "crm-stage-reasons",
+   "crm-stage-reasons2"
+  ],
+  "crm-stage-contactsets": [
+   "crm",
+   "crm-stage-contactsets",
+   "crm-stage-golines",
+   "crm-stage-reasons",
+   "crm-stage-reasons2"
+  ],
+  "crm-stage-golines": [
+   "crm",
+   "crm-stage-contactsets",
+   "crm-stage-golines",
+   "crm-stage-reasons",
+   "crm-stage-reasons2"
+  ],
+  "crm-stage-reasons": [
+   "crm",
+   "crm-stage-contactsets",
+   "crm-stage-golines",
+   "crm-stage-reasons",
+   "crm-stage-reasons2"
+  ],
+  "crm-stage-reasons2": [
+   "crm",
+   "crm-stage-contactsets",
+   "crm-stage-golines",
+   "crm-stage-reasons",
+   "crm-stage-reasons2"
+  ]
+ }
+}
