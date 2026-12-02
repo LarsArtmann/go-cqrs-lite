@@ -173,6 +173,16 @@ if [ -n "$(staged 'go\.(mod|work|sum)$')" ]; then
 	fi
 fi
 
+# The hook edits itself: refuse a commit whose hook source is staged without
+# the installed copy re-synced (scripts/check-hook-sync.sh).
+if [ -n "$(staged '^scripts/pre-commit\.sh$')" ]; then
+	echo "==> Hook sync check (commit touches scripts/pre-commit.sh)"
+	if ! bash scripts/check-hook-sync.sh; then
+		echo "ERROR: edit scripts/pre-commit.sh, then run: bash scripts/install-hooks.sh"
+		exit 1
+	fi
+fi
+
 if [ -n "$(staged 'go\.mod$')" ]; then
 	echo "==> Version drift check (commit touches go.mod)"
 	if ! bash scripts/check-version-drift.sh; then

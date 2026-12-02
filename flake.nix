@@ -1494,6 +1494,7 @@
                   ${pkgs.bash}/bin/bash "$PWD/scripts/check-buildcache-capacity.sh" --self-test
                   ${pkgs.bash}/bin/bash "$PWD/scripts/check-cqrs-lint-cli.sh" --self-test
                   ${pkgs.bash}/bin/bash "$PWD/scripts/census-lint-configs.sh" --self-test
+                  ${pkgs.bash}/bin/bash "$PWD/scripts/check-hook-sync.sh" --self-test
                   ${pkgs.bash}/bin/bash "$PWD/scripts/check-changelog-coverage.sh" --self-test
                   ${pkgs.bash}/bin/bash "$PWD/scripts/probe-proxy-tags.sh" --self-test
                   ${pkgs.bash}/bin/bash "$PWD/scripts/check-nix-hashes.sh" --self-test

@@ -20,7 +20,8 @@ import json
 import os
 import re
 import subprocess
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 PREFIX = "github.com/larsartmann/go-cqrs-lite/"
 REQUIRE_RE = re.compile(
@@ -85,7 +86,7 @@ def direct_requires(repo_dir: str) -> list[str]:
                             continue
                         match = REQUIRE_RE.match(line.rstrip("\n"))
                         if match and not match.group(3):
-                            mods.add(match.group(1)[len(PREFIX):])
+                            mods.add(match.group(1)[len(PREFIX) :])
             except OSError:
                 pass
     return sorted(mods)
@@ -136,10 +137,12 @@ def read_repo(cfg_path: str, run_policy: PolicyRunner) -> dict[str, Any]:
     record["disables"] = sorted(rules.get("disable", []))
     record["disable_reasons"] = rules.get("disable-reasons", {})
     record["scorecard_waivers"] = [
-        waiver.get("key", "") for waiver in parsed.get("scorecard", {}).get("waivers", [])
+        waiver.get("key", "")
+        for waiver in parsed.get("scorecard", {}).get("waivers", [])
     ]
     record["owner_waivers"] = [
-        waiver.get("rule", "") for waiver in parsed.get("policy", {}).get("owner-waivers", [])
+        waiver.get("rule", "")
+        for waiver in parsed.get("policy", {}).get("owner-waivers", [])
     ]
     record["direct_requires"] = direct_requires(repo_dir)
     record["policy"] = run_policy(repo_dir)
@@ -153,7 +156,8 @@ def census(fleet_root: str, run_policy: PolicyRunner) -> dict[str, Any]:
     # The library itself and its worktrees (go-cqrs-lite*) are not consumers
     # of their own policy; census-fleet.sh applies the same exclusion.
     configs = [
-        path for path in configs
+        path
+        for path in configs
         if not os.path.basename(os.path.dirname(path)).startswith("go-cqrs-lite")
     ]
     repos = [read_repo(path, run_policy) for path in configs]
@@ -194,7 +198,8 @@ def census(fleet_root: str, run_policy: PolicyRunner) -> dict[str, Any]:
     ]
     all_modules = sorted({mod for record in repos for mod in record["direct_requires"]})
     adoption = {
-        mod: sorted(r["repo"] for r in repos if mod in r["direct_requires"]) for mod in all_modules
+        mod: sorted(r["repo"] for r in repos if mod in r["direct_requires"])
+        for mod in all_modules
     }
     violations_per_repo = {
         record["repo"]: len(record["policy"].get("violations", [])) for record in repos
@@ -224,9 +229,13 @@ def census(fleet_root: str, run_policy: PolicyRunner) -> dict[str, Any]:
         "refused_class_violations": refused,
         "owner_waivers_recorded": sum(len(r["owner_waivers"]) for r in repos),
         "violations_per_repo": dict(sorted(violations_per_repo.items())),
-        "repos_with_violations": sum(1 for count in violations_per_repo.values() if count > 0),
+        "repos_with_violations": sum(
+            1 for count in violations_per_repo.values() if count > 0
+        ),
         "total_violations": sum(violations_per_repo.values()),
-        "locked_disable_tally": dict(sorted(locked_tally.items(), key=lambda kv: (-kv[1], kv[0]))),
+        "locked_disable_tally": dict(
+            sorted(locked_tally.items(), key=lambda kv: (-kv[1], kv[0]))
+        ),
         "repos": repos,
     }
 
@@ -257,17 +266,27 @@ def make_policy_runner(bin_path: str) -> PolicyRunner:
 
 def render_summary(census_data: dict[str, Any]) -> str:
     """The human summary of one census artifact."""
+    locked = sum(census_data["locked_disable_tally"].values())
+    refused = len(census_data["refused_class_violations"])
     lines = [
-        f"configs: {census_data['config_count']}  repos: {census_data['repo_count']}  "
-        f"disable entries: {census_data['disable_entries']}",
-        f"owner-policy violations: {census_data['total_violations']} across "
-        f"{census_data['repos_with_violations']} repos; owner waivers recorded: "
-        f"{census_data['owner_waivers_recorded']}",
-        f"locked-rule disables (linter): {sum(census_data['locked_disable_tally'].values())}; "
-        f"refused-class reasons (linter): {len(census_data['refused_class_violations'])}; "
-        f"rejected-premise grep hits: {census_data['rejected_premise_hits']}",
+        (
+            f"configs: {census_data['config_count']}  repos: {census_data['repo_count']}"
+            f"  disable entries: {census_data['disable_entries']}"
+        ),
+        (
+            f"owner-policy violations: {census_data['total_violations']} across "
+            f"{census_data['repos_with_violations']} repos; owner waivers recorded: "
+            f"{census_data['owner_waivers_recorded']}"
+        ),
+        (
+            f"locked-rule disables (linter): {locked}; "
+            f"refused-class reasons (linter): {refused}; "
+            f"rejected-premise grep hits: {census_data['rejected_premise_hits']}"
+        ),
         "family tally: "
-        + ", ".join(f"{key}={value}" for key, value in census_data["family_tally"].items()),
+        + ", ".join(
+            f"{key}={value}" for key, value in census_data["family_tally"].items()
+        ),
     ]
     if census_data["parse_errors"] or census_data["policy_errors"]:
         lines.append(
