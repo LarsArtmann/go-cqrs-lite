@@ -26,15 +26,15 @@ var (
 	ErrRefusedReason = policy.ErrRefused
 )
 
-// CheckPolicy validates this config against the owner policy (ADR-0170).
-// See policy.Check.
-func (p ProjectConfig) CheckPolicy() error {
+// PolicyViolations lists every owner-policy violation of this config with
+// its class and rule, in check order. See policy.Violations.
+func (p ProjectConfig) PolicyViolations() []policy.Violation {
 	waivedReasons := make([]string, 0, len(p.Scorecard.Waivers))
 	for _, w := range p.Scorecard.Waivers {
 		waivedReasons = append(waivedReasons, w.Reason)
 	}
 
-	return policy.Check(
+	return policy.Violations(
 		p.Rules.Disable,
 		p.Rules.DisableReasons,
 		p.Rules.SeverityOverrides,
@@ -43,30 +43,40 @@ func (p ProjectConfig) CheckPolicy() error {
 	)
 }
 
+// CheckPolicy validates this config against the owner policy (ADR-0170)
+// and returns every violation: the one violation when it stands alone, all
+// of them joined otherwise, so a single run names everything to repair.
+// errors.Is matches ErrPolicy, ErrLockedRule and ErrRefusedReason on the
+// result.
+func (p ProjectConfig) CheckPolicy() error {
+	switch violations := p.PolicyViolations(); len(violations) {
+	case 0:
+		return nil
+	case 1:
+		return violations[0]
+	default:
+		errs := make([]error, len(violations))
+		for i, v := range violations {
+			errs[i] = v
+		}
+
+		return errors.Join(errs...)
+	}
+}
+
 // LoadProjectPolicy reads dir's config and checks it against the owner
 // policy. It is how an ancestor config is held to the policy: the ancestor's
 // own disables are judged with the ancestor's own waivers. Unlike
 // LoadProjectConfig it prints no rule-key warnings. The second return is
 // false when dir has no config file.
 func LoadProjectPolicy(dir string) (PolicySettings, bool, error) {
-	path := filepath.Join(dir, ConfigFileName)
-
-	data, err := os.ReadFile(path)
-	if err != nil {
-		if os.IsNotExist(err) {
-			return PolicySettings{}, false, nil
-		}
-
-		return PolicySettings{}, true, fmt.Errorf("read %s: %w", path, err)
-	}
-
-	var cfg ProjectConfig
-	if err := json.Unmarshal(StripJSONC(data), &cfg); err != nil {
-		return PolicySettings{}, true, fmt.Errorf("parse %s: %w", path, err)
+	cfg, found, err := ReadProjectPolicyConfig(dir)
+	if err != nil || !found {
+		return PolicySettings{}, found, err
 	}
 
 	if err := cfg.CheckPolicy(); err != nil {
-		return PolicySettings{}, true, fmt.Errorf("%s: %w", path, err)
+		return PolicySettings{}, true, fmt.Errorf("%s: %w", filepath.Join(dir, ConfigFileName), err)
 	}
 
 	return cfg.Policy, true, nil

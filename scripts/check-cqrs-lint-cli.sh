@@ -135,6 +135,29 @@ probe_scorecard_path_preset() {
 	return 0
 }
 
+# probe_policy <bin>: `policy` alone prints a JSON array for a clean module
+# (exit 0) and fails on a locked rule disabled without a waiver (exit 1) —
+# pins the standalone gate at the binary level.
+probe_policy() {
+	local clean="$WORK_DIR/policy-clean" bad="$WORK_DIR/policy-bad" out
+	make_clean_module "$clean"
+	make_clean_module "$bad"
+	printf '{"rules": {"disable": ["S003"]}}\n' >"$bad/.cqrs-lint.json"
+	out="$("$1" policy --format json --path "$clean" 2>/dev/null)" || {
+		echo "clean policy run must exit 0" >&2
+		return 1
+	}
+	if [ "$(tr -d '[:space:]' <<<"$out")" != "[]" ]; then
+		echo "clean policy --format json must print [], got: ${out:0:80}" >&2
+		return 1
+	fi
+	if "$1" policy --path "$bad" >/dev/null 2>&1; then
+		echo "a locked rule disabled without a waiver must make policy exit nonzero" >&2
+		return 1
+	fi
+	return 0
+}
+
 # REJECTED probes: the binary call must FAIL (probe succeeds when rc != 0).
 # Covers: scorecard --format csv / doctor --format yaml (per-command format
 # subsets), version --fix (lint-only flag scoping), doctor --fix (rename pin),
@@ -169,6 +192,7 @@ run_probes() {
 	probe_scorecard_waiver "$bin" || failed=1
 	probe_scorecard_bogus_waiver "$bin" || failed=1
 	probe_scorecard_path_preset "$bin" || failed=1
+	probe_policy "$bin" || failed=1
 
 	# Accepted-class: a valid Go module with no go-cqrs-lite imports is a
 	# clean "nothing to lint" run, rc=0. (A bare empty dir is NOT clean —
@@ -226,6 +250,15 @@ self_test() {
 	}
 	probe_scorecard_path_preset "$tmp/stub_fixed_total" && {
 		echo "self-test: identical relevance under a path preset must fail the preset probe" >&2
+		failed=1
+	}
+
+	probe_policy "$tmp/stub_always_ok" && {
+		echo "self-test: accepting a locked disable must fail the policy probe" >&2
+		failed=1
+	}
+	probe_policy "$tmp/stub_always_fails" && {
+		echo "self-test: a failing clean run must fail the policy probe" >&2
 		failed=1
 	}
 

@@ -31,6 +31,7 @@ func TestCommandShortsDeriveFromVocabularies(t *testing.T) {
 		{"doctor", formatsDoctor},
 		{"scorecard", formatsScorecard},
 		{"rules", formatsRules},
+		{"policy", formatsPolicy},
 	}
 
 	for _, tc := range cases {
@@ -67,6 +68,7 @@ func TestFormatVocabulariesAreSubsets(t *testing.T) {
 		{"scorecard", formatsScorecard},
 		{"doctor", formatsDoctor},
 		{"rules", formatsRules},
+		{"policy", formatsPolicy},
 	} {
 		for _, format := range tc.formats {
 			if !slices.Contains(formatsLint, format) {

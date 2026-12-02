@@ -67,6 +67,7 @@ func newTestCLI(t *testing.T) *cmdguard.CLI[AppConfig] {
 		setupScorecardCommand,
 		setupChangelogCommand,
 		setupExplainCommand,
+		setupPolicyCommand,
 	} {
 		if err := setup(cli); err != nil {
 			t.Fatalf("register command: %v", err)

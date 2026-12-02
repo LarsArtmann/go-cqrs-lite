@@ -63,6 +63,8 @@ cqrs-lint doctor --audit-suppressions # active vs stale vs unknown-rule suppress
 cqrs-lint doctor --prune-suppressions # auto-remove stale whole-line suppressions
 cqrs-lint scorecard                  # module adoption scorecard (Used/Missing/Irrelevant)
 cqrs-lint scorecard --format sarif   # SARIF output for CI/Code Scanning integration
+cqrs-lint policy                    # owner-policy check alone: every violation, exit 1 if any
+cqrs-lint policy --format json      # the same as a JSON array (the fleet census data source)
 cqrs-lint --scorecard                # same via flag (identical output, no --scorecard-threshold gate)
 cqrs-lint --group-by aggregate ./... # group findings by aggregate/domain
 cqrs-lint ./...
@@ -77,8 +79,8 @@ The CLI has one shared flag vocabulary; every command honors it the same way:
   `.cqrs-lint.json`. Each command validates `--format` against the formats it
   supports and rejects anything else up front
   (lint: text/json/sarif/markdown/csv/tsv · scorecard: text/json/markdown/sarif ·
-  doctor: text/json · rules: text/json/markdown, plus the legacy `--json`/
-  `--markdown` shorthands).
+  doctor: text/json · rules: text/json/markdown · policy: text/json, plus the
+  legacy `--json`/`--markdown` shorthands).
 - Lint-run-only flags (`--fix`, `--dry-run`, `--fast`, `--only`, `--exclude`,
   `--exclude-rules`, `--group-by`, `--quiet`, `--scorecard`, …) exist on the
   root command only: passing them to a subcommand is an unknown-flag error,
@@ -101,6 +103,7 @@ breaks `cqrs-lint version` in CI):
 | `rules`     | `--format`, `--color`           | `--path`, `--min-severity`, `--min-confidence`, `--typed-info`              |
 | `doctor`    | `--format`, `--path`            | `--color`, `--min-severity`, `--min-confidence`, `--typed-info`             |
 | `scorecard` | `--format`, `--color`, `--path` | `--min-severity`, `--min-confidence`, `--typed-info`                        |
+| `policy`    | `--format`, `--path`            | `--color`, `--min-severity`, `--min-confidence`, `--typed-info`             |
 | `init`      | `--path`                        | `--format`, `--color`, `--min-severity`, `--min-confidence`, `--typed-info` |
 | `version`   | — (`--verbose` is its own)      | all shared flags                                                            |
 | `changelog` | —                               | all shared flags                                                            |
@@ -250,7 +253,14 @@ A waiver is the record that the owner accepted a fallback:
 ```
 
 Ancestor configs are held to the same policy, and an ancestor's waiver covers the disables
-that ancestor contributes to the modules below it.
+that ancestor contributes to the modules below it. A project that does not import the library
+(a non-consumer module and its ancestors) is held to it too.
+
+`cqrs-lint policy` runs the check on its own and lists EVERY violation of the target and its
+ancestor configs, where a lint run fails at the first. It loads no package, so a fleet census
+can run it per repository cheaply. Text prints one line per violation; `--format json` prints
+a deterministic array (`scope`, `path`, `message`), empty rather than `null` when clean. Exit
+code 1 when there is at least one violation, 0 otherwise.
 
 ## Feature Profiles
 

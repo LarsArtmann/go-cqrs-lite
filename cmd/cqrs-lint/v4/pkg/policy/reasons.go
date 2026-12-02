@@ -1,6 +1,10 @@
 package policy
 
-import "regexp"
+import (
+	"fmt"
+	"regexp"
+	"slices"
+)
 
 // refusedReasonClass is one argument the owner refused as a reason to fall
 // back from a default (ADR-0170, rulings of 2026-11-28). A reason that cites
@@ -42,14 +46,14 @@ var refusedReasonClasses = []refusedReasonClass{
 		class:  "schema-v1",
 		detail: `"everything is schema v1" setups get overwritten and the upcasters are forgotten`,
 		pattern: regexp.MustCompile(
-			`(?i)\bschema (?:version )?v?1\b|\bevery(?:thing| event)? (?:is|are) (?:schema )?v1\b|\bonly (?:schema )?v1\b`,
+			`(?i)\bschema(?:[ _-]?version)?[ _-]?v?1\b|schemaversion\(1\)|\bevery(?:thing| event)? (?:is|are) (?:schema )?v1\b|\bonly (?:schema )?v1\b`,
 		),
 	},
 	{
 		class:  "synchronous-dispatch",
 		detail: `"dispatch is synchronous, nothing is redelivered" is not a reason to skip idempotency or dedup`,
 		pattern: regexp.MustCompile(
-			`(?i)\bsync(?:hronous)? dispatch\b|\bdispatch(?:er)? is sync|\bno at-least-once\b|\bno (?:stream )?redelivery\b|\bnothing (?:is |gets |is ever )?redelivered\b|\bnever redelivered\b`,
+			`(?i)\bsync(?:hronous)? dispatch\b|\bdispatch(?:er)? is sync|\bsynchronous (?:cli|command)(?: path)?\b|\bno at-least-once\b|\bno (?:stream )?redelivery\b|\bnothing (?:is |gets |is ever )?redelivered\b|\bnever redelivered\b`,
 		),
 	},
 }
@@ -74,4 +78,57 @@ func RefusedReasonClasses() []string {
 	}
 
 	return names
+}
+
+// refusedReasons returns every recorded reason that cites a refused class:
+// disable reasons by rule ID, then scorecard waivers in order.
+func refusedReasons(reasons map[string]string, waivedReasons []string) []Violation {
+	var out []Violation
+
+	ids := make([]string, 0, len(reasons))
+	for id := range reasons {
+		ids = append(ids, id)
+	}
+	slices.Sort(ids)
+
+	for _, id := range ids {
+		if class, detail, refused := refusedReason(reasons[id]); refused {
+			rule := normalizeRuleID(id)
+			out = append(out, *refusedFault(rule, "disable-reasons for "+rule, reasons[id], class, detail))
+		}
+	}
+
+	for _, reason := range waivedReasons {
+		if class, detail, refused := refusedReason(reason); refused {
+			out = append(out, *refusedFault("", "scorecard waiver", reason, class, detail))
+		}
+	}
+
+	return out
+}
+
+// refusedFault is the violation of a reason that cites a refused class.
+// rule is the rule the reason belongs to, or "" for a scorecard waiver.
+func refusedFault(rule, where, reason, class, detail string) *Violation {
+	return &Violation{
+		Kind:   KindRefusedReason,
+		Rule:   rule,
+		Where:  where,
+		Reason: reason,
+		Class:  class,
+		err:    refusedReasonError(where, reason, class, detail),
+	}
+}
+
+// refusedReasonError renders a refused reason with the way out.
+func refusedReasonError(where, reason, class, detail string) error {
+	return fmt.Errorf(
+		"%w: %w in %s: %q cites the refused class %q (%s). State what makes the rule inapplicable without that argument, or enable the rule",
+		Err,
+		ErrRefused,
+		where,
+		reason,
+		class,
+		detail,
+	)
 }

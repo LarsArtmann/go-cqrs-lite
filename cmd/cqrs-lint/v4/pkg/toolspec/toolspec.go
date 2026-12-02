@@ -152,7 +152,7 @@ func detectModule(ctx context.Context, dir string, env []string) ([]finding.Find
 	}
 
 	if clean {
-		return nil, nil
+		return nil, checkPolicyWithoutLint(dir)
 	}
 
 	effective, err := loadEffectiveRules(dir)

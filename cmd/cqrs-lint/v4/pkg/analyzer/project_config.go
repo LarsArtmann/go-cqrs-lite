@@ -50,41 +50,36 @@ type ProjectConfig struct {
 	Policy policy.Settings `json:"policy,omitzero"`
 }
 
-// LoadProjectConfig reads ConfigFileName from dir and decodes it as JSONC
-// (// and /* */ comments, plus trailing commas, are allowed). The second
-// return is false when no config file exists — not an error, most consumers
-// have none. A config file that exists but cannot be parsed, or names an
-// unknown preset, is an error: a typo must never silently lint unconfigured.
+// LoadProjectConfig reads ConfigFileName from dir, decodes it as JSONC
+// (// and /* */ comments, plus trailing commas, are allowed), validates it
+// and holds it to the owner policy. The second return is false when no
+// config file exists — not an error, most consumers have none. A config
+// file that exists but cannot be parsed, names an unknown preset, or
+// violates the owner policy, is an error: a typo or a silent fallback must
+// never lint unconfigured. ReadProjectConfig is the same load without the
+// policy check.
 func LoadProjectConfig(dir string) (ProjectConfig, bool, error) {
-	path := filepath.Join(dir, ConfigFileName)
-
-	data, err := os.ReadFile(path)
-	if err != nil {
-		if os.IsNotExist(err) {
-			return ProjectConfig{}, false, nil
-		}
-
-		return ProjectConfig{}, true, fmt.Errorf("read %s: %w", path, err)
+	cfg, found, err := ReadProjectConfig(dir)
+	if err != nil || !found {
+		return cfg, found, err
 	}
 
-	var cfg ProjectConfig
-	if err := json.Unmarshal(StripJSONC(data), &cfg); err != nil {
-		return ProjectConfig{}, true, fmt.Errorf("parse %s: %w", path, err)
+	if err := cfg.CheckPolicy(); err != nil {
+		return ProjectConfig{}, true, fmt.Errorf("%s: %w", filepath.Join(dir, ConfigFileName), err)
 	}
 
-	if cfg.Preset != PresetNone && !IsKnownPreset(cfg.Preset) {
-		return ProjectConfig{}, true, fmt.Errorf(
-			"%s: %w %q (valid: %s)",
-			path, errUnknownPreset, cfg.Preset, strings.Join(ValidPresetNames(), ", "),
-		)
-	}
+	return cfg, true, nil
+}
 
-	if err := ValidateScorecardWaivers(cfg.Scorecard.Waivers); err != nil {
-		return ProjectConfig{}, true, fmt.Errorf("%s: %w", path, err)
-	}
-
-	if err := ValidateScorecardModulePins(cfg.Scorecard.Modules); err != nil {
-		return ProjectConfig{}, true, fmt.Errorf("%s: %w", path, err)
+// ReadProjectConfig is LoadProjectConfig without the owner-policy check:
+// it reads, decodes and validates the config file, prints the rule-key
+// warnings a lint run prints, and returns the config even when it violates
+// the policy, so a caller can list the violations itself with
+// PolicyViolations. The second return is false when no config file exists.
+func ReadProjectConfig(dir string) (ProjectConfig, bool, error) {
+	cfg, stripped, found, err := readConfigFile(dir)
+	if err != nil || !found {
+		return cfg, found, err
 	}
 
 	// Same normalization the CLI runs on its decoded config (run.go:
@@ -93,13 +88,59 @@ func LoadProjectConfig(dir string) (ProjectConfig, bool, error) {
 	// FilterDisabledFindings compare case-sensitively, kept invalid
 	// severities (demoting the rule to info), and never warned about unknown
 	// keys or orphaned disable-reasons — one file, two behaviors.
-	cfg.Rules.Validate(configWarnings, rawRulesBlock(StripJSONC(data)))
-
-	if err := cfg.CheckPolicy(); err != nil {
-		return ProjectConfig{}, true, fmt.Errorf("%s: %w", path, err)
-	}
+	cfg.Rules.Validate(configWarnings, rawRulesBlock(stripped))
 
 	return cfg, true, nil
+}
+
+// ReadProjectPolicyConfig is the quiet read: the config decoded and
+// structurally validated, without the rule-key warnings and without the
+// policy check. A caller that lists ancestor violations (the CLI's
+// `policy` command) uses it, so a config above the lint target is judged
+// without printing the lint target's warnings. The second return is false
+// when no config file exists.
+func ReadProjectPolicyConfig(dir string) (ProjectConfig, bool, error) {
+	cfg, _, found, err := readConfigFile(dir)
+
+	return cfg, found, err
+}
+
+// readConfigFile reads and decodes dir's config: JSONC, a known preset,
+// structurally valid scorecard waivers and pins. It runs no rule-key
+// validation and no policy check; the exported readers add those.
+func readConfigFile(dir string) (cfg ProjectConfig, stripped []byte, found bool, err error) {
+	path := filepath.Join(dir, ConfigFileName)
+
+	data, err := os.ReadFile(path)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return ProjectConfig{}, nil, false, nil
+		}
+
+		return ProjectConfig{}, nil, true, fmt.Errorf("read %s: %w", path, err)
+	}
+
+	stripped = StripJSONC(data)
+	if err := json.Unmarshal(stripped, &cfg); err != nil {
+		return ProjectConfig{}, nil, true, fmt.Errorf("parse %s: %w", path, err)
+	}
+
+	if cfg.Preset != PresetNone && !IsKnownPreset(cfg.Preset) {
+		return ProjectConfig{}, nil, true, fmt.Errorf(
+			"%s: %w %q (valid: %s)",
+			path, errUnknownPreset, cfg.Preset, strings.Join(ValidPresetNames(), ", "),
+		)
+	}
+
+	if err := ValidateScorecardWaivers(cfg.Scorecard.Waivers); err != nil {
+		return ProjectConfig{}, nil, true, fmt.Errorf("%s: %w", path, err)
+	}
+
+	if err := ValidateScorecardModulePins(cfg.Scorecard.Modules); err != nil {
+		return ProjectConfig{}, nil, true, fmt.Errorf("%s: %w", path, err)
+	}
+
+	return cfg, stripped, true, nil
 }
 
 // LoadParentRulesConfig resolves ancestor .cqrs-lint.json rules for config

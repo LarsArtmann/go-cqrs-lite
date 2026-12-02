@@ -14,6 +14,7 @@ var (
 	formatsScorecard = []string{"text", "json", "markdown", "sarif"}
 	formatsDoctor    = []string{"text", "json"}
 	formatsRules     = []string{"text", "json", "markdown"}
+	formatsPolicy    = []string{"text", "json"}
 )
 
 // formatList renders a vocabulary as help text: "text, json".

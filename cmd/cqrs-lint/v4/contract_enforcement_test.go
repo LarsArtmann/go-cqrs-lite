@@ -32,7 +32,7 @@ import (
 // allSubcommands lists every user-registered subcommand (cobra's auto-added
 // help/completion excluded — they get their own surface tests).
 func allSubcommands() []string {
-	return []string{"rules", "version", "init", "doctor", "scorecard", "changelog", "explain"}
+	return []string{"rules", "version", "init", "doctor", "scorecard", "changelog", "explain", "policy"}
 }
 
 // presetNamesForTest returns every named preset the init command accepts.

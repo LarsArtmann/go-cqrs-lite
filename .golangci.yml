@@ -813,6 +813,13 @@ linters:
         text: "SA1019: .* is deprecated.*"
         linters:
           - staticcheck
+      # policy.Violation is a record (kind, rule, where, reason) that a census
+      # tallies; Error() only renders it for the lint run. It is not a
+      # sentinel error type, so the XxxError name would lie.
+      - path: cmd/cqrs-lint/v4/pkg/policy/violations\.go$
+        text: "the error type name `Violation` should conform"
+        linters:
+          - errname
       # A demo main package prints its own output — that is main's job.
       - path: metaengine/irohengine/quic/v4/main\.go$
         linters:

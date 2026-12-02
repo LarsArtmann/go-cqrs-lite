@@ -1,1 +1,1 @@
-6027f0841e9b48b907236e2b7cede84b4ff307c0ad1ea99cafc75bb48b6b2856  .golangci.yml
+e3808f3da72d3b9ebe3c5a0a02edd2e8c9ae2555b8f750d73afabe7e2233a396  .golangci.yml

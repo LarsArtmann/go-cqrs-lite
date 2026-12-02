@@ -60,6 +60,24 @@ func TestRefusedReason_FleetSentences(t *testing.T) {
 			"Every event is stamped schema v1 (the WithSchemaVersion train, 2026-11-10); an upcaster registry is born with the FIRST v2 event, not before — registering one now would be an empty ritual.",
 			"schema-v1",
 		},
+		{
+			"graph-features-language",
+			"F005",
+			"the fixtures stamp explicit schemaVersion 1 (the initial version); upcasters translate pre-v2 stored events and only exist after a first schema change, which frozen test scaffolding never undergoes",
+			"schema-v1",
+		},
+		{
+			"crush-daily",
+			"waive schema",
+			"no payload schema has changed since WithSchemaVersion(1); an upcaster arrives with the first breaking change",
+			"schema-v1",
+		},
+		{
+			"journal",
+			"F007",
+			"Command-ID dedup middleware is for at-least-once transport, which the synchronous CLI path lacks.",
+			"synchronous-dispatch",
+		},
 		{"fixture", "locality", "the store only ever runs on localhost behind the dev proxy", "locality"},
 		{
 			"fixture",
@@ -95,6 +113,7 @@ func TestRefusedReason_FleetSentences(t *testing.T) {
 		},
 		{"fixture", "signed journal ships with the audit module (TODO_LIST row 42)"},
 		{"fixture", "tests run synchronously; the pool size is 1"},
+		{"fixture", "revisit on the first schemaVersion bump"},
 	}
 
 	for _, tc := range accepted {

@@ -5,7 +5,6 @@ package policy
 
 import (
 	"errors"
-	"fmt"
 	"slices"
 	"strings"
 	"time"
@@ -91,10 +90,8 @@ var lockedRules = map[string]lockedRule{
 	"E021": {"emitted-without-schema-declaration", "every emitted event type is declared"},
 }
 
-// Now is the clock CheckPolicy reads waiver expiries from; tests swap it.
-//
-//nolint:gochecknoglobals // injectable seam, swapped by tests
-var Now = time.Now //nolint:gochecknoglobals // test seam
+// Now is the clock the policy checks read waiver expiries from; tests swap it.
+var Now = time.Now //nolint:gochecknoglobals // injectable seam, swapped by tests
 
 // IsLocked reports whether id names a rule the owner policy locks. Rule
 // IDs are matched case-insensitively after trimming, like the rest of the
@@ -115,18 +112,8 @@ func LockedIDs() []string {
 }
 
 // Check validates one project configuration against the owner policy
-// (ADR-0170) and returns the first violation:
-//
-//   - a disable or waiver reason that cites a refused reason class;
-//   - an owner waiver that names a rule that is not locked, repeats, lacks a
-//     reason, cites a refused reason, or has expired;
-//   - a locked rule that is disabled without a live owner waiver or without a
-//     recorded reason, or demoted to info.
-//
-// disabled is the effective disable list (preset, ancestors and local config),
-// reasons the disable reasons by rule ID, overrides the severity overrides.
-// waivedReasons carries the reasons of scorecard waivers. IDs are matched
-// case-insensitively, so the check works before and after normalization.
+// (ADR-0170) and returns the first violation, or nil when the config is
+// clean. Violations returns every violation with its class and rule.
 func Check(
 	disabled []string,
 	reasons map[string]string,
@@ -134,195 +121,11 @@ func Check(
 	waivers []Waiver,
 	waivedReasons []string,
 ) error {
-	live, err := liveWaivers(waivers)
-	if err != nil {
-		return err
-	}
-
-	if err := checkReasons(reasons, waivedReasons); err != nil {
-		return err
-	}
-
-	return checkLockedDisables(disabled, reasons, overrides, live)
-}
-
-// liveWaivers validates the owner waivers and returns them keyed by rule ID.
-func liveWaivers(waivers []Waiver) (map[string]Waiver, error) {
-	live := make(map[string]Waiver, len(waivers))
-	for _, w := range waivers {
-		id := normalizeRuleID(w.Rule)
-		if !IsLocked(id) {
-			return nil, fmt.Errorf(
-				"%w: owner-waiver for %q does nothing: the rule is not locked (locked: %s). Remove the waiver",
-				Err, w.Rule, strings.Join(LockedIDs(), ", "),
-			)
-		}
-
-		if _, dup := live[id]; dup {
-			return nil, fmt.Errorf("%w: duplicate owner-waiver for %s", Err, id)
-		}
-
-		if err := checkWaiverReason(id, w); err != nil {
-			return nil, err
-		}
-
-		live[id] = w
-	}
-
-	return live, nil
-}
-
-// checkWaiverReason rejects an empty, refused or expired waiver.
-func checkWaiverReason(id string, w Waiver) error {
-	reason := strings.TrimSpace(w.Reason)
-	if reason == "" {
-		return fmt.Errorf("%w: %w %s: owner-waiver needs a reason", Err, ErrLocked, id)
-	}
-
-	if class, detail, refused := refusedReason(reason); refused {
-		return refusedReasonError("owner-waiver for "+id, reason, class, detail)
-	}
-
-	return checkWaiverExpiry(id, w.Until)
-}
-
-// checkWaiverExpiry rejects a malformed or past expiry date.
-func checkWaiverExpiry(id, until string) error {
-	if strings.TrimSpace(until) == "" {
-		return nil
-	}
-
-	day, err := time.Parse("2006-01-02", strings.TrimSpace(until))
-	if err != nil {
-		return fmt.Errorf(
-			"%w: %w %s: owner-waiver until %q is not a date (want YYYY-MM-DD)",
-			Err, ErrLocked, id, until,
-		)
-	}
-
-	if day.Before(time.Date(Now().Year(), Now().Month(), Now().Day(), 0, 0, 0, 0, time.UTC)) {
-		return fmt.Errorf(
-			"%w: %w %s: owner-waiver expired on %s. Re-litigate the fallback: enable the rule, or record a new waiver with a reason the owner accepted",
-			Err,
-			ErrLocked,
-			id,
-			until,
-		)
+	if v := Violations(disabled, reasons, overrides, waivers, waivedReasons); len(v) > 0 {
+		return v[0]
 	}
 
 	return nil
-}
-
-// checkReasons rejects a refused reason class wherever a reason is recorded.
-func checkReasons(reasons map[string]string, waivedReasons []string) error {
-	ids := make([]string, 0, len(reasons))
-	for id := range reasons {
-		ids = append(ids, id)
-	}
-	slices.Sort(ids)
-
-	for _, id := range ids {
-		if class, detail, refused := refusedReason(reasons[id]); refused {
-			return refusedReasonError("disable-reasons for "+normalizeRuleID(id), reasons[id], class, detail)
-		}
-	}
-
-	for _, reason := range waivedReasons {
-		if class, detail, refused := refusedReason(reason); refused {
-			return refusedReasonError("scorecard waiver", reason, class, detail)
-		}
-	}
-
-	return nil
-}
-
-// checkLockedDisables rejects a locked rule that is disabled without a live
-// waiver or a recorded reason.
-func checkLockedDisables(
-	disabled []string,
-	reasons map[string]string,
-	overrides map[string]string,
-	waivers map[string]Waiver,
-) error {
-	for _, raw := range disabled {
-		id := normalizeRuleID(raw)
-		lr, locked := lockedRules[id]
-		if !locked {
-			continue
-		}
-
-		if _, waived := waivers[id]; !waived {
-			return fmt.Errorf(
-				"%w: %w %s (%s) is disabled: %s (ADR-0170). Remove it from rules.disable, or record an owner waiver: {\"policy\":{\"owner-waivers\":[{\"rule\":%q,\"reason\":\"...\",\"until\":\"YYYY-MM-DD\"}]}}",
-				Err,
-				ErrLocked,
-				id,
-				lr.name,
-				lr.ruling,
-				id,
-			)
-		}
-
-		if strings.TrimSpace(reasonFor(reasons, id)) == "" {
-			return fmt.Errorf(
-				"%w: %w %s is disabled under an owner waiver but rules.disable-reasons has no entry for it. Record the accepted reason there too",
-				Err,
-				ErrLocked,
-				id,
-			)
-		}
-	}
-
-	return checkLockedDemotions(overrides)
-}
-
-// checkLockedDemotions rejects demoting a locked rule to info, the severity
-// a warning floor hides: that would be a disable by another name.
-func checkLockedDemotions(overrides map[string]string) error {
-	ids := make([]string, 0, len(overrides))
-	for id := range overrides {
-		if IsLocked(id) {
-			ids = append(ids, id)
-		}
-	}
-	slices.Sort(ids)
-
-	for _, id := range ids {
-		if strings.EqualFold(strings.TrimSpace(overrides[id]), "info") {
-			return fmt.Errorf(
-				"%w: %w %s is demoted to info by rules.severity-overrides: that is a disable by another name. Remove the override",
-				Err,
-				ErrLocked,
-				normalizeRuleID(id),
-			)
-		}
-	}
-
-	return nil
-}
-
-// refusedReasonError renders a refused reason with the way out.
-func refusedReasonError(where, reason, class, detail string) error {
-	return fmt.Errorf(
-		"%w: %w in %s: %q cites the refused class %q (%s). State what makes the rule inapplicable without that argument, or enable the rule",
-		Err,
-		ErrRefused,
-		where,
-		reason,
-		class,
-		detail,
-	)
-}
-
-// reasonFor looks a disable reason up by rule ID, case-insensitively.
-func reasonFor(reasons map[string]string, id string) string {
-	for key, reason := range reasons {
-		if normalizeRuleID(key) == id {
-			return reason
-		}
-	}
-
-	return ""
 }
 
 // normalizeRuleID trims and uppercases a rule ID for lookups.

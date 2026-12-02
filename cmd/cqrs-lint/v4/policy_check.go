@@ -1,64 +1,144 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"path/filepath"
 
 	"github.com/larsartmann/go-cqrs-lite/cmd/cqrs-lint/v4/pkg/analyzer"
+	"github.com/larsartmann/go-cqrs-lite/cmd/cqrs-lint/v4/pkg/policy"
 )
+
+// The scopes an owner-policy violation can sit in: an ancestor config judged
+// on its own, or the effective configuration the lint runs with.
+const (
+	scopeAncestor  = "ancestor"
+	scopeEffective = "effective"
+)
+
+// policyViolation is one owner-policy violation with the place it was found,
+// so a report can name the file without parsing the message.
+type policyViolation struct {
+	Scope   string      `json:"scope"`
+	Path    string      `json:"path"`
+	Kind    policy.Kind `json:"kind"`
+	Rule    string      `json:"rule,omitempty"`
+	Where   string      `json:"where"`
+	Reason  string      `json:"reason,omitempty"`
+	Class   string      `json:"class,omitempty"`
+	Message string      `json:"message"`
+
+	source policy.Violation
+}
+
+// newPolicyViolation places v, a violation of the config at path, in scope.
+func newPolicyViolation(scope, path string, v policy.Violation) policyViolation {
+	return policyViolation{
+		Scope:   scope,
+		Path:    path,
+		Kind:    v.Kind,
+		Rule:    v.Rule,
+		Where:   v.Where,
+		Reason:  v.Reason,
+		Class:   v.Class,
+		Message: v.Error(),
+		source:  v,
+	}
+}
+
+// err returns the violation as the error the lint run fails with. An
+// ancestor's names its file and the linter, like a load error does.
+func (v policyViolation) err() error {
+	if v.Scope == scopeAncestor {
+		return fmt.Errorf("cqrs-lint: %s: %w", v.Path, v.source)
+	}
+
+	return v.source
+}
 
 // checkOwnerPolicy holds the merged lint configuration against the owner
 // policy (ADR-0170): every ancestor config on its own, then the effective
 // config (preset, local and ancestor disables plus the merged owner waivers).
 // A violation is a hard error, like an invalid waiver: a config that turns
-// off a locked rule must fail the gate in the CLI and the embedded path alike.
+// off a locked rule must fail the gate in the CLI and the embedded path
+// alike. Every violation is reported, so one run names everything to repair.
 func checkOwnerPolicy(cfg *AppConfig) error {
-	waivers, err := ancestorOwnerWaivers(cfg.Path)
+	violations, err := policyViolations(cfg)
 	if err != nil {
 		return err
 	}
 
-	policy := cfg.Policy
-	policy.OwnerWaivers = append(append([]analyzer.OwnerWaiver{}, policy.OwnerWaivers...), waivers...)
+	errs := make([]error, len(violations))
+	for i, v := range violations {
+		errs[i] = v.err()
+	}
 
-	return checkEffectivePolicy(cfg, policy)
+	return errors.Join(errs...)
 }
 
-// checkEffectivePolicy runs the policy check over the configuration as it
-// will lint.
-func checkEffectivePolicy(cfg *AppConfig, policy analyzer.PolicySettings) error {
-	return analyzer.ProjectConfig{
-		Rules:     cfg.Rules,
-		Scorecard: cfg.ScorecardSettings,
-		Policy:    policy,
-	}.CheckPolicy()
-}
-
-// ancestorOwnerWaivers checks every ancestor config against the owner policy
-// and returns the owner waivers they grant, nearest ancestor first. An
-// ancestor's waiver covers the disables that ancestor contributes to this
-// run; the lint directory's own config is not an ancestor.
-func ancestorOwnerWaivers(lintPath string) ([]analyzer.OwnerWaiver, error) {
+// policyViolations lists every owner-policy violation of the lint target:
+// each ancestor config judged with its own waivers, nearest first, then the
+// effective configuration with the waivers of the clean ancestors merged
+// in. An ancestor config that cannot be read is an error.
+func policyViolations(cfg *AppConfig) ([]policyViolation, error) {
+	var out []policyViolation
 	var waivers []analyzer.OwnerWaiver
 
+	err := forEachAncestorConfig(cfg.Path, func(dir string, anc analyzer.ProjectConfig, found bool) error {
+		if !found {
+			return nil
+		}
+
+		path := filepath.Join(dir, analyzer.ConfigFileName)
+		ancViolations := anc.PolicyViolations()
+		for _, v := range ancViolations {
+			out = append(out, newPolicyViolation(scopeAncestor, path, v))
+		}
+
+		if len(ancViolations) == 0 {
+			waivers = append(waivers, anc.Policy.OwnerWaivers...)
+		}
+
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	merged := cfg.Policy
+	merged.OwnerWaivers = append(append([]analyzer.OwnerWaiver{}, merged.OwnerWaivers...), waivers...)
+	effective := analyzer.ProjectConfig{Rules: cfg.Rules, Scorecard: cfg.ScorecardSettings, Policy: merged}
+	for _, v := range effective.PolicyViolations() {
+		out = append(out, newPolicyViolation(scopeEffective, cfg.Path, v))
+	}
+
+	return out, nil
+}
+
+// forEachAncestorConfig walks from the lint directory's parent up to the
+// filesystem root and calls fn for every directory with the config it holds,
+// nearest ancestor first; found is false for a directory without one. A
+// config that cannot be read or decoded stops the walk with that error. The
+// lint directory's own config is not an ancestor.
+func forEachAncestorConfig(lintPath string, fn func(dir string, cfg analyzer.ProjectConfig, found bool) error) error {
 	absPath, err := filepath.Abs(lintPath)
 	if err != nil {
-		return nil, fmt.Errorf("resolve lint path %s: %w", lintPath, err)
+		return fmt.Errorf("resolve lint path %s: %w", lintPath, err)
 	}
 
 	for cursor := filepath.Dir(absPath); ; {
-		policy, found, err := analyzer.LoadProjectPolicy(cursor)
+		cfg, found, err := analyzer.ReadProjectPolicyConfig(cursor)
 		if err != nil {
-			return nil, fmt.Errorf("cqrs-lint: %w", err)
+			return fmt.Errorf("cqrs-lint: %w", err)
 		}
 
-		if found {
-			waivers = append(waivers, policy.OwnerWaivers...)
+		if err := fn(cursor, cfg, found); err != nil {
+			return err
 		}
 
 		parent := filepath.Dir(cursor)
 		if parent == cursor {
-			return waivers, nil
+			return nil
 		}
 
 		cursor = parent
