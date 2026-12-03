@@ -1159,7 +1159,7 @@
                 "sha256-h1cKV4VLZ5YiqW1G71pWkvzo+yFZRtS4ZtIunK2JXCw=";
             cqrs-bench =
               mkCli pkgs "cqrs-bench" "Benchmark harness for go-cqrs-lite engines"
-                "sha256-Ikc8Yq+io9+9yiQDedUnVE5F2GttI37UGiUn/m6rH4Q=";
+                "sha256-hIFpAublj0T4UD4+dLDq2babGcNorGVScIg8Gr1TnmE=";
 
             # Docs gate binary: validates ```go fences in Markdown/MDX.
             # Built from the md-go-validator flake=false input via the shared
