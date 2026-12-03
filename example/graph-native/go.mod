@@ -9,7 +9,7 @@ require (
 	github.com/larsartmann/go-cqrs-lite/id/v4 v4.7.6
 	github.com/larsartmann/go-cqrs-lite/metaengine/dgraphengine/v4 v4.3.3
 	github.com/larsartmann/go-cqrs-lite/metaengine/projectionadapter/v4 v4.6.3
-	github.com/larsartmann/go-cqrs-lite/metaengine/sqliteengine/v4 v4.9.2
+	github.com/larsartmann/go-cqrs-lite/metaengine/sqliteengine/v4 v4.10.0
 	github.com/larsartmann/go-cqrs-lite/metaengine/v4 v4.27.0
 	github.com/larsartmann/go-cqrs-lite/record/v4 v4.6.2
 	github.com/larsartmann/go-cqrs-lite/system/v4 v4.19.1
@@ -50,7 +50,7 @@ require (
 	github.com/larsartmann/go-cqrs-lite/otel/v4 v4.5.5 // indirect
 	github.com/larsartmann/go-cqrs-lite/projection/v4 v4.4.2 // indirect
 	github.com/larsartmann/go-cqrs-lite/projectionhost/v4 v4.7.2 // indirect
-	github.com/larsartmann/go-cqrs-lite/query/v4 v4.10.1 // indirect
+	github.com/larsartmann/go-cqrs-lite/query/v4 v4.11.0 // indirect
 	github.com/larsartmann/go-cqrs-lite/schema/v4 v4.7.2 // indirect
 	github.com/larsartmann/go-cqrs-lite/snapshot/v4 v4.7.0 // indirect
 	github.com/larsartmann/go-cqrs-lite/watermill/v4 v4.7.0 // indirect

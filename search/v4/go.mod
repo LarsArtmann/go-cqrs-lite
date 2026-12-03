@@ -3,7 +3,7 @@ module github.com/larsartmann/go-cqrs-lite/search/v4
 go 1.27
 
 require (
-	github.com/larsartmann/go-cqrs-lite/query/v4 v4.10.1
+	github.com/larsartmann/go-cqrs-lite/query/v4 v4.11.0
 	github.com/larsartmann/go-error-family v0.12.0
 	github.com/onsi/ginkgo/v2 v2.34.0
 	github.com/onsi/gomega v1.44.0

@@ -93,8 +93,8 @@ github.com/larsartmann/go-cqrs-lite/listing/v4 v4.4.4 h1:adCLLEnjEguX5NunGTPVhs/
 github.com/larsartmann/go-cqrs-lite/listing/v4 v4.4.4/go.mod h1:i/uu7dSxW6eLhx2zDZshD3hBqNqXEyKD26R1zSQpRHg=
 github.com/larsartmann/go-cqrs-lite/metadata/v4 v4.7.3 h1:t6+zJntr/N9ah7HEUHab3Xq5cQK5T7Tu7UqGblRZdaw=
 github.com/larsartmann/go-cqrs-lite/metadata/v4 v4.7.3/go.mod h1:RzBMkLnFnOXEx5R5OVj4pRs+cYToWDQbT0BaOFMUutM=
-github.com/larsartmann/go-cqrs-lite/metaengine/sqliteengine/v4 v4.9.2 h1:pCz3KnLQPzdlhirtGAPDYPkqE8ukDk6bqzJGtihonw4=
-github.com/larsartmann/go-cqrs-lite/metaengine/sqliteengine/v4 v4.9.2/go.mod h1:mltT3FZ3kwf4bIkez1Bsnj/dYPIMyA6kNAKJ8WTWKa0=
+github.com/larsartmann/go-cqrs-lite/metaengine/sqliteengine/v4 v4.10.0 h1:VmlHXTEQ9hHtuF/2TUThpMx+agNXY/EChsXeQsNiIpA=
+github.com/larsartmann/go-cqrs-lite/metaengine/sqliteengine/v4 v4.10.0/go.mod h1:OqCi7e6o7MXlZZBG9Eftt50e6tQwjqDDxtEYeISRI+g=
 github.com/larsartmann/go-cqrs-lite/otel/v4 v4.5.5 h1:bdnrl2fP8YZ4tgzmsLq9P6NvPXIt0XmOT5TBafjvZNI=
 github.com/larsartmann/go-cqrs-lite/otel/v4 v4.5.5/go.mod h1:eBQ5SZ+eetNzO37fPrLyxNVCnlBLDN3IIN0r1jQezG8=
 github.com/larsartmann/go-cqrs-lite/projection/v4 v4.4.2 h1:G8gewUt+OA5ElZpG8nBy3HLx8KHuh9JZjwz8I+OiXL4=
