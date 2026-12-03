@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"os/exec"
 	"strings"
 	"testing"
 
@@ -313,7 +314,49 @@ func TestDocsServer_D2View_RenderHookErrorFallsBackToSource(t *testing.T) {
 		t.Error("expected no SVG when the hook errors")
 	}
 
-	if !strings.Contains(body, "Diagram rendering not configured") {
-		t.Error("expected fallback hint when the hook errors")
+	if !strings.Contains(body, "Diagram rendering failed") || !strings.Contains(body, "d2 binary not found") {
+		t.Error("expected the render-failure notice with the hook's error when the hook errors")
+	}
+}
+
+func TestDocsServer_D2View_DisabledKeepsSourceOnlyWithoutHook(t *testing.T) {
+	srv := NewDocsServer(catalogTestProvider, Config{DisableD2Render: true})
+	if srv.config.D2SVG != nil {
+		t.Fatal("expected no D2SVG hook when rendering is disabled")
+	}
+
+	recorder := httptest.NewRecorder()
+	srv.D2View()(recorder, newTestRequest("/docs/d2"))
+
+	body := recorder.Body.String()
+	if !strings.Contains(body, "Diagram rendering disabled") {
+		t.Error("expected the disabled notice on the D2 page")
+	}
+
+	if strings.Contains(body, "not configured") {
+		t.Error("expected the disabled notice, not the legacy no-hook notice")
+	}
+}
+
+func TestDocsServer_D2View_InstallsCLIHookByDefault(t *testing.T) {
+	srv := NewDocsServer(catalogTestProvider, Config{})
+	if srv.config.D2SVG == nil {
+		t.Fatal("expected the default D2CLI hook to be installed")
+	}
+
+	if _, err := exec.LookPath("d2"); err != nil {
+		t.Skip("d2 CLI not on PATH: " + err.Error())
+	}
+
+	recorder := httptest.NewRecorder()
+	srv.D2View()(recorder, newTestRequest("/docs/d2"))
+
+	body := recorder.Body.String()
+	if !strings.Contains(body, "Rendered diagram") || !strings.Contains(body, "<svg") {
+		if at := strings.Index(body, "Diagram rendering"); at >= 0 {
+			t.Errorf("fallback notice: %s", body[at:at+400])
+		}
+
+		t.Error("expected a rendered diagram on the D2 page with d2 on PATH")
 	}
 }

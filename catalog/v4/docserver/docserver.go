@@ -19,6 +19,13 @@
 //   - [HealthCheckHandler] — liveness probe that verifies the catalog has services
 //   - [GenerateEventCatalog] — write EventCatalog MDX files at startup (not an HTTP handler)
 //
+// # D2 Rendering
+//
+// The architecture page renders its diagram through the `d2` CLI when the
+// binary is on PATH ([D2CLI] is installed as [Config.D2SVG] by default);
+// without it the page falls back to the D2 source and says why.
+// [Config.DisableD2Render] opts out.
+//
 // All handlers are stdlib net/http compatible — no framework dependency.
 // Use with any router: stdlib mux, Gin, Chi, Echo, etc.
 package docserver
@@ -74,10 +81,18 @@ type Config struct {
 	// D2SVG optionally renders the D2 diagram source to SVG so the
 	// architecture page shows a real diagram instead of only the source.
 	// It is called with the generated D2 source and returns the SVG markup;
-	// a nil hook (or an error) makes the page fall back to the source view
-	// with copy/download affordances. Consumers typically shell out to the
-	// `d2` CLI and cache the result — the library stays dependency-free.
+	// an error makes the page fall back to the source view with the reason
+	// shown. When nil, [NewDocsServer] installs [D2CLI], which renders
+	// through the `d2` CLI found on PATH — set [Config.DisableD2Render] to
+	// keep the source-only page. The library itself stays dependency-free;
+	// the binary is a deployment dependency.
 	D2SVG func(d2Source string) (string, error)
+
+	// DisableD2Render turns the architecture page into the source-only
+	// view: the default [D2CLI] hook is not installed, so no process is
+	// ever executed. A D2 page that names no cause otherwise reports why
+	// rendering did not happen (binary missing, render failed).
+	DisableD2Render bool
 
 	// ArchitectureReference serves the self-contained architecture reference
 	// (catalog/architecture, ADR-0159) at /docs/architecture. Off by
@@ -130,6 +145,10 @@ func NewDocsServer(provider CatalogProvider, cfg Config) *DocsServer {
 			Host:     "localhost:8080",
 			Protocol: "http",
 		}
+	}
+
+	if cfg.D2SVG == nil && !cfg.DisableD2Render {
+		cfg.D2SVG = D2CLI()
 	}
 
 	return &DocsServer{

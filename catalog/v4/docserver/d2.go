@@ -3,6 +3,8 @@ package docserver
 import (
 	"net/http"
 
+	"github.com/larsartmann/templ-components/feedback"
+
 	"github.com/larsartmann/go-cqrs-lite/catalog/v4"
 	"github.com/larsartmann/go-cqrs-lite/catalog/v4/d2"
 )
@@ -61,20 +63,62 @@ func (ds *DocsServer) exportD2() string {
 	return d2.NewExporter(string(cat.Title), string(cat.Version)).Export(cat)
 }
 
+// d2Fallback explains why the architecture page shows only the D2 source.
+type d2Fallback struct {
+	alertType feedback.FeedbackType
+	title     string
+	message   string
+}
+
+func d2FallbackForDisabled() d2Fallback {
+	return d2Fallback{
+		alertType: feedback.FeedbackInfo,
+		title:     "Diagram rendering disabled",
+		message:   "Diagram rendering is disabled on this server (DocsServer.Config.DisableD2Render), so only the diagram source is shown. Paste it into any D2 renderer.",
+	}
+}
+
+func d2FallbackForUnconfigured() d2Fallback {
+	return d2Fallback{
+		alertType: feedback.FeedbackInfo,
+		title:     "Diagram rendering not configured",
+		message:   "This server has no D2 rendering hook, so only the diagram source is shown. Paste it into any D2 renderer, or configure DocsServer.Config.D2SVG to render the diagram here.",
+	}
+}
+
+func d2FallbackForRenderError(err error) d2Fallback {
+	return d2Fallback{
+		alertType: feedback.FeedbackWarning,
+		title:     "Diagram rendering failed",
+		message:   "The server's D2 renderer returned an error, so only the diagram source is shown: " + err.Error(),
+	}
+}
+
 func (ds *DocsServer) serveD2View(w http.ResponseWriter, r *http.Request) {
 	r = ds.applyCSP(w, r)
 
 	diagram := ds.exportD2()
 
-	var svg string
+	var (
+		svg      string
+		fallback *d2Fallback
+	)
 
-	if ds.config.D2SVG != nil {
-		if rendered, err := ds.config.D2SVG(diagram); err == nil {
-			svg = rendered
+	switch {
+	case ds.config.D2SVG != nil:
+		rendered, err := ds.config.D2SVG(diagram)
+		svg = rendered
+
+		if err != nil {
+			fallback = new(d2FallbackForRenderError(err))
 		}
+	case ds.config.DisableD2Render:
+		fallback = new(d2FallbackForDisabled())
+	default:
+		fallback = new(d2FallbackForUnconfigured())
 	}
 
-	ds.renderComponent(w, r, D2Page(ds.config.ServiceName, ds.config.DocsPath, diagram, svg))
+	ds.renderComponent(w, r, d2Page(ds.config.ServiceName, ds.config.DocsPath, diagram, svg, fallback))
 }
 
 func (ds *DocsServer) serveD2Text(w http.ResponseWriter, _ *http.Request) {

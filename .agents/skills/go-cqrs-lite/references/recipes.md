@@ -816,6 +816,14 @@ mux := http.NewServeMux()
 ds.RegisterRoutes(mux) // /docs index, /docs/openapi (Scalar), /docs/asyncapi, /docs/d2, raw specs
 ```
 
+`/docs/d2` renders the architecture diagram when the `d2` binary is on the
+server's PATH (`docserver.D2CLI` is the default `Config.D2SVG` hook; nothing
+runs until the page is first requested). Without the binary, or when a render
+fails, the page falls back to the D2 source and the alert says why. Set
+`DisableD2Render: true` to never execute a renderer, `D2SVG:
+docserver.D2CLI(docserver.WithD2Binary(path))` to pin a binary, and a custom
+`D2SVG` func to render another way.
+
 An exported tree can also be EMBEDDED and served straight from your binary —
 no Node, npm, or EventCatalog preview server at deploy time. Build once
 (`npm install && npx eventcatalog build`), then `//go:embed` the `dist/`

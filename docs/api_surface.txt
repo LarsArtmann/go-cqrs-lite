@@ -270,6 +270,7 @@ catalog/v4/d2/struct Exporter
 catalog/v4/d2/type DisplayID
 catalog/v4/d2/type Option
 catalog/v4/docserver/func AsyncAPIPage
+catalog/v4/docserver/func D2CLI
 catalog/v4/docserver/func D2Handler
 catalog/v4/docserver/func D2Page
 catalog/v4/docserver/func EventCatalogChannelPage
@@ -283,7 +284,9 @@ catalog/v4/docserver/func HealthCheckHandler
 catalog/v4/docserver/func IndexPage
 catalog/v4/docserver/func NewDocsServer
 catalog/v4/docserver/func ScalarPage
+catalog/v4/docserver/func WithD2Binary
 catalog/v4/docserver/func WithD2Description
+catalog/v4/docserver/func WithD2Timeout
 catalog/v4/docserver/method ArchitectureReferenceHandler
 catalog/v4/docserver/method AsyncAPISpec
 catalog/v4/docserver/method AsyncAPISpecYAML
@@ -301,6 +304,7 @@ catalog/v4/docserver/struct AsyncAPIServerConfig
 catalog/v4/docserver/struct Config
 catalog/v4/docserver/struct DocsServer
 catalog/v4/docserver/type CatalogProvider
+catalog/v4/docserver/type D2CLIOption
 catalog/v4/docserver/type D2Option
 catalog/v4/eventcatalog/func NewExporter
 catalog/v4/eventcatalog/func NewStaticServer
@@ -446,6 +450,7 @@ catalog/v4/method SetServiceOptions
 catalog/v4/method String
 catalog/v4/method Validate
 catalog/v4/method ValidateCoeffects
+catalog/v4/method Warnings
 catalog/v4/openapi/func NewExporter
 catalog/v4/openapi/func WithBasePath
 catalog/v4/openapi/func WithDescription
@@ -562,6 +567,7 @@ catalog/v4/struct Team
 catalog/v4/struct UbiquitousLanguageTerm
 catalog/v4/struct User
 catalog/v4/struct Violation
+catalog/v4/struct Warning
 catalog/v4/type ADRID
 catalog/v4/type ADRResourceType
 catalog/v4/type ADRStatus
@@ -6475,10 +6481,12 @@ system/v4/var ErrUnknownInstanceRole
 system/v4/var ErrUnknownPublishTarget
 system/v4/var ErrUnsafeChange
 system/v4/var ErrUnsupportedValueType
+systemcatalog/v4/func DeriveDeployment
 systemcatalog/v4/func DeriveInto
 systemcatalog/v4/func FromDomainConfig
 systemcatalog/v4/func FromSystem
 systemcatalog/v4/func WithCurator
+systemcatalog/v4/func WithDeployment
 systemcatalog/v4/func WithMessageOverrides
 systemcatalog/v4/func WithServiceID
 systemcatalog/v4/func WithServiceName
@@ -6488,6 +6496,8 @@ systemcatalog/v4/func WithTitle
 systemcatalog/v4/func WithVersion
 systemcatalog/v4/type Option
 systemcatalog/v4/var ErrCatalogValidation
+systemcatalog/v4/var ErrDuplicateDataStore
+systemcatalog/v4/var ErrInvalidDeployment
 systemscenario/v4/const RaceEnabled
 systemscenario/v4/func Adopt
 systemscenario/v4/func AssertJournalEquivalence

@@ -527,6 +527,7 @@ plan: [SUPERB Pareto plan](docs/planning/2026-10-26_11-21_SUPERB-catalog-truth-d
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
 | One-call derivation | `FromDomainConfig(ctx, domain, opts...)` boots an ephemeral memory system, runs the registration closures, derives, closes — coeffect-gate errors surface honestly                             | 🧪     |
 | Live derivation     | `FromSystem(sys, domain, opts...)` from an already-booted system; `DeriveInto(b, sys, domain)` onto an existing builder                                                                        | 🧪     |
+| Deployment stores   | `WithDeployment(cfg)` (or standalone `DeriveDeployment(b, serviceID, cfg)`): one `catalog.DataStore` per `DeploymentConfig.Engines` entry (id = engine name, technology = driver, DSN left out) + the service's `ReadsFrom`/`WritesTo` from its instances; a hand-registered store on a derived id is `ErrDuplicateDataStore`, a config `system.New` would reject is `ErrInvalidDeployment` | 🧪     |
 | Message inventory   | Commands/queries from `system.CommandRegistrations()`/`QueryRegistrations()` with reflected payload schemas; events from `DomainConfig.Events` ∪ `Schema`, declared schema versions stamped    | 🧪     |
 | Curated merge       | `WithMessageOverrides` (curated wins by id), `WithCurator(fn)` (flows/users/data stores), `WithServiceOwners`; derivation adds truth, never culls curated resources; byte-stable re-derivation | 🧪     |
 | Drift gate pairing  | Compose with `catalog.AssertInventory` (inventory drift = build failure) — the flagship conversion template lives in the invoices repo                                                         | 🧪     |
@@ -1074,6 +1075,7 @@ Deleted — trivial `net/http/pprof` re-export. Use `import _ "net/http/pprof"` 
 | Channel config      | `ChannelAddress`, `ChannelProtocols`, `ChannelMessages`, `ChannelDeliveryGuarantee`, `ChannelRoutes`, `ChannelOwners`, `ChannelBadges`                                                                | ✅     |
 | Domain config       | `DomainSends`, `DomainReceives`, `DomainEntities`, `DomainBadges`, `DomainOwners`, `DomainAttachments`                                                                                                | ✅     |
 | Service config      | `ServiceBadges`, `ServiceRepository`, `ServiceWritesTo`, `ServiceReadsFrom`, `ServiceEntities`, `ServiceSpecifications`, `ServiceAttachments`, `ServiceOwners`                                        | ✅     |
+| Declared gaps       | `Catalog.Warnings()` — non-blocking `Warning` list; a service with neither `ReadsFrom` nor `WritesTo` is reported instead of validating clean as a silent 0 |
 | ID parsing          | `ParseServiceID`, `ParseDomainID`, `ParseMessageID`, `ParseChannelID`                                                                                                                                 | ✅     |
 
 > `import "github.com/larsartmann/go-cqrs-lite/catalog/v4/compat"`
@@ -1158,6 +1160,7 @@ Deleted — trivial `net/http/pprof` re-export. Use `import _ "net/http/pprof"` 
 | OpenAPI rendering  | Scalar UI for interactive API documentation                                                                                          | ✅     |
 | AsyncAPI rendering | AsyncAPI React for event documentation                                                                                               | ✅     |
 | D2 source view     | HTML view + raw `d2.txt` endpoint with copy/download                                                                                 | ✅     |
+| D2 rendering       | Rendered diagram by default through the `d2` CLI on PATH (`D2CLI`); source-only fallback names the cause; `DisableD2Render` opts out                 | ✅     |
 | Raw spec serving   | JSON/YAML endpoints for both OpenAPI and AsyncAPI                                                                                    | ✅     |
 | Routing semantics  | Exact `/docs/` redirect; unknown `/docs/*` paths 404; `Config.SkipIndexRoute` leaves `GET <prefix>` to a consumer-owned landing page | ✅     |
 | Catalog provider   | `CatalogProvider` func — generates fresh catalog on each request                                                                     | ✅     |

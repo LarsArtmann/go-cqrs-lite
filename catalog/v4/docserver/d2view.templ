@@ -7,12 +7,17 @@ import (
 	"github.com/larsartmann/templ-components/utils"
 )
 
-// D2Page renders the generated architecture diagram. When a D2SVG hook is
-// configured (and rendering succeeds), the page shows the SVG diagram with
-// the source tucked into a collapsible section; otherwise it degrades to the
-// source view with copy/download affordances and a hint on how to enable
-// rendering.
+// D2Page renders the generated architecture diagram (diagram, or source-only
+// with the legacy no-renderer notice).
 templ D2Page(brand, docsPrefix, diagram, svg string) {
+	@d2Page(brand, docsPrefix, diagram, svg, nil)
+}
+
+// d2Page renders the generated architecture diagram. When rendering
+// succeeds, the page shows the SVG diagram with the source tucked into a
+// collapsible section; otherwise it degrades to the source view with
+// copy/download affordances and an alert that names why (see d2Fallback).
+templ d2Page(brand, docsPrefix, diagram, svg string, fallback *d2Fallback) {
 	{{
 		base := docsPageProps(brand+" — Architecture Diagram", "D2 architecture diagram generated from the catalog", docsPrefix, templ.GetNonce(ctx))
 		headerProps := display.PageHeaderProps{
@@ -35,7 +40,11 @@ templ D2Page(brand, docsPrefix, diagram, svg string) {
 		@layout.Container(layout.ContainerProps{Class: "pb-16 pt-8"}) {
 			@display.PageHeader(headerProps)
 			if svg != "" {
-				@display.Card(display.CardProps{Title: "Rendered diagram", Subtitle: "Rendered by the server-side D2 hook"}) {
+				@display.Card(display.CardProps{
+					Title:        "Rendered diagram",
+					Subtitle:     "Rendered server-side from the D2 source below",
+					HeaderAction: sourceCardProps.HeaderAction,
+				}) {
 					<div class="d2-diagram overflow-x-auto rounded-lg bg-white p-4 dark:bg-gray-950">
 						@templ.Raw(svg)
 					</div>
@@ -48,11 +57,13 @@ templ D2Page(brand, docsPrefix, diagram, svg string) {
 					@display.CodeBlock(codeBlockProps)
 				}
 			} else {
-				@feedback.Alert(feedback.AlertProps{
-					Type:    feedback.FeedbackInfo,
-					Title:   "Diagram rendering not configured",
-					Message: "This server has no D2 rendering hook, so only the diagram source is shown. Paste it into any D2 renderer, or configure DocsServer.Config.D2SVG to render the diagram here.",
-				})
+				if fallback != nil {
+					@feedback.Alert(feedback.AlertProps{
+						Type:    fallback.alertType,
+						Title:   fallback.title,
+						Message: fallback.message,
+					})
+				}
 				@display.Card(sourceCardProps) {
 					@display.CodeBlock(codeBlockProps)
 				}
