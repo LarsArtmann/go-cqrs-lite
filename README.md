@@ -397,7 +397,7 @@ Modules release on independent per-module version trains (`<module>/vX.Y.Z` git 
 | listing                        | `listing/v4.4.4`                                                 |
 | memory                         | `memory/v2.6.0`                                                  |
 | metadata                       | `metadata/v4.7.3`                                                |
-| metaengine                     | `metaengine/v4.26.1`                                             |
+| metaengine                     | `metaengine/v4.27.0`                                             |
 | metaengine/badgerengine        | `metaengine/badgerengine/v4.3.3`                                 |
 | metaengine/bboltengine         | `metaengine/bboltengine/v4.3.3`                                  |
 | metaengine/bench               | `metaengine/bench/v4.1.2`                                        |
@@ -416,7 +416,7 @@ Modules release on independent per-module version trains (`<module>/vX.Y.Z` git 
 | metaengine/sqliteengine        | `metaengine/sqliteengine/v4.9.2`                                 |
 | metaengine/sqliteengine/v4     | `metaengine/sqliteengine/v4/v4.9.1`                              |
 | metaengine/tursoengine         | `metaengine/tursoengine/v4.2.3`                                  |
-| metaengine/v4                  | `metaengine/v4/v4.26.0`                                          |
+| metaengine/v4                  | `metaengine/v4/v4.27.0`                                          |
 | middleware                     | `middleware/v4.7.2`                                              |
 | otel                           | `otel/v4.5.5`                                                    |
 | otel/otlp                      | `otel/otlp/v4.0.2`                                               |

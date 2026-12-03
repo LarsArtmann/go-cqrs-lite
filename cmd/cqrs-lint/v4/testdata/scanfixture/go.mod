@@ -2,7 +2,7 @@ module example.com/scanfixture
 
 go 1.27
 
-require github.com/larsartmann/go-cqrs-lite/metaengine/v4 v4.26.1
+require github.com/larsartmann/go-cqrs-lite/metaengine/v4 v4.27.0
 
 require (
 	github.com/dustin/go-humanize v1.1.0 // indirect

@@ -3,7 +3,7 @@ module github.com/larsartmann/go-cqrs-lite/example/scheduler-engine-status
 go 1.27
 
 require (
-	github.com/larsartmann/go-cqrs-lite/metaengine/v4 v4.26.1
+	github.com/larsartmann/go-cqrs-lite/metaengine/v4 v4.27.0
 	github.com/larsartmann/go-cqrs-lite/otel/v4 v4.5.5
 	github.com/larsartmann/go-cqrs-lite/prometheus/v4 v4.3.5
 	github.com/larsartmann/go-cqrs-lite/scheduling/engine/v4 v4.0.2
@@ -43,8 +43,6 @@ require (
 	go.opentelemetry.io/otel/sdk v1.47.0 // indirect
 	go.opentelemetry.io/otel/sdk/metric v1.47.0 // indirect
 	go.opentelemetry.io/otel/trace v1.47.0 // indirect
-	golang.org/x/mod v0.43.0 // indirect
-	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/sys v0.50.0 // indirect
 	google.golang.org/protobuf v1.36.12 // indirect
 )

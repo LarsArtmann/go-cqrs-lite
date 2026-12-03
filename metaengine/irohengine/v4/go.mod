@@ -3,7 +3,7 @@ module github.com/larsartmann/go-cqrs-lite/metaengine/irohengine/v4
 go 1.27
 
 require (
-	github.com/larsartmann/go-cqrs-lite/metaengine/v4 v4.26.1
+	github.com/larsartmann/go-cqrs-lite/metaengine/v4 v4.27.0
 	github.com/onsi/gomega v1.44.0
 )
 

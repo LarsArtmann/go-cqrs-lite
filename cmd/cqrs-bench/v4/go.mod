@@ -7,7 +7,7 @@ require (
 	github.com/larsartmann/go-atomic-write v0.6.2
 	github.com/larsartmann/go-codec v0.3.4
 	github.com/larsartmann/go-cqrs-lite/benchkit/v4 v4.7.0
-	github.com/larsartmann/go-cqrs-lite/metaengine/v4 v4.26.1
+	github.com/larsartmann/go-cqrs-lite/metaengine/v4 v4.27.0
 	github.com/larsartmann/go-cqrs-lite/stack/bbolt/v4 v4.2.3
 	github.com/larsartmann/go-cqrs-lite/stack/duckdb/v4 v4.2.3
 	github.com/larsartmann/go-cqrs-lite/stack/memory/v4 v4.4.3
