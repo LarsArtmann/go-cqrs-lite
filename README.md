@@ -458,9 +458,9 @@ Modules release on independent per-module version trains (`<module>/vX.Y.Z` git 
 | storage/pebble | `storage/pebble/v4.4.4` |
 | storage/turso | `storage/turso/v4.3.6` |
 | sync | `sync/v0.2.0` |
-| system | `system/v4.19.1` |
+| system | `system/v4.20.0` |
 | system/integration | `system/integration/v4.0.2` |
-| system/v4 | `system/v4/v4.19.0` |
+| system/v4 | `system/v4/v4.20.0` |
 | systemcatalog | `systemcatalog/v4.0.1` |
 | systemscenario | `systemscenario/v4.3.1` |
 | systemtest | `systemtest/v4.0.0` |

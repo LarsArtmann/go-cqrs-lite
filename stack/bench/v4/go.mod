@@ -90,7 +90,7 @@ require (
 	github.com/larsartmann/go-cqrs-lite/storage/pebble/v4 v4.4.4 // indirect
 	github.com/larsartmann/go-cqrs-lite/storage/turso/v4 v4.3.6 // indirect
 	github.com/larsartmann/go-cqrs-lite/storage/v4 v4.11.2 // indirect
-	github.com/larsartmann/go-cqrs-lite/system/v4 v4.19.1 // indirect
+	github.com/larsartmann/go-cqrs-lite/system/v4 v4.20.0 // indirect
 	github.com/larsartmann/go-cqrs-lite/watermill/v4 v4.7.0 // indirect
 	github.com/larsartmann/go-error-family v0.12.0 // indirect
 	github.com/larsartmann/go-flightrecorder v0.2.1 // indirect

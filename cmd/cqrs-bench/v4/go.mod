@@ -17,7 +17,7 @@ require (
 	github.com/larsartmann/go-cqrs-lite/stack/sqlite/v4 v4.3.5
 	github.com/larsartmann/go-cqrs-lite/stack/turso/v4 v4.4.3
 	github.com/larsartmann/go-cqrs-lite/stack/v4 v4.5.2
-	github.com/larsartmann/go-cqrs-lite/system/v4 v4.19.1
+	github.com/larsartmann/go-cqrs-lite/system/v4 v4.20.0
 	github.com/larsartmann/go-output v0.38.7
 	github.com/larsartmann/go-output/delimited v0.38.7
 	github.com/larsartmann/go-output/markdown v0.38.7
