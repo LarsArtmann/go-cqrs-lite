@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/larsartmann/go-cqrs-lite/catalog/v4"
+	"github.com/larsartmann/go-cqrs-lite/system/v4"
 )
 
 const (
@@ -22,6 +23,9 @@ type config struct {
 	owners    []string
 	overrides map[string]catalog.MessageConfig
 	curator   func(*catalog.Builder)
+	// deployment is nil unless WithDeployment handed the real one over;
+	// the ephemeral boot's in-memory engines are never documented.
+	deployment *system.DeploymentConfig
 }
 
 // Option configures catalog derivation.
@@ -74,9 +78,22 @@ func WithServiceOwners(owners ...string) Option {
 	}
 }
 
+// WithDeployment hands the operator's real DeploymentConfig to derivation:
+// every declared engine becomes a catalog.DataStore (id = engine name,
+// technology = driver, DSN left out) and the derived service reads from and
+// writes to each of them. Without it derivation documents no store, and
+// catalog.Catalog.Warnings reports the gap. The deployment is documented,
+// never booted: FromDomainConfig still boots its ephemeral in-memory system.
+func WithDeployment(deployment system.DeploymentConfig) Option {
+	return func(c *config) {
+		c.deployment = &deployment
+	}
+}
+
 // WithCurator runs fn with the builder AFTER derivation registered the
-// service and its messages — the hook for curated resources (users, domains,
-// data stores, flows) that derivation must never own.
+// service, its messages, and its deployment stores — the hook for curated
+// resources (users, domains, further data stores, flows) that derivation
+// must never own.
 func WithCurator(fn func(*catalog.Builder)) Option {
 	return func(c *config) {
 		c.curator = fn

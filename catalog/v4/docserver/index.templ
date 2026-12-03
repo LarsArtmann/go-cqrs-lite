@@ -50,17 +50,23 @@ templ statGrid(data indexPageData) {
 		@display.StatCard(display.StatCardProps{Value: strconv.Itoa(data.Stats.Events), Label: "Events", Icon: icons.Bolt, Tone: display.StatToneGreen})
 		@display.StatCard(display.StatCardProps{Value: strconv.Itoa(data.Stats.Queries), Label: "Queries", Icon: icons.Search, Tone: display.StatToneYellow})
 		@display.StatCard(display.StatCardProps{Value: strconv.Itoa(data.Stats.Channels), Label: "Channels", Icon: icons.Signal, Tone: display.StatToneBlue})
-		@display.StatCard(display.StatCardProps{Value: strconv.Itoa(data.Stats.DataStores), Label: "Data stores", Icon: icons.CircleStack, Tone: display.StatTonePurple})
+		if data.Stats.DataStores == 0 {
+			@display.StatCard(display.StatCardProps{Value: "None", Label: "Data stores declared", Icon: icons.CircleStack, Tone: display.StatTonePurple})
+		} else {
+			@display.StatCard(display.StatCardProps{Value: strconv.Itoa(data.Stats.DataStores), Label: "Data stores", Icon: icons.CircleStack, Tone: display.StatTonePurple})
+		}
 	}
 }
 
 // specCard is one documentation artifact card: an icon tile, the artifact
 // description, a primary "Open" action, and optional raw artifact links.
 templ specCard(link specLink) {
-	{{ cardProps := display.CardProps{
-		Title:        link.Title,
-		HeaderAction: display.Button(display.ButtonProps{Text: "Open", Href: link.PageHref, Variant: display.ButtonPrimary, Size: display.ButtonSizeSM}),
-	} }}
+	{{
+		cardProps := display.CardProps{
+			Title:        link.Title,
+			HeaderAction: display.Button(display.ButtonProps{Text: "Open", Href: link.PageHref, Variant: display.ButtonPrimary, Size: display.ButtonSizeSM}),
+		}
+	}}
 	@display.Card(cardProps) {
 		<div class="flex items-start gap-3">
 			<div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400">

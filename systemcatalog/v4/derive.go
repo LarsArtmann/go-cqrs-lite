@@ -79,11 +79,13 @@ func FromSystem(
 }
 
 // DeriveInto registers the derived message inventory as ONE service on an
-// existing builder: commands and queries (with reflected payload schemas)
+// existing builder.: commands and queries (with reflected payload schemas)
 // as received messages, the declared event universe as sent messages with
-// Schema versions stamped. It is the curated-merge path — anything the
-// consumer adds to the builder (users, flows, data stores, domains) is
-// untouched by derivation.
+// Schema versions stamped. With [WithDeployment] it also registers the
+// deployment's engines as data stores and the service's store references
+// ([DeriveDeployment]). It is the curated-merge path — anything the
+// consumer adds to the builder (users, flows, other data stores, domains)
+// is untouched by derivation.
 func DeriveInto(
 	b *catalog.Builder,
 	sys *system.System,
@@ -118,11 +120,22 @@ func DeriveInto(
 		b.ConfigureService(cfg.serviceID, catalog.ServiceOwners(cfg.owners...))
 	}
 
+	derivedStores := map[catalog.DataStoreID]catalog.DataStore{}
+
+	if cfg.deployment != nil {
+		var err error
+
+		derivedStores, err = deriveDeployment(b, cfg.serviceID, *cfg.deployment)
+		if err != nil {
+			return err
+		}
+	}
+
 	if cfg.curator != nil {
 		cfg.curator(b)
 	}
 
-	return nil
+	return assertDerivedStoresIntact(b, derivedStores)
 }
 
 // derivedMessages collects the full message inventory: registered commands

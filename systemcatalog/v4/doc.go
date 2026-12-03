@@ -10,9 +10,12 @@
 //     types the handlers were registered with.
 //   - Events come from DomainConfig.Events union DomainConfig.Schema, with
 //     the Schema declaration's current version stamped on each message.
+//   - Data stores and the service's ReadsFrom/WritesTo come from the real
+//     system.DeploymentConfig once handed over via [WithDeployment] (or
+//     [DeriveDeployment] on a builder that does not derive messages).
 //
 // The derived catalog documents ONE service per deployable (the fleet
-// convention); curated resources (flows, owners, data stores) are added via
-// [WithCurator] or [DeriveInto] on a shared builder and survive derivation
-// by construction — derivation adds truth, it never culls.
+// convention); curated resources (flows, owners, further data stores) are
+// added via [WithCurator] or [DeriveInto] on a shared builder and survive
+// derivation by construction — derivation adds truth, it never culls.
 package systemcatalog

@@ -1,6 +1,8 @@
 package docserver
 
 import (
+	"bytes"
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -265,4 +267,37 @@ func TestDocsServer_SPAPages_ReferenceAbsoluteAssets(t *testing.T) {
 			}
 		}
 	})
+}
+
+func TestIndexPage_DataStoresTile(t *testing.T) {
+	cfg := Config{ServiceName: "Test", DocsPath: "/docs"}
+
+	storeless := newIndexPageData(cfg, &catalog.Catalog{Title: "T", Version: "1"})
+	body := renderIndexPage(t, storeless)
+	if !strings.Contains(body, "None") || !strings.Contains(body, "Data stores declared") {
+		t.Errorf("expected 'None / Data stores declared' when no store is declared")
+	}
+
+	declared := newIndexPageData(cfg, &catalog.Catalog{
+		Title: "T", Version: "1",
+		DataStores: []catalog.DataStore{{ID: "orders-db", Name: "Orders"}},
+	})
+	body = renderIndexPage(t, declared)
+	if !strings.Contains(body, ">Data stores</dt>") || !strings.Contains(body, "Data stores") {
+		t.Errorf("expected the count when stores are declared")
+	}
+	if strings.Contains(body, "None") {
+		t.Errorf("'None' must not render when stores are declared")
+	}
+}
+
+func renderIndexPage(t *testing.T, data indexPageData) string {
+	t.Helper()
+
+	var buf bytes.Buffer
+	if err := IndexPage(data).Render(context.Background(), &buf); err != nil {
+		t.Fatalf("render index page: %v", err)
+	}
+
+	return buf.String()
 }

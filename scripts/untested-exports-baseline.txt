@@ -79,7 +79,6 @@ catalog/v4/docserver/func EventCatalogErrorsPage
 catalog/v4/docserver/func EventCatalogMessagePage
 catalog/v4/docserver/func EventCatalogPage
 catalog/v4/docserver/func EventCatalogServicePage
-catalog/v4/docserver/func IndexPage
 catalog/v4/docserver/func ScalarPage
 catalog/v4/docserver/struct AsyncAPIServerConfig
 catalog/v4/docserver/type CatalogProvider
