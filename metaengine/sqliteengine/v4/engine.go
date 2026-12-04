@@ -68,12 +68,11 @@ type sqliteEngine struct {
 // the *sql.DB. Tables are created automatically if they don't exist.
 func NewSQLiteEngine(database *sql.DB, opts ...EngineOption) (metaengine.Engine, error) {
 	eng := &sqliteEngine{
-		db:          database,
-		queries:     defaultSQLiteQueries(),
-		cache:       newStmtCache(database),
-		graphCTE:    probeRecursiveCTE(database),
-		graphPinned: probeGraphIndexedBy(database),
-		vectorSQL:   sync.OnceValue(func() bool { return probeVectorSQL(database) }),
+		db:        database,
+		queries:   defaultSQLiteQueries(),
+		cache:     newStmtCache(database),
+		graphCTE:  probeRecursiveCTE(database),
+		vectorSQL: sync.OnceValue(func() bool { return probeVectorSQL(database) }),
 	}
 
 	for _, opt := range opts {
@@ -83,6 +82,10 @@ func NewSQLiteEngine(database *sql.DB, opts ...EngineOption) (metaengine.Engine,
 	if _, err := database.ExecContext(context.Background(), eng.queries.ddl); err != nil {
 		return nil, fmt.Errorf("metaengine: create tables: %w", err)
 	}
+
+	// Probed after the DDL: INDEXED BY names meta_graph_edges' own indexes,
+	// which do not exist on a fresh database until the DDL ran.
+	eng.graphPinned = probeGraphIndexedBy(database)
 
 	// Typed WAL migration: guarded ALTER + backfill + unique indexes over
 	// legacy databases (fresh ones already match — the call is idempotent).

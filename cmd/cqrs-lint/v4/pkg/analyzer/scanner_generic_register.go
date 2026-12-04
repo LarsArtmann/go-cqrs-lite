@@ -131,26 +131,38 @@ func ResolveGenericTypeParamRegistrations(ctx *AnalysisContext) {
 		}
 
 		seen[helper] = true
+		queue = append(queue, resolveHelperCallSites(ctx, reg, helper, seen)...)
+	}
+}
 
-		for _, site := range helperCallSites(ctx, helper, reg.pendingGenericTypeParamRegs[helper]) {
-			name := typeNameFromGenericArg(site.arg)
-			if name == "" {
-				continue
-			}
+func resolveHelperCallSites(
+	ctx *AnalysisContext,
+	reg *CQRSRegistry,
+	helper string,
+	seen map[string]bool,
+) []string {
+	var chained []string
 
-			owner, index := enclosingTypeParamOwner(site.gf, site.call, name)
-			if owner == "" {
-				reg.CommandTypesRegistered[name] = true
+	for _, site := range helperCallSites(ctx, helper, reg.pendingGenericTypeParamRegs[helper]) {
+		name := typeNameFromGenericArg(site.arg)
+		if name == "" {
+			continue
+		}
 
-				continue
-			}
+		owner, index := enclosingTypeParamOwner(site.gf, site.call, name)
+		if owner == "" {
+			reg.CommandTypesRegistered[name] = true
 
-			if !seen[owner] {
-				reg.pendingGenericTypeParamRegs[owner] = index
-				queue = append(queue, owner)
-			}
+			continue
+		}
+
+		if !seen[owner] {
+			reg.pendingGenericTypeParamRegs[owner] = index
+			chained = append(chained, owner)
 		}
 	}
+
+	return chained
 }
 
 type helperCallSite struct {

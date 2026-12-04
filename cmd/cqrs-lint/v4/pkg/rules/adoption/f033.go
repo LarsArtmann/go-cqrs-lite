@@ -30,11 +30,14 @@ import (
 // hand-registered catalog still builds and exports: the finding is advice
 // to stop copying, not a broken build.
 //
-// Baseline for existing consumers: put //cqrs-lint:ignore(F033) with a
-// reason on the flagged registration site, or list F033 under "disable" in
-// the "rules" key of .cqrs-lint.json together with a "disable-reasons"
-// entry that names the migration ticket. The rule is not locked by the
-// owner policy (ADR-0170), so neither path needs an owner waiver.
+// Baseline for existing consumers (18 hand-registering repos as of
+// 2026-12-03): check in a findings baseline (cqrs-lint --baseline
+// .cqrs-lint-baseline.json, regenerate with --update-baseline) so only NEW
+// hand-registered sites gate; waive single sites with
+// //cqrs-lint:ignore(F033) plus a reason; turn the rule off project-wide
+// with rules.disable plus a rules.disable-reasons entry in .cqrs-lint.json.
+// The rule is not locked by the owner policy (ADR-0170), so none of the
+// three paths needs an owner waiver.
 //
 //nolint:ireturn // factory returns public interface
 func NewF033Detector(ctx *analyzer.AnalysisContext) finding.Detector {
@@ -57,15 +60,18 @@ func NewF033Detector(ctx *analyzer.AnalysisContext) finding.Detector {
 				out = append(out, singleWarningFinding(
 					ctx,
 					"F033",
-					"Hand-registered catalog beside a System — the inventory is a copy " +
+					"Hand-registered catalog beside a System — the inventory is a copy "+
 						"of the DomainConfig that nothing keeps in sync",
-					"Derive the catalog instead: systemcatalog.DeriveInto(builder, sys, domain) " +
-						"registers the commands, queries, and declared event universe of a booted " +
-						"System on your catalog.Builder (systemcatalog.FromDomainConfig boots an " +
-						"ephemeral System when you have none); keep curated entries through " +
-						"systemcatalog.WithMessageOverrides and systemcatalog.WithCurator. " +
-						"To defer: //cqrs-lint:ignore(F033) <reason> at this site, or \"F033\" in " +
-						"rules.disable plus a rules.disable-reasons entry in .cqrs-lint.json.",
+					"Derive the catalog instead: systemcatalog.DeriveInto(builder, sys, domain) "+
+						"registers the commands, queries, and declared event universe of a booted "+
+						"System on your catalog.Builder (systemcatalog.FromDomainConfig boots an "+
+						"ephemeral System when you have none); keep curated entries through "+
+						"systemcatalog.WithMessageOverrides and systemcatalog.WithCurator. "+
+						"To migrate gradually: cqrs-lint --baseline .cqrs-lint-baseline.json "+
+						"hides the findings you already adjudicated so only NEW hand-registered "+
+						"sites gate the build; //cqrs-lint:ignore(F033) <reason> waives a single "+
+						"site; rules.disable plus a rules.disable-reasons entry in "+
+						".cqrs-lint.json turns the rule off project-wide.",
 					pos, finding.ConfidenceMedium,
 				)...)
 			}

@@ -151,11 +151,36 @@ WHERE event_id IS NULL
 // integrity alarm, not a migration bug; the error names the indexes so the
 // operator can clean up and re-open.
 func ensureTypedStreamLog(db *sql.DB) error {
+	existing, err := streamLogColumns(db)
+	if err != nil {
+		return err
+	}
+
+	for _, col := range typedStreamColumns {
+		name := col[:strings.IndexByte(col, ' ')]
+		if existing[name] {
+			continue
+		}
+
+		if _, err := db.Exec(`ALTER TABLE meta_stream_log ADD COLUMN ` + col); err != nil {
+			return fmt.Errorf("sqliteengine typed WAL: add column %s: %w", name, err)
+		}
+	}
+
+	if err := backfillStreamLogIdentity(db); err != nil {
+		return err
+	}
+
+	return ensureStreamLogUniqueIndexes(db)
+}
+
+// streamLogColumns returns the set of columns meta_stream_log currently has.
+func streamLogColumns(db *sql.DB) (map[string]bool, error) {
 	existing := map[string]bool{}
 
 	rows, err := db.Query(`PRAGMA table_info(meta_stream_log)`)
 	if err != nil {
-		return fmt.Errorf("sqliteengine typed WAL: table_info: %w", err)
+		return nil, fmt.Errorf("sqliteengine typed WAL: table_info: %w", err)
 	}
 
 	defer rows.Close()
@@ -170,27 +195,24 @@ func ensureTypedStreamLog(db *sql.DB) error {
 		var dflt sql.NullString
 
 		if err := rows.Scan(&cid, &name, &colType, &notNull, &dflt, &pk); err != nil {
-			return fmt.Errorf("sqliteengine typed WAL: scan table_info: %w", err)
+			return nil, fmt.Errorf("sqliteengine typed WAL: scan table_info: %w", err)
 		}
 
 		existing[name] = true
 	}
 
 	if err := rows.Err(); err != nil {
-		return fmt.Errorf("sqliteengine typed WAL: table_info rows: %w", err)
+		return nil, fmt.Errorf("sqliteengine typed WAL: table_info rows: %w", err)
 	}
 
-	for _, col := range typedStreamColumns {
-		name := col[:strings.IndexByte(col, ' ')]
-		if existing[name] {
-			continue
-		}
+	return existing, nil
+}
 
-		if _, err := db.Exec(`ALTER TABLE meta_stream_log ADD COLUMN ` + col); err != nil {
-			return fmt.Errorf("sqliteengine typed WAL: add column %s: %w", name, err)
-		}
-	}
-
+// backfillStreamLogIdentity copies the envelope identity into the typed
+// columns for rows written before they existed. payload/metadata/occurred_at
+// stay NULL on legacy rows (no SQLite base64/nano functions); readers fall
+// back to the envelope.
+func backfillStreamLogIdentity(db *sql.DB) error {
 	// The partial index keeps the unconditional backfill proportional to the
 	// un-backfilled rows instead of to the whole journal.
 	if _, err := db.Exec(`CREATE INDEX IF NOT EXISTS idx_stream_log_unbackfilled
@@ -202,6 +224,14 @@ func ensureTypedStreamLog(db *sql.DB) error {
 		return fmt.Errorf("sqliteengine typed WAL: backfill: %w", err)
 	}
 
+	return nil
+}
+
+// ensureStreamLogUniqueIndexes creates the two partial UNIQUE indexes that
+// make duplicate appends conflict. A creation failure means the journal
+// already contains duplicates — a data integrity alarm, not a migration bug;
+// the error names the indexes so the operator can clean up and re-open.
+func ensureStreamLogUniqueIndexes(db *sql.DB) error {
 	indexes := []string{
 		`CREATE UNIQUE INDEX IF NOT EXISTS uq_stream_log_event
 		 ON meta_stream_log(collection, event_id) WHERE event_id IS NOT NULL`,

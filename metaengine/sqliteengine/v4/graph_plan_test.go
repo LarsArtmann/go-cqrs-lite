@@ -108,7 +108,8 @@ func TestGraphCTEPlan_QueueIsOuterLoopWithoutStats(t *testing.T) {
 
 	var statTables int
 
-	if err := db.QueryRow(`SELECT count(*) FROM sqlite_master WHERE name = 'sqlite_stat1'`).Scan(&statTables); err != nil {
+	if err := db.QueryRow(`SELECT count(*) FROM sqlite_master WHERE name = 'sqlite_stat1'`).
+		Scan(&statTables); err != nil {
 		t.Fatalf("stat1 lookup: %v", err)
 	}
 
@@ -237,8 +238,36 @@ func TestGraphNeighbors_HubTiming(t *testing.T) {
 		t.Fatalf("commit: %v", err)
 	}
 
-	timeNeighbors(t, db, "undirected pinned", graphNeighborsUndirectedCTE, "g", "hub", "g", "hub", "g", 1, "g", 1, "hub")
-	timeNeighbors(t, db, "undirected plain", graphNeighborsUndirectedCTEPlain, "g", "hub", "g", "hub", "g", 1, "g", 1, "hub")
+	timeNeighbors(
+		t,
+		db,
+		"undirected pinned",
+		graphNeighborsUndirectedCTE,
+		"g",
+		"hub",
+		"g",
+		"hub",
+		"g",
+		1,
+		"g",
+		1,
+		"hub",
+	)
+	timeNeighbors(
+		t,
+		db,
+		"undirected plain",
+		graphNeighborsUndirectedCTEPlain,
+		"g",
+		"hub",
+		"g",
+		"hub",
+		"g",
+		1,
+		"g",
+		1,
+		"hub",
+	)
 	timeNeighbors(t, db, "directed pinned", graphNeighborsCTE, "g", "hub", "g", 1, "hub")
 	timeNeighbors(t, db, "directed plain", graphNeighborsCTEPlain, "g", "hub", "g", 1, "hub")
 }
@@ -269,4 +298,50 @@ func timeNeighbors(t *testing.T, db *sql.DB, label, query string, args ...any) {
 	rows.Close()
 
 	t.Logf("%s: rows=%d took=%s", label, count, time.Since(start).Round(time.Microsecond))
+}
+
+func TestSQLiteEngine_PinEnabledOnFreshStore(t *testing.T) {
+	t.Parallel()
+
+	db, err := sql.Open("sqlite", ":memory:")
+	if err != nil {
+		t.Fatalf("sql.Open: %v", err)
+	}
+
+	defer func() { _ = db.Close() }()
+
+	eng, err := NewSQLiteEngine(db)
+	if err != nil {
+		t.Fatalf("NewSQLiteEngine: %v", err)
+	}
+
+	defer func() { _ = eng.Close() }()
+
+	se, ok := eng.(*sqliteEngine)
+	if !ok {
+		t.Fatalf("NewSQLiteEngine returned %T, want *sqliteEngine", eng)
+	}
+
+	if !se.graphPinned {
+		t.Fatal("fresh store did not enable the pinned traversal statements")
+	}
+
+	if !se.graphCTE {
+		t.Fatal("fresh store did not enable the recursive-CTE traversal")
+	}
+}
+
+func TestProbeGraphIndexedBy_FalseWithoutTable(t *testing.T) {
+	t.Parallel()
+
+	db, err := sql.Open("sqlite", ":memory:")
+	if err != nil {
+		t.Fatalf("sql.Open: %v", err)
+	}
+
+	defer func() { _ = db.Close() }()
+
+	if probeGraphIndexedBy(db) {
+		t.Fatal("probe accepted INDEXED BY against a missing table")
+	}
 }

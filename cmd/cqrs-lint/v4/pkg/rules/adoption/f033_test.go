@@ -87,7 +87,7 @@ func TestF033_SimpleCatalogBesideSystemFiresOnce(t *testing.T) {
 		t.Errorf("confidence = %s, want medium", f.Confidence)
 	}
 
-	if !strings.Contains(f.Position.File, "docs.go") {
+	if !strings.Contains(string(f.Position.File), "docs.go") {
 		t.Errorf("anchored in %q, want docs.go (the first hand-registered site)", f.Position.File)
 	}
 

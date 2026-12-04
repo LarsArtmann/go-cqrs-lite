@@ -61,6 +61,7 @@ func buildHelperMediated() map[string]string {
 	for i := 1; i <= 31; i++ {
 		m[fmt.Sprintf("F%03d", i)] = "built via adoption helper"
 	}
+	m["F033"] = "built via adoption helper"
 	return m
 }
 

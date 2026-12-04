@@ -119,12 +119,16 @@ func hasTimeBasedPatternsIn(
 	fset *token.FileSet,
 	files []*analyzer.GoFile,
 ) (token.Position, bool) {
-	timeFns := []string{"AfterFunc", "NewTimer", "Tick", "After", "NewTicker"}
+	timeFns := []string{"AfterFunc", "NewTimer", "Tick", "NewTicker"}
 
 	for _, fn := range timeFns {
 		if pos, ok := firstCallPosIn(fset, files, "time", fn); ok {
 			return pos, true
 		}
+	}
+
+	if pos, ok := firstUnboundedTimeAfterPosIn(fset, files); ok {
+		return pos, true
 	}
 
 	for _, prefix := range []string{"Expire", "Timeout", "Deadline", "Schedule", "Cancel"} {

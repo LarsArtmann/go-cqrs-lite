@@ -28,30 +28,38 @@ func TestSystem_TrimStream_ThroughDeclaredSchemaAndCache(t *testing.T) {
 		schema.RenameField("trim.probe.a1", 1, "name", "label"),
 	)
 
-	for _, cached := range []bool{false, true} {
-		name := "schema-decorated"
-		if cached {
-			name += " and cached"
-		}
-
-		t.Run(name, func(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		cached bool
+	}{
+		{name: "schema-decorated"},
+		{name: "schema-decorated and cached", cached: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			deployment := system.DeploymentConfig{
-				Engines: map[string]system.EngineConfig{"primary": {Driver: "memory"}},
-				Instances: []system.InstanceConfig{
-					{Role: system.RoleSourceOfTruth, Engine: "primary"},
-				},
-			}
-			if cached {
-				deployment.Instances[0].Cache = &system.CacheConfig{Capacity: 64}
-			}
-
-			if removed := trimDeclaredStream(t, declaration, deployment); removed != 1 {
+			removed := trimDeclaredStream(t, declaration, trimMemoryDeployment(tc.cached))
+			if removed != 1 {
 				t.Fatalf("TrimStream removed %d rows, want 1", removed)
 			}
 		})
 	}
+}
+
+// trimMemoryDeployment boots one memory engine, optionally with a cache tier.
+func trimMemoryDeployment(cached bool) system.DeploymentConfig {
+	deployment := system.DeploymentConfig{
+		Engines: map[string]system.EngineConfig{"primary": {Driver: "memory"}},
+		Instances: []system.InstanceConfig{
+			{Role: system.RoleSourceOfTruth, Engine: "primary"},
+		},
+	}
+
+	if cached {
+		deployment.Instances[0].Cache = &system.CacheConfig{Capacity: 64}
+	}
+
+	return deployment
 }
 
 // trimDeclaredStream boots a schema-declaring system over deployment, writes

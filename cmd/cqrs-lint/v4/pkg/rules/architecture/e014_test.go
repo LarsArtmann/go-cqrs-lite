@@ -129,15 +129,37 @@ func typedE014Context(t *testing.T, src, method, receiverTypePath, typeName stri
 	gf := &analyzer.GoFile{
 		Path: "main.go",
 		AST:  file,
-		Pkg:  &packages.Package{PkgPath: "test.example/main", TypesInfo: &types.Info{}},
+		Pkg: &packages.Package{
+			PkgPath:   "test.example/main",
+			TypesInfo: &types.Info{Types: map[ast.Expr]types.TypeAndValue{}},
+		},
 	}
+
+	receiver := e014FindReceiver(t, file, method)
+	pkg := types.NewPackage(receiverTypePath, path.Base(receiverTypePath))
+	named := types.NewNamed(
+		types.NewTypeName(token.NoPos, pkg, typeName, nil),
+		types.NewStruct(nil, nil),
+		nil,
+	)
+	gf.Pkg.TypesInfo.Types[receiver] = types.TypeAndValue{Type: types.NewPointer(named)}
+
+	return &analyzer.AnalysisContext{
+		Fset:     fset,
+		Registry: analyzer.NewCQRSRegistry(),
+		GoFiles:  []*analyzer.GoFile{gf},
+	}
+}
+
+func e014FindReceiver(t *testing.T, file *ast.File, method string) ast.Expr {
+	t.Helper()
 
 	var receiver ast.Expr
 
 	ast.Inspect(file, func(n ast.Node) bool {
 		call, ok := n.(*ast.CallExpr)
-		if receiver != nil || !ok {
-			return receiver == nil
+		if !ok {
+			return true
 		}
 
 		sel, ok := call.Fun.(*ast.SelectorExpr)
@@ -154,19 +176,7 @@ func typedE014Context(t *testing.T, src, method, receiverTypePath, typeName stri
 		t.Fatalf("no call to %s in source", method)
 	}
 
-	pkg := types.NewPackage(receiverTypePath, path.Base(receiverTypePath))
-	named := types.NewNamed(
-		types.NewTypeName(token.NoPos, pkg, typeName, nil),
-		types.NewStruct(nil, nil),
-		nil,
-	)
-	gf.Pkg.TypesInfo.Types[receiver] = types.TypeAndValue{Type: types.NewPointer(named)}
-
-	return &analyzer.AnalysisContext{
-		Fset:     fset,
-		Registry: analyzer.NewCQRSRegistry(),
-		GoFiles:  []*analyzer.GoFile{gf},
-	}
+	return receiver
 }
 
 const e014SystemPkgPath = "github.com/larsartmann/go-cqrs-lite/system/v4"

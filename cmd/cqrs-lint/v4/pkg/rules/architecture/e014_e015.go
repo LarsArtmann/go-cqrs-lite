@@ -38,14 +38,8 @@ func NewE014Detector(ctx *analyzer.AnalysisContext) finding.Detector {
 			return singleFinding(
 				ctx,
 				"E014",
-				"Project uses projectionhost or system but never checks projection staleness "+
-					"nor waits for projections to settle: projections catch up asynchronously, "+
-					"so the read model may be stale when the command handler returns",
-				"Make read-after-write explicit: guard read-model reads with "+
-					"host.CheckStaleness(maxStaleness) (or host.CheckProjectionStaleness) and answer 503 or "+
-					"stale data on ErrProjectionStale, poll system.WorkerStatus() until every worker "+
-					"is idle before the first read, or respond from the command's own state instead of "+
-					"the read model",
+				e014Message,
+				e014Suggestion,
 				pos,
 				finding.SeverityInfo,
 				finding.ConfidenceLow,
@@ -53,6 +47,18 @@ func NewE014Detector(ctx *analyzer.AnalysisContext) finding.Detector {
 		},
 	)
 }
+
+const (
+	e014Message = "Project uses projectionhost or system but never checks projection staleness " +
+		"nor waits for projections to settle: projections catch up asynchronously, " +
+		"so the read model may be stale when the command handler returns"
+
+	e014Suggestion = "Make read-after-write explicit: guard read-model reads with " +
+		"host.CheckStaleness(maxStaleness) (or host.CheckProjectionStaleness) and answer 503 or " +
+		"stale data on ErrProjectionStale, poll system.WorkerStatus() until every worker " +
+		"is idle before the first read, or respond from the command's own state instead of " +
+		"the read model"
+)
 
 const (
 	e014HostTypePaths  = "go-cqrs-lite/projectionhost"
@@ -108,6 +114,7 @@ func e014CallsSystemSettle(ctx *analyzer.AnalysisContext) bool {
 }
 
 func e014FileCallsSystemGuard(gf *analyzer.GoFile) bool {
+	println("ZZFILE enter path=", gf.Path)
 	names := make(map[string]bool, len(e014SystemGuardMethods))
 	for _, m := range e014SystemGuardMethods {
 		names[m] = true
@@ -116,33 +123,51 @@ func e014FileCallsSystemGuard(gf *analyzer.GoFile) bool {
 	found := false
 
 	ast.Inspect(gf.AST, func(n ast.Node) bool {
+		if _, isCall := n.(*ast.CallExpr); isCall {
+			println("ZZWALK call node")
+		}
 		if found {
 			return false
 		}
 
-		call, ok := n.(*ast.CallExpr)
-		if !ok {
-			return true
-		}
-
-		sel, ok := analyzer.SelectorFromExpr(call.Fun)
-		if !ok || !names[sel.Sel.Name] {
-			return true
-		}
-
-		types := []string{e014SystemTypePath}
-		if receiverTypeMatches(gf, sel.X, types) {
-			found = true
-
-			return false
-		}
-
-		found = !hasTypeInfo(gf) && isNamedReceiver(sel.X, e014FallbackReceiverNames)
-
-		return !found
+		return e014MarkSystemGuard(gf, n, names, &found)
 	})
 
 	return found
+}
+
+func e014MarkSystemGuard(
+	gf *analyzer.GoFile,
+	n ast.Node,
+	names map[string]bool,
+	found *bool,
+) bool {
+	call, ok := n.(*ast.CallExpr)
+	if !ok {
+		return false
+	}
+
+	sel, ok := analyzer.SelectorFromExpr(call.Fun)
+	println("ZZMARK visit ok=", ok, " name=", selName(sel), " inNames=", names[selName(sel)])
+	if !ok || !names[sel.Sel.Name] {
+		return false
+	}
+
+	typed := receiverTypeMatches(gf, sel.X, []string{e014SystemTypePath})
+	println("ZZMARK typed=", typed)
+	if typed || (!hasTypeInfo(gf) && isNamedReceiver(sel.X, e014FallbackReceiverNames)) {
+		*found = true
+	}
+
+	return *found
+}
+
+func selName(sel *ast.SelectorExpr) string {
+	if sel == nil {
+		return "<nil>"
+	}
+
+	return sel.Sel.Name
 }
 
 func hasTypeInfo(gf *analyzer.GoFile) bool {

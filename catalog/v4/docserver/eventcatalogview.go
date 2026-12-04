@@ -221,18 +221,15 @@ func newEventCatalogOverview(cfg Config, cat *catalog.Catalog) eventCatalogOverv
 	rows := make([]eventCatalogMessageRow, 0, expectedMessageCount)
 	for _, msg := range collectMessages(cat) {
 		rows = append(rows, eventCatalogMessageRow{
-			Kind:      string(msg.Kind),
-			Name:      cmpOr(string(msg.Name), string(msg.ID)),
-			ID:        string(catalog.Key(msg)),
-			Href:      eventCatalogMessageHref(cfg.DocsPath, catalog.Key(msg)),
-			Summary:   string(msg.Summary),
-			Producer:  strings.Join(serviceNames(cat, msg.Producers), ", "),
-			Consumers: strings.Join(serviceNames(cat, msg.Consumers), ", "),
-			ServiceIDs: append(
-				slices.Clone(msg.Producers),
-				msg.Consumers...,
-			),
-			Labels: msg.Labels,
+			Kind:       string(msg.Kind),
+			Name:       cmpOr(string(msg.Name), string(msg.ID)),
+			ID:         string(catalog.Key(msg)),
+			Href:       eventCatalogMessageHref(cfg.DocsPath, catalog.Key(msg)),
+			Summary:    string(msg.Summary),
+			Producer:   strings.Join(serviceNames(cat, msg.Producers), ", "),
+			Consumers:  strings.Join(serviceNames(cat, msg.Consumers), ", "),
+			ServiceIDs: append(slices.Clone(msg.Producers), msg.Consumers...),
+			Labels:     msg.Labels,
 		})
 	}
 

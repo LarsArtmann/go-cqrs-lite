@@ -215,45 +215,7 @@ func TestFromDomainConfig_CuratorSurvives(t *testing.T) {
 	}
 }
 
-// ─── Message overrides (curated wins, derivation fills) ───
-
-func TestFromDomainConfig_MessageOverrides(t *testing.T) {
-	cat, err := FromDomainConfig(context.Background(), fixtureDomain(),
-		WithTitle("Task Service"),
-		WithMessageOverrides(map[string]catalog.MessageConfig{
-			"task.create": catalog.Command[createTaskCmd]("task.create",
-				catalog.WithName("Create Task (curated)"),
-				catalog.WithSummary("Curated summary wins over derivation."),
-			),
-		}),
-	)
-	if err != nil {
-		t.Fatalf("FromDomainConfig: %v", err)
-	}
-
-	svc := cat.Services[0]
-	if len(svc.Commands) != 1 {
-		t.Fatalf("commands = %d, want 1", len(svc.Commands))
-	}
-
-	cmd := svc.Commands[0]
-	if cmd.Name != "Create Task (curated)" {
-		t.Errorf("override name = %q, want curated name", cmd.Name)
-	}
-
-	if cmd.Summary != "Curated summary wins over derivation." {
-		t.Errorf("override summary = %q, want curated summary", cmd.Summary)
-	}
-
-	// Non-overridden messages stay derived.
-	if len(svc.Events) != 2 || string(svc.Events[1].ID) != "task.created" {
-		t.Errorf("non-overridden events must stay derived, got %+v", svc.Events)
-	}
-
-	if violations := cat.Validate(); len(violations) > 0 {
-		t.Errorf("overridden catalog invalid: %v", violations)
-	}
-}
+// ─── Message overrides and enrichers: tests live in enrich_test.go ───
 
 // TestFromDomainConfig_RoundTripStable locks the curated-merge contract:
 // deriving twice with the same overrides and curator produces identical

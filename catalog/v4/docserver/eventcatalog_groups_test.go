@@ -31,7 +31,7 @@ func renderEventCatalog(t *testing.T, cat *catalog.Catalog, cfg Config) string {
 
 // groupTitles returns the h3 headings in page order: the grouping order.
 func groupTitles(page string) []string {
-	const open, close = `<h3 class="mb-3 mt-8 text-base font-semibold text-gray-900 dark:text-gray-100">`, `</h3>`
+	const open, closeTag = `<h3 class="mb-3 mt-8 text-base font-semibold text-gray-900 dark:text-gray-100">`, `</h3>`
 
 	titles := []string{}
 	for {
@@ -41,7 +41,7 @@ func groupTitles(page string) []string {
 		}
 
 		rest := page[at+len(open):]
-		titles = append(titles, rest[:strings.Index(rest, close)])
+		titles = append(titles, rest[:strings.Index(rest, closeTag)])
 		page = rest
 	}
 }
@@ -91,7 +91,7 @@ func domain(id, summary string, services ...string) catalog.Domain {
 // groupedCatalog declares two domains (zeta before alpha on purpose: the
 // page must keep declaration order, not sort) and one ungrouped service.
 func groupedCatalog() *catalog.Catalog {
-	shared := msg("shared", []catalog.ServiceID{"alpha-svc"}, []catalog.ServiceID{"zeta-svc"}, nil))
+	shared := msg("shared", []catalog.ServiceID{"alpha-svc"}, []catalog.ServiceID{"zeta-svc"}, nil)
 
 	return &catalog.Catalog{
 		Title:   "Grouped API",
@@ -120,11 +120,11 @@ func TestDocsServer_EventCatalog_GroupsByDomain(t *testing.T) {
 		t.Errorf("expected groups in declaration order %v, got %v", want, groupTitles(page))
 	}
 
-	for label, want := range map[string]int{
-		"Catalog messages":         4, // header + flat rows: 4 messages
-		"Catalog messages: zeta":   3, // header + zeta-event + shared
-		"Catalog messages: alpha":  2, // header + shared; "empty" has no service edge
-		"Catalog messages: " + ungroupedTitle: 3, // header + empty + loose-event
+	for label, want := range map[string]int{ // header <tr> plus one <tr> per message
+		"Catalog messages":                    5,
+		"Catalog messages: zeta":              3,
+		"Catalog messages: alpha":             2,
+		"Catalog messages: " + ungroupedTitle: 3,
 	} {
 		if got := rowsOf(page, label); got != want {
 			t.Errorf("%s: expected %d table rows, got %d", label, want, got)

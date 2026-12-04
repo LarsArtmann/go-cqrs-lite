@@ -27,8 +27,9 @@ func _() {
 	ruletest.AssertRule(t, ruletest.RunDetector(t, adoption.NewF005Detector(ctx)), "F005", 0)
 }
 
-// A variable may name any version, so it counts as an evolving schema.
-func TestF005_VariableVersionIsAnEvolution(t *testing.T) {
+// A variable or named-constant version cannot be proven to be beyond the
+// first, so it does not count as an evolving schema on its own.
+func TestF005_VariableVersionIsNotProvable(t *testing.T) {
 	t.Parallel()
 
 	ctx := analyzer.BuildContextFromSource(t, map[string]string{
@@ -40,5 +41,5 @@ func _(version event.SchemaVersion) {
 `,
 	})
 
-	ruletest.AssertRule(t, ruletest.RunDetector(t, adoption.NewF005Detector(ctx)), "F005", 1)
+	ruletest.AssertRule(t, ruletest.RunDetector(t, adoption.NewF005Detector(ctx)), "F005", 0)
 }

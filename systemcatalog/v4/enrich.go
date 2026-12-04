@@ -24,7 +24,7 @@ func derivedMessages(sys *system.System, domain system.DomainConfig, cfg config)
 	msgs = append(msgs, derivedQueryConfigs(sys, cfg)...)
 	msgs = append(msgs, derivedEventConfigs(domain, cfg)...)
 
-	derived := materializeMessages(cfg.serviceID, msgs)
+	derived := materializeMessages(cfg.serviceID, msgs...)
 	if len(cfg.overrides) == 0 {
 		return derived
 	}
