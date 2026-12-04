@@ -355,7 +355,7 @@ Modules release on independent per-module version trains (`<module>/vX.Y.Z` git 
 | --- | --- |
 | . | `v4.0.0` *(untagged per ADR-0152)* |
 | benchkit | `benchkit/v4.7.0` |
-| catalog | `catalog/v4.16.0` |
+| catalog | `catalog/v4.16.1` |
 | catalog/v4 | `catalog/v4/v4.16.1` |
 | claiming | `claiming/v4.0.2` |
 | cmd/api-stability | `cmd/api-stability/v4.4.2` |
@@ -462,6 +462,7 @@ Modules release on independent per-module version trains (`<module>/vX.Y.Z` git 
 | system/integration | `system/integration/v4.0.2` |
 | system/v4 | `system/v4/v4.20.0` |
 | systemcatalog | `systemcatalog/v4.0.1` |
+| systemcatalog/v4 | `systemcatalog/v4/v4.1.0` |
 | systemscenario | `systemscenario/v4.3.1` |
 | systemtest | `systemtest/v4.0.0` |
 | testhelpers | `testhelpers/v1.7.1` |
