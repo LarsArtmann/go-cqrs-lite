@@ -67,9 +67,8 @@ func domainGroups(domains []catalog.Domain, rows []eventCatalogMessageRow) []eve
 
 	for _, domain := range domains {
 		group := eventCatalogMessageGroup{
-			Title:    cmpOr(string(domain.Name), string(domain.ID)),
-			Summary:  string(domain.Summary),
-			Messages: nil,
+			Title:   cmpOr(string(domain.Name), string(domain.ID)),
+			Summary: string(domain.Summary),
 		}
 
 		for i, row := range rows {
@@ -82,10 +81,21 @@ func domainGroups(domains []catalog.Domain, rows []eventCatalogMessageRow) []eve
 		groups = append(groups, group)
 	}
 
+	return appendUngrouped(groups, rows, claimed, "No producing or consuming service belongs to a declared domain.")
+}
+
+// appendUngrouped closes every grouping with the trailing group of messages
+// nothing claimed, so grouping never hides a message.
+func appendUngrouped(
+	groups []eventCatalogMessageGroup,
+	rows []eventCatalogMessageRow,
+	claimed []bool,
+	summary string,
+) []eventCatalogMessageGroup {
 	if rest := unclaimedRows(rows, claimed); len(rest) > 0 {
-		groups = append(groups, eventCatalogMessageGroup{
+		return append(groups, eventCatalogMessageGroup{
 			Title:    ungroupedTitle,
-			Summary:  "No producing or consuming service belongs to a declared domain.",
+			Summary:  summary,
 			Messages: rest,
 		})
 	}
@@ -117,28 +127,31 @@ func labelGroups(labelKey string, rows []eventCatalogMessageRow) []eventCatalogM
 			continue
 		}
 
-		at, ok := indexByLabel[label]
-		if !ok {
-			at = len(groups)
-			indexByLabel[label] = at
-			groups = append(groups, eventCatalogMessageGroup{Title: label})
-		}
-
+		var at int
+		groups, at = labelGroup(groups, indexByLabel, label)
 		groups[at].Messages = append(groups[at].Messages, row)
 		claimed[i] = true
 	}
 
 	sort.Slice(groups, func(i, j int) bool { return groups[i].Title < groups[j].Title })
 
-	if rest := unclaimedRows(rows, claimed); len(rest) > 0 {
-		groups = append(groups, eventCatalogMessageGroup{
-			Title:    ungroupedTitle,
-			Summary:  "No \"" + labelKey + "\" label.",
-			Messages: rest,
-		})
+	return appendUngrouped(groups, rows, claimed, "No \""+labelKey+"\" label.")
+}
+
+// labelGroup returns the index of the group for label, creating it at the
+// end of groups when the label first appears.
+func labelGroup(
+	groups []eventCatalogMessageGroup,
+	indexByLabel map[string]int,
+	label string,
+) ([]eventCatalogMessageGroup, int) {
+	if at, ok := indexByLabel[label]; ok {
+		return groups, at
 	}
 
-	return groups
+	indexByLabel[label] = len(groups)
+
+	return append(groups, eventCatalogMessageGroup{Title: label}), len(groups)
 }
 
 func unclaimedRows(rows []eventCatalogMessageRow, claimed []bool) []eventCatalogMessageRow {

@@ -135,20 +135,25 @@ func typedE014Context(t *testing.T, src, method, receiverTypePath, typeName stri
 		},
 	}
 
-	receiver := e014FindReceiver(t, file, method)
-	pkg := types.NewPackage(receiverTypePath, path.Base(receiverTypePath))
-	named := types.NewNamed(
-		types.NewTypeName(token.NoPos, pkg, typeName, nil),
-		types.NewStruct(nil, nil),
-		nil,
-	)
-	gf.Pkg.TypesInfo.Types[receiver] = types.TypeAndValue{Type: types.NewPointer(named)}
+	gf.Pkg.TypesInfo.Types[e014FindReceiver(t, file, method)] = types.TypeAndValue{
+		Type: types.NewPointer(e014SystemNamedType(receiverTypePath, typeName)),
+	}
 
 	return &analyzer.AnalysisContext{
 		Fset:     fset,
 		Registry: analyzer.NewCQRSRegistry(),
 		GoFiles:  []*analyzer.GoFile{gf},
 	}
+}
+
+func e014SystemNamedType(receiverTypePath, typeName string) *types.Named {
+	pkg := types.NewPackage(receiverTypePath, path.Base(receiverTypePath))
+
+	return types.NewNamed(
+		types.NewTypeName(token.NoPos, pkg, typeName, nil),
+		types.NewStruct(nil, nil),
+		nil,
+	)
 }
 
 func e014FindReceiver(t *testing.T, file *ast.File, method string) ast.Expr {

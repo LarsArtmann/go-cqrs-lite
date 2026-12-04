@@ -13,7 +13,6 @@ import (
 
 	"github.com/larsartmann/go-cqrs-lite/cmd/cqrs-lint/v4/pkg/analyzer"
 	"github.com/larsartmann/go-cqrs-lite/cmd/cqrs-lint/v4/pkg/rules"
-	"github.com/larsartmann/go-cqrs-lite/cmd/cqrs-lint/v4/pkg/suppression"
 )
 
 // errAbortClean signals that the lint found nothing to analyze but no error
@@ -162,22 +161,8 @@ func run(ctx context.Context, cfg *AppConfig) error {
 	}
 
 	if cfg.FailOnStaleSuppressions {
-		goFilePaths := make([]string, 0, len(actx.GoFiles))
-		for _, gf := range actx.GoFiles {
-			goFilePaths = append(goFilePaths, gf.Path)
-		}
-		allFindings := collectFindings(result)
-		stale := suppression.DetectStaleSuppressions(goFilePaths, allFindings)
-		knownRuleIDs := make(map[string]bool, 200)
-		for _, r := range rules.AllRules() {
-			knownRuleIDs[r.ID] = true
-		}
-		unknown := suppression.DetectUnknownRuleSuppressions(goFilePaths, knownRuleIDs)
-		if len(stale) > 0 || len(unknown) > 0 {
-			return fmt.Errorf(
-				"%d %w",
-				len(stale)+len(unknown), errStaleSuppressions,
-			)
+		if err := failRunOnStaleSuppressions(actx, result); err != nil {
+			return err
 		}
 	}
 
@@ -481,29 +466,5 @@ func printSummary(
 			fmt.Fprintln(os.Stderr)
 		}
 		printDetectorTimings(os.Stderr, result.Metrics)
-	}
-}
-
-// warnStaleSuppressions prints warnings for stale inline suppressions (no
-// finding fires at the comment's location) and suppressions referencing
-// unknown rule IDs (typos or removed rules). Runs on every non-quiet lint run
-// regardless of output format — the warnings go to stderr.
-func warnStaleSuppressions(actx *analyzer.AnalysisContext, allFindings []finding.Finding) {
-	goFilePaths := make([]string, 0, len(actx.GoFiles))
-	for _, gf := range actx.GoFiles {
-		goFilePaths = append(goFilePaths, gf.Path)
-	}
-
-	for _, s := range suppression.DetectStaleSuppressions(goFilePaths, allFindings) {
-		fmt.Fprintln(os.Stderr, suppression.FormatStaleWarning(s))
-	}
-
-	knownRuleIDs := make(map[string]bool, 200)
-	for _, r := range rules.AllRules() {
-		knownRuleIDs[r.ID] = true
-	}
-
-	for _, s := range suppression.DetectUnknownRuleSuppressions(goFilePaths, knownRuleIDs) {
-		fmt.Fprintln(os.Stderr, suppression.FormatStaleWarning(s))
 	}
 }

@@ -72,10 +72,7 @@ func computeSuppressionAudit(
 
 	allFindings := collectFindings(result)
 
-	goFilePaths := make([]string, 0, len(actx.GoFiles))
-	for _, gf := range actx.GoFiles {
-		goFilePaths = append(goFilePaths, gf.Path)
-	}
+	goFilePaths := staleAuditGoFiles(actx)
 
 	knownRuleIDs := make(map[string]bool, 200)
 	for _, r := range rules.AllRules() {

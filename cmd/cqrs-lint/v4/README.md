@@ -641,40 +641,41 @@ Adoption rules (F-series) are advisory: they suggest modules and patterns that i
 
 The scorecard that grades these uses the same rule: importing IS adoption — in `_test.go` files as anywhere else (#69). Test-file imports are collected through a dedicated pass (the typed package load skips test files), so test-only modules like `systemscenario` and `scenario` count as Used, not Missing.
 
-| ID   | Rule                             | Severity | Description                                                                                                                  |
-| ---- | -------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| F001 | no-domain-delete-event           | Info     | Delete operations without a domain deletion event — consider emitting a "entity.deleted" event for audit trail               |
-| F002 | no-catalog-documentation         | Info     | 3+ event types but no catalog.NewBuilder — event documentation not generated                                                 |
-| F003 | no-otel-tracing                  | Info     | Server-mode project with no OpenTelemetry tracing                                                                            |
-| F004 | no-prometheus-metrics            | Info     | Server-mode project with no Prometheus metrics                                                                               |
-| F005 | no-schema-upcasters              | Info     | Evolving event schemas but no schema.NewUpcaster — version migrations not handled                                            |
-| F006 | no-encryption-for-sensitive-data | Info     | Event payload with PII fields but no encryption module — sensitive data in plaintext                                         |
-| F007 | no-idempotency-middleware        | Info     | Command dispatcher without idempotency middleware — duplicate commands under at-least-once delivery                          |
-| F008 | no-cbor-codec                    | Info     | Event-heavy project using JSON codec — CBOR is ~35% smaller                                                                  |
-| F009 | no-scheduling-module             | Info     | Time-based patterns (timers, deadlines) but no scheduling module — hand-rolled timers are fragile                            |
-| F010 | no-graph-projections             | Info     | Graph-traversal patterns but no graph module — recursive SQL CTEs are slow for deep traversals                               |
-| F011 | no-relational-projections        | Info     | Multi-statement SQL projections without storage.RelationalProjection — manual writes lack atomicity                          |
-| F012 | no-deriver-module                | Info     | Saga-like SubscribeAll + command dispatch but no deriver module                                                              |
-| F013 | no-transport-module              | Info     | Manual HTTP handlers for dispatch but no delivery module (watermill/go-sse/cqrs-htmx)                                        |
-| F014 | no-kv-cache                      | Info     | kv.NewTypedStore without kv.NewCache — read model hits backing store on every read                                           |
-| F015 | no-metaengine                    | Info     | 3+ query registrations but no metaengine cost-based planner — SQL pushdown and layout optimization unavailable               |
-| F016 | no-listing-module                | Info     | Many aggregate types but no listing module — stream status tracking unavailable                                              |
-| F017 | no-dedup-module                  | Info     | Bus subscriptions without dedup module — duplicate event delivery not handled at stream boundaries                           |
-| F018 | metaengine-filteron-pushdown     | Info     | metaengine.FilterOn (closure-based) prevents SQL pushdown — use FilterOnField for WHERE-clause pushdown                      |
-| F019 | metaengine-missing-volume-hint   | Info     | metaengine queries lack Volume hint — cost-based planner cannot optimize engine selection                                    |
-| F020 | metaengine-sorton-pushdown       | Info     | metaengine.SortOn (closure-based) prevents SQL ORDER BY pushdown — use SortOnField for indexed sort                          |
-| F021 | metaengine-write-amplification   | Info     | single metaengine.Query has 3+ fold args (per-query, not global) — high write amplification may degrade ingest               |
-| F022 | manual-sort-no-pushdown          | Info     | Manual in-memory sorting with a SQL store but no metaengine — all rows loaded into Go memory for sorting                     |
-| F023 | manual-filter-no-pushdown        | Info     | Manual in-memory filtering (for-range + if + append) with a SQL store but no metaengine                                      |
-| F024 | manual-pagination-no-pushdown    | Info     | Manual pagination (slice[offset:offset+limit]) with a SQL store but no metaengine                                            |
-| F025 | manual-count-no-counter-adt      | Info     | Manual count/aggregation (for-range + count++/sum +=) with a SQL store but no metaengine — full collection scanned           |
-| F026 | no-metaengine-prefetch           | Info     | metaengine.NewReader used but WithPrefetch never called — every Scan/Get hits the underlying store individually              |
-| F027 | missing-otel-sdk-init            | Info     | Server-mode project with no cqrsotel.Setup call — traces are no-op                                                           |
-| F028 | missing-slog-setdefault          | Info     | Server-mode project using slog without slog.SetDefault — default logger has no structured output                             |
-| F029 | missing-span-creation            | Info     | OTel import but no span creation in handlers — distributed traces are empty                                                  |
-| F030 | deleted-module-import            | Warning  | Import of a deleted module whose tags still resolve — transport/* (ADR-0127), idempotency/* (ADR-0128/0152/0167)             |
-| F031 | scan-without-limit               | Warning  | Reader Scan without WithLimit silently truncates at 100 rows — pass WithLimit or set WithDefaultLimit (G-T14)                |
-| F032 | no-catalog-import                | Error    | Project uses go-cqrs-lite but never imports go-cqrs-lite/catalog — catalog documentation not wired (systemcatalog satisfies) |
+| ID   | Rule                                  | Severity | Description                                                                                                                                 |
+| ---- | ------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| F001 | no-domain-delete-event                | Info     | Delete operations without a domain deletion event — consider emitting a "entity.deleted" event for audit trail                              |
+| F002 | no-catalog-documentation              | Info     | 3+ event types but no catalog.NewBuilder — event documentation not generated                                                                |
+| F003 | no-otel-tracing                       | Info     | Server-mode project with no OpenTelemetry tracing                                                                                           |
+| F004 | no-prometheus-metrics                 | Info     | Server-mode project with no Prometheus metrics                                                                                              |
+| F005 | no-schema-upcasters                   | Info     | Evolving event schemas but no schema.NewUpcaster — version migrations not handled                                                           |
+| F006 | no-encryption-for-sensitive-data      | Info     | Event payload with PII fields but no encryption module — sensitive data in plaintext                                                        |
+| F007 | no-idempotency-middleware             | Info     | Command dispatcher without idempotency middleware — duplicate commands under at-least-once delivery                                         |
+| F008 | no-cbor-codec                         | Info     | Event-heavy project using JSON codec — CBOR is ~35% smaller                                                                                 |
+| F009 | no-scheduling-module                  | Info     | Time-based patterns (timers, deadlines) but no scheduling module — hand-rolled timers are fragile                                           |
+| F010 | no-graph-projections                  | Info     | Graph-traversal patterns but no graph module — recursive SQL CTEs are slow for deep traversals                                              |
+| F011 | no-relational-projections             | Info     | Multi-statement SQL projections without storage.RelationalProjection — manual writes lack atomicity                                         |
+| F012 | no-deriver-module                     | Info     | Saga-like SubscribeAll + command dispatch but no deriver module                                                                             |
+| F013 | no-transport-module                   | Info     | Manual HTTP handlers for dispatch but no delivery module (watermill/go-sse/cqrs-htmx)                                                       |
+| F014 | no-kv-cache                           | Info     | kv.NewTypedStore without kv.NewCache — read model hits backing store on every read                                                          |
+| F015 | no-metaengine                         | Info     | 3+ query registrations but no metaengine cost-based planner — SQL pushdown and layout optimization unavailable                              |
+| F016 | no-listing-module                     | Info     | Many aggregate types but no listing module — stream status tracking unavailable                                                             |
+| F017 | no-dedup-module                       | Info     | Bus subscriptions without dedup module — duplicate event delivery not handled at stream boundaries                                          |
+| F018 | metaengine-filteron-pushdown          | Info     | metaengine.FilterOn (closure-based) prevents SQL pushdown — use FilterOnField for WHERE-clause pushdown                                     |
+| F019 | metaengine-missing-volume-hint        | Info     | metaengine queries lack Volume hint — cost-based planner cannot optimize engine selection                                                   |
+| F020 | metaengine-sorton-pushdown            | Info     | metaengine.SortOn (closure-based) prevents SQL ORDER BY pushdown — use SortOnField for indexed sort                                         |
+| F021 | metaengine-write-amplification        | Info     | single metaengine.Query has 3+ fold args (per-query, not global) — high write amplification may degrade ingest                              |
+| F022 | manual-sort-no-pushdown               | Info     | Manual in-memory sorting with a SQL store but no metaengine — all rows loaded into Go memory for sorting                                    |
+| F023 | manual-filter-no-pushdown             | Info     | Manual in-memory filtering (for-range + if + append) with a SQL store but no metaengine                                                     |
+| F024 | manual-pagination-no-pushdown         | Info     | Manual pagination (slice[offset:offset+limit]) with a SQL store but no metaengine                                                           |
+| F025 | manual-count-no-counter-adt           | Info     | Manual count/aggregation (for-range + count++/sum +=) with a SQL store but no metaengine — full collection scanned                          |
+| F026 | no-metaengine-prefetch                | Info     | metaengine.NewReader used but WithPrefetch never called — every Scan/Get hits the underlying store individually                             |
+| F027 | missing-otel-sdk-init                 | Info     | Server-mode project with no cqrsotel.Setup call — traces are no-op                                                                          |
+| F028 | missing-slog-setdefault               | Info     | Server-mode project using slog without slog.SetDefault — default logger has no structured output                                            |
+| F029 | missing-span-creation                 | Info     | OTel import but no span creation in handlers — distributed traces are empty                                                                 |
+| F030 | deleted-module-import                 | Warning  | Import of a deleted module whose tags still resolve — transport/* (ADR-0127), idempotency/* (ADR-0128/0152/0167)                            |
+| F031 | scan-without-limit                    | Warning  | Reader Scan without WithLimit silently truncates at 100 rows — pass WithLimit or set WithDefaultLimit (G-T14)                               |
+| F032 | no-catalog-import                     | Error    | Project uses go-cqrs-lite but never imports go-cqrs-lite/catalog — catalog documentation not wired (systemcatalog satisfies)                |
+| F033 | hand-registered-catalog-beside-system | Warning  | Hand catalog/simple import or catalog.NewBuilder call beside a system import with no systemcatalog — derive it via systemcatalog.DeriveInto |
 
 ## CLI
 

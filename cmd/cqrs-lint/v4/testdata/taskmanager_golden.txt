@@ -29,7 +29,7 @@ C026 Idempotency TTL mismatch — literal TTL passed but a TTL constant (project
 C026 Idempotency TTL mismatch — literal TTL passed but a TTL constant (projectionSettleMs) is defined and not used here
 D013 Project creates 11 events without explicit event.WithSchemaVersion — constructors default schemaVersion to 1, so stamp a version BEFORE the first schema change (upcasting cannot be added retroactively once v2 events exist)
 E003 Package github.com/larsartmann/go-cqrs-lite/example/taskmanager mixes 4 CQRS concerns (command, event, fold, projection) — split into domain/infrastructure boundaries
-E014 Project uses projectionhost but never checks projection staleness — projections catch up asynchronously, so the read model may be stale when the command handler returns
+E014 Project uses projectionhost or system but never checks projection staleness nor waits for projections to settle: projections catch up asynchronously, so the read model may be stale when the command handler returns
 F004 Server-mode project has no Prometheus metrics — runtime observability is unavailable
 F009 Time-based patterns detected (timers, deadlines, expirations) but scheduling module is not used — hand-rolled timers are fragile and not crash-safe
 F013 Manual HTTP handlers for dispatch but no delivery module is used — hand-rolled HTTP lacks broker fanout, SSE delivery, and trace-context propagation

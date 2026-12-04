@@ -5,6 +5,7 @@ import (
 	"os"
 
 	"github.com/larsartmann/go-finding"
+	"github.com/larsartmann/go-finding/pipeline"
 
 	"github.com/larsartmann/go-cqrs-lite/cmd/cqrs-lint/v4/pkg/analyzer"
 	"github.com/larsartmann/go-cqrs-lite/cmd/cqrs-lint/v4/pkg/rules"
@@ -39,7 +40,7 @@ func staleAuditGoFiles(actx *analyzer.AnalysisContext) []string {
 // in the audit scope.
 func failRunOnStaleSuppressions(
 	actx *analyzer.AnalysisContext,
-	result *pipelineResultAlias,
+	result *pipeline.PipelineResult,
 ) error {
 	files := staleAuditGoFiles(actx)
 	allFindings := collectFindings(result)

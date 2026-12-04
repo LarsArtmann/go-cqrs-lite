@@ -47,37 +47,43 @@ func NewF033Detector(ctx *analyzer.AnalysisContext) finding.Detector {
 			var out []finding.Finding
 
 			for _, sc := range coachingScopes(ctx) {
-				if !importsPathIn(sc.files, systemModuleFragment) ||
-					importsPathIn(sc.files, "go-cqrs-lite/systemcatalog") {
-					continue
-				}
-
-				pos, ok := firstHandCatalogSiteIn(ctx.Fset, sc.files)
-				if !ok {
-					continue
-				}
-
-				out = append(out, singleWarningFinding(
-					ctx,
-					"F033",
-					"Hand-registered catalog beside a System — the inventory is a copy "+
-						"of the DomainConfig that nothing keeps in sync",
-					"Derive the catalog instead: systemcatalog.DeriveInto(builder, sys, domain) "+
-						"registers the commands, queries, and declared event universe of a booted "+
-						"System on your catalog.Builder (systemcatalog.FromDomainConfig boots an "+
-						"ephemeral System when you have none); keep curated entries through "+
-						"systemcatalog.WithMessageOverrides and systemcatalog.WithCurator. "+
-						"To migrate gradually: cqrs-lint --baseline .cqrs-lint-baseline.json "+
-						"hides the findings you already adjudicated so only NEW hand-registered "+
-						"sites gate the build; //cqrs-lint:ignore(F033) <reason> waives a single "+
-						"site; rules.disable plus a rules.disable-reasons entry in "+
-						".cqrs-lint.json turns the rule off project-wide.",
-					pos, finding.ConfidenceMedium,
-				)...)
+				out = append(out, f033FindingsInScope(ctx, sc)...)
 			}
 
 			return out, nil
 		},
+	)
+}
+
+// f033FindingsInScope returns the rule's finding for one module scope, or
+// nothing when the scope does not hand-register a catalog beside a System.
+func f033FindingsInScope(ctx *analyzer.AnalysisContext, sc moduleScope) []finding.Finding {
+	if !importsPathIn(sc.files, systemModuleFragment) ||
+		importsPathIn(sc.files, "go-cqrs-lite/systemcatalog") {
+		return nil
+	}
+
+	pos, ok := firstHandCatalogSiteIn(ctx.Fset, sc.files)
+	if !ok {
+		return nil
+	}
+
+	return singleWarningFinding(
+		ctx,
+		"F033",
+		"Hand-registered catalog beside a System — the inventory is a copy "+
+			"of the DomainConfig that nothing keeps in sync",
+		"Derive the catalog instead: systemcatalog.DeriveInto(builder, sys, domain) "+
+			"registers the commands, queries, and declared event universe of a booted "+
+			"System on your catalog.Builder (systemcatalog.FromDomainConfig boots an "+
+			"ephemeral System when you have none); keep curated entries through "+
+			"systemcatalog.WithMessageOverrides and systemcatalog.WithCurator. "+
+			"To migrate gradually: cqrs-lint --baseline .cqrs-lint-baseline.json "+
+			"hides the findings you already adjudicated so only NEW hand-registered "+
+			"sites gate the build; //cqrs-lint:ignore(F033) <reason> waives a single "+
+			"site; rules.disable plus a rules.disable-reasons entry in "+
+			".cqrs-lint.json turns the rule off project-wide.",
+		pos, finding.ConfidenceMedium,
 	)
 }
 

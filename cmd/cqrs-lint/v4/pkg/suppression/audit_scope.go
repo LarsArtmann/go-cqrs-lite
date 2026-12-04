@@ -19,32 +19,39 @@ func AuditScopeFiles(analyzed []string, packageFiles [][]string, root string) []
 	seen := make(map[string]bool, len(analyzed)+len(packageFiles))
 	paths := make([]string, 0, len(analyzed)+len(packageFiles))
 
-	add := func(path string) {
-		if path == "" || seen[path] {
-			return
-		}
-
-		if root != "" && !underRoot(path, root) {
-			return
-		}
-
-		seen[path] = true
-		paths = append(paths, path)
-	}
-
 	for _, path := range analyzed {
-		add(path)
+		paths = appendAuditScopePath(paths, seen, path, root)
 	}
 
 	for _, files := range packageFiles {
 		for _, path := range files {
-			add(path)
+			paths = appendAuditScopePath(paths, seen, path, root)
 		}
 	}
 
 	sort.Strings(paths)
 
 	return paths
+}
+
+// appendAuditScopePath appends path when it is new and inside root.
+func appendAuditScopePath(
+	paths []string,
+	seen map[string]bool,
+	path string,
+	root string,
+) []string {
+	if path == "" || seen[path] {
+		return paths
+	}
+
+	if root != "" && !underRoot(path, root) {
+		return paths
+	}
+
+	seen[path] = true
+
+	return append(paths, path)
 }
 
 // underRoot reports whether path equals root or lives underneath it.

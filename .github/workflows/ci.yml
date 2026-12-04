@@ -42,6 +42,19 @@ jobs:
 
       - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
 
+      # Go 1.27.4 rejects the Rust static lib shipped in iroh-go ("disallowed
+      # LTO section .llvmbc", golang/go#83126, relaxed again in go1.27.5).
+      # Every go-consuming leg of this job (Build, Vet, Test, race, the Lint
+      # step, coverage) compiles the quic module through the nix apps with
+      # go1.27.4. This job has no nix develop shell, so the download uses the
+      # runner's ambient go; neither it nor the nix-provisioned go sets
+      # GOMODCACHE, so both resolve $HOME/go/pkg/mod and the stripped cache
+      # copy is the one the build links. No-op once clean.
+      - name: Strip LTO sections from cached iroh static lib
+        run: |
+          (cd metaengine/irohengine/quic/v4 && GOWORK=off go mod download git.coopcloud.tech/decentral1se/iroh-go)
+          bash scripts/strip-iroh-lto.sh
+
       - name: Check formatting
         run: nix fmt -- --fail-on-change
 
@@ -297,6 +310,19 @@ jobs:
             cd stack/duckdb/v4 && GOWORK=off CGO_ENABLED=1 go test ./... -count=1
           ')
 
+      # Go 1.27.4 rejects the Rust static lib shipped in iroh-go ("disallowed
+      # LTO section .llvmbc", golang/go#83126, relaxed again in go1.27.5).
+      # Download the pinned module first, then strip the cached lib before
+      # anything links it. Runs inside the same devShell env as the build
+      # below (same go, same GOMODCACHE); no-op once clean.
+      - name: Strip LTO sections from cached iroh static lib
+        run: |
+          nix develop -c bash -c '
+            set -e
+            (cd metaengine/irohengine/quic/v4 && GOWORK=off go mod download git.coopcloud.tech/decentral1se/iroh-go)
+            bash scripts/strip-iroh-lto.sh
+          '
+
       - name: Build + Test Iroh QUIC (CGo required, pre-compiled static lib)
         run: |
           nix develop -c bash -c '
@@ -329,6 +355,17 @@ jobs:
 
       - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
 
+      # Same Go 1.27.4 LTO rejection as the cgo job (golang/go#83126): the
+      # cached iroh lib must be stripped after download, before the test
+      # links it. No-op once clean.
+      - name: Strip LTO sections from cached iroh static lib
+        run: |
+          nix develop -c bash -c '
+            set -e
+            (cd metaengine/irohengine/quic/v4 && GOWORK=off go mod download git.coopcloud.tech/decentral1se/iroh-go)
+            bash scripts/strip-iroh-lto.sh
+          '
+
       # The Log order-tolerance fix landed 2026-08-15; running the convergence
       # suite three times under -race on every push surfaces recurrence early
       # instead of as one-off #verify flakes.
@@ -354,6 +391,16 @@ jobs:
           fetch-depth: 0
 
       - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+
+      # Same Go 1.27.4 iroh LTO rejection as the check job (golang/go#83126):
+      # verify-fast builds allPaths (quic included) with the nix-provisioned
+      # go1.27.4. No nix develop shell here, so the runner's ambient go does
+      # the download; both gos resolve GOMODCACHE=$HOME/go/pkg/mod, so the
+      # stripped copy is the one verify-fast links. No-op once clean.
+      - name: Strip LTO sections from cached iroh static lib
+        run: |
+          (cd metaengine/irohengine/quic/v4 && GOWORK=off go mod download git.coopcloud.tech/decentral1se/iroh-go)
+          bash scripts/strip-iroh-lto.sh
 
       - name: Run verify-fast (build + vet + short tests + lint)
         run: nix run .#verify-fast

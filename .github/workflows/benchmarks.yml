@@ -44,6 +44,16 @@ jobs:
       # cachix-action removed 2026-09-03: with skipPush it only pulls and
       # the larsartmann cache requires auth, so the step always failed.
 
+      # Go 1.27.4 rejects the Rust static lib shipped in iroh-go ("disallowed
+      # LTO section .llvmbc", golang/go#83126, relaxed again in go1.27.5).
+      # `nix run .#build` compiles the quic module with the nix-provisioned go
+      # outside the sandbox against the shared module cache, so download the
+      # pinned module and strip the cached lib first (no-op once clean).
+      - name: Strip LTO sections from cached iroh static lib
+        run: |
+          (cd metaengine/irohengine/quic/v4 && GOWORK=off go mod download git.coopcloud.tech/decentral1se/iroh-go)
+          bash scripts/strip-iroh-lto.sh
+
       - name: Build benchkit/v4
         run: nix run .#build
 
@@ -69,7 +79,9 @@ jobs:
   go-bench:
     name: Go Benchmarks (stack/bench/v4)
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # 15 not 10: worst green run was 4m40s and one nightly hung with no
+    # goroutine dump, so the 10m ceiling killed the job without evidence.
+    timeout-minutes: 15
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -104,6 +116,14 @@ jobs:
 
       - name: Build
         run: nix run .#build
+
+      # Same Go 1.27.4 iroh LTO rejection as the quick job (golang/go#83126):
+      # strip the cached static lib before the build links it. No-op when
+      # clean; skipped loudly for foreign-arch cache copies.
+      - name: Strip LTO sections from cached iroh static lib
+        run: |
+          (cd metaengine/irohengine/quic/v4 && GOWORK=off go mod download git.coopcloud.tech/decentral1se/iroh-go)
+          bash scripts/strip-iroh-lto.sh
 
       - name: Memory benchmark (small profile, 5 repeats)
         run: |
@@ -177,6 +197,14 @@ jobs:
 
       - name: Build
         run: nix run .#build
+
+      # Same Go 1.27.4 iroh LTO rejection as the quick job (golang/go#83126):
+      # strip the cached static lib before the build links it. No-op when
+      # clean; skipped loudly for foreign-arch cache copies.
+      - name: Strip LTO sections from cached iroh static lib
+        run: |
+          (cd metaengine/irohengine/quic/v4 && GOWORK=off go mod download git.coopcloud.tech/decentral1se/iroh-go)
+          bash scripts/strip-iroh-lto.sh
 
       - name: Run benchmark matrix
         run: |

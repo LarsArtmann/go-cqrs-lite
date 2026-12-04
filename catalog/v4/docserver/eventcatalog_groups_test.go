@@ -70,6 +70,26 @@ func rowsOf(page, ariaLabel string) int {
 	return strings.Count(table, "<tr")
 }
 
+func assertPageContains(t *testing.T, page string, expected []string) {
+	t.Helper()
+
+	for _, want := range expected {
+		if !strings.Contains(page, want) {
+			t.Errorf("expected page to contain %q", want)
+		}
+	}
+}
+
+func assertGroupRows(t *testing.T, page string, want map[string]int) {
+	t.Helper()
+
+	for label, rows := range want {
+		if got := rowsOf(page, label); got != rows {
+			t.Errorf("%s: expected %d table rows, got %d", label, rows, got)
+		}
+	}
+}
+
 func msg(id string, producers, consumers []catalog.ServiceID, labels map[string]string) catalog.Message {
 	return catalog.Message{
 		Kind:      catalog.EventMessage,
@@ -131,27 +151,19 @@ func TestDocsServer_EventCatalog_GroupsByDomain(t *testing.T) {
 		t.Errorf("expected groups in declaration order %v, got %v", want, groupTitles(page))
 	}
 
-	for label, want := range map[string]int{ // header <tr> plus one <tr> per message
+	// header <tr> plus one <tr> per message
+	assertGroupRows(t, page, map[string]int{
 		"Catalog messages":                    5,
 		"Catalog messages: zeta":              3,
 		"Catalog messages: alpha":             2,
 		"Catalog messages: " + ungroupedTitle: 3,
-	} {
-		if got := rowsOf(page, label); got != want {
-			t.Errorf("%s: expected %d table rows, got %d", label, want, got)
-		}
-	}
-
-	for _, expected := range []string{
+	})
+	assertPageContains(t, page, []string{
 		`>All messages</h2>`,
 		"Zeta summary",
 		"No message is produced or consumed by this group.",
 		"No producing or consuming service belongs to a declared domain.",
-	} {
-		if !strings.Contains(page, expected) {
-			t.Errorf("expected grouped page to contain %q", expected)
-		}
-	}
+	})
 
 	if strings.Contains(page, "No grouping declared") {
 		t.Error("expected no undeclared-grouping note when domains are declared")
@@ -176,11 +188,11 @@ func TestDocsServer_EventCatalog_GroupsByLabelWithoutDomains(t *testing.T) {
 		t.Errorf("expected label groups %v, got %v", want, groupTitles(page))
 	}
 
-	for _, expected := range []string{`>Messages by aggregate label</h2>`, `aria-label="Catalog messages: contact"`, `>All messages</h2>`} {
-		if !strings.Contains(page, expected) {
-			t.Errorf("expected label-grouped page to contain %q", expected)
-		}
-	}
+	assertPageContains(
+		t,
+		page,
+		[]string{`>Messages by aggregate label</h2>`, `aria-label="Catalog messages: contact"`, `>All messages</h2>`},
+	)
 }
 
 func TestDocsServer_EventCatalog_GroupByLabelConfig(t *testing.T) {
@@ -206,7 +218,8 @@ func TestDocsServer_EventCatalog_GroupByLabelConfig(t *testing.T) {
 // TestDocsServer_EventCatalog_NoGroupingKeepsFlatPage pins the undeclared
 // state to the pre-grouping golden: today's page plus the visible note.
 func TestDocsServer_EventCatalog_NoGroupingKeepsFlatPage(t *testing.T) {
-	page := renderEventCatalog(t, catalogTestProvider(), Config{})
+	// Same config as catalogTestServer: the golden was captured from it.
+	page := renderEventCatalog(t, catalogTestProvider(), Config{ServiceName: "Test Service", Version: "1.0.0"})
 
 	if !strings.Contains(page, groupingNoteHTML+"No grouping declared") {
 		t.Fatal("expected a visible no-grouping-declared note")
