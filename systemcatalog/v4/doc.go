@@ -17,5 +17,5 @@
 // The derived catalog documents ONE service per deployable (the fleet
 // convention); curated resources (flows, owners, further data stores) are
 // added via [WithCurator] or [DeriveInto] on a shared builder and survive
-// derivation by construction — derivation adds truth, it never culls.
+// derivation by construction: derivation adds truth, it never culls.
 package systemcatalog

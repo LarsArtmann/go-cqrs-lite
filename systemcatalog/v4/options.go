@@ -92,7 +92,7 @@ func WithDeployment(deployment system.DeploymentConfig) Option {
 }
 
 // WithCurator runs fn with the builder AFTER derivation registered the
-// service, its messages, and its deployment stores — the hook for curated
+// service, its messages, and its deployment stores: the hook for curated
 // resources (users, domains, further data stores, flows) that derivation
 // must never own.
 func WithCurator(fn func(*catalog.Builder)) Option {

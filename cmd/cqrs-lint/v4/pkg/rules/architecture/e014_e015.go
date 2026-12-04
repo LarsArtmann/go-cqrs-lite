@@ -114,7 +114,6 @@ func e014CallsSystemSettle(ctx *analyzer.AnalysisContext) bool {
 }
 
 func e014FileCallsSystemGuard(gf *analyzer.GoFile) bool {
-	println("ZZFILE enter path=", gf.Path)
 	names := make(map[string]bool, len(e014SystemGuardMethods))
 	for _, m := range e014SystemGuardMethods {
 		names[m] = true
@@ -123,14 +122,13 @@ func e014FileCallsSystemGuard(gf *analyzer.GoFile) bool {
 	found := false
 
 	ast.Inspect(gf.AST, func(n ast.Node) bool {
-		if _, isCall := n.(*ast.CallExpr); isCall {
-			println("ZZWALK call node")
-		}
 		if found {
 			return false
 		}
 
-		return e014MarkSystemGuard(gf, n, names, &found)
+		e014MarkSystemGuard(gf, n, names, &found)
+
+		return !found
 	})
 
 	return found
@@ -141,33 +139,21 @@ func e014MarkSystemGuard(
 	n ast.Node,
 	names map[string]bool,
 	found *bool,
-) bool {
+) {
 	call, ok := n.(*ast.CallExpr)
 	if !ok {
-		return false
+		return
 	}
 
 	sel, ok := analyzer.SelectorFromExpr(call.Fun)
-	println("ZZMARK visit ok=", ok, " name=", selName(sel), " inNames=", names[selName(sel)])
 	if !ok || !names[sel.Sel.Name] {
-		return false
+		return
 	}
 
 	typed := receiverTypeMatches(gf, sel.X, []string{e014SystemTypePath})
-	println("ZZMARK typed=", typed)
 	if typed || (!hasTypeInfo(gf) && isNamedReceiver(sel.X, e014FallbackReceiverNames)) {
 		*found = true
 	}
-
-	return *found
-}
-
-func selName(sel *ast.SelectorExpr) string {
-	if sel == nil {
-		return "<nil>"
-	}
-
-	return sel.Sel.Name
 }
 
 func hasTypeInfo(gf *analyzer.GoFile) bool {

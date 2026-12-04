@@ -168,7 +168,7 @@ func eventUniverse(domain system.DomainConfig) []event.Type {
 }
 
 // schemaForType reflects a payload schema, cloning the shared cached schema
-// so message options can safely mutate it. Returns nil for unknown types —
+// so message options can safely mutate it. Unknown types return nil:
 // identity without payload shape is valid.
 func schemaForType(t reflect.Type) *catalog.Schema {
 	if t == nil {

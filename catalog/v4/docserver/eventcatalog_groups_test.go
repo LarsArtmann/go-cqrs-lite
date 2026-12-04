@@ -3,6 +3,7 @@ package docserver
 import (
 	"net/http/httptest"
 	"os"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -14,6 +15,16 @@ import (
 // "no grouping declared" note; tests strip it to compare the rest of the
 // page against the pre-grouping golden.
 const groupingNoteHTML = `<p class="mt-3 text-xs text-gray-500 dark:text-gray-400">`
+
+// cspNoncePattern matches the per-request CSP nonce stamped on inline
+// scripts; the golden comparison normalizes it away (it is random).
+var cspNoncePattern = regexp.MustCompile(
+	`nonce="[A-Za-z0-9+/=]{16,}"`,
+) //nolint:gochecknoglobals // static normalization
+
+func normalizeNonce(page string) string {
+	return cspNoncePattern.ReplaceAllString(page, `nonce="NONCE"`)
+}
 
 func renderEventCatalog(t *testing.T, cat *catalog.Catalog, cfg Config) string {
 	t.Helper()
@@ -214,7 +225,7 @@ func TestDocsServer_EventCatalog_NoGroupingKeepsFlatPage(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if flat != string(golden) {
+	if normalizeNonce(flat) != normalizeNonce(string(golden)) {
 		t.Error("page without the note must stay byte-identical to the pre-grouping golden")
 	}
 }

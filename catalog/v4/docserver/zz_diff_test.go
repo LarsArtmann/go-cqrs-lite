@@ -14,8 +14,9 @@ func TestZZDiff(t *testing.T) {
 	page := rec.Body.String()
 	start := strings.Index(page, groupingNoteHTML)
 	end := strings.Index(page[start:], "</p>")
-	flat := page[:start] + page[start+end+len("</p>"):]
-	golden, _ := os.ReadFile("testdata/eventcatalog_overview.golden.html")
+	flat := normalizeNonce(page[:start] + page[start+end+len("</p>"):])
+	gb, _ := os.ReadFile("testdata/eventcatalog_overview.golden.html")
+	golden := []byte(normalizeNonce(string(gb)))
 	for i := 0; i < min(len(flat), len(golden)); i++ {
 		if flat[i] != golden[i] {
 			t.Fatalf("first diff at %d: new=%q golden=%q\nctx new=%q\ngolden=%q", i, flat[i:i+80], golden[i:i+80], flat[max(0, i-120):i+120], string(golden[max(0, i-120):i+120]))

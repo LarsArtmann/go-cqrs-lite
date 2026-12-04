@@ -219,7 +219,7 @@ func TestFromDomainConfig_CuratorSurvives(t *testing.T) {
 
 // TestFromDomainConfig_RoundTripStable locks the curated-merge contract:
 // deriving twice with the same overrides and curator produces identical
-// bytes — curation is an input to derivation, never a mutation of its
+// bytes (curation is an input to derivation, never a mutation of its
 // output, so re-derivation can never lose or scramble curated resources.
 func TestFromDomainConfig_RoundTripStable(t *testing.T) {
 	derive := func() string {

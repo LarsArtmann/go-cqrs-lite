@@ -16,7 +16,7 @@ Detectors per category (severities: `error` blocks CI, `warning` reports, `info`
 | [Security](#security) | 10 | S001–S011 |
 | [Testing](#testing) | 9 | T001–T009 |
 | [Version](#version) | 7 | V001–V007 |
-| [Adoption](#adoption) | 32 | F001–F032 |
+| [Adoption](#adoption) | 33 | F001–F033 |
 
 ## Correctness
 
@@ -1804,4 +1804,12 @@ Reader Scan without WithLimit silently truncates at 100 rows — pass WithLimit(
 Severity: `error` · Confidence: `high` · Auto-fix: no · Category: `adoption`
 
 Project uses go-cqrs-lite but never imports go-cqrs-lite/catalog — catalog-driven documentation (AsyncAPI, OpenAPI, D2, EventCatalog) is not wired; systemcatalog satisfies (owner policy 2026-11-03)
+
+<a id="f033"></a>
+
+#### F033 — `hand-registered-catalog-beside-system`
+
+Severity: `warning` · Confidence: `medium` · Auto-fix: no · Category: `adoption`
+
+Non-test catalog/simple import or catalog.NewBuilder call in a module that imports system but not systemcatalog — the hand-copied inventory drifts from the DomainConfig; derive it via systemcatalog.DeriveInto (baseline: //cqrs-lint:ignore(F033) or rules.disable with disable-reasons)
 
