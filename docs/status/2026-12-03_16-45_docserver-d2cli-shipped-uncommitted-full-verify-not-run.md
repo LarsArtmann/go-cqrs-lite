@@ -140,3 +140,14 @@ Items 1-10 are bounded work on this change. Items 11-50 are a brainstorm: most b
 1. **Default:** should the docserver auto-render when a `d2` binary is on PATH (convenient, but a silent behavior change and an implicit exec), or stay strictly opt-in via `D2SVG: docserver.D2CLI()`?
 2. **Deployment:** is `d2` meant to be in the runtime closure of services that serve docs (DiscordSync's test comment suggests yes for that repo)? If yes fleet-wide, should `go-appkit` wire `D2CLI` by default?
 3. **Commit:** should I hand-commit this change now as one authored commit (code + tests + golden + docs), and should the pre-existing staged `.golangci.yml` change go in the same commit or wait for its owner?
+
+## Addendum 2026-12-04: superseded by catalog/v4.16.0 (rendering is ON by default)
+
+Owner direction after this report ("make sure all these projects have it enabled") settled question (g)(1) the other way:
+
+- `NewDocsServer` installs `D2CLI` when `Config.D2SVG` is nil; `Config.DisableD2Render` opts out. Nothing executes until `/docs/d2` is first requested.
+- `d2`'s default layout rejects catalog-shaped diagrams (container-to-descendant connections); `D2CLI` retries with `--layout elk`.
+- The source-only fallback now states the real cause (binary missing, render failed, disabled) instead of "no hook".
+- Released as `catalog/v4.16.0` (tags `catalog/v4.16.0` and `catalog/v4/v4.16.0`, commits 24df183be + a9baf37f4). `tag-release.sh <dir>/v4 <version>` cuts only the `dir/v4/vX.Y.Z` form; the short `dir/vX.Y.Z` form is what `go get` resolves, so cut both.
+- Fleet: every direct consumer bumped (log: `/tmp/d2sweep`); `invoices` stops at catalog v4.12.0 because its vendored `gobl.html` fork needs a `templ` runtime older than catalog v4.14.0 requires.
+- SystemNix: `pkgs.d2` added to the `crush-daily` and `browser-history` units' PATH (uncommitted there at time of writing).

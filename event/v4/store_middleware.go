@@ -67,6 +67,10 @@ var (
 	_ io.Closer        = (*decoratedStore)(nil)
 )
 
+// Unwrap returns the store this decorator wraps, so callers can reach
+// capabilities that only wrappers expose (for example a backend handle).
+func (s *decoratedStore) Unwrap() Store { return s.inner }
+
 // applySink runs the sink transform (pass-through when nil).
 func (s *decoratedStore) applySink(events []Event) ([]Event, error) {
 	if s.sinkT == nil {

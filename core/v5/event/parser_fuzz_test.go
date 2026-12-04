@@ -7,6 +7,8 @@ import (
 	"testing"
 	"unicode/utf8"
 
+	errorfamily "github.com/larsartmann/go-error-family"
+
 	"github.com/larsartmann/go-cqrs-lite/core/v5/event"
 	"github.com/larsartmann/go-cqrs-lite/core/v5/id"
 )
@@ -42,6 +44,7 @@ func FuzzParseStreamType(f *testing.F) {
 	f.Add("")
 	f.Add("User")
 	f.Add("A")
+	f.Add("\xf7")
 	f.Add(strings.Repeat("Z", 1024))
 
 	f.Fuzz(func(t *testing.T, input string) {
@@ -50,13 +53,30 @@ func FuzzParseStreamType(f *testing.F) {
 			if err == nil {
 				t.Error("expected error for empty input")
 			}
-		} else {
-			if err != nil {
-				t.Errorf("unexpected error: %v", err)
+
+			return
+		}
+
+		// Invalid UTF-8 is rejected by contract; no round-trip is possible.
+		if !utf8.ValidString(input) {
+			if err == nil {
+				t.Errorf("invalid UTF-8 input %q was accepted", input)
+
+				return
 			}
-			if string(typ) != input {
-				t.Errorf("id.ParseStreamType: got %q, want %q", typ, input)
+
+			if code := errorfamily.Code(err); code != "id.stream_type_not_utf8" {
+				t.Errorf("invalid UTF-8 input %q: got code %q, want id.stream_type_not_utf8 (err: %v)", input, code, err)
 			}
+
+			return
+		}
+
+		if err != nil {
+			t.Errorf("unexpected error: %v", err)
+		}
+		if string(typ) != input {
+			t.Errorf("id.ParseStreamType: got %q, want %q", typ, input)
 		}
 	})
 }

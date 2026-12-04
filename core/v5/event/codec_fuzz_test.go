@@ -59,6 +59,8 @@ func FuzzDecodePayload_Roundtrip(f *testing.F) {
 	f.Add(`{"name":"","email":""}`)
 	f.Add(`{"name":"日本語テスト","email":"test@test.jp"}`) //nolint:gosmopolitan // CJK seed: codec round-trips any UTF-8
 	f.Add(`{"name":"<script>alert(1)</script>","email":"a@b.c"}`)
+	f.Add("")
+	f.Add(`{"email":"a@b.c"}`)
 
 	f.Fuzz(func(t *testing.T, input string) {
 		if !utf8.ValidString(input) {
@@ -82,8 +84,33 @@ func FuzzDecodePayload_Roundtrip(f *testing.F) {
 			)
 		}
 
-		if result.Name == "" && input != `{}` && input != `{"name":"","email":""}` {
-			t.Errorf("decoded name is empty for input %q", input)
+		// The reference is a direct codec decode of the same bytes: an empty
+		// name is legitimate whenever the JSON lacks a non-empty name field.
+		// An empty payload is documented to decode to the zero value.
+		var want fuzzPayload
+
+		if input != "" {
+			if err := codec.Decode([]byte(input), &want); err != nil {
+				t.Fatalf("reference Decode(%q): %v", input, err)
+			}
+		}
+
+		if result != want {
+			t.Errorf("DecodePayload mismatch for %q: got %+v, want %+v", input, result, want)
+		}
+
+		encoded, err := codec.Encode(result)
+		if err != nil {
+			t.Fatalf("Encode(%+v): %v", result, err)
+		}
+
+		var redecoded fuzzPayload
+		if err := codec.Decode(encoded, &redecoded); err != nil {
+			t.Fatalf("Decode(re-encoded): %v", err)
+		}
+
+		if redecoded != result {
+			t.Errorf("roundtrip mismatch for %q: got %+v, want %+v", input, redecoded, result)
 		}
 	})
 }

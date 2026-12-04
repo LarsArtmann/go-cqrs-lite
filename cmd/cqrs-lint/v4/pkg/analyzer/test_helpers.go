@@ -56,6 +56,7 @@ func BuildContextFromSource(t *testing.T, sources map[string]string) *AnalysisCo
 	ResolveEmittedEventTypeConsts(ctx.Registry)
 	ResolveFoldTombstoneCases(ctx.Registry)
 	ResolveHandlerMethods(ctx)
+	ResolveGenericTypeParamRegistrations(ctx)
 	ResolveTransportAdapters(ctx)
 
 	return ctx
@@ -112,6 +113,7 @@ func BuildContextFromTempFiles(
 	ResolveConverterRoutedEventIDs(ctx)
 	ResolveEmittedEventTypeConsts(ctx.Registry)
 	ResolveHandlerMethods(ctx)
+	ResolveGenericTypeParamRegistrations(ctx)
 	ResolveTransportAdapters(ctx)
 
 	return ctx, func() {}
@@ -206,6 +208,7 @@ func BuildContextWithTypes(
 	ResolveConverterRoutedEventIDs(ctx)
 	ResolveEmittedEventTypeConsts(ctx.Registry)
 	ResolveHandlerMethods(ctx)
+	ResolveGenericTypeParamRegistrations(ctx)
 	ResolveTransportAdapters(ctx)
 
 	return ctx, func() {}

@@ -131,6 +131,17 @@ var typedStreamColumns = []string{
 	"occurred_at INTEGER",
 }
 
+const typedWALBackfillSQL = `UPDATE meta_stream_log SET
+	event_id       = json_extract(value, '$.id'),
+	stream_type    = json_extract(value, '$.stream_type'),
+	version        = json_extract(value, '$.version'),
+	schema_version = json_extract(value, '$.schema_version'),
+	encoding       = json_extract(value, '$.encoding')
+WHERE event_id IS NULL
+  AND json_valid(value)
+  AND json_extract(value, '$.id') IS NOT NULL
+  AND json_extract(value, '$.stream_type') IS NOT NULL`
+
 // ensureTypedStreamLog migrates an existing meta_stream_log to the typed
 // columns: guarded ALTER ADD (no table recreate — the journal is never
 // rewritten), json_extract backfill for the identity columns, then the two
@@ -180,20 +191,14 @@ func ensureTypedStreamLog(db *sql.DB) error {
 		}
 	}
 
-	// Identity backfill for rows written before the typed columns existed.
-	// payload/metadata/occurred_at stay NULL on legacy rows (no SQLite
-	// base64/nano functions); readers fall back to the envelope.
-	if _, err := db.Exec(`
-		UPDATE meta_stream_log SET
-			event_id       = json_extract(value, '$.id'),
-			stream_type    = json_extract(value, '$.stream_type'),
-			version        = json_extract(value, '$.version'),
-			schema_version = json_extract(value, '$.schema_version'),
-			encoding       = json_extract(value, '$.encoding')
-		WHERE event_id IS NULL
-		  AND json_valid(value)
-		  AND json_extract(value, '$.id') IS NOT NULL
-		  AND json_extract(value, '$.stream_type') IS NOT NULL`); err != nil {
+	// The partial index keeps the unconditional backfill proportional to the
+	// un-backfilled rows instead of to the whole journal.
+	if _, err := db.Exec(`CREATE INDEX IF NOT EXISTS idx_stream_log_unbackfilled
+		ON meta_stream_log(collection) WHERE event_id IS NULL`); err != nil {
+		return fmt.Errorf("sqliteengine typed WAL: unbackfilled index: %w", err)
+	}
+
+	if _, err := db.Exec(typedWALBackfillSQL); err != nil {
 		return fmt.Errorf("sqliteengine typed WAL: backfill: %w", err)
 	}
 

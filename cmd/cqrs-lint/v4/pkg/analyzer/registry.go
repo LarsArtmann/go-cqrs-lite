@@ -38,6 +38,11 @@ type CQRSRegistry struct {
 	// that lookups can match) and surfaced separately for dumps and future
 	// constructor-aware rules (T20-4).
 	ConstructorHandlers map[string]bool
+	// pendingGenericTypeParamRegs maps a generic helper function name to the
+	// index of the type parameter it forwards to system.RegisterCommand as the
+	// command type. Resolved against the helper's call sites in a post-pass.
+	pendingGenericTypeParamRegs map[string]int
+
 	// EventPayloadTypes tracks struct type names used as payload args to event.New().
 	EventPayloadTypes map[string]bool
 
@@ -184,21 +189,22 @@ type DataProductInfo struct {
 // NewCQRSRegistry creates an empty registry.
 func NewCQRSRegistry() *CQRSRegistry {
 	return &CQRSRegistry{
-		EventTypesEmitted:      make(map[string]EventEmission),
-		EventTypesInCatalog:    make(map[string]bool),
-		EventTypesInSchemaDecl: make(map[string]EventEmission),
-		SchemaLadders:          make(map[string]*SchemaLadder),
-		CommandTypesRegistered: make(map[string]bool),
-		ConstructorHandlers:    make(map[string]bool),
-		EventPayloadTypes:      make(map[string]bool),
-		TypeConstValues:        make(map[string]string),
-		StrictApplyFolds:       make(map[string]bool),
-		pendingHandlerMethods:  make(map[string]bool),
-		constAliasExprs:        make(map[string]ast.Expr),
-		TypesWithTypeMethod:    make(map[string]bool),
-		emitHelperParams:       make(map[string]int),
-		catalogHelperParams:    make(map[string]int),
-		converterFuncParams:    make(map[string]bool),
+		EventTypesEmitted:           make(map[string]EventEmission),
+		EventTypesInCatalog:         make(map[string]bool),
+		EventTypesInSchemaDecl:      make(map[string]EventEmission),
+		SchemaLadders:               make(map[string]*SchemaLadder),
+		CommandTypesRegistered:      make(map[string]bool),
+		ConstructorHandlers:         make(map[string]bool),
+		EventPayloadTypes:           make(map[string]bool),
+		TypeConstValues:             make(map[string]string),
+		StrictApplyFolds:            make(map[string]bool),
+		pendingHandlerMethods:       make(map[string]bool),
+		constAliasExprs:             make(map[string]ast.Expr),
+		TypesWithTypeMethod:         make(map[string]bool),
+		emitHelperParams:            make(map[string]int),
+		catalogHelperParams:         make(map[string]int),
+		converterFuncParams:         make(map[string]bool),
+		pendingGenericTypeParamRegs: make(map[string]int),
 	}
 }
 

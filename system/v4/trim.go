@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/larsartmann/go-cqrs-lite/event/v4"
 	"github.com/larsartmann/go-cqrs-lite/id/v4"
 	"github.com/larsartmann/go-cqrs-lite/metaengine/v4"
 )
@@ -26,12 +27,36 @@ const snapshotsCollection = "snapshots"
 // the wired event store. Both trim surfaces are maintenance-only: they read
 // the immutable adapter wiring (set once in New), so no System lock is taken.
 func (s *System) trimBackend() (metaengine.StreamLogBackend, string, error) {
-	ad, ok := s.eventStore.(*EventAdapter)
+	ad, ok := trimAdapter(s.eventStore)
 	if !ok {
 		return nil, "", fmt.Errorf("%w: event store %T is not the engine adapter", ErrTrimUnavailable, s.eventStore)
 	}
 
 	return ad.Backend, ad.Collection, nil
+}
+
+// trimUnwrapDepth bounds the unwrap walk so a wrapper cycle cannot spin it.
+const trimUnwrapDepth = 8
+
+// trimAdapter walks the store's wrapper chain (schema decoration, cache
+// tier, any later DecorateStore layer) to the engine adapter. Walking is
+// preferred over caching the adapter beside the store because a later
+// decorator would bypass a stale field, whereas Unwrap always leads to it.
+func trimAdapter(store event.Store) (*EventAdapter, bool) {
+	for range trimUnwrapDepth {
+		if ad, ok := store.(*EventAdapter); ok {
+			return ad, true
+		}
+
+		wrapper, ok := store.(interface{ Unwrap() event.Store })
+		if !ok || wrapper.Unwrap() == nil || wrapper.Unwrap() == store {
+			return nil, false
+		}
+
+		store = wrapper.Unwrap()
+	}
+
+	return nil, false
 }
 
 // TrimStream erases one stream's journal rows and its snapshot (#118,

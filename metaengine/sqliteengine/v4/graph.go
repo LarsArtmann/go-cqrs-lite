@@ -37,7 +37,7 @@ const graphNeighborsReverseSQL = `SELECT from_node FROM meta_graph_edges WHERE c
 // UNION deduplicates (node, depth) pairs; SELECT DISTINCT collapses a node
 // reached at multiple depths; the outer WHERE excludes the start node (the
 // iterative BFS marks it visited, and cycles would otherwise re-admit it).
-const graphNeighborsCTE = `WITH RECURSIVE walk(node, depth) AS (
+const graphNeighborsCTEPlain = `WITH RECURSIVE walk(node, depth) AS (
 	SELECT to_node, 1 FROM meta_graph_edges WHERE collection = ? AND from_node = ?
 	UNION
 	SELECT g.to_node, w.depth + 1
@@ -45,6 +45,43 @@ const graphNeighborsCTE = `WITH RECURSIVE walk(node, depth) AS (
 	WHERE w.depth < ?
 )
 SELECT DISTINCT node FROM walk WHERE node <> ?`
+
+// CROSS JOIN fixes walk as the outer loop; INDEXED BY picks the index when
+// the planner has no statistics. graphNeighborsCTEPlain is the driver fallback.
+const graphNeighborsCTE = `WITH RECURSIVE walk(node, depth) AS (
+	SELECT to_node, 1 FROM meta_graph_edges WHERE collection = ? AND from_node = ?
+	UNION
+	SELECT g.to_node, w.depth + 1
+	FROM walk w CROSS JOIN meta_graph_edges g INDEXED BY idx_graph_edges_from
+		ON g.collection = ? AND g.from_node = w.node
+	WHERE w.depth < ?
+)
+SELECT DISTINCT node FROM walk WHERE node <> ?`
+
+const graphIndexedByProbeSQL = `SELECT to_node FROM meta_graph_edges INDEXED BY idx_graph_edges_from
+WHERE collection = '' AND from_node = '' LIMIT 0`
+
+// probeGraphIndexedBy reports whether the driver executes INDEXED BY.
+func probeGraphIndexedBy(db *sql.DB) bool {
+	_, err := db.Exec(graphIndexedByProbeSQL)
+
+	return err == nil
+}
+
+// analyzeGraphEdges refreshes meta_graph_edges statistics; failure is not
+// fatal because the traversal statements do not depend on them.
+func analyzeGraphEdges(db *sql.DB) {
+	_, _ = db.ExecContext(context.Background(), `ANALYZE meta_graph_edges`)
+}
+
+// neighborsSQL returns the traversal statement the driver supports.
+func (e *sqliteEngine) neighborsSQL() string {
+	if e.graphPinned {
+		return graphNeighborsCTE
+	}
+
+	return graphNeighborsCTEPlain
+}
 
 // cteProbeSQL verifies the driver/server executes WITH RECURSIVE. Any error
 // (unsupported syntax, restricted remote protocol) disables the CTE path.
@@ -99,7 +136,7 @@ func (e *sqliteEngine) graphNeighborsCTE(
 	depth int,
 ) ([]any, error) {
 	start := encodeKey(node)
-	rows, err := e.xd(ctx).QueryContext(ctx, graphNeighborsCTE, col, start, col, depth, start)
+	rows, err := e.xd(ctx).QueryContext(ctx, e.neighborsSQL(), col, start, col, depth, start)
 	//art-dupl:accept dialect twin — engine modules are dep-isolated SQL mirrors; conformance pins semantics
 	if err != nil {
 		return nil, fmt.Errorf("sqliteengine.GraphNeighbors: %w", err)

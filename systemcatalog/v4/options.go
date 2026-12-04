@@ -22,6 +22,7 @@ type config struct {
 	summary   string
 	owners    []string
 	overrides map[string]catalog.MessageConfig
+	enrichers map[catalog.MessageKind][]MessageEnricher
 	curator   func(*catalog.Builder)
 	// deployment is nil unless WithDeployment handed the real one over;
 	// the ephemeral boot's in-memory engines are never documented.
@@ -100,13 +101,28 @@ func WithCurator(fn func(*catalog.Builder)) Option {
 	}
 }
 
-// WithMessageOverrides supplies curated message configs BY ID: derivation
-// skips deriving the given ids and registers the curated configs instead.
-// Use it where a message deserves more than derivation can know — a typed
-// payload schema with doc tags, a curated display name, a summary. The
-// override set is deliberately explicit (map key = message id): the derived
-// inventory stays the source of truth for WHAT exists, the overrides only
-// enrich HOW chosen messages document.
+// WithMessageOverrides enriches derived messages BY ID (map key = message
+// id). Derivation always builds the message first: the reflected payload
+// schema of a command or query, the declared schema version of an event,
+// the humanized name. The override is then layered on top, so an override
+// that only sets name, summary, owners or labels keeps all of that.
+//
+// Merge contract:
+//
+//   - What exists is derived: id, kind and direction come from derivation,
+//     and an override for an id derivation does not know is ignored.
+//   - Every field the override sets wins over the derived value, including
+//     a payload schema and a version. Curated beats reflected, because an
+//     explicit schema or version is the only way to correct a wrong
+//     reflection.
+//   - Fields the override leaves empty keep the derived value. Owners are
+//     the union of both, labels are merged with the override winning per key,
+//     and other lists the override sets replace the derived list.
+//
+// One limit follows from the opaque catalog message configs: a version of
+// "1.0.0" is the builder default and therefore reads as "not set". To pin
+// a declared event back to "1.0.0" use [WithMessageEnricher] with
+// [catalog.WithVersion], which layers options directly.
 func WithMessageOverrides(overrides map[string]catalog.MessageConfig) Option {
 	return func(c *config) {
 		if c.overrides == nil {
@@ -114,6 +130,29 @@ func WithMessageOverrides(overrides map[string]catalog.MessageConfig) Option {
 		}
 
 		maps.Copy(c.overrides, overrides)
+	}
+}
+
+// MessageEnricher returns message options for one derived message, identified
+// by its id. A nil or empty result leaves the message as derived.
+type MessageEnricher func(msgID catalog.MessageID) []catalog.MessageOption
+
+// WithMessageEnricher registers enrichers for ONE message kind
+// ([catalog.CommandMessage], [catalog.EventMessage] or
+// [catalog.QueryMessage]). Each enricher sees every derived message of that
+// kind and its options are layered onto the derived options, so the enricher
+// can label every event of an aggregate without a map keyed by dotted id.
+// An option an enricher returns wins over the derived value; everything it
+// does not return keeps the derived value. Calling it again for the same
+// kind chains the enrichers in call order, and all of them run BEFORE the
+// map overrides of [WithMessageOverrides] are layered on top.
+func WithMessageEnricher(kind catalog.MessageKind, enrichers ...MessageEnricher) Option {
+	return func(c *config) {
+		if c.enrichers == nil {
+			c.enrichers = make(map[catalog.MessageKind][]MessageEnricher, 1)
+		}
+
+		c.enrichers[kind] = append(c.enrichers[kind], enrichers...)
 	}
 }
 

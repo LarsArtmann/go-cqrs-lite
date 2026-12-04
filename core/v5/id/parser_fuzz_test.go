@@ -7,15 +7,36 @@ import (
 	"time"
 	"unicode/utf8"
 
+	errorfamily "github.com/larsartmann/go-error-family"
+
 	"github.com/larsartmann/go-cqrs-lite/core/v5/id"
 )
 
+const streamIDNotUTF8Code = "id.parse_stream_not_utf8"
+
+// assertNotUTF8Rejection checks that an invalid-UTF-8 input is rejected
+// with the parser's not-UTF-8 rejection code.
+func assertNotUTF8Rejection(t *testing.T, input string, err error, code string) {
+	t.Helper()
+
+	if err == nil {
+		t.Errorf("invalid UTF-8 input %q was accepted, want %s", input, code)
+
+		return
+	}
+
+	if got := errorfamily.Code(err); got != code {
+		t.Errorf("invalid UTF-8 input %q: got code %q, want %q (err: %v)", input, got, code, err)
+	}
+}
+
 // FuzzParseAggregateID is a broader variant of FuzzParse: it accepts ANY
-// non-empty string (not just ULID), per the StreamID contract.
+// non-empty valid UTF-8 string (not just ULID), per the StreamID contract.
 func FuzzParseAggregateID(f *testing.F) {
 	//art-dupl:accept ADR-0152 v5 copy-forward twin of the v4 train; removed with v4 in T26
 	f.Add("01H4S2Z4QX8N1P5K3M7R9T0V2W")
 	f.Add("")
+	f.Add("\x89")
 	f.Add("lock_user1_user2")
 	f.Add("any-non-empty-string-with-special!@#$%^&*()")
 	f.Add(strings.Repeat("x", 1024))
@@ -26,6 +47,13 @@ func FuzzParseAggregateID(f *testing.F) {
 			if err == nil {
 				t.Error("expected error for empty input")
 			}
+
+			return
+		}
+
+		// Invalid UTF-8 is rejected by contract; no round-trip is possible.
+		if !utf8.ValidString(input) {
+			assertNotUTF8Rejection(t, input, err, streamIDNotUTF8Code)
 
 			return
 		}
@@ -245,6 +273,7 @@ func FuzzParse_TypeSafety(f *testing.F) {
 		"01H4S2Z4QX8N1P5K3M7R9T0V",      // truncated
 		"01H4S2Z4QX8N1P5K3M7R9T0V2W!!!", // extra bytes
 		"01h4s2z4qx8n1p5k3m7r9t0v2w",    // lowercase
+		"\xcd",
 	} {
 		f.Add(s)
 	}
@@ -254,14 +283,18 @@ func FuzzParse_TypeSafety(f *testing.F) {
 		_, aggErr := id.ParseStreamID(input)
 		_, ulidErr := id.Parse[id.StreamID](input)
 
-		// ParseAggregateID only rejects empty
-		if input == "" {
+		switch {
+		case input == "":
+			// ParseStreamID rejects empty
 			if aggErr == nil {
-				t.Error("ParseAggregateID accepted empty")
+				t.Error("ParseStreamID accepted empty")
 			}
-		} else {
+		case !utf8.ValidString(input):
+			// ParseStreamID rejects invalid UTF-8
+			assertNotUTF8Rejection(t, input, aggErr, streamIDNotUTF8Code)
+		default:
 			if aggErr != nil {
-				t.Errorf("ParseAggregateID unexpectedly rejected %q: %v", input, aggErr)
+				t.Errorf("ParseStreamID unexpectedly rejected %q: %v", input, aggErr)
 			}
 		}
 

@@ -140,9 +140,7 @@ func scanCallExpr(ctx *AnalysisContext, gf *GoFile, call *ast.CallExpr) {
 		// first non-context parameter is the fallback. Without this case
 		// E005 flags every system-registered command as handlerless
 		// (example/taskmanager: 10 false positives).
-		if name := commandTypeFromSystemRegisterCommand(call); name != "" {
-			ctx.Registry.CommandTypesRegistered[name] = true
-		}
+		scanSystemCommandRegistration(ctx, gf, call)
 
 	case funcName == "Event" && IsQualifierFor(gf, sel, "go-cqrs-lite/catalog/simple"):
 		// catalog/simple builder: Event[T](b *Builder, id, direction, opts...).

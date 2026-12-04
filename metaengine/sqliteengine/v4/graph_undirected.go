@@ -18,7 +18,7 @@ import (
 // graphNeighborsUndirectedCTE walks the depth-limited neighborhood in one
 // query, expanding every node along BOTH edge directions (outgoing via
 // from_node, incoming via to_node).
-const graphNeighborsUndirectedCTE = `WITH RECURSIVE walk(node, depth) AS (
+const graphNeighborsUndirectedCTEPlain = `WITH RECURSIVE walk(node, depth) AS (
 	SELECT to_node, 1 FROM meta_graph_edges WHERE collection = ? AND from_node = ?
 	UNION
 	SELECT from_node, 1 FROM meta_graph_edges WHERE collection = ? AND to_node = ?
@@ -32,6 +32,36 @@ const graphNeighborsUndirectedCTE = `WITH RECURSIVE walk(node, depth) AS (
 	WHERE w.depth < ?
 )
 SELECT DISTINCT node FROM walk WHERE node <> ?`
+
+// CROSS JOIN fixes walk as the outer loop; INDEXED BY picks the index per
+// arm when the planner has no statistics. The plain form is the fallback for
+// drivers that reject INDEXED BY.
+const graphNeighborsUndirectedCTE = `WITH RECURSIVE walk(node, depth) AS (
+	SELECT to_node, 1 FROM meta_graph_edges WHERE collection = ? AND from_node = ?
+	UNION
+	SELECT from_node, 1 FROM meta_graph_edges INDEXED BY idx_graph_edges_to
+	WHERE collection = ? AND to_node = ?
+	UNION
+	SELECT g.to_node, w.depth + 1
+	FROM walk w CROSS JOIN meta_graph_edges g INDEXED BY idx_graph_edges_from
+		ON g.collection = ? AND g.from_node = w.node
+	WHERE w.depth < ?
+	UNION
+	SELECT g.from_node, w.depth + 1
+	FROM walk w CROSS JOIN meta_graph_edges g INDEXED BY idx_graph_edges_to
+		ON g.collection = ? AND g.to_node = w.node
+	WHERE w.depth < ?
+)
+SELECT DISTINCT node FROM walk WHERE node <> ?`
+
+// neighborsUndirectedSQL returns the traversal statement the driver supports.
+func (e *sqliteEngine) neighborsUndirectedSQL() string {
+	if e.graphPinned {
+		return graphNeighborsUndirectedCTE
+	}
+
+	return graphNeighborsUndirectedCTEPlain
+}
 
 // GraphNeighborsUndirected returns all nodes within depth hops when edges
 // are followed in BOTH directions, via a recursive CTE (or the iterative
@@ -61,7 +91,7 @@ func (e *sqliteEngine) graphNeighborsUndirectedCTE(
 	depth int,
 ) ([]any, error) {
 	start := encodeKey(node)
-	rows, err := e.xd(ctx).QueryContext(ctx, graphNeighborsUndirectedCTE,
+	rows, err := e.xd(ctx).QueryContext(ctx, e.neighborsUndirectedSQL(),
 		col, start, col, start, col, depth, col, depth, start)
 	if err != nil {
 		return nil, fmt.Errorf("sqliteengine.GraphNeighborsUndirected: %w", err)

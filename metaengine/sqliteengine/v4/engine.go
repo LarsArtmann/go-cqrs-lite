@@ -29,6 +29,9 @@ type sqliteEngine struct {
 	cache             *stmtCache
 	// graphCTE: single-query recursive-CTE traversal when WITH RECURSIVE is available (probed).
 	graphCTE bool
+	// graphPinned: the driver accepts INDEXED BY, so the traversal statements
+	// fix the queue as the outer loop.
+	graphPinned bool
 	// vectorSQL: lazily-probed libSQL SQL-side k-NN availability (turso yes,
 	// modernc no); cached, so construction stays query-free for the common
 	// modernc deployments that never search.
@@ -65,11 +68,12 @@ type sqliteEngine struct {
 // the *sql.DB. Tables are created automatically if they don't exist.
 func NewSQLiteEngine(database *sql.DB, opts ...EngineOption) (metaengine.Engine, error) {
 	eng := &sqliteEngine{
-		db:        database,
-		queries:   defaultSQLiteQueries(),
-		cache:     newStmtCache(database),
-		graphCTE:  probeRecursiveCTE(database),
-		vectorSQL: sync.OnceValue(func() bool { return probeVectorSQL(database) }),
+		db:          database,
+		queries:     defaultSQLiteQueries(),
+		cache:       newStmtCache(database),
+		graphCTE:    probeRecursiveCTE(database),
+		graphPinned: probeGraphIndexedBy(database),
+		vectorSQL:   sync.OnceValue(func() bool { return probeVectorSQL(database) }),
 	}
 
 	for _, opt := range opts {
@@ -85,6 +89,8 @@ func NewSQLiteEngine(database *sql.DB, opts ...EngineOption) (metaengine.Engine,
 	if err := ensureTypedStreamLog(database); err != nil {
 		return nil, err
 	}
+
+	analyzeGraphEdges(database)
 
 	// Enable memory-mapped I/O for faster point lookups on file-backed databases.
 	// 256MB mmap window; harmless on :memory: databases.

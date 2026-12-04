@@ -179,6 +179,9 @@ func (c *CachedEventStore) ReadFrom(
 	return nil, ErrSeekableJournalMissing
 }
 
+// Unwrap returns the store this cache wraps.
+func (c *CachedEventStore) Unwrap() event.Store { return c.store }
+
 // CacheStats returns basic cache statistics for introspection.
 func (c *CachedEventStore) CacheStats() (size int, capacity int) {
 	return c.cache.EstimatedSize(), c.capacity

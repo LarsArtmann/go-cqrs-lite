@@ -250,6 +250,7 @@ func buildContext(projectRoot string, env []string, scope buildScope) (*Analysis
 	ResolveEmittedEventTypeConsts(ctx.Registry)
 	ResolveFoldTombstoneCases(ctx.Registry)
 	ResolveHandlerMethods(ctx)
+	ResolveGenericTypeParamRegistrations(ctx)
 	ResolveTransportAdapters(ctx)
 
 	// Per-module feature detection. For a single-module project this produces

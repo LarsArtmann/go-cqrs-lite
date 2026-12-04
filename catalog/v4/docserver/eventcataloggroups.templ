@@ -1,0 +1,40 @@
+package docserver
+
+// Grouped message sections of the Event Catalog landing page: one heading
+// and table per domain (or per label value), the flat table of every
+// message, and an explicit note when the catalog declares no grouping.
+templ eventCatalogMessageSections(data eventCatalogOverview) {
+	if len(data.Groups) > 0 {
+		@catalogSection("Messages by " + data.GroupHeading)
+		for _, group := range data.Groups {
+			@eventCatalogMessageGroupView(group)
+		}
+		@catalogSection("All messages")
+	} else {
+		@catalogSection("Messages")
+	}
+	@display.Table(catalogTableProps("Catalog messages", messageHeaders, messageRows(data.Messages), true))
+	@eventCatalogGroupingNote(data.GroupingNote)
+}
+
+// eventCatalogMessageGroupView renders one group: its heading, the summary
+// of the domain it stands for when it has one, and the group's table.
+templ eventCatalogMessageGroupView(group eventCatalogMessageGroup) {
+	<h3 class="mb-3 mt-8 text-base font-semibold text-gray-900 dark:text-gray-100">{ group.Title }</h3>
+	if group.Summary != "" {
+		<p class="mb-3 text-sm text-gray-500 dark:text-gray-400">{ group.Summary }</p>
+	}
+	if len(group.Messages) == 0 {
+		@display.SimpleEmptyState("No message is produced or consumed by this group.")
+	} else {
+		@display.Table(catalogTableProps("Catalog messages: "+group.Title, messageHeaders, messageRows(group.Messages), true))
+	}
+}
+
+// eventCatalogGroupingNote renders the "none declared" note; an empty note
+// renders nothing.
+templ eventCatalogGroupingNote(note string) {
+	if note != "" {
+		<p class="mt-3 text-xs text-gray-500 dark:text-gray-400">{ note }</p>
+	}
+}

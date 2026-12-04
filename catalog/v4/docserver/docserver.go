@@ -111,6 +111,13 @@ type Config struct {
 	// up on refresh.
 	EventCatalogErrorsFile string
 
+	// GroupByLabel is the message label key the Event Catalog page groups
+	// messages by when the catalog declares no domains. Empty means
+	// "aggregate". A message carrying that label is listed under a heading
+	// per label value; when neither domains nor that label exist, the page
+	// lists messages flat and says that no grouping is declared.
+	GroupByLabel string
+
 	// SkipIndexRoute leaves `GET <DocsPath>` (and the `/<DocsPath>/{$}`
 	// redirect) to the consumer when the consumer's own landing page owns
 	// that exact route. Without this, mounting on the root mux either

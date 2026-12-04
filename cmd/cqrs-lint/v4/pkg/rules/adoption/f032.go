@@ -52,11 +52,7 @@ func NewF032Detector(ctx *analyzer.AnalysisContext) finding.Detector {
 				WithConfidence(finding.ConfidenceHigh).
 				WithFixStrategy(finding.FixStrategySuggest).
 				WithSuggestion(
-					"Import github.com/larsartmann/go-cqrs-lite/catalog/v4 and build your " +
-						"documentation: catalog.NewBuilder() (or the catalog/simple.New wrapper) " +
-						"declares commands/events/queries and exports AsyncAPI, OpenAPI, D2, and " +
-						"EventCatalog docs. System-first apps derive the whole catalog from declared " +
-						"truth via systemcatalog.FromDomainConfig / DeriveInto.",
+					f032Suggestion(ctx),
 				).
 				WithSnippet(ctx.SourceLine(gf.Path, pos.Line)).
 				Build()
@@ -69,6 +65,25 @@ func NewF032Detector(ctx *analyzer.AnalysisContext) finding.Detector {
 			return []finding.Finding{f}, nil
 		},
 	)
+}
+
+// f032Suggestion names the derivation path first when the project imports
+// the system module, and the hand-registered builder path otherwise.
+func f032Suggestion(ctx *analyzer.AnalysisContext) string {
+	if importsPathIn(ctx.GoFiles, systemModuleFragment) {
+		return "Import github.com/larsartmann/go-cqrs-lite/systemcatalog/v4 and derive " +
+			"the whole catalog from declared truth: systemcatalog.FromDomainConfig " +
+			"boots an ephemeral System, DeriveInto feeds a booted one into a " +
+			"catalog.Builder, and the exports (AsyncAPI, OpenAPI, D2, EventCatalog) come " +
+			"from the same inventory the System runs on. Without a System, import " +
+			"github.com/larsartmann/go-cqrs-lite/catalog/v4 instead: catalog.NewBuilder() " +
+			"(or the catalog/simple.New wrapper) declares commands/events/queries by hand."
+	}
+
+	return "Import github.com/larsartmann/go-cqrs-lite/catalog/v4 and build your " +
+		"documentation: catalog.NewBuilder() (or the catalog/simple.New wrapper) " +
+		"declares commands/events/queries and exports AsyncAPI, OpenAPI, D2, and " +
+		"EventCatalog docs."
 }
 
 // firstLibraryImport returns the first non-test import of a go-cqrs-lite

@@ -10,6 +10,29 @@ import (
 	metaengine "github.com/larsartmann/go-cqrs-lite/metaengine/v4"
 )
 
+const graphAddEdgeUpsertQuery = `query nodes($col: string, $from: string, $to: string) {
+		from_node as var(func: eq(cqrs.node_id, $from)) @filter(eq(cqrs.node_collection, $col))
+		to_node as var(func: eq(cqrs.node_id, $to)) @filter(eq(cqrs.node_collection, $col))
+	}`
+
+const graphRemoveEdgeUpsertQuery = `query nodes($col: string, $from: string, $to: string) {
+		from_node as var(func: eq(cqrs.node_id, $from)) @filter(eq(cqrs.node_collection, $col))
+		to_node as var(func: eq(cqrs.node_id, $to)) @filter(eq(cqrs.node_collection, $col))
+	}`
+
+const graphNeighborsDepthOneQuery = `query root($col: string, $node: string) {
+			root(func: eq(cqrs.node_id, $node)) @filter(eq(cqrs.node_collection, $col)) {
+				%s { cqrs.node_id }
+			}
+		}`
+
+const graphNeighborsRecurseQuery = `query root($col: string, $node: string) {
+			root(func: eq(cqrs.node_id, $node)) @filter(eq(cqrs.node_collection, $col)) @recurse(depth: %d, loop: false) {
+				cqrs.node_id
+				%s
+			}
+		}`
+
 // --- Graph Operations ---
 //
 // Dgraph's native strength: O(degree^depth) graph traversal with zero
@@ -35,10 +58,7 @@ func (e *dgraphEngine) GraphAddEdge(
 
 	// Step 1: Upsert both nodes (create if they don't exist).
 	req := &api.Request{}
-	req.Query = `query nodes($col: string, $from: string, $to: string) {
-		from_node as var(func: eq(cqrs.node_collection, $col)) @filter(eq(cqrs.node_id, $from))
-		to_node as var(func: eq(cqrs.node_collection, $col)) @filter(eq(cqrs.node_id, $to))
-	}`
+	req.Query = graphAddEdgeUpsertQuery
 	req.Vars = map[string]string{dqlColVar: collection, "$from": fromStr, "$to": toStr}
 
 	fromJSON, _ := json.Marshal(map[string]any{
@@ -95,10 +115,7 @@ func (e *dgraphEngine) GraphRemoveEdge(
 	pred := graphEdgePredicate(collection)
 
 	req := &api.Request{}
-	req.Query = `query nodes($col: string, $from: string, $to: string) {
-		from_node as var(func: eq(cqrs.node_collection, $col)) @filter(eq(cqrs.node_id, $from))
-		to_node as var(func: eq(cqrs.node_collection, $col)) @filter(eq(cqrs.node_id, $to))
-	}`
+	req.Query = graphRemoveEdgeUpsertQuery
 	req.Vars = map[string]string{dqlColVar: collection, "$from": fromStr, "$to": toStr}
 
 	req.Mutations = []*api.Mutation{
@@ -140,21 +157,12 @@ func (e *dgraphEngine) GraphNeighbors(
 
 	var query string
 	if depth == 1 {
-		query = fmt.Sprintf(`query root($col: string, $node: string) {
-			root(func: eq(cqrs.node_collection, $col)) @filter(eq(cqrs.node_id, $node)) {
-				%s { cqrs.node_id }
-			}
-		}`, pred)
+		query = fmt.Sprintf(graphNeighborsDepthOneQuery, pred)
 	} else {
 		// Dgraph's @recurse(depth: N) counts node LEVELS (the root is level
 		// 1), so it traverses only N-1 hops. Every other engine's depth
 		// counts hops; request depth+1 to keep cross-engine parity.
-		query = fmt.Sprintf(`query root($col: string, $node: string) {
-			root(func: eq(cqrs.node_collection, $col)) @filter(eq(cqrs.node_id, $node)) @recurse(depth: %d, loop: false) {
-				cqrs.node_id
-				%s
-			}
-		}`, depth+1, pred)
+		query = fmt.Sprintf(graphNeighborsRecurseQuery, depth+1, pred)
 	}
 
 	resp, err := e.readTx().

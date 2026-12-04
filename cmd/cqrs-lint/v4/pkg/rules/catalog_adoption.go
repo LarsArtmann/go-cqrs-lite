@@ -290,5 +290,14 @@ func adoptionRules() []RuleInfo {
 			Description: "Project uses go-cqrs-lite but never imports go-cqrs-lite/catalog — catalog-driven documentation (AsyncAPI, OpenAPI, D2, EventCatalog) is not wired; systemcatalog satisfies (owner policy 2026-11-03)",
 			AutoFix:     false,
 		},
+		{
+			ID:          "F033",
+			Name:        "hand-registered-catalog-beside-system",
+			Category:    "adoption",
+			Severity:    "warning",
+			Confidence:  "medium",
+			Description: "Non-test catalog/simple import or catalog.NewBuilder call in a module that imports system but not systemcatalog — the hand-copied inventory drifts from the DomainConfig; derive it via systemcatalog.DeriveInto (baseline: //cqrs-lint:ignore(F033) or rules.disable with disable-reasons)",
+			AutoFix:     false,
+		},
 	}
 }

@@ -79,11 +79,11 @@ func FromSystem(
 }
 
 // DeriveInto registers the derived message inventory as ONE service on an
-// existing builder.: commands and queries (with reflected payload schemas)
+// existing builder: commands and queries (with reflected payload schemas)
 // as received messages, the declared event universe as sent messages with
 // Schema versions stamped. With [WithDeployment] it also registers the
 // deployment's engines as data stores and the service's store references
-// ([DeriveDeployment]). It is the curated-merge path — anything the
+// ([DeriveDeployment]). It is the curated-merge path: anything the
 // consumer adds to the builder (users, flows, other data stores, domains)
 // is untouched by derivation.
 func DeriveInto(
@@ -108,13 +108,8 @@ func DeriveInto(
 
 	cfg := resolveOptions(opts)
 
-	b.AddService(
-		cfg.serviceID,
-		cfg.name,
-		cfg.version,
-		cfg.summary,
-		derivedMessages(sys, domain, cfg.overrides)...,
-	)
+	b.AddService(cfg.serviceID, cfg.name, cfg.version, cfg.summary)
+	registerMessages(b, cfg.serviceID, derivedMessages(sys, domain, cfg))
 
 	if len(cfg.owners) > 0 {
 		b.ConfigureService(cfg.serviceID, catalog.ServiceOwners(cfg.owners...))
@@ -136,81 +131,6 @@ func DeriveInto(
 	}
 
 	return assertDerivedStoresIntact(b, derivedStores)
-}
-
-// derivedMessages collects the full message inventory: registered commands
-// (sorted), registered queries (sorted), then the declared event universe
-// (sorted) with Schema versions stamped where declared. A message whose id
-// has a curated override is emitted as the override instead (curated wins,
-// derivation fills the rest).
-func derivedMessages(
-	sys *system.System,
-	domain system.DomainConfig,
-	overrides map[string]catalog.MessageConfig,
-) []catalog.MessageConfig {
-	msgs := make([]catalog.MessageConfig, 0,
-		len(domain.Events)+len(domain.Schema)+len(overrides))
-
-	for _, reg := range sys.CommandRegistrations() {
-		msgID := string(reg.Type)
-
-		if override, curated := overrides[msgID]; curated {
-			msgs = append(msgs, override)
-
-			continue
-		}
-
-		msgs = append(msgs, catalog.CommandFromSchema(
-			catalog.MessageID(msgID),
-			schemaForType(reg.PayloadType),
-		))
-	}
-
-	for _, reg := range sys.QueryRegistrations() {
-		msgID := string(reg.Type)
-
-		if override, curated := overrides[msgID]; curated {
-			msgs = append(msgs, override)
-
-			continue
-		}
-
-		msgs = append(msgs, catalog.QueryFromSchema(
-			catalog.MessageID(msgID),
-			schemaForType(reg.PayloadType),
-		))
-	}
-
-	schemaVersions := map[event.Type]string{}
-	for _, declared := range domain.Schema {
-		schemaVersions[declared.Type()] = declared.CurrentVersion().String()
-	}
-
-	for _, evtType := range eventUniverse(domain) {
-		msgID := string(evtType)
-
-		if override, curated := overrides[msgID]; curated {
-			msgs = append(msgs, override)
-
-			continue
-		}
-
-		version, declared := schemaVersions[evtType]
-
-		var opts []catalog.MessageOption
-		if declared {
-			opts = append(opts, catalog.WithVersion(version))
-		}
-
-		msgs = append(msgs, catalog.EventFromSchema(
-			catalog.MessageID(msgID),
-			catalog.Sends,
-			nil,
-			opts...,
-		))
-	}
-
-	return msgs
 }
 
 // eventUniverse returns the sorted union of the explicitly declared event

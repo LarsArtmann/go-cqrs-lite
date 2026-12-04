@@ -1,6 +1,7 @@
 package docserver
 
 import (
+	"slices"
 	"sort"
 	"strings"
 
@@ -22,6 +23,10 @@ type eventCatalogMessageRow struct {
 	Summary   string
 	Producer  string
 	Consumers string
+	// ServiceIDs are the message's producers plus consumers: the edge the
+	// landing page derives domain membership from.
+	ServiceIDs []catalog.ServiceID
+	Labels     map[string]string
 }
 
 // eventCatalogProperty is one row of the schema property table on the
@@ -92,6 +97,12 @@ type eventCatalogOverview struct {
 	Channels     []eventCatalogChannelRow
 	Messages     []eventCatalogMessageRow
 	DataProducts []eventCatalogDataProductRow
+	// Groups, GroupHeading and GroupingNote drive the grouped message
+	// sections of the landing page (eventcatalog_groups.go). Groups is nil
+	// and GroupingNote is set when the catalog declares no grouping.
+	Groups       []eventCatalogMessageGroup
+	GroupHeading string
+	GroupingNote string
 }
 
 // unknownKindOrder sorts message kinds that are not one of the three known
@@ -217,6 +228,11 @@ func newEventCatalogOverview(cfg Config, cat *catalog.Catalog) eventCatalogOverv
 			Summary:   string(msg.Summary),
 			Producer:  strings.Join(serviceNames(cat, msg.Producers), ", "),
 			Consumers: strings.Join(serviceNames(cat, msg.Consumers), ", "),
+			ServiceIDs: append(
+				slices.Clone(msg.Producers),
+				msg.Consumers...,
+			),
+			Labels: msg.Labels,
 		})
 	}
 
@@ -246,7 +262,7 @@ func newEventCatalogOverview(cfg Config, cat *catalog.Catalog) eventCatalogOverv
 		})
 	}
 
-	return eventCatalogOverview{
+	overview := eventCatalogOverview{
 		Brand:        cmpOr(cfg.ServiceName, string(cat.Title)),
 		DocsPath:     cfg.DocsPath,
 		CatalogRef:   cfg.DocsPath + "/catalog.json",
@@ -256,6 +272,13 @@ func newEventCatalogOverview(cfg Config, cat *catalog.Catalog) eventCatalogOverv
 		Messages:     rows,
 		DataProducts: dataProductOverviewRows(cfg, cat),
 	}
+	overview.Groups, overview.GroupHeading, overview.GroupingNote = messageGroups(
+		groupingLabelKey(cfg.GroupByLabel),
+		cat.Domains,
+		rows,
+	)
+
+	return overview
 }
 
 // newEventCatalogMessageDetail builds the message detail view model. The

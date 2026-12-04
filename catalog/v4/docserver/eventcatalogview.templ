@@ -34,8 +34,7 @@ templ EventCatalogPage(data eventCatalogOverview) {
 				@display.StatCard(display.StatCardProps{Value: strconv.Itoa(countKind(data.Messages, "query")), Label: "Queries", Icon: icons.Search, Tone: display.StatToneYellow})
 			}
 
-			@catalogSection("Messages")
-			@display.Table(catalogTableProps("Catalog messages", []string{"Kind", "Message", "Summary", "Producer", "Consumers"}, messageRows(data.Messages), true))
+			@eventCatalogMessageSections(data)
 
 			@catalogSection("Channels")
 			@display.Table(catalogTableProps("Catalog channels", []string{"Channel", "Address", "Protocols", "Delivery", "Messages"}, channelRows(data.Channels), true))

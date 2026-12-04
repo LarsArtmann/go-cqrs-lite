@@ -72,6 +72,7 @@ func appendConsumerCoaching(
 		adoption.NewF031Detector(ctx),
 		// Catalog documentation is mandatory (owner policy 2026-11-03)
 		adoption.NewF032Detector(ctx),
+		adoption.NewF033Detector(ctx),
 		// systemscenario coaching (ADR-0153) — consumer-side twin of the
 		// in-repo check-systemscenario-adoption gate, which owns self-lint
 		// through its reasoned allowlist

@@ -102,6 +102,8 @@ func (e *sqliteEngine) ResetEngine(ctx context.Context) error {
 		return fmt.Errorf("sqliteengine.ResetEngine: %w", err)
 	}
 
+	analyzeGraphEdges(e.db)
+
 	// Cached multimap sequence counters are stale (high) after the delete;
 	// drop them so the next use re-seeds from the emptied table.
 	e.multiSeq.Range(func(key, _ any) bool {
