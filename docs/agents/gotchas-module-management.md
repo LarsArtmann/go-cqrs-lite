@@ -44,6 +44,36 @@
 
 - **2026-10-04 signing/v4.3.3 cut: the zip-content guard is REPO-TREE-WIDE, and daemon-absorbed compiled binaries block ALL new tags** — `tag-release.sh`'s oversized-blob check runs `git ls-tree -r -l` over the whole tag commit, NOT just the tagged module's subtree, so a binary junk file ANYWHERE freezes every future release (first hit: `cmd/cqrs-lint/testdata/scanfixture/scanfixture`, a 7.2 MiB ELF build artifact the auto-commit daemon absorbed on 2026-10-03; it rides irreversibly inside 93 published Oct-3 tags — including `cmd/cqrs-lint/v4.13.3`, whose module zip actually contains it — but serving is unaffected, only zips get fat). Remedy (precedent: the sibling `testdata/typedfixture/typedfixture` line): `.gitignore` the exact binary path + `git rm --cached` it; the file stays on disk for local test runs. Two more from the same cut: (a) a racing auto-commit daemon can fail an authored commit mid-hook (`cannot lock ref 'HEAD': is at X but expected Y`) — re-check state and retry, the daemon may have committed the staged change itself; (b) run the tagger from a detached worktree when the main tree is churn-dirty, and note the manifest refresh (`versions.json` + README) then lands in the WORKTREE — regenerate in the main tree via `bash scripts/check-versions-manifest.sh --update` before pushing, or the nightly freshness gate flags the published tag as missing from the manifest.
 
+## A cut is proxy-servable only with its compat twin tag (2026-12-03, catalog/v4 v4.16.1)
+
+`scripts/tag-release.sh` creates ONE tag, `<dir>/v4/vX.Y.Z`. That name alone is NOT what the Go
+tool resolves. For a module at `<repo>/<dir>/v4`, `go` derives the tag name from the
+major-stripped directory plus the version: `<dir>/vX.Y.Z` (`cmd/go/internal/modfetch/coderepo.go`
+`revToRev`: `codeDir + "/" + rev`), and proxy.golang.org does the same. Every servable train in
+this repo therefore carries a second annotated tag pointing at the SAME commit, subject
+`<dir>/vX.Y.Z: compat twin of <dir>/v4/vX.Y.Z (...)`. Evidence: `catalog/v4/v4.16.1` alone gave
+`invalid version: unknown revision catalog/v4.16.1` from `go list -m` (direct AND proxy, empty
+module cache) and a 404 from proxy.golang.org and sum.golang.org; the lookup succeeded on the
+first try after pushing `catalog/v4.16.1` at the same commit. Tag `catalog/v4.16.0` and
+`system/v4.20.0` are prior twins made the same day. Recipe after each cut:
+
+```bash
+git push origin <dir>/v4/vX.Y.Z
+commit="$(git rev-parse "<dir>/v4/vX.Y.Z^{commit}")"
+git tag -a "<dir>/vX.Y.Z" "$commit" -m "<dir>/vX.Y.Z: compat twin of <dir>/v4/vX.Y.Z (<description>)"
+git push origin "<dir>/vX.Y.Z"
+```
+
+`tag-release.sh --smoke` printed "proxy serves" for `catalog/v4/v4.16.1` BEFORE the twin existed
+while the proxy returned 404, so its green is not proof of serving. Verify from an EMPTY module
+cache (`GOMODCACHE=<tmp dir> go list -m <module>@<version>`), which is also what a consumer sees.
+The tagger does not create the twin yet (`grep -n compat scripts/tag-release.sh` is empty); until
+it does, every hand cut needs the three lines above. Second lesson from the same cut: a release
+commit can land while its source is still untracked (the daemon committed CHANGELOG and api
+golden rows for `catalog.Catalog.Warnings`, then v4.16.0 was tagged without `warnings.go`).
+Before tagging, check `git status --short <module>` is empty and `git show <tag>:<file>` resolves
+for every file the release notes cite.
+
 ## Pre-tag sibling adoption: module-level replace required (2026-10-09)
 
 `go mod tidy` IGNORES go.work replaces — a consumer importing an UNRELEASED
