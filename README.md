@@ -461,7 +461,7 @@ Modules release on independent per-module version trains (`<module>/vX.Y.Z` git 
 | system | `system/v4.20.0` |
 | system/integration | `system/integration/v4.0.2` |
 | system/v4 | `system/v4/v4.20.0` |
-| systemcatalog | `systemcatalog/v4.0.1` |
+| systemcatalog | `systemcatalog/v4.1.0` |
 | systemcatalog/v4 | `systemcatalog/v4/v4.1.0` |
 | systemscenario | `systemscenario/v4.3.1` |
 | systemtest | `systemtest/v4.0.0` |
