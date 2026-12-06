@@ -35,6 +35,22 @@ path_matches_major() {
 	esac
 }
 
+# compat_twin_tag <module-dir> <version>: prints the second tag a module
+# directory that ends in /vN needs, or nothing. The proxy resolves
+# <module-path>/@v/<version> from the tag "<dir>/<version>" OR from the tag
+# "<dir without /N>/<version>"; in practice only the second form is served
+# for this repo's nested modules (search/v4.0.0 was; search/v4/v4.0.0 was
+# not, 2026-12-06), while the first form is the release scripts' name and
+# what versions.json cites. Both release scripts create both tags so a
+# release is never cut that `go get` cannot resolve.
+compat_twin_tag() {
+	local dir="$1"
+	local version="$2"
+	if [[ "$dir" =~ /v[0-9]+$ ]]; then
+		printf '%s/%s\n' "${dir%/v[0-9]*}" "$version"
+	fi
+}
+
 # is_untagged <module-dir>: exits 0 iff the module is on the untag policy
 # list (ADR-0152: zero-fleet-consumer trains, internal tools, examples, and
 # drivers-before-first-consumer no longer cut releases). Both release scripts

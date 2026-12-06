@@ -12,6 +12,7 @@
 # 6. --audit --baseline gates on NEW violations only; --write-baseline writes
 # 7. (see Test 7+) — and the zip-content guard: control-char paths and >4 MiB
 #    blobs kill the tag before push (tursoengine/v4.2.0 class); clean trees pass
+# 13. A /vN module directory gets TWO tags (release name + Go-resolvable twin)
 # 12. The untag-policy guard (ADR-0152) refuses a listed train before any
 #     mutation; is_untagged unit-pinned beside the other release_common helpers
 #
@@ -296,6 +297,33 @@ check "release exits nonzero on untagged train" test "$rc" -ne 0
 check "error names the policy list" bash -c "printf '%s' \"\$0\" | grep -q 'untag policy list (scripts/untagged-trains.txt)'" "$out"
 check "no tag was created" bash -c "! git -C \"\$0\" tag -l good/v2.0.6 | grep -q ." "$TMPROOT/t12"
 check "tree untouched" bash -c "git -C \"\$0\" status --porcelain | wc -l | grep -qx 0" "$TMPROOT/t12"
+
+echo "━━━ Test 13: a /vN directory gets both tags; a plain one gets one ━━━"
+fixture_repo "$TMPROOT/t13"
+git -C "$TMPROOT/t13" config tag.gpgSign false
+git -C "$TMPROOT/t13" config tag.forceSignAnnotated false
+mkdir -p "$TMPROOT/t13/nested/v4"
+cat >"$TMPROOT/t13/nested/v4/go.mod" <<'GOMOD'
+module github.com/example/fixture/nested/v4
+
+go 1.26.0
+GOMOD
+cat >"$TMPROOT/t13/nested/v4/main.go" <<'GOSRC'
+package main
+
+func main() {}
+GOSRC
+git -C "$TMPROOT/t13" add -A
+git -C "$TMPROOT/t13" commit -qm "nested module"
+out="$(cd "$TMPROOT/t13" && bash "$SCRIPT" nested/v4 v4.0.0 "first release" 2>&1)" && rc=0 || rc=$?
+check "release exits 0 for a /vN directory" test "$rc" -eq 0
+check "release name tag created" bash -c "git -C \"\$0\" tag -l nested/v4/v4.0.0 | grep -q ." "$TMPROOT/t13"
+check "Go-resolvable twin created" bash -c "git -C \"\$0\" tag -l nested/v4.0.0 | grep -q ." "$TMPROOT/t13"
+check "twin is annotated" bash -c "test \"\$(git -C \"\$0\" cat-file -t nested/v4.0.0)\" = tag" "$TMPROOT/t13"
+check "both tags name the same commit" bash -c 'test "$(git -C "$0" rev-parse nested/v4.0.0^{})" = "$(git -C "$0" rev-parse nested/v4/v4.0.0^{})"' "$TMPROOT/t13"
+check "push line names both tags" bash -c "printf '%s' \"\$0\" | grep -q 'git push origin nested/v4/v4.0.0 nested/v4.0.0'" "$out"
+check "working tree restored" bash -c "git -C \"\$0\" status --porcelain | wc -l | grep -qx 0" "$TMPROOT/t13"
+check "no twin was added for a directory without /vN" bash -c "test \"\$(git -C \"\$0\" tag -l 'good*' | wc -l)\" = 2" "$TMPROOT/t13"
 
 if [ "$FAILED" -eq 0 ]; then
 	echo ""

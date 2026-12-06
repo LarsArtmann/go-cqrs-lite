@@ -624,6 +624,23 @@ for i in "${!tags[@]}"; do
 		exit 1
 	fi
 	echo "  ✓ ${tag_type}: ${tag}"
+
+	# A /vN directory needs the Go-resolvable twin too (see compat_twin_tag).
+	twin="$(compat_twin_tag "$module" "$version")"
+	if [ -n "$twin" ]; then
+		if ! git tag -a "$twin" -m "${twin}: ${desc}"; then
+			git tag -d "$tag" 2>/dev/null || true
+			echo "ERROR: twin tag failed for ${twin}; already-created tags still exist locally:"
+			echo "  ${created[*]:-none}"
+			run_log "tag FAIL ${twin} (git tag error)"
+			exit 1
+		fi
+
+		echo "  ✓ ${twin} (Go-resolvable twin)"
+		created+=("$twin")
+		run_log "tagged ${twin}"
+	fi
+
 	created+=("$tag")
 	run_log "tagged ${tag}"
 done

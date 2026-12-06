@@ -25,6 +25,10 @@
 # Usage:
 #   ./scripts/tag-release.sh <module-path> <version> <description> [--dry-run]
 #
+# A module directory that ends in /vN gets TWO annotated tags on the same
+# commit: "<dir>/<version>" (the release name, what versions.json cites) and
+# "<dir without /N>/<version>" (the form `go get` resolves). Push both.
+#
 # Examples:
 #   ./scripts/tag-release.sh event/v4 v4.0.1 "Fix event/v4 payload marshaling"
 #   ./scripts/tag-release.sh cmd/cqrs-lint/v4 v0.1.0 "First release: 60 rules"
@@ -96,6 +100,8 @@ proxy_smoke_check() {
 	local mod="$1"
 	local ver="$2"
 	local full_tag="${mod}/${ver}"
+	local twin
+	twin="$(compat_twin_tag "$mod" "$ver")"
 
 	local module_path
 	module_path="$(grep '^module ' "${mod}/go.mod" | awk '{print $2}')"
@@ -107,6 +113,13 @@ proxy_smoke_check() {
 	if ! git ls-remote --exit-code origin "refs/tags/${full_tag}" >/dev/null 2>&1; then
 		echo "ERROR: tag ${full_tag} is not pushed to origin — push first:"
 		echo "  git push origin ${full_tag}"
+		exit 1
+	fi
+
+	# A /vN directory is only served once BOTH tag forms are on origin.
+	if [ -n "$twin" ] && ! git ls-remote --exit-code origin "refs/tags/${twin}" >/dev/null 2>&1; then
+		echo "ERROR: twin tag ${twin} is not pushed to origin — push first:"
+		echo "  git push origin ${twin}"
 		exit 1
 	fi
 
@@ -656,6 +669,10 @@ if $dry_run; then
 	echo ""
 	echo "=== DRY RUN — no commit or tag will be created ==="
 	echo "Would create annotated tag: ${tag}"
+	dry_twin="$(compat_twin_tag "$module" "$version")"
+	if [ -n "$dry_twin" ]; then
+		echo "  twin tag:    ${dry_twin} (Go-resolvable form of the same release)"
+	fi
 	echo "  module:      ${module}"
 	echo "  version:     ${version}"
 	echo "  description: ${description}"
@@ -710,6 +727,28 @@ if ! tag_zip_content_check "$tag"; then
 	exit 1
 fi
 
+# A /vN directory needs a second, Go-resolvable tag on the same commit.
+twin_tag="$(compat_twin_tag "$module" "$version")"
+if [ -n "$twin_tag" ]; then
+	if git tag -l "$twin_tag" | grep -q .; then
+		echo "ERROR: twin tag ${twin_tag} already exists; removing ${tag} and undoing the strip commit."
+		git tag -d "$tag" >/dev/null
+		undo_temp_commit
+		exit 1
+	fi
+
+	git tag -a "$twin_tag" -m "${twin_tag}: ${description}"
+	twin_type="$(git cat-file -t "$twin_tag")"
+	if [ "$twin_type" != "tag" ]; then
+		echo "ERROR: twin tag ${twin_tag} is ${twin_type}, not 'tag' (annotated). Cleaning up..."
+		git tag -d "$twin_tag" "$tag" >/dev/null
+		undo_temp_commit
+		exit 1
+	fi
+
+	echo "✓ Created ${twin_type}: ${twin_tag} (Go-resolvable twin of ${tag})"
+fi
+
 echo "✓ Created ${tag_type}: ${tag}"
 echo "  Commit: $(git rev-list -1 --oneline "$tag")"
 echo ""
@@ -730,7 +769,7 @@ if [ -f scripts/check-versions-manifest.sh ]; then
 fi
 
 echo ""
-echo "To push: git push origin ${tag}"
+echo "To push: git push origin ${tag}${twin_tag:+ ${twin_tag}}"
 echo "After pushing, verify the proxy serves it:"
 echo "  $0 --smoke ${module} ${version}"
 echo "Note: the tag points to a temporary commit that strips local replace"
