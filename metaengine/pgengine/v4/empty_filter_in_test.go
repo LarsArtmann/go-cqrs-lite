@@ -55,6 +55,8 @@ func TestPg_EmptyFilterInMatchesNoRows(t *testing.T) {
 
 	for _, col := range collections {
 		t.Run(col, func(t *testing.T) {
+			t.Parallel()
+
 			control, err := ps.PushdownMapScan(ctx, col, nil, nil, nil, 10)
 			if err != nil || len(control.Items) != 3 {
 				t.Fatalf("control scan: items=%d err=%v", len(control.Items), err)
