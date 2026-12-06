@@ -66,7 +66,7 @@ func newCache[T any, K fmt.Stringer](
 		otterOpts.ExpiryCalculator = otter.ExpiryWriting[string, *T](cfg.ttl)
 	}
 
-	return &Cache[T, K]{
+	return &Cache[T, K]{ //nolint:exhaustruct_v5 // writes is a counter whose zero value is its start
 		store:  store,
 		cache:  otter.Must(otterOpts),
 		copyFn: cfg.copyFn,

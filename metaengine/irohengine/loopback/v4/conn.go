@@ -38,7 +38,7 @@ func (t *LoopbackTransport) acceptLoop() {
 			return
 		}
 
-		pc := &peerConn{conn: conn}
+		pc := &peerConn{conn: conn} //nolint:exhaustruct_v5 // a zero sync.Mutex is ready to use
 		t.conns[conn.RemoteAddr().String()] = pc
 		t.mu.Unlock()
 

@@ -12,7 +12,7 @@ func (cs *Cache[T, K]) loadThrough(ctx context.Context, key string, keyID K) (*T
 
 	val, err := cs.store.Get(ctx, keyID)
 	if err != nil {
-		return nil, err
+		return nil, err //nolint:wrapcheck // the cache is transparent: the store's error is what callers match
 	}
 
 	cached, err := cs.copy(val)

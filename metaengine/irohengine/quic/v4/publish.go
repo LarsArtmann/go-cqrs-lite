@@ -21,7 +21,7 @@ import (
 // from the connection map) and the context's error is returned.
 func (t *QuicTransport) Publish(ctx context.Context, op irohengine.WriteOp) error {
 	if ctx == nil {
-		ctx = context.Background()
+		ctx = context.Background() //nolint:contextcheck // nil is the documented no-deadline input
 	}
 
 	if err := ctx.Err(); err != nil {
@@ -89,7 +89,7 @@ type pendingPeers struct {
 }
 
 func newPendingPeers(peers []*peerConn) *pendingPeers {
-	p := &pendingPeers{peers: make(map[*peerConn]struct{}, len(peers))}
+	p := &pendingPeers{peers: make(map[*peerConn]struct{}, len(peers))} //nolint:exhaustruct_v5 // a zero sync.Mutex is ready to use
 
 	for _, peer := range peers {
 		p.peers[peer] = struct{}{}

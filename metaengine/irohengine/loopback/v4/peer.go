@@ -1,6 +1,7 @@
 package loopback
 
 import (
+	"encoding/binary"
 	"fmt"
 	"net"
 	"sync"
@@ -20,10 +21,7 @@ type peerConn struct {
 // writeFrame sends [4-byte big-endian length][payload] as one Write.
 func (p *peerConn) writeFrame(data []byte) error {
 	frame := make([]byte, frameHeaderSize+len(data))
-	frame[0] = byte(len(data) >> 24)
-	frame[1] = byte(len(data) >> 16)
-	frame[2] = byte(len(data) >> 8)
-	frame[3] = byte(len(data))
+	binary.BigEndian.PutUint32(frame, uint32(len(data)))
 	copy(frame[frameHeaderSize:], data)
 
 	p.wmu.Lock()

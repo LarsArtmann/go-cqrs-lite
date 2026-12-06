@@ -53,7 +53,7 @@ func encryptEvent(evt event.Event, enc Encrypter, keyID KeyID) (event.Event, err
 // on would hand still-encrypted bytes to the caller as if they were plaintext.
 // Shared by both DecryptMiddleware and EncryptedStore.
 func decryptEvent(evt event.Event, dec Decrypter) (event.Event, error) {
-	ct, err := ExtractCiphertext(evt)
+	ciphertext, err := ExtractCiphertext(evt)
 	if err != nil {
 		if errors.Is(err, ErrNilCiphertext) {
 			return evt, nil //nolint:nilerr // empty payload passthrough is intentional
@@ -66,7 +66,7 @@ func decryptEvent(evt event.Event, dec Decrypter) (event.Event, error) {
 		)
 	}
 
-	plaintext, err := dec.Decrypt(ct)
+	plaintext, err := dec.Decrypt(ciphertext)
 	if err != nil {
 		return nil, errorfamily.WrapInfrastructure(
 			err,

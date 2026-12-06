@@ -24,13 +24,15 @@ var (
 
 // lintCitations returns the marker kinds and the flags that the rule sources
 // of cqrs-lint hand to this generator.
-func lintCitations(t *testing.T) (markers, flags []string) {
+func lintCitations(t *testing.T) ([]string, []string) {
 	t.Helper()
 
 	root := filepath.Join("..", "..", "cqrs-lint", "v4", "pkg")
 	if _, err := os.Stat(root); err != nil {
 		t.Fatalf("cqrs-lint sources not found at %s: %v", root, err)
 	}
+
+	var markers, flags []string
 
 	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
 		switch {
@@ -105,7 +107,7 @@ func TestLintSuggestionsNameRealFlags(t *testing.T) {
 
 	_, cited := lintCitations(t)
 
-	defined := []string{}
+	defined := make([]string, 0, len(buildTestCLI(t).Describe().Flags))
 	for _, flag := range buildTestCLI(t).Describe().Flags {
 		defined = append(defined, "--"+flag.Name)
 	}
