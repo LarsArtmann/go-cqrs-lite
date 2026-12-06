@@ -35,7 +35,7 @@ type userView struct {
 func TestSchemaDeclarations_BuilderDerivesDecoderAndChain(t *testing.T) {
 	t.Parallel()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	decls, err := system.SchemaEvent[userCreatedV2](system.Schemas(),

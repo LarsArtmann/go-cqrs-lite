@@ -8,16 +8,18 @@ import (
 )
 
 // D2Page renders the generated architecture diagram (diagram, or source-only
-// with the legacy no-renderer notice).
+// with the legacy no-renderer notice). Handlers that carry consumer chrome
+// overrides call [d2Page] with the configured theme instead.
 templ D2Page(brand, docsPrefix, diagram, svg string) {
-	@d2Page(brand, docsPrefix, diagram, svg, nil)
+	@d2Page(pageTheme{}, brand, docsPrefix, diagram, svg, nil)
 }
 
-// d2Page renders the generated architecture diagram. When rendering
-// succeeds, the page shows the SVG diagram with the source tucked into a
-// collapsible section; otherwise it degrades to the source view with
-// copy/download affordances and an alert that names why (see d2Fallback).
-templ d2Page(brand, docsPrefix, diagram, svg string, fallback *d2Fallback) {
+// d2Page renders the generated architecture diagram through the shell seam.
+// When rendering succeeds, the page shows the SVG diagram with the source
+// tucked into a collapsible section; otherwise it degrades to the source
+// view with copy/download affordances and an alert that names why (see
+// d2Fallback).
+templ d2Page(theme pageTheme, brand, docsPrefix, diagram, svg string, fallback *d2Fallback) {
 	{{
 		base := docsPageProps(brand+" — Architecture Diagram", "D2 architecture diagram generated from the catalog", docsPrefix, templ.GetNonce(ctx))
 		headerProps := display.PageHeaderProps{
@@ -35,8 +37,8 @@ templ d2Page(brand, docsPrefix, diagram, svg string, fallback *d2Fallback) {
 			Label:     "D2 source",
 		}
 	}}
-	@layout.Base(base) {
-		@docsNav(brand, docsPrefix, docsPrefix+"/d2")
+	@docsShell(theme, base) {
+		@docsNav(theme, brand, docsPrefix, docsPrefix+"/d2")
 		@layout.Container(layout.ContainerProps{Class: "pb-16 pt-8"}) {
 			@display.PageHeader(headerProps)
 			if svg != "" {

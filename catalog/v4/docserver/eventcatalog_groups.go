@@ -128,6 +128,7 @@ func labelGroups(labelKey string, rows []eventCatalogMessageRow) []eventCatalogM
 		}
 
 		var at int
+
 		groups, at = labelGroup(groups, indexByLabel, label)
 		groups[at].Messages = append(groups[at].Messages, row)
 		claimed[i] = true

@@ -12,7 +12,6 @@ import templruntime "github.com/a-h/templ/runtime"
 import (
 	"github.com/larsartmann/templ-components/layout"
 	"github.com/larsartmann/templ-components/navigation"
-	"github.com/larsartmann/templ-components/utils"
 )
 
 // docsPageProps returns Base page props shared by all docserver pages: the
@@ -33,30 +32,14 @@ func docsPageProps(title, description, docsPrefix, nonce string) layout.PageProp
 	return props
 }
 
-// docsNavProps builds the shared navigation links for documentation pages.
-// The nonce (may be empty) is threaded into SimpleNav's BaseProps (its mobile
-// menu emits an inline script) and the theme toggle, so CSP-enabled
-// deployments can gate every inline script the nav emits.
-func docsNavProps(brand, docsPrefix, currentPath, nonce string) navigation.SimpleNavProps {
-	return navigation.SimpleNavProps{
-		BaseProps: utils.BaseProps{Nonce: nonce},
-		BrandText: brand,
-		BrandHref: docsPrefix,
-		Links: []navigation.NavLinkProps{
-			{Href: docsPrefix, Text: "Overview"},
-			{Href: docsPrefix + "/eventcatalog", Text: eventCatalogTitle},
-			{Href: docsPrefix + "/openapi", Text: "OpenAPI"},
-			{Href: docsPrefix + "/asyncapi", Text: "AsyncAPI"},
-			{Href: docsPrefix + "/d2", Text: "Architecture"},
-		},
-		RightItems:  layout.ThemeToggle("Toggle theme", nonce),
-		CurrentPath: currentPath,
-		Sticky:      true,
-	}
-}
-
 // docsNav renders the shared top navigation for documentation pages.
-func docsNav(brand, docsPrefix, currentPath string) templ.Component {
+// Consumer chrome overrides (Config.BrandHref, Config.HomeHref,
+// Config.NavLinks) travel in the theme; zero values keep the default
+// five-link docs nav with the brand pointing at the docs index. The nonce
+// (may be empty) is threaded into SimpleNav's BaseProps (its mobile menu
+// emits an inline script) and the theme toggle, so CSP-enabled deployments
+// can gate every inline script the nav emits.
+func docsNav(theme pageTheme, brand, docsPrefix, currentPath string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -73,7 +56,7 @@ func docsNav(brand, docsPrefix, currentPath string) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = navigation.SimpleNav(docsNavProps(brand, docsPrefix, currentPath, templ.GetNonce(ctx))).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = navigation.SimpleNav(theme.navProps(brand, docsPrefix, currentPath, templ.GetNonce(ctx))).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -124,7 +107,7 @@ func spaHeader(brand, docsPrefix, pageTitle string) templ.Component {
 			var templ_7745c5c3_Var4 string
 			templ_7745c5c3_Var4, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(docsPrefix)).ResolveURL(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `layout.templ`, Line: 61, Col: 36}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `layout.templ`, Line: 44, Col: 36}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var4)
 			if templ_7745c5c3_Err != nil {
@@ -137,7 +120,7 @@ func spaHeader(brand, docsPrefix, pageTitle string) templ.Component {
 			var templ_7745c5c3_Var5 string
 			templ_7745c5c3_Var5, templ_7745c5c3_Err = templ.JoinStringErrs(brand)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `layout.templ`, Line: 64, Col: 88}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `layout.templ`, Line: 47, Col: 88}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var5))
 			if templ_7745c5c3_Err != nil {
@@ -150,7 +133,7 @@ func spaHeader(brand, docsPrefix, pageTitle string) templ.Component {
 			var templ_7745c5c3_Var6 string
 			templ_7745c5c3_Var6, templ_7745c5c3_Err = templ.JoinStringErrs(pageTitle)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `layout.templ`, Line: 64, Col: 105}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `layout.templ`, Line: 47, Col: 105}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var6))
 			if templ_7745c5c3_Err != nil {
@@ -199,7 +182,7 @@ func sectionHeading(text string) templ.Component {
 		var templ_7745c5c3_Var8 string
 		templ_7745c5c3_Var8, templ_7745c5c3_Err = templ.JoinStringErrs(text)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `layout.templ`, Line: 71, Col: 85}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `layout.templ`, Line: 54, Col: 85}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var8))
 		if templ_7745c5c3_Err != nil {

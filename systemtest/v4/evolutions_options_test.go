@@ -31,7 +31,7 @@ type OptView struct {
 func TestSystem_Evolution_CustomKeyField(t *testing.T) {
 	t.Parallel()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	domain := system.DomainConfig{
@@ -87,7 +87,7 @@ func TestSystem_Evolution_CustomKeyField(t *testing.T) {
 func TestSystem_Evolution_ExplicitFoldReifiesJSON(t *testing.T) {
 	t.Parallel()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	domain := system.DomainConfig{

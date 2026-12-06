@@ -54,7 +54,7 @@ func IndexPage(data indexPageData) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = docsNav(data.Brand, data.DocsPath, data.DocsPath).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = docsNav(data.theme, data.Brand, data.DocsPath, data.DocsPath).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -144,7 +144,7 @@ func IndexPage(data indexPageData) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = layout.Base(base).Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = docsShell(data.theme, base).Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

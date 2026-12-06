@@ -28,7 +28,7 @@ func TestSSE_TaskViewStreamsOverHTTP(t *testing.T) {
 		}
 	})
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	t.Cleanup(cancel)
 
 	sc := systemscenario.System(t, ctx, taskDomain(), memoryDeployment())

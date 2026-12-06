@@ -1,7 +1,6 @@
 package metaengine
 
 import (
-	"fmt"
 	"reflect"
 	"slices"
 
@@ -68,7 +67,8 @@ func ValidateQueryIdents(filters []FilterSpec, sort *SortSpec, columns ...string
 
 	for _, f := range filters {
 		if err := ValidateIdentifier(f.Column); err != nil {
-			return fmt.Errorf("filter column: %w", err)
+			return errorfamily.WrapRejectionf(err, "metaengine.filter_column_invalid",
+				"filter column")
 		}
 
 		if err := validateInList(f); err != nil {
@@ -87,7 +87,8 @@ func ValidateQueryIdents(filters []FilterSpec, sort *SortSpec, columns ...string
 		}
 
 		if err := ValidateIdentifier(c); err != nil {
-			return fmt.Errorf("column: %w", err)
+			return errorfamily.WrapRejectionf(err, "metaengine.query_column_invalid",
+				"column")
 		}
 	}
 
@@ -154,7 +155,8 @@ func validateIdentifiers(what string, columns ...string) error {
 		}
 
 		if err := ValidateIdentifier(c); err != nil {
-			return fmt.Errorf("%s column: %w", what, err)
+			return errorfamily.WrapRejectionf(err, "metaengine.aggregate_column_invalid",
+				"%s column", what)
 		}
 	}
 
@@ -173,7 +175,7 @@ func validateInList(f FilterSpec) error {
 		return nil
 	}
 
-	return fmt.Errorf(
+	return errorfamily.Newf(errorfamily.Rejection, "metaengine.filter_in_list_required",
 		"metaengine: FilterIn on column %q needs a []any list of values, got %T",
 		f.Column, f.Value,
 	)

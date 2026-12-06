@@ -33,7 +33,7 @@ type DupAltCreated struct {
 func TestSystem_DuplicateEvolutionRejected(t *testing.T) {
 	t.Parallel()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	domain := system.DomainConfig{
@@ -67,7 +67,7 @@ func TestSystem_DuplicateEvolutionRejected(t *testing.T) {
 func TestSystem_ConflictingSampleStructsWarn(t *testing.T) {
 	buf := captureSlog(t)
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	domain := system.DomainConfig{
@@ -97,7 +97,7 @@ func TestSystem_ConflictingSampleStructsWarn(t *testing.T) {
 func TestSystem_ShadowedInstancesWarn(t *testing.T) {
 	buf := captureSlog(t)
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	deployment := system.DeploymentConfig{

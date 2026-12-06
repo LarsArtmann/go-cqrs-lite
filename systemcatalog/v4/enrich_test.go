@@ -252,3 +252,13 @@ func TestFromDomainConfig_MessageEnricherExplicitVersionWins(t *testing.T) {
 			completed.Version, "1.0.0")
 	}
 }
+
+func TestMessageEnricherIsAPlainFuncOverMessageID(t *testing.T) {
+	var hook MessageEnricher = func(catalog.MessageID) []catalog.MessageOption {
+		return nil
+	}
+
+	if hook == nil {
+		t.Fatal("MessageEnricher must be satisfiable by a plain func")
+	}
+}

@@ -1,16 +1,16 @@
 # Error-policy ratchet baseline (see scripts/erraudit-sweep.sh).
 # Format: <findings><TAB><module-dir>, findings desc.
 # Regenerate: scripts/erraudit-sweep.sh --update-baseline
-# Pinned 2026-11-26 with erraudit version cb96501: 1995 findings in 65 modules.
-461	metaengine/v4
-192	system/v4
-125	metaengine/pgengine/v4
-125	metaengine/sqliteengine/v4
-101	cmd/cqrs-lint/v4
+# Pinned 2026-12-06 with erraudit version 94c25a0: 1926 findings in 65 modules.
+450	metaengine/v4
+183	system/v4
+127	metaengine/pgengine/v4
+108	metaengine/sqliteengine/v4
 97	metaengine/mysqlengine/v4
-92	cmd/cqrs-bench/v4
-85	metaengine/duckdbengine/v4
+91	cmd/cqrs-bench/v4
+87	metaengine/duckdbengine/v4
 69	metaengine/dgraphengine/v4
+62	cmd/cqrs-lint/v4
 46	metaengine/pebbleengine/v4
 40	benchkit/v4
 37	cmd/cqrs-upgrade/v4
@@ -20,24 +20,24 @@
 25	cmd/cqrs-gen/v4
 25	queue/postgres/v4
 24	metaengine/bboltengine/v4
-22	core/v5
+23	core/v5
 21	queue/mysql/v4
 20	catalog/v4
 20	cmd/doc-check/v4
 19	metaengine/tursoengine/v4
+17	metaengine/irohengine/quic/v4
 16	example/metaengine-quickstart
-15	metaengine/irohengine/quic/v4
+15	metaengine/irohengine/v4
 15	projectionhost/v4
 13	example/goal-shaped-app
-13	metaengine/irohengine/v4
 12	cmd/api-stability/v4
 12	example/taskmanager
 12	metaengine/bigtableengine/v4
 10	example/standard-topology
 9	event/v4
-9	metaengine/irohengine/loopback/v4
 9	otel/v4
 9	scheduling/sqlstore/v4
+8	metaengine/irohengine/loopback/v4
 8	metaengine/projectionadapter/v4
 8	queue/v4
 8	scheduling/engine/v4

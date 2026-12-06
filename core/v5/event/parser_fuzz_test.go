@@ -66,7 +66,12 @@ func FuzzParseStreamType(f *testing.F) {
 			}
 
 			if code := errorfamily.Code(err); code != "id.stream_type_not_utf8" {
-				t.Errorf("invalid UTF-8 input %q: got code %q, want id.stream_type_not_utf8 (err: %v)", input, code, err)
+				t.Errorf(
+					"invalid UTF-8 input %q: got code %q, want id.stream_type_not_utf8 (err: %v)",
+					input,
+					code,
+					err,
+				)
 			}
 
 			return

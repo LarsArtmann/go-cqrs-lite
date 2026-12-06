@@ -96,7 +96,8 @@ func TestTypedWALBackfillPlan_UsesUnbackfilledIndex(t *testing.T) {
 
 	var unbackfilled int
 
-	if err := db.QueryRow(`SELECT count(*) FROM meta_stream_log WHERE event_id IS NULL`).Scan(&unbackfilled); err != nil {
+	if err := db.QueryRow(`SELECT count(*) FROM meta_stream_log WHERE event_id IS NULL`).
+		Scan(&unbackfilled); err != nil {
 		t.Fatalf("count: %v", err)
 	}
 
@@ -126,7 +127,10 @@ func TestTypedWALBackfill_LegacyRowAfterIndexExists(t *testing.T) {
 
 	const legacy = `{"id":"01LEGACY","stream_type":"Thing","version":1,"schema_version":1,"encoding":"cbor"}`
 
-	if _, err := db.Exec(`INSERT INTO meta_stream_log (collection, stream_id, value) VALUES ('events', 'legacy-1', ?)`, legacy); err != nil {
+	if _, err := db.Exec(
+		`INSERT INTO meta_stream_log (collection, stream_id, value) VALUES ('events', 'legacy-1', ?)`,
+		legacy,
+	); err != nil {
 		t.Fatalf("insert legacy row: %v", err)
 	}
 
@@ -154,7 +158,10 @@ func TestTypedWALBackfill_ReopenAfterLegacyRow(t *testing.T) {
 
 	const legacy = `{"id":"01LEGACY2","stream_type":"Thing","version":2,"schema_version":1,"encoding":"cbor"}`
 
-	if _, err := db.Exec(`INSERT INTO meta_stream_log (collection, stream_id, value) VALUES ('events', 'legacy-2', ?)`, legacy); err != nil {
+	if _, err := db.Exec(
+		`INSERT INTO meta_stream_log (collection, stream_id, value) VALUES ('events', 'legacy-2', ?)`,
+		legacy,
+	); err != nil {
 		t.Fatalf("insert legacy row: %v", err)
 	}
 
@@ -166,7 +173,8 @@ func TestTypedWALBackfill_ReopenAfterLegacyRow(t *testing.T) {
 
 	var eventID sql.NullString
 
-	if err := db.QueryRow(`SELECT event_id FROM meta_stream_log WHERE stream_id = 'legacy-2'`).Scan(&eventID); err != nil {
+	if err := db.QueryRow(`SELECT event_id FROM meta_stream_log WHERE stream_id = 'legacy-2'`).
+		Scan(&eventID); err != nil {
 		t.Fatalf("select legacy row: %v", err)
 	}
 

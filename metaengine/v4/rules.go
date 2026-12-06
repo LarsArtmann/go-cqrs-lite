@@ -1,8 +1,9 @@
 package metaengine
 
 import (
-	"fmt"
 	"reflect"
+
+	errorfamily "github.com/larsartmann/go-error-family"
 )
 
 // PlanContext carries everything a PlanRule needs to make decisions.
@@ -84,7 +85,8 @@ func NewRulePipeline(rules ...PlanRule) *RulePipeline {
 func (p *RulePipeline) Apply(result *PlanResult, ctx PlanContext) error {
 	for _, rule := range p.rules {
 		if err := rule.Apply(result, ctx); err != nil {
-			return fmt.Errorf("rule %q: %w", rule.Name(), err)
+			return errorfamily.WrapInfrastructuref(err, "metaengine.rule_apply_failed",
+				"rule %q", rule.Name())
 		}
 	}
 

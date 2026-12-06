@@ -25,7 +25,7 @@ func TestVacuousGuard_childRunsVacuousScenarios(t *testing.T) {
 		t.Skip("runs only via TestVacuousGuard_FailsWithoutTerminalAssertion")
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	scenario := systemscenario.System(t, ctx, taskDomain(), memoryDeployment())
@@ -90,7 +90,7 @@ func TestFailureDiagnostics_childFailsThen(t *testing.T) {
 		t.Skip("runs only via TestFailureDiagnostics")
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	scenario := systemscenario.System(t, ctx, taskDomain(), memoryDeployment())

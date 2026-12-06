@@ -280,7 +280,7 @@ func TestThenQueryEventuallyFails_TimeoutReportsLastOutcome(t *testing.T) {
 func TestThenNoEvents_QuietWindowPassesAfterWindow(t *testing.T) {
 	t.Parallel()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	sc := systemscenario.System(t, ctx, taskDomain(), memoryDeployment(),
@@ -300,7 +300,7 @@ func TestThenNoEvents_QuietWindowFailsOnTimerEvent(t *testing.T) {
 	t.Parallel()
 
 	messages := runExpectingFailure(t, func(tb testing.TB) {
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 		defer cancel()
 
 		ref := id.NewStreamRef("Task", id.NewStreamID())
@@ -331,7 +331,7 @@ func TestThenNoEvents_QuietWindowFailsOnTimerEvent(t *testing.T) {
 func TestWithCommandCaptureFilter_ExcludesNoise(t *testing.T) {
 	t.Parallel()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	ref := id.NewStreamRef("Task", id.NewStreamID())

@@ -55,7 +55,7 @@ func EventCatalogPage(data eventCatalogOverview) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = docsNav(data.Brand, data.DocsPath, data.DocsPath+"/eventcatalog").Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = docsNav(data.theme, data.Brand, data.DocsPath, data.DocsPath+"/eventcatalog").Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -151,7 +151,7 @@ func EventCatalogPage(data eventCatalogOverview) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = layout.Base(base).Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = docsShell(data.theme, base).Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -191,7 +191,7 @@ func EventCatalogDataProductPage(d eventCatalogDataProductDetail) templ.Componen
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = docsNav(d.Brand, d.DocsPath, d.DocsPath+"/eventcatalog").Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = docsNav(d.theme, d.Brand, d.DocsPath, d.DocsPath+"/eventcatalog").Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -247,7 +247,7 @@ func EventCatalogDataProductPage(d eventCatalogDataProductDetail) templ.Componen
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = layout.Base(base).Render(templ.WithChildren(ctx, templ_7745c5c3_Var6), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = docsShell(d.theme, base).Render(templ.WithChildren(ctx, templ_7745c5c3_Var6), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -287,7 +287,7 @@ func EventCatalogMessagePage(d eventCatalogMessageDetail) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = docsNav(d.Brand, d.DocsPath, d.DocsPath+"/eventcatalog").Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = docsNav(d.theme, d.Brand, d.DocsPath, d.DocsPath+"/eventcatalog").Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -448,7 +448,7 @@ func EventCatalogMessagePage(d eventCatalogMessageDetail) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = layout.Base(base).Render(templ.WithChildren(ctx, templ_7745c5c3_Var9), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = docsShell(d.theme, base).Render(templ.WithChildren(ctx, templ_7745c5c3_Var9), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -488,7 +488,7 @@ func EventCatalogChannelPage(d eventCatalogChannelDetail) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = docsNav(d.Brand, d.DocsPath, d.DocsPath+"/eventcatalog").Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = docsNav(d.theme, d.Brand, d.DocsPath, d.DocsPath+"/eventcatalog").Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -546,7 +546,7 @@ func EventCatalogChannelPage(d eventCatalogChannelDetail) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = layout.Base(base).Render(templ.WithChildren(ctx, templ_7745c5c3_Var14), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = docsShell(d.theme, base).Render(templ.WithChildren(ctx, templ_7745c5c3_Var14), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -586,7 +586,7 @@ func EventCatalogServicePage(d eventCatalogServiceDetail) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = docsNav(d.Brand, d.DocsPath, d.DocsPath+"/eventcatalog").Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = docsNav(d.theme, d.Brand, d.DocsPath, d.DocsPath+"/eventcatalog").Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -632,7 +632,7 @@ func EventCatalogServicePage(d eventCatalogServiceDetail) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = layout.Base(base).Render(templ.WithChildren(ctx, templ_7745c5c3_Var17), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = docsShell(d.theme, base).Render(templ.WithChildren(ctx, templ_7745c5c3_Var17), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -685,7 +685,7 @@ func messageRefSection(title string, refs []eventCatalogLink) templ.Component {
 
 // eventCatalogNotFound renders a 404-style page for unknown catalog
 // resources.
-func eventCatalogNotFound(brand, docsPath, kind, id string) templ.Component {
+func eventCatalogNotFound(theme pageTheme, brand, docsPath, kind, id string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -715,7 +715,7 @@ func eventCatalogNotFound(brand, docsPath, kind, id string) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = docsNav(brand, docsPath, docsPath+"/eventcatalog").Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = docsNav(theme, brand, docsPath, docsPath+"/eventcatalog").Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -749,7 +749,7 @@ func eventCatalogNotFound(brand, docsPath, kind, id string) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = layout.Base(base).Render(templ.WithChildren(ctx, templ_7745c5c3_Var21), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = docsShell(theme, base).Render(templ.WithChildren(ctx, templ_7745c5c3_Var21), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1080,7 +1080,7 @@ func EventCatalogErrorsPage(data eventCatalogErrorsDetail) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = docsNav(data.Brand, data.DocsPath, data.DocsPath+"/eventcatalog").Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = docsNav(data.theme, data.Brand, data.DocsPath, data.DocsPath+"/eventcatalog").Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1217,7 +1217,7 @@ func EventCatalogErrorsPage(data eventCatalogErrorsDetail) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = layout.Base(base).Render(templ.WithChildren(ctx, templ_7745c5c3_Var35), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = docsShell(data.theme, base).Render(templ.WithChildren(ctx, templ_7745c5c3_Var35), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

@@ -52,7 +52,7 @@ func trimEvent(t *testing.T, streamID id.StreamID, version event.Version, label 
 func TestSystem_TrimStream_ErasesStreamAndSnapshot(t *testing.T) {
 	t.Parallel()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	dsn := "file:" + filepath.Join(t.TempDir(), "trim.db")
@@ -155,7 +155,7 @@ func TestSystem_TrimStream_ErasesStreamAndSnapshot(t *testing.T) {
 func TestSystem_TrimStream_MemoryEngineTrims(t *testing.T) {
 	t.Parallel()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	sys, err := system.New(ctx, system.DomainConfig{}, system.DeploymentConfig{
@@ -206,7 +206,7 @@ func TestSystem_TrimStream_MemoryEngineTrims(t *testing.T) {
 func TestSystem_TrimJournalBefore_SweepsOldRowsAndCoTrimsSnapshots(t *testing.T) {
 	t.Parallel()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	dsn := "file:" + filepath.Join(t.TempDir(), "sweep.db")

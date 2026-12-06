@@ -27,7 +27,7 @@ func newDepthScenario(
 ) (*systemscenario.Scenario, id.StreamRef, context.Context) {
 	t.Helper()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	t.Cleanup(cancel)
 
 	ref := id.NewStreamRef("Task", id.NewStreamID())

@@ -17,7 +17,8 @@ import (
 )
 
 // D2Page renders the generated architecture diagram (diagram, or source-only
-// with the legacy no-renderer notice).
+// with the legacy no-renderer notice). Handlers that carry consumer chrome
+// overrides call [d2Page] with the configured theme instead.
 func D2Page(brand, docsPrefix, diagram, svg string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -35,7 +36,7 @@ func D2Page(brand, docsPrefix, diagram, svg string) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = d2Page(brand, docsPrefix, diagram, svg, nil).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = d2Page(pageTheme{}, brand, docsPrefix, diagram, svg, nil).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -43,11 +44,12 @@ func D2Page(brand, docsPrefix, diagram, svg string) templ.Component {
 	})
 }
 
-// d2Page renders the generated architecture diagram. When rendering
-// succeeds, the page shows the SVG diagram with the source tucked into a
-// collapsible section; otherwise it degrades to the source view with
-// copy/download affordances and an alert that names why (see d2Fallback).
-func d2Page(brand, docsPrefix, diagram, svg string, fallback *d2Fallback) templ.Component {
+// d2Page renders the generated architecture diagram through the shell seam.
+// When rendering succeeds, the page shows the SVG diagram with the source
+// tucked into a collapsible section; otherwise it degrades to the source
+// view with copy/download affordances and an alert that names why (see
+// d2Fallback).
+func d2Page(theme pageTheme, brand, docsPrefix, diagram, svg string, fallback *d2Fallback) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -91,7 +93,7 @@ func d2Page(brand, docsPrefix, diagram, svg string, fallback *d2Fallback) templ.
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = docsNav(brand, docsPrefix, docsPrefix+"/d2").Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = docsNav(theme, brand, docsPrefix, docsPrefix+"/d2").Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -218,7 +220,7 @@ func d2Page(brand, docsPrefix, diagram, svg string, fallback *d2Fallback) templ.
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = layout.Base(base).Render(templ.WithChildren(ctx, templ_7745c5c3_Var3), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = docsShell(theme, base).Render(templ.WithChildren(ctx, templ_7745c5c3_Var3), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

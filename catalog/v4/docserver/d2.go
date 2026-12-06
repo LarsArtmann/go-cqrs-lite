@@ -118,7 +118,10 @@ func (ds *DocsServer) serveD2View(w http.ResponseWriter, r *http.Request) {
 		fallback = new(d2FallbackForUnconfigured())
 	}
 
-	ds.renderComponent(w, r, d2Page(ds.config.ServiceName, ds.config.DocsPath, diagram, svg, fallback))
+	ds.renderComponent(
+		w, r,
+		d2Page(newPageTheme(ds.config), ds.config.ServiceName, ds.config.DocsPath, diagram, svg, fallback),
+	)
 }
 
 func (ds *DocsServer) serveD2Text(w http.ResponseWriter, _ *http.Request) {

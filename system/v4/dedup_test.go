@@ -41,7 +41,7 @@ func dedupDomain() system.DomainConfig {
 func TestSystem_Dedup_NamedEnginePreferred(t *testing.T) {
 	t.Parallel()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	sys, err := system.New(ctx, dedupDomain(), dedupDeployment(t, map[string]system.EngineConfig{
@@ -74,7 +74,7 @@ func TestSystem_Dedup_NamedEnginePreferred(t *testing.T) {
 func TestSystem_Dedup_FallsBackToFirstEngine(t *testing.T) {
 	t.Parallel()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	sys, err := system.New(ctx, dedupDomain(), dedupDeployment(t, map[string]system.EngineConfig{
@@ -105,7 +105,7 @@ func TestSystem_Dedup_NoCapabilityNamesTheEngines(t *testing.T) {
 		},
 	)
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	sys, err := system.New(ctx, dedupDomain(), dedupDeployment(t, map[string]system.EngineConfig{

@@ -59,6 +59,10 @@ type indexPageData struct {
 	Stats        catalogStats
 	Specs        []specLink
 	Services     []serviceCard
+	// theme carries the consumer chrome overrides (Config.CSSPath, Shell,
+	// NavLinks, BrandHref, HomeHref); the zero value keeps the built-in
+	// chrome byte-identical.
+	theme pageTheme
 }
 
 // newIndexPageData derives the index-page view model from server config and
@@ -108,6 +112,7 @@ func newIndexPageData(cfg Config, cat *catalog.Catalog) indexPageData {
 		},
 		Specs:    indexSpecLinks(cfg.DocsPath),
 		Services: services,
+		theme:    newPageTheme(cfg),
 	}
 }
 

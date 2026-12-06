@@ -18,8 +18,8 @@ import (
 // of all messages, the channel list, and the service list.
 templ EventCatalogPage(data eventCatalogOverview) {
 	{{ base := docsPageProps(data.Brand+" — Event Catalog", "Browse every service, channel, and message in the catalog", data.DocsPath, templ.GetNonce(ctx)) }}
-	@layout.Base(base) {
-		@docsNav(data.Brand, data.DocsPath, data.DocsPath+"/eventcatalog")
+	@docsShell(data.theme, base) {
+		@docsNav(data.theme, data.Brand, data.DocsPath, data.DocsPath+"/eventcatalog")
 		@layout.Container(layout.ContainerProps{Class: "pb-16 pt-8"}) {
 			@display.PageHeader(display.PageHeaderProps{
 				Title:    eventCatalogTitle,
@@ -54,8 +54,8 @@ templ EventCatalogPage(data eventCatalogOverview) {
 // ports (the events it consumes), and output ports with their contracts.
 templ EventCatalogDataProductPage(d eventCatalogDataProductDetail) {
 	{{ base := docsPageProps(d.Name+" · Event Catalog", d.Summary, d.DocsPath, templ.GetNonce(ctx)) }}
-	@layout.Base(base) {
-		@docsNav(d.Brand, d.DocsPath, d.DocsPath+"/eventcatalog")
+	@docsShell(d.theme, base) {
+		@docsNav(d.theme, d.Brand, d.DocsPath, d.DocsPath+"/eventcatalog")
 		@layout.Container(layout.ContainerProps{Class: "pb-16 pt-8"}) {
 			@eventCatalogDetailHeader(d.DocsPath, d.Name, d.Summary, dataProductHeaderBadges(d), []display.DefinitionItem{
 				{Term: "Data Product ID", Detail: d.ID},
@@ -78,8 +78,8 @@ templ EventCatalogDataProductPage(d eventCatalogDataProductDetail) {
 // schema, example payloads, and producer/consumer wiring.
 templ EventCatalogMessagePage(d eventCatalogMessageDetail) {
 	{{ base := docsPageProps(d.Name+" — "+d.Kind+" · Event Catalog", d.Summary, d.DocsPath, templ.GetNonce(ctx)) }}
-	@layout.Base(base) {
-		@docsNav(d.Brand, d.DocsPath, d.DocsPath+"/eventcatalog")
+	@docsShell(d.theme, base) {
+		@docsNav(d.theme, d.Brand, d.DocsPath, d.DocsPath+"/eventcatalog")
 		@layout.Container(layout.ContainerProps{Class: "pb-16 pt-8"}) {
 			@eventCatalogDetailHeader(d.DocsPath, d.Name, d.Summary, messageKindBadge(d.Kind), []display.DefinitionItem{
 				{Term: "Message ID", Detail: d.ID},
@@ -132,8 +132,8 @@ templ EventCatalogMessagePage(d eventCatalogMessageDetail) {
 // messages carried by it.
 templ EventCatalogChannelPage(d eventCatalogChannelDetail) {
 	{{ base := docsPageProps(d.Name+" — Channel · Event Catalog", d.Summary, d.DocsPath, templ.GetNonce(ctx)) }}
-	@layout.Base(base) {
-		@docsNav(d.Brand, d.DocsPath, d.DocsPath+"/eventcatalog")
+	@docsShell(d.theme, base) {
+		@docsNav(d.theme, d.Brand, d.DocsPath, d.DocsPath+"/eventcatalog")
 		@layout.Container(layout.ContainerProps{Class: "pb-16 pt-8"}) {
 			@eventCatalogDetailHeader(d.DocsPath, d.Name, d.Summary, display.Badge(display.BadgeProps{Text: "channel", Type: display.BadgeNeutral, Pill: true}), []display.DefinitionItem{
 				{Term: "Channel ID", Detail: d.ID},
@@ -159,8 +159,8 @@ templ EventCatalogChannelPage(d eventCatalogChannelDetail) {
 // its commands, events, and queries.
 templ EventCatalogServicePage(d eventCatalogServiceDetail) {
 	{{ base := docsPageProps(d.Name+" — Service · Event Catalog", d.Summary, d.DocsPath, templ.GetNonce(ctx)) }}
-	@layout.Base(base) {
-		@docsNav(d.Brand, d.DocsPath, d.DocsPath+"/eventcatalog")
+	@docsShell(d.theme, base) {
+		@docsNav(d.theme, d.Brand, d.DocsPath, d.DocsPath+"/eventcatalog")
 		@layout.Container(layout.ContainerProps{Class: "pb-16 pt-8"}) {
 			@eventCatalogDetailHeader(d.DocsPath, d.Name, d.Summary, display.Badge(display.BadgeProps{Text: "v" + d.Version, Type: display.BadgeInfo, Pill: true}), []display.DefinitionItem{
 				{Term: "Service ID", Detail: d.ID},
@@ -191,10 +191,10 @@ templ messageRefSection(title string, refs []eventCatalogLink) {
 
 // eventCatalogNotFound renders a 404-style page for unknown catalog
 // resources.
-templ eventCatalogNotFound(brand, docsPath, kind, id string) {
+templ eventCatalogNotFound(theme pageTheme, brand, docsPath, kind, id string) {
 	{{ base := docsPageProps("Not found — Event Catalog", "The requested catalog resource does not exist", docsPath, templ.GetNonce(ctx)) }}
-	@layout.Base(base) {
-		@docsNav(brand, docsPath, docsPath+"/eventcatalog")
+	@docsShell(theme, base) {
+		@docsNav(theme, brand, docsPath, docsPath+"/eventcatalog")
 		@layout.Container(layout.ContainerProps{Class: "pb-16 pt-8"}) {
 			@display.EmptyState(display.EmptyStateProps{
 				Title:       "Unknown " + kind,
@@ -293,8 +293,8 @@ templ errorStatusBadge(status string) {
 // The page is explicit about its states — never a silently empty table.
 templ EventCatalogErrorsPage(data eventCatalogErrorsDetail) {
 	{{ base := docsPageProps(data.Brand+" — Error Surface", "Every named error of the analyzed module and whether anything references it", data.DocsPath, templ.GetNonce(ctx)) }}
-	@layout.Base(base) {
-		@docsNav(data.Brand, data.DocsPath, data.DocsPath+"/eventcatalog")
+	@docsShell(data.theme, base) {
+		@docsNav(data.theme, data.Brand, data.DocsPath, data.DocsPath+"/eventcatalog")
 		@layout.Container(layout.ContainerProps{Class: "pb-16 pt-8"}) {
 			@display.PageHeader(display.PageHeaderProps{
 				Title:    "Error Surface",

@@ -2,13 +2,12 @@ package analyzer
 
 import (
 	"encoding/json/v2"
-	"errors"
-	"fmt"
 	"maps"
 	"os"
 	"path/filepath"
 	"strings"
 
+	errorfamily "github.com/larsartmann/go-error-family"
 	"github.com/larsartmann/go-finding"
 
 	"github.com/larsartmann/go-cqrs-lite/cmd/cqrs-lint/v4/pkg/policy"
@@ -16,7 +15,7 @@ import (
 
 // errUnknownPreset is the static sentinel wrapped by every unknown-preset
 // error; the path and valid names are the dynamic context around it.
-var errUnknownPreset = errors.New("unknown preset")
+var errUnknownPreset error = errorfamily.NewRejection("cqrs_lint.unknown_preset", "unknown preset")
 
 // ConfigFileName is the per-project configuration file cqrs-lint reads from
 // the linted directory. Both the CLI and the embedded (toolspec) detection
@@ -65,7 +64,9 @@ func LoadProjectConfig(dir string) (ProjectConfig, bool, error) {
 	}
 
 	if err := cfg.CheckPolicy(); err != nil {
-		return ProjectConfig{}, true, fmt.Errorf("%s: %w", filepath.Join(dir, ConfigFileName), err)
+		return ProjectConfig{}, true, errorfamily.WrapRejectionf(
+			err, "cqrs_lint.config_policy_violation", "%s: %v", filepath.Join(dir, ConfigFileName), err,
+		)
 	}
 
 	return cfg, true, nil
@@ -117,27 +118,36 @@ func readConfigFile(dir string) (cfg ProjectConfig, stripped []byte, found bool,
 			return ProjectConfig{}, nil, false, nil
 		}
 
-		return ProjectConfig{}, nil, true, fmt.Errorf("read %s: %w", path, err)
+		return ProjectConfig{}, nil, true, errorfamily.WrapRejectionf(
+			err, "cqrs_lint.config_read_failed", "read %s: %v", path, err,
+		)
 	}
 
 	stripped = StripJSONC(data)
 	if err := json.Unmarshal(stripped, &cfg); err != nil {
-		return ProjectConfig{}, nil, true, fmt.Errorf("parse %s: %w", path, err)
+		return ProjectConfig{}, nil, true, errorfamily.WrapRejectionf(
+			err, "cqrs_lint.config_parse_failed", "parse %s: %v", path, err,
+		)
 	}
 
 	if cfg.Preset != PresetNone && !IsKnownPreset(cfg.Preset) {
-		return ProjectConfig{}, nil, true, fmt.Errorf(
-			"%s: %w %q (valid: %s)",
-			path, errUnknownPreset, cfg.Preset, strings.Join(ValidPresetNames(), ", "),
+		return ProjectConfig{}, nil, true, errorfamily.WrapRejectionf(
+			errUnknownPreset, "cqrs_lint.config_unknown_preset",
+			"%s: unknown preset %q (valid: %s)",
+			path, cfg.Preset, strings.Join(ValidPresetNames(), ", "),
 		)
 	}
 
 	if err := ValidateScorecardWaivers(cfg.Scorecard.Waivers); err != nil {
-		return ProjectConfig{}, nil, true, fmt.Errorf("%s: %w", path, err)
+		return ProjectConfig{}, nil, true, errorfamily.WrapRejectionf(
+			err, "cqrs_lint.config_invalid_scorecard_waivers", "%s: %v", path, err,
+		)
 	}
 
 	if err := ValidateScorecardModulePins(cfg.Scorecard.Modules); err != nil {
-		return ProjectConfig{}, nil, true, fmt.Errorf("%s: %w", path, err)
+		return ProjectConfig{}, nil, true, errorfamily.WrapRejectionf(
+			err, "cqrs_lint.config_invalid_module_pins", "%s: %v", path, err,
+		)
 	}
 
 	return cfg, stripped, true, nil
@@ -168,7 +178,9 @@ func LoadParentRulesConfig(dir string) (RulesConfig, error) {
 
 	absDir, err := filepath.Abs(dir)
 	if err != nil {
-		return RulesConfig{}, fmt.Errorf("resolve %s: %w", dir, err)
+		return RulesConfig{}, errorfamily.WrapRejectionf(
+			err, "cqrs_lint.config_dir_resolve_failed", "resolve %s: %v", dir, err,
+		)
 	}
 
 	for cursor := filepath.Dir(absDir); ; {

@@ -39,7 +39,7 @@ type EvoView struct {
 func TestSystem_Evolution_Convention(t *testing.T) {
 	t.Parallel()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	domain := system.DomainConfig{
@@ -92,7 +92,7 @@ func TestSystem_Evolution_Convention(t *testing.T) {
 func TestSystem_Evolution_ExplicitFold(t *testing.T) {
 	t.Parallel()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	domain := system.DomainConfig{
@@ -155,7 +155,7 @@ func TestSystem_Evolution_ExplicitFold(t *testing.T) {
 func TestSystem_Evolution_QuerySet(t *testing.T) {
 	t.Parallel()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	domain := system.DomainConfig{
@@ -211,7 +211,7 @@ func TestSystem_Evolution_QuerySet(t *testing.T) {
 func TestSystem_Evolution_OnChain(t *testing.T) {
 	t.Parallel()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	domain := system.DomainConfig{

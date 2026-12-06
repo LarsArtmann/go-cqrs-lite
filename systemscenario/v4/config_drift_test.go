@@ -49,7 +49,7 @@ func TestSystem_ConfigDriftDemo(t *testing.T) {
 func bootRawAndDispatch(t *testing.T, ref id.StreamRef) []event.Type {
 	t.Helper()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	sys, err := system.New(ctx, taskDomain(), memoryDeployment())

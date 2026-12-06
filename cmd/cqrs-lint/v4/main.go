@@ -3,7 +3,6 @@ package main
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -11,6 +10,7 @@ import (
 	"strings"
 
 	cmdguard "github.com/larsartmann/cmdguard/v5/pkg/cmdguard/v5"
+	errorfamily "github.com/larsartmann/go-error-family"
 	"github.com/larsartmann/go-finding"
 	"github.com/spf13/cobra"
 
@@ -91,7 +91,10 @@ var (
 
 // errFindingsWithErrors signals that error-severity findings were found.
 // Returned from run() so cmdguard sets a non-zero exit code.
-var errFindingsWithErrors = errors.New("findings with error severity")
+var errFindingsWithErrors error = errorfamily.NewRejection(
+	"cqrs_lint.findings_with_errors",
+	"findings with error severity",
+)
 
 // AppConfig holds all CLI configuration via cmdguard struct tags.
 //
@@ -219,7 +222,7 @@ func main() {
 
 		absPath, err := filepath.Abs(resolved)
 		if err != nil {
-			return fmt.Errorf("resolve path: %w", err)
+			return errorfamily.WrapInfrastructuref(err, "cqrs_lint.resolve_path", "resolve path")
 		}
 
 		cfg.Path = absPath

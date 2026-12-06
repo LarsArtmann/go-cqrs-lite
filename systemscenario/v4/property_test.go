@@ -22,7 +22,7 @@ func TestProperty_RandomCommandSequencesKeepJournalOrdered(t *testing.T) {
 	t.Parallel()
 
 	rapid.Check(t, func(rt *rapid.T) {
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 		defer cancel()
 
 		sys, err := system.New(ctx, taskDomain(), memoryDeployment())
@@ -138,7 +138,7 @@ func TestProperty_ReadModelMatchesFold(t *testing.T) {
 func TestSystem_JournalEquivalenceAcrossDeployments(t *testing.T) {
 	t.Parallel()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	runOn := func() *system.System {

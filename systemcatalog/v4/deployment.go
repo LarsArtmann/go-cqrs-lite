@@ -1,7 +1,6 @@
 package systemcatalog
 
 import (
-	"fmt"
 	"maps"
 	"slices"
 	"strings"
@@ -75,9 +74,11 @@ func deriveDeployment(
 	registered := b.Build()
 	for _, existing := range registered.DataStores {
 		if _, derived := stores[existing.ID]; derived {
-			return nil, fmt.Errorf(
-				"%w: data store %q is hand-registered and also engine %q of the deployment",
-				ErrDuplicateDataStore, existing.ID, existing.ID,
+			return nil, errorfamily.WrapRejectionf(
+				ErrDuplicateDataStore,
+				"systemcatalog.duplicate_data_store",
+				"data store %q is hand-registered and also engine %q of the deployment",
+				existing.ID, existing.ID,
 			)
 		}
 	}
@@ -112,8 +113,9 @@ func deploymentStores(deployment system.DeploymentConfig) (map[catalog.DataStore
 
 	for _, instance := range deployment.Instances {
 		if !knownInstanceRole(instance.Role) {
-			return nil, fmt.Errorf("%w: instance role %q is not a system.InstanceRole",
-				ErrInvalidDeployment, instance.Role)
+			return nil, errorfamily.WrapRejectionf(
+				ErrInvalidDeployment, "systemcatalog.invalid_deployment",
+				"instance role %q is not a system.InstanceRole", instance.Role)
 		}
 
 		engines := instance.Engines
@@ -122,15 +124,17 @@ func deploymentStores(deployment system.DeploymentConfig) (map[catalog.DataStore
 		}
 
 		if len(engines) == 0 {
-			return nil, fmt.Errorf("%w: instance %q names no engine",
-				ErrInvalidDeployment, instance.Role)
+			return nil, errorfamily.WrapRejectionf(
+				ErrInvalidDeployment, "systemcatalog.invalid_deployment",
+				"instance %q names no engine", instance.Role)
 		}
 
 		for _, engineName := range engines {
 			storeID := catalog.DataStoreID(engineName)
 			if _, declared := stores[storeID]; !declared {
-				return nil, fmt.Errorf("%w: instance %q references undeclared engine %q",
-					ErrInvalidDeployment, instance.Role, engineName)
+				return nil, errorfamily.WrapRejectionf(
+					ErrInvalidDeployment, "systemcatalog.invalid_deployment",
+					"instance %q references undeclared engine %q", instance.Role, engineName)
 			}
 
 			roles[storeID] = append(roles[storeID], string(instance.Role))
@@ -209,8 +213,9 @@ func assertDerivedStoresIntact(
 			continue
 		}
 
-		return fmt.Errorf("%w: data store %q was replaced after derivation",
-			ErrDuplicateDataStore, store.ID)
+		return errorfamily.WrapRejectionf(
+			ErrDuplicateDataStore, "systemcatalog.duplicate_data_store",
+			"data store %q was replaced after derivation", store.ID)
 	}
 
 	return nil

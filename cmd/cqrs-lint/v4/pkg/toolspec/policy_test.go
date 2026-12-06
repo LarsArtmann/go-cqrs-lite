@@ -2,12 +2,15 @@ package toolspec
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/larsartmann/go-finding"
+
+	"github.com/larsartmann/go-cqrs-lite/cmd/cqrs-lint/v4/pkg/policy"
 )
 
 // TestDetectHoldsNonConsumerConfigToPolicy pins CLI parity (found by the
@@ -23,8 +26,14 @@ func TestDetectHoldsNonConsumerConfigToPolicy(t *testing.T) {
 	ctx := finding.WithWorkingDir(context.Background(), dir)
 
 	_, err := Spec().Detect.Detect(ctx)
-	if err == nil || !strings.Contains(err.Error(), "locked rule S003") {
-		t.Fatalf("a locked disable in a non-consumer config must fail Detect, got %v", err)
+	if err == nil {
+		t.Fatalf("a locked disable in a non-consumer config must fail Detect, got nil")
+	}
+	if !errors.Is(err, policy.ErrLocked) || !errors.Is(err, policy.Err) || !strings.Contains(err.Error(), "S003") {
+		t.Fatalf(
+			"a locked disable in a non-consumer config must fail Detect with a locked policy error naming S003, got %v",
+			err,
+		)
 	}
 }
 
@@ -44,8 +53,14 @@ func TestDetectHoldsNonConsumerAncestorToPolicy(t *testing.T) {
 	ctx := finding.WithWorkingDir(context.Background(), dir)
 
 	_, err := Spec().Detect.Detect(ctx)
-	if err == nil || !strings.Contains(err.Error(), "locked rule F004") {
-		t.Fatalf("a locked disable in an ancestor config must fail Detect, got %v", err)
+	if err == nil {
+		t.Fatalf("a locked disable in an ancestor config must fail Detect, got nil")
+	}
+	if !errors.Is(err, policy.ErrLocked) || !errors.Is(err, policy.Err) || !strings.Contains(err.Error(), "F004") {
+		t.Fatalf(
+			"a locked disable in an ancestor config must fail Detect with a locked policy error naming F004, got %v",
+			err,
+		)
 	}
 }
 

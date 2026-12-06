@@ -3,7 +3,8 @@ package sqliteengine
 import (
 	"context"
 	"database/sql"
-	"fmt"
+
+	errorfamily "github.com/larsartmann/go-error-family"
 
 	"github.com/larsartmann/go-cqrs-lite/metaengine/v4"
 )
@@ -94,13 +95,15 @@ func (e *sqliteEngine) graphNeighborsUndirectedCTE(
 	rows, err := e.xd(ctx).QueryContext(ctx, e.neighborsUndirectedSQL(),
 		col, start, col, start, col, depth, col, depth, start)
 	if err != nil {
-		return nil, fmt.Errorf("sqliteengine.GraphNeighborsUndirected: %w", err)
+		return nil, errorfamily.WrapInfrastructure(err, "sqliteengine.graph_undirected_query",
+			"sqliteengine.GraphNeighborsUndirected")
 	}
 	defer metaengine.DeferClose(rows)
 
 	result, err := scanNeighborRows(rows)
 	if err != nil {
-		return nil, fmt.Errorf("sqliteengine.GraphNeighborsUndirected: %w", err)
+		return nil, errorfamily.WrapInfrastructure(err, "sqliteengine.graph_undirected_row",
+			"sqliteengine.GraphNeighborsUndirected")
 	}
 
 	return result, nil

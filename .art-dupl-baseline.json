@@ -428,6 +428,15 @@
       "tokens": 6
     },
     {
+      "hash": "45bfd0d94684bf82",
+      "files": [
+        "catalog/v4/docserver/layout.templ",
+        "catalog/v4/docserver/theme.go",
+        "catalog/v4/docserver/theme.go"
+      ],
+      "tokens": 3
+    },
+    {
       "hash": "46503131ba91aab1",
       "files": [
         "claiming/claiming.go",

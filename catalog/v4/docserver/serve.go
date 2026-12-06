@@ -69,8 +69,14 @@ func (ds *DocsServer) serveOpenAPIYAML(w http.ResponseWriter, r *http.Request) {
 func (ds *DocsServer) serveOpenAPIHTML(w http.ResponseWriter, r *http.Request) {
 	r = ds.applyCSP(w, r)
 	ds.renderComponent(
-		w, r,
-		ScalarPage(ds.config.ServiceName, ds.config.DocsPath, ds.config.DocsPath+"/openapi.json"),
+		w,
+		r,
+		scalarPage(
+			newPageTheme(ds.config),
+			ds.config.ServiceName,
+			ds.config.DocsPath,
+			ds.config.DocsPath+"/openapi.json",
+		),
 	)
 }
 
@@ -96,7 +102,8 @@ func (ds *DocsServer) serveAsyncAPIHTML(w http.ResponseWriter, r *http.Request) 
 	ds.renderComponent(
 		w,
 		r,
-		AsyncAPIPage(
+		asyncAPIPage(
+			newPageTheme(ds.config),
 			ds.config.ServiceName,
 			ds.config.DocsPath,
 			ds.config.DocsPath+"/asyncapi.json",

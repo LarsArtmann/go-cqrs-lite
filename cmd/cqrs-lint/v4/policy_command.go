@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
-	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -12,12 +11,16 @@ import (
 	"strings"
 
 	cmdguard "github.com/larsartmann/cmdguard/v5/pkg/cmdguard/v5"
+	errorfamily "github.com/larsartmann/go-error-family"
 
 	"github.com/larsartmann/go-cqrs-lite/cmd/cqrs-lint/v4/pkg/analyzer"
 )
 
 // errPolicyViolations makes the policy command exit non-zero, like a gate.
-var errPolicyViolations = errors.New("owner policy violations")
+var errPolicyViolations error = errorfamily.NewRejection(
+	"cqrs_lint.policy_command_violations",
+	"owner policy violations",
+)
 
 // setupPolicyCommand registers `cqrs-lint policy`: the owner-policy check
 // on its own, listing every violation of the lint target and its ancestor
@@ -67,7 +70,10 @@ func setupPolicyCommand(cli *cmdguard.CLI[AppConfig]) error {
 			}
 
 			if len(violations) > 0 {
-				return fmt.Errorf("%w: %d in %s", errPolicyViolations, len(violations), cfg.Path)
+				return errorfamily.WrapRejectionf(
+					errPolicyViolations, "cqrs_lint.policy_command_violation_count",
+					"%d in %s", len(violations), cfg.Path,
+				)
 			}
 
 			return nil
@@ -94,8 +100,9 @@ func readPolicyTarget(path string) (AppConfig, bool, error) {
 
 	var cfg AppConfig
 	if _, err := (JSONCLoader{}).Load(data, &cfg); err != nil {
-		return AppConfig{}, true, fmt.Errorf(
-			"cqrs-lint: %s: %w", filepath.Join(path, analyzer.ConfigFileName), err,
+		return AppConfig{}, true, errorfamily.WrapInfrastructuref(
+			err, "cqrs_lint.policy_command_load_config",
+			"cqrs-lint: %s", filepath.Join(path, analyzer.ConfigFileName),
 		)
 	}
 	cfg.Path = path
@@ -126,7 +133,7 @@ func renderPolicyJSON(w io.Writer, violations []policyViolation) error {
 
 	data, err := json.Marshal(violations, json.Deterministic(true), jsontext.WithIndent("  "))
 	if err != nil {
-		return fmt.Errorf("render policy json: %w", err)
+		return errorfamily.WrapInfrastructuref(err, "cqrs_lint.policy_command_render_json", "render policy json")
 	}
 
 	_, err = fmt.Fprintln(w, string(data))

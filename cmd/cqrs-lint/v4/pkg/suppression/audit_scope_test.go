@@ -43,7 +43,11 @@ func TestAuditScopeFiles_FiltersOutsideRoot(t *testing.T) {
 
 func TestAuditScopeFiles_RootPrefixFileIsExcluded(t *testing.T) {
 	root := filepath.Join(string(filepath.Separator), "m")
-	got := suppression.AuditScopeFiles(nil, [][]string{{root + "-sibling" + string(filepath.Separator) + "x.go", filepath.Join(root, "in.go")}}, root)
+	got := suppression.AuditScopeFiles(
+		nil,
+		[][]string{{root + "-sibling" + string(filepath.Separator) + "x.go", filepath.Join(root, "in.go")}},
+		root,
+	)
 
 	want := []string{filepath.Join(root, "in.go")}
 	if strings.Join(got, ",") != strings.Join(want, ",") {

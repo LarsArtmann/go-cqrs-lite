@@ -3,16 +3,19 @@ package docserver
 import (
 	"bytes"
 	"context"
-	"errors"
-	"fmt"
 	"os/exec"
 	"sync"
 	"time"
+
+	errorfamily "github.com/larsartmann/go-error-family"
 )
 
 const defaultD2Timeout = 15 * time.Second
 
-var errD2EmptyOutput = errors.New("d2 render failed: no SVG on stdout")
+var errD2EmptyOutput error = errorfamily.NewRejection(
+	"catalog.d2_cli_empty_output",
+	"d2 render failed: no SVG on stdout",
+)
 
 // D2CLIOption configures the [D2CLI] hook.
 type D2CLIOption func(*d2CLIConfig)
@@ -82,7 +85,11 @@ func (h *d2CLI) render(d2Source string) (string, error) {
 	if h.cfg.binary == "" && h.resolved == "" {
 		resolved, err := exec.LookPath("d2")
 		if err != nil {
-			return "", fmt.Errorf("d2 binary not found in PATH: %w", err)
+			return "", errorfamily.WrapInfrastructuref(
+				err,
+				"catalog.d2_cli_binary_not_found",
+				"d2 binary not found in PATH",
+			)
 		}
 
 		h.resolved = resolved
@@ -151,10 +158,15 @@ func (h *d2CLI) invoke(ctx context.Context, binary, layout, d2Source string) (st
 
 	if err := cmd.Run(); err != nil {
 		if layout != "" {
-			err = fmt.Errorf("%w (layout %s)", err, layout)
+			err = errorfamily.WrapInfrastructuref(err, "catalog.d2_cli_layout_failed", "(layout %s)", layout)
 		}
 
-		return "", fmt.Errorf("d2 render failed: %w (stderr: %q)", err, bytes.TrimSpace(stderr.Bytes()))
+		return "", errorfamily.WrapInfrastructuref(
+			err,
+			"catalog.d2_cli_render_failed",
+			"d2 render failed (stderr: %q)",
+			bytes.TrimSpace(stderr.Bytes()),
+		)
 	}
 
 	if svg.Len() == 0 {

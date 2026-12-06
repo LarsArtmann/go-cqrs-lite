@@ -91,7 +91,13 @@ func componentCell(c templ.Component) display.TableCell {
 	return display.TableCell{Content: c}
 }
 
-var messageHeaders = []string{"Kind", "Message", "Summary", "Producer", "Consumers"} //nolint:gochecknoglobals // shared by every messages table
+var messageHeaders = []string{ //nolint:gochecknoglobals // shared by every messages table
+	"Kind",
+	"Message",
+	"Summary",
+	"Producer",
+	"Consumers",
+}
 
 // messageRows builds the messages table rows.
 func messageRows(rows []eventCatalogMessageRow) []display.TableRow {

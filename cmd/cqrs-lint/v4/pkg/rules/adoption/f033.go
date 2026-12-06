@@ -44,9 +44,10 @@ func NewF033Detector(ctx *analyzer.AnalysisContext) finding.Detector {
 	return finding.NamedDetectorFunc(
 		"F033-hand-registered-catalog-beside-system",
 		func(_ context.Context) ([]finding.Finding, error) {
-			var out []finding.Finding
+			scopes := coachingScopes(ctx)
+			out := make([]finding.Finding, 0, len(scopes))
 
-			for _, sc := range coachingScopes(ctx) {
+			for _, sc := range scopes {
 				out = append(out, f033FindingsInScope(ctx, sc)...)
 			}
 

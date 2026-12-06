@@ -3,7 +3,8 @@ package sqliteengine
 import (
 	"context"
 	"database/sql"
-	"fmt"
+
+	errorfamily "github.com/larsartmann/go-error-family"
 
 	metaengine "github.com/larsartmann/go-cqrs-lite/metaengine/v4"
 )
@@ -104,7 +105,8 @@ func (e *sqliteEngine) GraphAddEdge(
 	to := encodeKey(edge.To)
 
 	if _, err := e.xc(ctx).exec(ctx, e.queries.graphAddEdge, col, from, to); err != nil {
-		return fmt.Errorf("sqliteengine.GraphAddEdge: %w", err)
+		return errorfamily.WrapInfrastructure(err, "sqliteengine.graph_add_edge",
+			"add graph edge")
 	}
 
 	return nil
@@ -139,7 +141,8 @@ func (e *sqliteEngine) graphNeighborsCTE(
 	rows, err := e.xd(ctx).QueryContext(ctx, e.neighborsSQL(), col, start, col, depth, start)
 	//art-dupl:accept dialect twin — engine modules are dep-isolated SQL mirrors; conformance pins semantics
 	if err != nil {
-		return nil, fmt.Errorf("sqliteengine.GraphNeighbors: %w", err)
+		return nil, errorfamily.WrapInfrastructure(err, "sqliteengine.graph_neighbors",
+			"query graph neighbors")
 	}
 	defer metaengine.DeferClose(rows)
 
@@ -147,14 +150,16 @@ func (e *sqliteEngine) graphNeighborsCTE(
 	for rows.Next() {
 		var nb string
 		if err := rows.Scan(&nb); err != nil {
-			return nil, fmt.Errorf("sqliteengine.GraphNeighbors: row: %w", err)
+			return nil, errorfamily.WrapInfrastructure(err, "sqliteengine.graph_neighbors_row",
+				"scan graph neighbor row")
 		}
 
 		result = append(result, nb)
 	}
 
 	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("sqliteengine.GraphNeighbors: %w", err)
+		return nil, errorfamily.WrapInfrastructure(err, "sqliteengine.graph_neighbors_rows",
+			"iterate graph neighbor rows")
 	}
 
 	if result == nil {
@@ -195,7 +200,8 @@ func (e *sqliteEngine) GraphRemoveEdge(
 	const q = `DELETE FROM meta_graph_edges WHERE collection = ? AND from_node = ? AND to_node = ?`
 
 	if _, err := e.xc(ctx).exec(ctx, q, col, encodeKey(edge.From), encodeKey(edge.To)); err != nil {
-		return fmt.Errorf("sqliteengine.GraphRemoveEdge: %w", err)
+		return errorfamily.WrapInfrastructure(err, "sqliteengine.graph_remove_edge",
+			"remove graph edge")
 	}
 
 	return nil

@@ -2,18 +2,21 @@ package main
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"os"
 
 	cmdguard "github.com/larsartmann/cmdguard/v5/pkg/cmdguard/v5"
+
+	errorfamily "github.com/larsartmann/go-error-family"
 
 	"github.com/larsartmann/go-cqrs-lite/cmd/cqrs-lint/v4/pkg/analyzer"
 )
 
 // errScorecardBelowThreshold signals that the scorecard coverage is below the
 // --scorecard-threshold gate. Returned so cmdguard sets a non-zero exit code.
-var errScorecardBelowThreshold = errors.New("scorecard coverage below threshold")
+var errScorecardBelowThreshold error = errorfamily.NewRejection(
+	"cqrs_lint.scorecard_command_below_threshold", "scorecard coverage below threshold",
+)
 
 // scorecardFlags adds --scorecard-threshold to the scorecard subcommand.
 // --format/-o and --color are inherited from the root command (and the config
@@ -34,7 +37,11 @@ func setupScorecardCommand(cli *cmdguard.CLI[AppConfig]) error {
 
 			actx, err := analyzer.BuildContext(cfg.Path)
 			if err != nil {
-				return fmt.Errorf("load packages: %w", err)
+				return errorfamily.WrapInfrastructuref(
+					err,
+					"cqrs_lint.scorecard_command_load_packages",
+					"load packages",
+				)
 			}
 
 			if err := resolveScorecardPreset(cfg); err != nil {
@@ -69,7 +76,7 @@ func setupScorecardCommand(cli *cmdguard.CLI[AppConfig]) error {
 func resolveScorecardPreset(cfg *AppConfig) error {
 	project, found, err := analyzer.LoadProjectConfig(cfg.Path)
 	if err != nil {
-		return fmt.Errorf("scorecard: %w", err)
+		return errorfamily.WrapRejectionf(err, "cqrs_lint.scorecard_command_preset", "scorecard")
 	}
 	if found && project.Preset != "" && project.Preset != analyzer.PresetNone {
 		cfg.Preset = project.Preset
@@ -94,7 +101,11 @@ func runScorecard(
 	// (issue #69).
 	testImports, err := analyzer.CollectTestImportPaths(actx.ProjectRoot)
 	if err != nil {
-		return fmt.Errorf("scorecard: collect test imports: %w", err)
+		return errorfamily.WrapRejectionf(
+			err,
+			"cqrs_lint.scorecard_command_test_imports",
+			"scorecard: collect test imports",
+		)
 	}
 
 	usage := analyzer.DetectUsedModules(
@@ -105,16 +116,16 @@ func runScorecard(
 	)
 	pins, err := resolveScorecardModulePins(cfg)
 	if err != nil {
-		return fmt.Errorf("scorecard: %w", err)
+		return errorfamily.WrapRejectionf(err, "cqrs_lint.scorecard_command_module_pins", "scorecard")
 	}
 
 	if err := analyzer.ApplyModulePins(usage, pins); err != nil {
-		return fmt.Errorf("scorecard: %w", err)
+		return errorfamily.WrapRejectionf(err, "cqrs_lint.scorecard_command_module_pins_apply", "scorecard")
 	}
 
 	waivers, err := resolveScorecardWaivers(cfg)
 	if err != nil {
-		return fmt.Errorf("scorecard: %w", err)
+		return errorfamily.WrapRejectionf(err, "cqrs_lint.scorecard_command_waivers", "scorecard")
 	}
 	// Composition signals (system.New wiring, metaengine pushdown) are a
 	// project-wide property: BuildContext exposes only the primary module's
@@ -127,14 +138,14 @@ func runScorecard(
 		analyzer.DefaultCatalog, usage, fp, cfg.Preset, waivers,
 	)
 	if err != nil {
-		return fmt.Errorf("scorecard: %w", err)
+		return errorfamily.WrapRejectionf(err, "cqrs_lint.scorecard_command_compute", "scorecard")
 	}
 	result.Deprecated = ComputeDeprecatedPanel(ctx, actx)
 	result.Summary.ModernityGrade = ModernityGrade(result.Deprecated, fp)
 
 	out, err := renderScorecard(result, cfg.Format, parseColorMode(cfg.Color))
 	if err != nil {
-		return fmt.Errorf("render scorecard: %w", err)
+		return errorfamily.WrapRejectionf(err, "cqrs_lint.scorecard_command_render", "render scorecard")
 	}
 
 	fmt.Print(out)
@@ -143,8 +154,9 @@ func runScorecard(
 		fmt.Fprintf(os.Stderr,
 			"scorecard coverage %d%% is below threshold %d%%\n",
 			result.Summary.CoveragePercent, threshold)
-		return fmt.Errorf("%w: %d%% < %d%%",
-			errScorecardBelowThreshold,
+		return errorfamily.WrapRejectionf(
+			errScorecardBelowThreshold, "cqrs_lint.scorecard_command_below_threshold_gate",
+			"%d%% < %d%%",
 			result.Summary.CoveragePercent, threshold)
 	}
 

@@ -35,6 +35,7 @@ import (
 	"io/fs"
 	"net/http"
 
+	"github.com/a-h/templ"
 	etag "github.com/larsartmann/go-etag/server"
 
 	"github.com/larsartmann/go-cqrs-lite/catalog/v4"
@@ -125,6 +126,44 @@ type Config struct {
 	// consumers wanting the generated index can still mount [DocsServer.Index]
 	// themselves. Off by default: existing deployments keep their routes.
 	SkipIndexRoute bool
+
+	// CSSPath optionally loads a consumer stylesheet on every HTML page
+	// AFTER the built-in <DocsPath>/static/docs-ui.css link (the default
+	// stylesheet stays). That ordering is the palette seam: the pages are
+	// built from the library's semantic custom properties (--color-blue-*,
+	// --color-green-*, --color-gray-*, ...), so a stylesheet that overrides
+	// those variables re-skins the docs with no markup change. The emitted
+	// custom property names are a public contract, pinned by a golden test
+	// against the compiled static/docs-ui.css. Empty keeps today's pages
+	// byte-identical. Ignored when Shell is set: the shell owns the head.
+	CSSPath string
+
+	// BrandHref optionally repoints the nav brand link. Empty keeps the
+	// brand linked to the docs index (DocsPath). Rendered only by the
+	// built-in chrome; ignored when Shell is set.
+	BrandHref string
+
+	// HomeHref optionally prepends a "Home" link to the nav, so /docs stops
+	// being a dead end. Empty emits no home link. Applies together with
+	// NavLinks (Home renders first); ignored when Shell is set.
+	HomeHref string
+
+	// NavLinks optionally replaces the default five docs links (Overview,
+	// Event Catalog, OpenAPI, AsyncAPI, Architecture) with consumer links.
+	// Empty keeps the defaults. Ignored when Shell is set.
+	NavLinks []NavLink
+
+	// Shell optionally replaces the built-in page chrome (the layout.Base
+	// document: html, head, stylesheets) around every docs page. Each page
+	// hands its body (the docs nav plus the page content, exactly what
+	// layout.Base would wrap in <main>) to Shell instead, and the consumer
+	// renders its own chrome around it, exactly as it does for its own
+	// pages. Per-request CSP nonces still travel on the request context
+	// (templ.WithNonce), so nonce-stamped scripts inside the body keep
+	// working. Nil keeps the built-in chrome byte-identically. When set,
+	// CSSPath and the nav fields are ignored: the shell owns the whole
+	// document.
+	Shell func(content templ.Component) templ.Component
 }
 
 // AsyncAPIServerConfig configures the AsyncAPI server entry.

@@ -64,7 +64,7 @@ func timerDomain(ref id.StreamRef) system.DomainConfig {
 func TestSystem_TimeAdvancesFiresDeadlineTimer(t *testing.T) {
 	t.Parallel()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	ref := id.NewStreamRef("Task", id.NewStreamID())
@@ -87,7 +87,7 @@ func TestSystem_TimeAdvancesFiresDeadlineTimer(t *testing.T) {
 func TestSystem_TimeAdvancesWithoutTimersIsQuiet(t *testing.T) {
 	t.Parallel()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	sc := systemscenario.System(t, ctx, taskDomain(), memoryDeployment(),

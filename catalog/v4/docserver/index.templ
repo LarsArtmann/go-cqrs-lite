@@ -19,8 +19,8 @@ templ IndexPage(data indexPageData) {
 			Action:   display.Badge(display.BadgeProps{Text: "v" + data.Version, Type: display.BadgeInfo, Pill: true}),
 		}
 	}}
-	@layout.Base(base) {
-		@docsNav(data.Brand, data.DocsPath, data.DocsPath)
+	@docsShell(data.theme, base) {
+		@docsNav(data.theme, data.Brand, data.DocsPath, data.DocsPath)
 		@layout.Container(layout.ContainerProps{Class: "pb-16 pt-8"}) {
 			@display.PageHeader(headerProps)
 			@statGrid(data)

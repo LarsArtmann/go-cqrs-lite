@@ -303,6 +303,7 @@ catalog/v4/docserver/method StaticFS
 catalog/v4/docserver/struct AsyncAPIServerConfig
 catalog/v4/docserver/struct Config
 catalog/v4/docserver/struct DocsServer
+catalog/v4/docserver/struct NavLink
 catalog/v4/docserver/type CatalogProvider
 catalog/v4/docserver/type D2CLIOption
 catalog/v4/docserver/type D2Option
@@ -880,6 +881,7 @@ cmd/cqrs-lint/v4/pkg/policy/func LockedIDs
 cmd/cqrs-lint/v4/pkg/policy/func RefusedReasonClasses
 cmd/cqrs-lint/v4/pkg/policy/func Violations
 cmd/cqrs-lint/v4/pkg/policy/method Error
+cmd/cqrs-lint/v4/pkg/policy/method Is
 cmd/cqrs-lint/v4/pkg/policy/method Unwrap
 cmd/cqrs-lint/v4/pkg/policy/struct Settings
 cmd/cqrs-lint/v4/pkg/policy/struct Violation

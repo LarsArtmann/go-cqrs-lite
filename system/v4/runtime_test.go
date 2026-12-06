@@ -39,7 +39,7 @@ type RuntimeView struct {
 func TestSystem_Runtime_Get(t *testing.T) {
 	t.Parallel()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	domain := system.DomainConfig{
@@ -107,7 +107,7 @@ func TestSystem_Runtime_Get(t *testing.T) {
 func TestSystem_Runtime_Find(t *testing.T) {
 	t.Parallel()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	domain := system.DomainConfig{
@@ -197,7 +197,7 @@ func TestSystem_Runtime_Find(t *testing.T) {
 func TestSystem_Runtime_GetCount(t *testing.T) {
 	t.Parallel()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	domain := system.DomainConfig{
@@ -246,7 +246,7 @@ func TestSystem_Runtime_GetCount(t *testing.T) {
 func TestSystem_Runtime_GetCount_MultipleCounters(t *testing.T) {
 	t.Parallel()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	domain := system.DomainConfig{

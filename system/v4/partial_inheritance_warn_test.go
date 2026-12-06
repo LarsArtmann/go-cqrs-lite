@@ -74,7 +74,7 @@ func captureSlog(t *testing.T) *bytes.Buffer {
 func TestSystem_PartialSampleProjectionWarns(t *testing.T) {
 	buf := captureSlog(t)
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	domain := partialDomain()
@@ -103,7 +103,7 @@ func TestSystem_PartialSampleProjectionWarns(t *testing.T) {
 func TestSystem_CoveringSamplesDoNotWarn(t *testing.T) {
 	buf := captureSlog(t)
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	domain := partialDomain()

@@ -2,8 +2,9 @@ package main
 
 import (
 	"errors"
-	"fmt"
 	"path/filepath"
+
+	errorfamily "github.com/larsartmann/go-error-family"
 
 	"github.com/larsartmann/go-cqrs-lite/cmd/cqrs-lint/v4/pkg/analyzer"
 	"github.com/larsartmann/go-cqrs-lite/cmd/cqrs-lint/v4/pkg/policy"
@@ -41,16 +42,51 @@ func newPolicyViolation(scope, path string, v policy.Violation) policyViolation 
 		Where:   v.Where,
 		Reason:  v.Reason,
 		Class:   v.Class,
-		Message: v.Error(),
+		Message: violationText(v),
 		source:  v,
 	}
+}
+
+// violationText renders a violation as the sentence the CLI prints: the
+// message, preceded by the plain text of the cause chain, without the
+// error-family prefix.
+func violationText(err error) string {
+	e, ok := errors.AsType[*errorfamily.Error](err)
+	if !ok {
+		return err.Error()
+	}
+
+	if cause := e.Cause(); cause != nil {
+		return plainText(cause) + " " + e.Message()
+	}
+
+	return e.Message()
+}
+
+// plainText renders err without the error-family prefix, cause first.
+func plainText(err error) string {
+	e, ok := errors.AsType[*errorfamily.Error](err)
+	if !ok {
+		return err.Error()
+	}
+
+	if cause := e.Cause(); cause != nil {
+		return plainText(cause) + " " + e.Message()
+	}
+
+	return e.Message()
 }
 
 // err returns the violation as the error the lint run fails with. An
 // ancestor's names its file and the linter, like a load error does.
 func (v policyViolation) err() error {
 	if v.Scope == scopeAncestor {
-		return fmt.Errorf("cqrs-lint: %s: %w", v.Path, v.source)
+		return errorfamily.WrapRejectionf(
+			v.source,
+			"cqrs_lint.policy_check_ancestor_violation",
+			"cqrs-lint: %s",
+			v.Path,
+		)
 	}
 
 	return v.source
@@ -73,7 +109,15 @@ func checkOwnerPolicy(cfg *AppConfig) error {
 		errs[i] = v.err()
 	}
 
-	return errors.Join(errs...)
+	if len(errs) == 0 {
+		return nil
+	}
+
+	return errorfamily.WrapOrchestration(
+		errorfamily.Compose(errs...),
+		"cqrs_lint.policy_check_violations",
+		"owner policy violations",
+	)
 }
 
 // policyViolations lists every owner-policy violation of the lint target:
@@ -123,13 +167,18 @@ func policyViolations(cfg *AppConfig) ([]policyViolation, error) {
 func forEachAncestorConfig(lintPath string, fn func(dir string, cfg analyzer.ProjectConfig, found bool) error) error {
 	absPath, err := filepath.Abs(lintPath)
 	if err != nil {
-		return fmt.Errorf("resolve lint path %s: %w", lintPath, err)
+		return errorfamily.WrapInfrastructuref(
+			err,
+			"cqrs_lint.policy_check_resolve_path",
+			"resolve lint path %s",
+			lintPath,
+		)
 	}
 
 	for cursor := filepath.Dir(absPath); ; {
 		cfg, found, err := analyzer.ReadProjectPolicyConfig(cursor)
 		if err != nil {
-			return fmt.Errorf("cqrs-lint: %w", err)
+			return errorfamily.WrapInfrastructuref(err, "cqrs_lint.policy_check_read_ancestor_config", "cqrs-lint")
 		}
 
 		if err := fn(cursor, cfg, found); err != nil {

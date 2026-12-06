@@ -1,10 +1,10 @@
 package metaengine
 
 import (
-	"errors"
-	"fmt"
 	"reflect"
 	"strings"
+
+	errorfamily "github.com/larsartmann/go-error-family"
 )
 
 // NamedSample pairs a wire event type string with a sample struct for
@@ -61,7 +61,8 @@ func AutoCRUDByNamedEvents[R any](keyField string, samples ...NamedSample) ([]Fo
 
 		t := reflect.TypeOf(s.sample)
 		if t == nil {
-			return nil, fmt.Errorf("AutoCRUDByNamedEvents: sample for event type %q is nil", s.eventType)
+			return nil, errorfamily.Newf(errorfamily.Rejection, "metaengine.auto_named_events_nil_sample",
+				"AutoCRUDByNamedEvents: sample for event type %q is nil", s.eventType)
 		}
 
 		if t.Kind() == reflect.Pointer {
@@ -73,7 +74,7 @@ func AutoCRUDByNamedEvents[R any](keyField string, samples ...NamedSample) ([]Fo
 		switch {
 		case strings.HasSuffix(name, "Created"):
 			if created != nil {
-				return nil, fmt.Errorf(
+				return nil, errorfamily.Newf(errorfamily.Rejection, "metaengine.auto_named_events_multiple_created",
 					"AutoCRUDByNamedEvents: multiple Created types: %s and %s",
 					createdType.Name(), name,
 				)
@@ -83,7 +84,7 @@ func AutoCRUDByNamedEvents[R any](keyField string, samples ...NamedSample) ([]Fo
 			createdType = t
 		case strings.HasSuffix(name, "Updated"):
 			if updated != nil {
-				return nil, fmt.Errorf(
+				return nil, errorfamily.Newf(errorfamily.Rejection, "metaengine.auto_named_events_multiple_updated",
 					"AutoCRUDByNamedEvents: multiple Updated types: %s and %s",
 					updatedType.Name(), name,
 				)
@@ -93,7 +94,7 @@ func AutoCRUDByNamedEvents[R any](keyField string, samples ...NamedSample) ([]Fo
 			updatedType = t
 		case strings.HasSuffix(name, "Deleted"):
 			if deleted != nil {
-				return nil, fmt.Errorf(
+				return nil, errorfamily.Newf(errorfamily.Rejection, "metaengine.auto_named_events_multiple_deleted",
 					"AutoCRUDByNamedEvents: multiple Deleted types: %s and %s",
 					deletedType.Name(), name,
 				)
@@ -102,7 +103,7 @@ func AutoCRUDByNamedEvents[R any](keyField string, samples ...NamedSample) ([]Fo
 			deleted = &samples[i]
 			deletedType = t
 		default:
-			return nil, fmt.Errorf(
+			return nil, errorfamily.Newf(errorfamily.Rejection, "metaengine.auto_named_events_suffix_mismatch",
 				"AutoCRUDByNamedEvents: sample for event type %q has type %q, which does not match "+
 					"the *Created/*Updated/*Deleted suffix convention",
 				s.eventType, name,
@@ -115,7 +116,7 @@ func AutoCRUDByNamedEvents[R any](keyField string, samples ...NamedSample) ([]Fo
 	}
 
 	if created == nil {
-		return nil, errors.New(
+		return nil, errorfamily.NewRejection("metaengine.auto_named_events_no_created_sample",
 			"AutoCRUDByNamedEvents: no *Created sample provided (at least one is required)",
 		)
 	}
@@ -149,13 +150,15 @@ func AutoCRUDByNamedEvents[R any](keyField string, samples ...NamedSample) ([]Fo
 // error-returning generator refuses it instead.
 func namedSampleUsable(s NamedSample, t reflect.Type, keyField string) error {
 	if t.Kind() != reflect.Struct {
-		return fmt.Errorf("AutoCRUDByNamedEvents: sample for event type %q is a %s, not a struct",
+		return errorfamily.Newf(errorfamily.Rejection, "metaengine.auto_named_events_sample_not_struct",
+			"AutoCRUDByNamedEvents: sample for event type %q is a %s, not a struct",
 			s.eventType, t.Kind())
 	}
 
 	if _, err := findField(t, keyField); err != nil {
-		return fmt.Errorf("AutoCRUDByNamedEvents: sample for event type %q (type %s) is unusable: %w",
-			s.eventType, t.Name(), err)
+		return errorfamily.WrapRejectionf(err, "metaengine.auto_named_events_sample_unusable",
+			"AutoCRUDByNamedEvents: sample for event type %q (type %s) is unusable",
+			s.eventType, t.Name())
 	}
 
 	return nil

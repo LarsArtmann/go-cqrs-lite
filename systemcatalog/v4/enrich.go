@@ -117,9 +117,10 @@ func enricherOptions(
 	msgID catalog.MessageID,
 	cfg config,
 ) []catalog.MessageOption {
-	var opts []catalog.MessageOption
+	enrichers := cfg.enrichers[kind]
+	opts := make([]catalog.MessageOption, 0, len(enrichers))
 
-	for _, enricher := range cfg.enrichers[kind] {
+	for _, enricher := range enrichers {
 		opts = append(opts, enricher(msgID)...)
 	}
 
@@ -145,7 +146,7 @@ func overrideConfigs(ids []catalog.MessageID, cfg config) []catalog.MessageConfi
 // by Builder.AddService.
 func registerMessages(b *catalog.Builder, serviceID catalog.ServiceID, msgs []catalog.Message) {
 	for _, msg := range msgs {
-		switch msg.Kind { //nolint:exhaustive // unknown kinds cannot be registered
+		switch msg.Kind {
 		case catalog.CommandMessage:
 			b.Registry().AddCommand(serviceID, msg)
 		case catalog.EventMessage:

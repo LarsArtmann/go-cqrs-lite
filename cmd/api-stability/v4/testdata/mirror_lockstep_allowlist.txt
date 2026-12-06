@@ -41,3 +41,4 @@ record/v4 v5 func ParseCorrelationID deliberate v5 evolution (M03, R2): validati
 record/v4 v5 var ErrEmptyInstanceID deliberate v5 evolution (M03, R2): brand sentinel
 record/v4 v5 var ErrNegativeVersion deliberate v5 evolution (M03, R2): brand sentinel
 record/v4 v5 var ErrEmptyCorrelationID deliberate v5 evolution (M03, R2): brand sentinel
+event/v4 v4 method Unwrap v4-only seam (#170): decoratedStore.Unwrap lets system trimBackend walk decorators to the EventAdapter; core/v5 has no decorator chain yet

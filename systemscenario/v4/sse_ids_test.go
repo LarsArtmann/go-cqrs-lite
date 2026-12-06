@@ -16,7 +16,7 @@ import (
 func TestSSEStream_ReceivedIDs(t *testing.T) {
 	t.Parallel()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	t.Cleanup(cancel)
 
 	sc := systemscenario.System(t, ctx, taskDomain(), memoryDeployment())

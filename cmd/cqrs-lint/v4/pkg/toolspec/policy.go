@@ -1,7 +1,7 @@
 package toolspec
 
 import (
-	"fmt"
+	errorfamily "github.com/larsartmann/go-error-family"
 
 	"github.com/larsartmann/go-cqrs-lite/cmd/cqrs-lint/v4/pkg/analyzer"
 )
@@ -13,11 +13,11 @@ import (
 // in a non-consumer project (found by the BuildFlow end-to-end run).
 func checkPolicyWithoutLint(dir string) error {
 	if _, _, err := analyzer.LoadProjectPolicy(dir); err != nil {
-		return fmt.Errorf("cqrs-lint: %w", err)
+		return errorfamily.WrapRejection(err, "cqrs_lint.tool_policy_load_project_policy", "cqrs-lint")
 	}
 
 	if _, err := analyzer.LoadParentRulesConfig(dir); err != nil {
-		return fmt.Errorf("cqrs-lint: parent configs: %w", err)
+		return errorfamily.WrapRejection(err, "cqrs_lint.tool_policy_load_parent_configs", "cqrs-lint: parent configs")
 	}
 
 	return nil

@@ -45,6 +45,7 @@ func (ds *DocsServer) serveEventCatalogMessage(w http.ResponseWriter, r *http.Re
 			r,
 			http.StatusNotFound,
 			eventCatalogNotFound(
+				newPageTheme(ds.config),
 				ds.config.ServiceName,
 				ds.config.DocsPath,
 				"message",
@@ -68,6 +69,7 @@ func (ds *DocsServer) serveEventCatalogChannel(w http.ResponseWriter, r *http.Re
 			r,
 			http.StatusNotFound,
 			eventCatalogNotFound(
+				newPageTheme(ds.config),
 				ds.config.ServiceName,
 				ds.config.DocsPath,
 				"channel",
@@ -95,6 +97,7 @@ func (ds *DocsServer) serveEventCatalogService(w http.ResponseWriter, r *http.Re
 			r,
 			http.StatusNotFound,
 			eventCatalogNotFound(
+				newPageTheme(ds.config),
 				ds.config.ServiceName,
 				ds.config.DocsPath,
 				"service",
@@ -118,6 +121,7 @@ func (ds *DocsServer) serveEventCatalogDataProduct(w http.ResponseWriter, r *htt
 			r,
 			http.StatusNotFound,
 			eventCatalogNotFound(
+				newPageTheme(ds.config),
 				ds.config.ServiceName,
 				ds.config.DocsPath,
 				"data product",

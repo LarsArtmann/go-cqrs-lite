@@ -2,12 +2,12 @@ package analyzer
 
 import (
 	"encoding/json/v2"
-	"errors"
-	"fmt"
 	"io"
 	"os"
 	"path/filepath"
 	"strings"
+
+	errorfamily "github.com/larsartmann/go-error-family"
 
 	"github.com/larsartmann/go-cqrs-lite/cmd/cqrs-lint/v4/pkg/policy"
 )
@@ -60,7 +60,11 @@ func (p ProjectConfig) CheckPolicy() error {
 			errs[i] = v
 		}
 
-		return errors.Join(errs...)
+		return errorfamily.WrapOrchestration(
+			errorfamily.Compose(errs...),
+			"cqrs_lint.scorecard_policy_violations",
+			"owner policy violations",
+		)
 	}
 }
 
@@ -76,7 +80,12 @@ func LoadProjectPolicy(dir string) (PolicySettings, bool, error) {
 	}
 
 	if err := cfg.CheckPolicy(); err != nil {
-		return PolicySettings{}, true, fmt.Errorf("%s: %w", filepath.Join(dir, ConfigFileName), err)
+		return PolicySettings{}, true, errorfamily.WrapRejectionf(
+			err,
+			"cqrs_lint.scorecard_policy_violation",
+			"%s",
+			filepath.Join(dir, ConfigFileName),
+		)
 	}
 
 	return cfg.Policy, true, nil
@@ -152,7 +161,7 @@ type ScorecardWaiver struct {
 // ErrScorecardWaiver prefixes every waiver validation failure; dynamic
 // detail (duplicate key, unknown module, ...) wraps this sentinel so
 // callers can match with errors.Is.
-var ErrScorecardWaiver = errors.New("scorecard waiver")
+var ErrScorecardWaiver error = errorfamily.NewRejection("cqrs_lint.waiver_invalid", "scorecard waiver")
 
 // scoredModuleKeys builds the scored-module lookup set shared by waiver and
 // pin validation.
@@ -178,17 +187,32 @@ func ValidateScorecardWaivers(waivers []ScorecardWaiver) error {
 	for _, w := range waivers {
 		switch {
 		case w.Key == "":
-			return fmt.Errorf("%w: key must not be empty", ErrScorecardWaiver)
-		case seen[w.Key]:
-			return fmt.Errorf("%w: duplicate key %q", ErrScorecardWaiver, w.Key)
-		case !scored[ModuleKey(w.Key)]:
-			return fmt.Errorf(
-				"%w: unknown module key %q (must be a scored catalog key)",
+			return errorfamily.WrapRejectionf(
 				ErrScorecardWaiver,
+				"cqrs_lint.waiver_empty_key",
+				"scorecard waiver: key must not be empty",
+			)
+		case seen[w.Key]:
+			return errorfamily.WrapRejectionf(
+				ErrScorecardWaiver,
+				"cqrs_lint.waiver_duplicate_key",
+				"scorecard waiver: duplicate key %q",
+				w.Key,
+			)
+		case !scored[ModuleKey(w.Key)]:
+			return errorfamily.WrapRejectionf(
+				ErrScorecardWaiver,
+				"cqrs_lint.waiver_unknown_module_key",
+				"scorecard waiver: unknown module key %q (must be a scored catalog key)",
 				w.Key,
 			)
 		case strings.TrimSpace(w.Reason) == "":
-			return fmt.Errorf("%w for %q: reason must not be empty", ErrScorecardWaiver, w.Key)
+			return errorfamily.WrapRejectionf(
+				ErrScorecardWaiver,
+				"cqrs_lint.waiver_no_reason",
+				"scorecard waiver for %q: reason must not be empty",
+				w.Key,
+			)
 		}
 		seen[w.Key] = true
 	}
@@ -210,15 +234,17 @@ func ValidateScorecardModulePins(pins map[string]bool) error {
 	for key, used := range pins {
 		switch {
 		case !scored[ModuleKey(key)]:
-			return fmt.Errorf(
-				"%w: unknown module key %q (must be a scored catalog key)",
+			return errorfamily.WrapRejectionf(
 				ErrScorecardWaiver,
+				"cqrs_lint.scorecard_pin_unknown_module_key",
+				"scorecard waiver: unknown module key %q (must be a scored catalog key)",
 				key,
 			)
 		case !used:
-			return fmt.Errorf(
-				"%w for %q: false pins are not supported — record a waiver with a reason instead",
+			return errorfamily.WrapRejectionf(
 				ErrScorecardWaiver,
+				"cqrs_lint.scorecard_pin_false_unsupported",
+				"scorecard waiver for %q: false pins are not supported — record a waiver with a reason instead",
 				key,
 			)
 		}

@@ -766,28 +766,54 @@ errorfamily.Classify(err) // => Conflict
 
 ### metaengine/v4
 
-| Error                        | Family        | Code                                      |
-| ---------------------------- | ------------- | ----------------------------------------- |
-| -                            | Rejection     | `keycodec.encode_value`                   |
-| -                            | Corruption    | `metaengine.apply.encoded_codec`          |
-| -                            | Corruption    | `metaengine.apply.encoded_decode`         |
-| ErrBackfillUnsupported       | Rejection     | `metaengine.backfill_unsupported`         |
-| ErrClaimLeaseNotHeld         | Orchestration | `metaengine.claim_lease_not_held`         |
-| ErrCollectionCountMismatch   | Corruption    | `metaengine.collection_count_mismatch`    |
-| -                            | Rejection     | `metaengine.encode_stream_value`          |
-| -                            | Corruption    | `metaengine.encoded.empty_payload`        |
-| -                            | Corruption    | `metaengine.encoded.unknown_encoding`     |
-| -                            | Rejection     | `metaengine.invalid_aggregate_fn`         |
-| ErrNoEventLog                | Rejection     | `metaengine.no_event_log`                 |
-| ErrNoQueryDecls              | Rejection     | `metaengine.no_query_decls`               |
-| ErrPlannedColumnTypeMismatch | Rejection     | `metaengine.planned_column_type_mismatch` |
-| ErrVectorDimensionMismatch   | Rejection     | `metaengine.vector_dimension_mismatch`    |
-| ErrVerifyDrift               | Corruption    | `metaengine.verify_drift`                 |
+| Error                        | Family        | Code                                             |
+| ---------------------------- | ------------- | ------------------------------------------------ |
+| -                            | Rejection     | `keycodec.encode_value`                          |
+| -                            | Corruption    | `metaengine.apply.encoded_codec`                 |
+| -                            | Corruption    | `metaengine.apply.encoded_decode`                |
+| -                            | Rejection     | `metaengine.auto_named_events_multiple_created`  |
+| -                            | Rejection     | `metaengine.auto_named_events_multiple_deleted`  |
+| -                            | Rejection     | `metaengine.auto_named_events_multiple_updated`  |
+| -                            | Rejection     | `metaengine.auto_named_events_nil_sample`        |
+| -                            | Rejection     | `metaengine.auto_named_events_no_created_sample` |
+| -                            | Rejection     | `metaengine.auto_named_events_sample_not_struct` |
+| -                            | Rejection     | `metaengine.auto_named_events_suffix_mismatch`   |
+| ErrBackfillUnsupported       | Rejection     | `metaengine.backfill_unsupported`                |
+| ErrClaimLeaseNotHeld         | Orchestration | `metaengine.claim_lease_not_held`                |
+| ErrCollectionCountMismatch   | Corruption    | `metaengine.collection_count_mismatch`           |
+| -                            | Rejection     | `metaengine.encode_stream_value`                 |
+| -                            | Corruption    | `metaengine.encoded.empty_payload`               |
+| -                            | Corruption    | `metaengine.encoded.unknown_encoding`            |
+| -                            | Rejection     | `metaengine.filter_in_list_required`             |
+| -                            | Rejection     | `metaengine.invalid_aggregate_fn`                |
+| ErrNoEventLog                | Rejection     | `metaengine.no_event_log`                        |
+| ErrNoQueryDecls              | Rejection     | `metaengine.no_query_decls`                      |
+| -                            | Rejection     | `metaengine.or_groups_need_go_scan`              |
+| ErrPlannedColumnTypeMismatch | Rejection     | `metaengine.planned_column_type_mismatch`        |
+| ErrVectorDimensionMismatch   | Rejection     | `metaengine.vector_dimension_mismatch`           |
+| ErrVerifyDrift               | Corruption    | `metaengine.verify_drift`                        |
 
 - Unreferenced named errors (dead-sentinel candidates): `ErrCollectionCountMismatch`, `ErrDuplicateEvent`, `ErrLayoutConflict`, `ErrNoEventLog`, `ErrNoQueryDecls`, `ErrPlannedColumnTypeMismatch`, `ErrVersionConflict`, `errCannotInferADT`, `errEdgeRemoval`, `errNoEngine`, `errNoQuery`, `errNotBinaryVector`, `errSSENoFlusher`, `errUndirectedGraph`, `errUnsupportedCounterOps`, `errUnsupportedCounterReads`, `errUnsupportedGraphOps`, `errUnsupportedGraphReads`, `errUnsupportedLogOps`, `errUnsupportedLogReads`, `errUnsupportedMapOps`, `errUnsupportedMultiReads`, `errUnsupportedMultimapOps`, `errUnsupportedSearchOps`, `errUnsupportedSearchReads`, `errUnsupportedSetOps`, `errUnsupportedSpatialOps`, `errUnsupportedSpatialReads`, `errUnsupportedVectorFilters`, `errUnsupportedVectorOps`, `errUnsupportedVectorReads`
-- 7 of 15 codes are inline mints (no named sentinel)
+- 16 of 24 codes are inline mints (no named sentinel)
 
 <!-- generate-error-taxonomy:end -->
+
+### metaengine/v4 (mints the gate pool cannot see)
+
+Manual claims (outside the generated region): these five codes are minted
+through the family-specific f-form constructors (`WrapRejectionf`,
+`WrapInfrastructuref`), which neither the rg extraction nor erraudit's
+errorflow export links to a code yet. Listing them in the gated
+`### metaengine/v4` table fails the gate as "stale entry", so they live
+here until the pool sees the `Wrap<Family>f` form; then move them up.
+
+| Error | Family         | Code | Meaning |
+| ----- | -------------- | ---- | ------- |
+| -     | Rejection      | `metaengine.aggregate_column_invalid` | an aggregate references an invalid column |
+| -     | Rejection      | `metaengine.auto_named_events_sample_unusable` | an auto-named event sample cannot be inspected |
+| -     | Rejection      | `metaengine.filter_column_invalid` | a filter references an invalid column |
+| -     | Rejection      | `metaengine.query_column_invalid` | a query references an invalid column |
+| -     | Infrastructure | `metaengine.rule_apply_failed` | a plan rule failed while being applied |
 
 ### storage (SQL facade)
 
@@ -804,6 +830,213 @@ storage section lists the four codes.
 | -     | Rejection      | `storage.turso_memory_sync` |
 | -     | Infrastructure | `storage.turso_pull`        |
 | -     | Infrastructure | `storage.open_turso_sync`   |
+
+### metaengine/sqliteengine/v4
+
+Manual claims (outside the generated region): minted with the errorfamily constructors, but these modules are not in the gate's GATED_MODULES table, so `scripts/check-error-taxonomy.sh` does not diff them yet. The Family column is taken from the constructor at each mint site. The trailing Meaning column is descriptive only; the Error column names the sentinel (or `-` for inline mints), as in the generated tables.
+| Error | Family         | Code                                        | Meaning                                                |
+| ----- | -------------- | ------------------------------------------- | ------------------------------------------------------ |
+| -     | Rejection      | `sqliteengine.encode_value`                 | encoding a map value to its stored bytes failed        |
+| -     | Infrastructure | `sqliteengine.create_tables`                | the DDL that creates the engine tables failed          |
+| -     | Infrastructure | `sqliteengine.graph_add_edge`               | inserting a graph edge failed                          |
+| -     | Infrastructure | `sqliteengine.graph_neighbors`              | the neighbors query failed                             |
+| -     | Infrastructure | `sqliteengine.graph_neighbors_row`          | scanning a neighbor row failed                         |
+| -     | Infrastructure | `sqliteengine.graph_neighbors_rows`         | iterating neighbor rows failed                         |
+| -     | Infrastructure | `sqliteengine.graph_remove_edge`            | deleting a graph edge failed                           |
+| -     | Infrastructure | `sqliteengine.graph_undirected_query`       | the undirected neighbors query failed                  |
+| -     | Infrastructure | `sqliteengine.graph_undirected_row`         | scanning an undirected neighbor row failed             |
+| -     | Infrastructure | `sqliteengine.map_delete_flush`             | the planned-table flush before a map delete failed     |
+| -     | Rejection      | `sqliteengine.map_scan_filter_column`       | a map scan filter column is not a valid identifier     |
+| -     | Rejection      | `sqliteengine.map_scan_sort_column`         | a map scan sort column is not a valid identifier       |
+| -     | Rejection      | `sqliteengine.stream_query_filter_column`   | a stream query filter column is not a valid identifier |
+| -     | Rejection      | `sqliteengine.stream_query_sort_column`     | a stream query sort column is not a valid identifier   |
+| -     | Infrastructure | `sqliteengine.typed_wal_add_column`         | adding a column to a typed WAL table failed            |
+| -     | Infrastructure | `sqliteengine.typed_wal_backfill`           | backfilling typed WAL rows failed                      |
+| -     | Infrastructure | `sqliteengine.typed_wal_table_info`         | reading typed WAL table info failed                    |
+| -     | Infrastructure | `sqliteengine.typed_wal_table_info_rows`    | iterating typed WAL table info rows failed             |
+| -     | Infrastructure | `sqliteengine.typed_wal_table_info_scan`    | scanning a typed WAL table info row failed             |
+| -     | Corruption     | `sqliteengine.typed_wal_unique_index`       | a typed WAL table is missing its unique index          |
+| -     | Infrastructure | `sqliteengine.typed_wal_unbackfilled_index` | checking for unbackfilled typed WAL rows failed        |
+
+### system/v4
+
+Manual claims (outside the generated region): minted with the errorfamily constructors, but these modules are not in the gate's GATED_MODULES table, so `scripts/check-error-taxonomy.sh` does not diff them yet. The Family column is taken from the constructor at each mint site. The trailing Meaning column is descriptive only; the Error column names the sentinel (or `-` for inline mints), as in the generated tables.
+| Error              | Family         | Code                             | Meaning                                                                  |
+| ------------------ | -------------- | -------------------------------- | ------------------------------------------------------------------------ |
+| ErrTrimUnavailable | Rejection      | `system.trim_unavailable`        | the backend cannot trim (no stream backend, adapter, or journal sweeper) |
+| -                  | Infrastructure | `system.snapshot_delete`         | deleting a shadowed snapshot failed                                      |
+| -                  | Infrastructure | `system.sweep_audit_log`         | sweeping the audit log journal before a cutoff failed                    |
+| -                  | Infrastructure | `system.sweep_journal`           | sweeping the journal before a cutoff failed                              |
+| -                  | Infrastructure | `system.trim_resolve_stream_key` | resolving the stream key for trimming failed                             |
+| -                  | Infrastructure | `system.trim_stream`             | trimming one stream failed                                               |
+
+### catalog/v4
+
+Manual claims (outside the generated region): minted with the errorfamily constructors, but these modules are not in the gate's GATED_MODULES table, so `scripts/check-error-taxonomy.sh` does not diff them yet. The Family column is taken from the constructor at each mint site. The trailing Meaning column is descriptive only; the Error column names the sentinel (or `-` for inline mints), as in the generated tables.
+| Error             | Family         | Code                                  | Meaning                                                      |
+| ----------------- | -------------- | ------------------------------------- | ------------------------------------------------------------ |
+| errD2EmptyOutput  | Rejection      | `catalog.d2_cli_empty_output`         | the d2 CLI produced no diagram                               |
+| ErrDomainNotFound | Rejection      | `catalog.domain_not_found`            | a domain ID is not in the registry                           |
+| -                 | Infrastructure | `catalog.d2_cli_binary_not_found`     | no d2 binary configured or found in PATH                     |
+| -                 | Infrastructure | `catalog.d2_cli_layout_failed`        | the d2 layout step failed                                    |
+| -                 | Infrastructure | `catalog.d2_cli_render_failed`        | the d2 render step failed                                    |
+| ErrEmptyChannelID | Rejection      | `catalog.empty_channel_id`            | a channel ID is empty                                        |
+| ErrEmptyDomainID  | Rejection      | `catalog.empty_domain_id`             | a domain ID is empty                                         |
+| ErrEmptyMessageID | Rejection      | `catalog.empty_message_id`            | a message ID is empty                                        |
+| ErrEmptyServiceID | Rejection      | `catalog.empty_service_id`            | a service ID is empty                                        |
+| -                 | Corruption     | `catalog.marshal_frontmatter`         | marshaling MDX frontmatter to YAML failed                    |
+| -                 | Corruption     | `catalog.marshal_ubiquitous_language` | marshaling the ubiquitous-language dictionary to YAML failed |
+| ErrNilSchema      | Rejection      | `catalog.nil_schema`                  | the schema is nil                                            |
+
+#### Numbered mints (grouped by code prefix)
+
+Remaining mint sites, grouped by code prefix; each prefix corresponds to one mint-site file, rows follow mint order.
+| Error                | Family         | Code                                  | Meaning                                                                 |
+| -------------------- | -------------- | ------------------------------------- | ----------------------------------------------------------------------- |
+| -                    | Infrastructure | `catalog.architecture.1`              | rendering the architecture reference document failed                    |
+| -                    | Transient      | `catalog.architecture.3`              | writing the rendered architecture reference failed                      |
+| -                    | Infrastructure | `catalog.architecture.4`              | writing the architecture reference output file failed                   |
+| -                    | Infrastructure | `catalog.architecture.5`              | reading an architecture export spec file failed                         |
+| -                    | Rejection      | `catalog.architecture.6`              | an export spec's frontmatter fence is broken or not valid YAML          |
+| -                    | Rejection      | `catalog.architecture.7`              | an export spec is invalid (title, includes, selectors, references mode) |
+| -                    | Rejection      | `catalog.eventcatalog.server.1`       | the eventcatalog server got a nil filesystem                            |
+| -                    | Infrastructure | `catalog.exporter.1`                  | writing a service MDX file failed                                       |
+| -                    | Infrastructure | `catalog.exporter.2`                  | writing a domain failed                                                 |
+| -                    | Infrastructure | `catalog.exporter.3`                  | writing a channel failed                                                |
+| -                    | Infrastructure | `catalog.exporter.4`                  | writing a data store failed                                             |
+| -                    | Infrastructure | `catalog.exporter.5`                  | writing a flow failed                                                   |
+| -                    | Infrastructure | `catalog.exporter.6`                  | writing a team failed                                                   |
+| -                    | Infrastructure | `catalog.exporter.7`                  | writing a user failed                                                   |
+| -                    | Infrastructure | `catalog.exporter.8`                  | writing the EventCatalog config failed                                  |
+| -                    | Infrastructure | `catalog.exporter.9`                  | writing a command/event/query message failed                            |
+| -                    | Infrastructure | `catalog.exporter.12`                 | creating the service output directory failed                            |
+| -                    | Infrastructure | `catalog.exporter.12b`                | rendering a service index MDX failed                                    |
+| -                    | Infrastructure | `catalog.exporter.13`                 | creating the domain output directory failed                             |
+| -                    | Infrastructure | `catalog.exporter.13b`                | rendering a domain index MDX failed                                     |
+| -                    | Infrastructure | `catalog.exporter.13c`                | writing a domain index MDX file failed                                  |
+| -                    | Infrastructure | `catalog.exporter.13d`                | writing a domain's ubiquitous-language file failed                      |
+| -                    | Infrastructure | `catalog.exporter.14`                 | writing an entity failed                                                |
+| -                    | Infrastructure | `catalog.exporter.15`                 | writing a data product failed                                           |
+| -                    | Infrastructure | `catalog.exporter.16`                 | writing an agent failed                                                 |
+| -                    | Infrastructure | `catalog.exporter.17`                 | writing llms.txt failed                                                 |
+| -                    | Infrastructure | `catalog.exporter.18`                 | writing a custom doc failed                                             |
+| -                    | Infrastructure | `catalog.exporter.19`                 | writing coeffects.md failed                                             |
+| -                    | Infrastructure | `catalog.exporter.20`                 | writing an ADR failed                                                   |
+| -                    | Rejection      | `catalog.exporter.unsupported.1`      | a resource group cannot be exported; remove ResourceGroups first        |
+| -                    | Rejection      | `catalog.exporter.errorflow.read.1`   | reading the errorflow file failed                                       |
+| -                    | Rejection      | `catalog.exporter.errorflow.parse.1`  | parsing the errorflow file as JSON failed                               |
+| -                    | Rejection      | `catalog.exporter.errorflow.schema.1` | the errorflow file's schemaVersion is outside the supported window      |
+| -                    | Infrastructure | `catalog.exporter_adr.1`              | creating the ADR output directory failed                                |
+| -                    | Rejection      | `catalog.exporter_adr.2`              | an ADR is invalid (id, name, version, status, date, or appliesTo type)  |
+| -                    | Infrastructure | `catalog.exporter_adr.3`              | rendering an ADR MDX failed                                             |
+| -                    | Infrastructure | `catalog.exporter_customdoc.1`        | creating the custom doc output directory failed                         |
+| -                    | Infrastructure | `catalog.exporter_customdoc.2`        | marshaling custom doc frontmatter failed                                |
+| -                    | Infrastructure | `catalog.exporter_message.1`          | creating the message output directory failed                            |
+| -                    | Infrastructure | `catalog.exporter_message.2`          | rendering a message MDX failed                                          |
+| -                    | Infrastructure | `catalog.exporter_message.3`          | writing a message MDX file failed                                       |
+| -                    | Infrastructure | `catalog.exporter_message.4`          | writing a message schema failed                                         |
+| -                    | Infrastructure | `catalog.exporter_message.5`          | writing a message changelog failed                                      |
+| -                    | Infrastructure | `catalog.exporter_new.1`              | creating the entity output directory failed                             |
+| -                    | Infrastructure | `catalog.exporter_new.2`              | rendering an entity MDX failed                                          |
+| -                    | Infrastructure | `catalog.exporter_new.2b`             | writing an entity MDX file failed                                       |
+| -                    | Infrastructure | `catalog.exporter_new.3`              | creating the data product output directory failed                       |
+| -                    | Infrastructure | `catalog.exporter_new.4`              | rendering a data product MDX failed                                     |
+| -                    | Infrastructure | `catalog.exporter_new.5`              | creating the agent output directory failed                              |
+| -                    | Infrastructure | `catalog.exporter_new.6`              | rendering an agent MDX failed                                           |
+| -                    | Infrastructure | `catalog.exporter_resources.1`        | creating the channel output directory failed                            |
+| -                    | Infrastructure | `catalog.exporter_resources.1b`       | rendering a channel MDX failed                                          |
+| -                    | Infrastructure | `catalog.exporter_resources.2`        | creating the data store output directory failed                         |
+| -                    | Infrastructure | `catalog.exporter_resources.2b`       | rendering a data store MDX failed                                       |
+| -                    | Infrastructure | `catalog.exporter_resources_extra.1`  | creating the flow output directory failed                               |
+| -                    | Infrastructure | `catalog.exporter_resources_extra.1b` | rendering a flow MDX failed                                             |
+| -                    | Infrastructure | `catalog.exporter_resources_extra.2`  | creating the teams output directory failed                              |
+| -                    | Infrastructure | `catalog.exporter_resources_extra.2b` | rendering a team MDX failed                                             |
+| -                    | Infrastructure | `catalog.exporter_resources_extra.3`  | creating the users output directory failed                              |
+| -                    | Infrastructure | `catalog.exporter_resources_extra.3b` | rendering a user MDX failed                                             |
+| -                    | Infrastructure | `catalog.index_manifest.1`            | marshaling the catalog index manifest failed                            |
+| -                    | Infrastructure | `catalog.reflect.1`                   | marshaling a schema to JSON failed                                      |
+| -                    | Infrastructure | `catalog.reflect.2`                   | unmarshaling a schema to any failed                                     |
+| -                    | Infrastructure | `catalog.registry.1`                  | adding a service to a domain in the registry failed                     |
+| ErrCatalogValidation | Rejection      | `catalog.simple.validation_failed`    | the simple catalog failed validation                                    |
+| -                    | Infrastructure | `catalog.writer.1`                    | creating the schema directory failed                                    |
+| -                    | Infrastructure | `catalog.writer.2`                    | marshaling a schema failed                                              |
+| -                    | Infrastructure | `catalog.writer.3`                    | creating the examples directory failed                                  |
+| -                    | Infrastructure | `catalog.writer.3b`                   | marshaling an example failed                                            |
+| -                    | Infrastructure | `catalog.writer.3c`                   | writing an example file failed                                          |
+| -                    | Infrastructure | `catalog.writer.4`                    | writing the EventCatalog config failed                                  |
+| -                    | Infrastructure | `catalog.writer.5`                    | marshaling package.json failed                                          |
+| -                    | Infrastructure | `catalog.yaml.1`                      | unmarshaling JSON failed                                                |
+| -                    | Infrastructure | `catalog.yaml.2`                      | marshaling YAML failed                                                  |
+
+### cmd/cqrs-lint/v4
+
+Manual claims (outside the generated region): minted with the errorfamily constructors, but these modules are not in the gate's GATED_MODULES table, so `scripts/check-error-taxonomy.sh` does not diff them yet. The Family column is taken from the constructor at each mint site. The trailing Meaning column is descriptive only; the Error column names the sentinel (or `-` for inline mints), as in the generated tables.
+| Error                 | Family         | Code                                             | Meaning                                                   |
+| --------------------- | -------------- | ------------------------------------------------ | --------------------------------------------------------- |
+| errAbortClean         | Rejection      | `cqrs_lint.nothing_to_lint`                      | nothing to analyze; the run exits zero                    |
+| errFindingsWithErrors | Rejection      | `cqrs_lint.findings_with_errors`                 | error-severity findings were reported                     |
+| errInvalidScope       | Rejection      | `cqrs_lint.invalid_scope`                        | --scope is neither workspace nor module                   |
+| -                     | Rejection      | `cqrs_lint.invalid_scope_value`                  | the given --scope value is unknown                        |
+| -                     | Rejection      | `cqrs_lint.invalid_min_confidence`               | --min-confidence does not parse                           |
+| errStaleSuppressions  | Rejection      | `cqrs_lint.stale_suppressions`                   | stale or unknown suppression directives were found        |
+| -                     | Rejection      | `cqrs_lint.stale_suppressions_found`             | the suppression audit found stale or unknown directives   |
+| -                     | Rejection      | `cqrs_lint.stale_suppressions_found_doctor`      | doctor reports stale or unknown suppression directives    |
+| errSuppressionAudit   | Rejection      | `cqrs_lint.suppression_audit`                    | the suppression audit failed                              |
+| -                     | Rejection      | `cqrs_lint.pruned_suppressions_still_live`       | a pruned suppression is still needed                      |
+| -                     | Infrastructure | `cqrs_lint.load_packages`                        | loading the packages to lint failed                       |
+| -                     | Infrastructure | `cqrs_lint.output_findings`                      | writing the findings report failed                        |
+| -                     | Infrastructure | `cqrs_lint.resolve_path`                         | making the lint path absolute failed                      |
+| -                     | Infrastructure | `cqrs_lint.suppression_audit_pipeline`           | the detector pipeline inside the suppression audit failed |
+| -                     | Infrastructure | `cqrs_lint.suppression_audit_prune_verify_rerun` | the prune verification re-run failed                      |
+| policy.Err            | Rejection      | `cqrs_lint.policy_violation`                     | an owner-policy violation                                 |
+| policy.ErrLocked      | Rejection      | `cqrs_lint.policy_locked`                        | a locked rule was disabled, waived, or demoted            |
+| policy.ErrRefused     | Rejection      | `cqrs_lint.policy_refused`                       | a reason cites a reason class the owner refused           |
+| -                     | Rejection      | `cqrs_lint.policy_refused_reason`                | a disable or waiver reason matches a refused class        |
+| -                     | Rejection      | `cqrs_lint.policy_waiver_not_locked`             | an owner waiver targets a rule that is not locked         |
+| -                     | Rejection      | `cqrs_lint.policy_waiver_duplicate`              | a rule has more than one owner waiver                     |
+| -                     | Rejection      | `cqrs_lint.policy_waiver_no_reason`              | an owner waiver carries no reason                         |
+| -                     | Rejection      | `cqrs_lint.policy_waiver_bad_until`              | an owner waiver until-date does not parse                 |
+| -                     | Rejection      | `cqrs_lint.policy_waiver_expired`                | an owner waiver until-date lies in the past               |
+| -                     | Rejection      | `cqrs_lint.policy_locked_disable`                | a locked rule is disabled without an owner waiver         |
+| -                     | Rejection      | `cqrs_lint.policy_waived_no_reason`              | a rule is disabled-reasons waived without a reason        |
+| -                     | Rejection      | `cqrs_lint.policy_locked_demotion`               | a locked rule is demoted to info                          |
+| -                     | Rejection      | `cqrs_lint.policy_command_violations`            | the policy command found owner-policy violations          |
+| -                     | Rejection      | `cqrs_lint.policy_command_violation_count`       | the violation count for one path                          |
+| -                     | Rejection      | `cqrs_lint.policy_check_ancestor_violation`      | a violation reported against an ancestor directory config |
+| -                     | Orchestration  | `cqrs_lint.policy_check_violations`              | the policy check found violations in several configs      |
+| -                     | Infrastructure | `cqrs_lint.policy_command_load_config`           | loading the policy command config failed                  |
+| -                     | Infrastructure | `cqrs_lint.policy_command_render_json`           | rendering violations as JSON failed                       |
+| -                     | Infrastructure | `cqrs_lint.policy_check_resolve_path`            | making the policy check path absolute failed              |
+| -                     | Infrastructure | `cqrs_lint.policy_check_read_ancestor_config`    | reading an ancestor config failed                         |
+| -                     | Rejection      | `cqrs_lint.tool_policy_load_project_policy`      | the tool policy loader cannot read the project policy     |
+| -                     | Rejection      | `cqrs_lint.tool_policy_load_parent_configs`      | the tool policy loader cannot read the parent configs     |
+| errUnknownPreset      | Rejection      | `cqrs_lint.unknown_preset`                       | an unknown preset name                                    |
+| -                     | Rejection      | `cqrs_lint.config_unknown_preset`                | .cqrs-lint.json names an unknown preset                   |
+| -                     | Rejection      | `cqrs_lint.config_policy_violation`              | the project config violates the owner policy              |
+| -                     | Rejection      | `cqrs_lint.config_read_failed`                   | reading the project config file failed                    |
+| -                     | Rejection      | `cqrs_lint.config_parse_failed`                  | parsing the project config file failed                    |
+| -                     | Rejection      | `cqrs_lint.config_invalid_scorecard_waivers`     | the config holds an invalid scorecard waiver              |
+| -                     | Rejection      | `cqrs_lint.config_invalid_module_pins`           | the config holds an invalid scorecard module pin          |
+| -                     | Rejection      | `cqrs_lint.config_dir_resolve_failed`            | making the rules config directory absolute failed         |
+| ErrScorecardWaiver    | Rejection      | `cqrs_lint.waiver_invalid`                       | a scorecard waiver or module pin is invalid               |
+| -                     | Rejection      | `cqrs_lint.waiver_empty_key`                     | a scorecard waiver key is empty                           |
+| -                     | Rejection      | `cqrs_lint.waiver_duplicate_key`                 | a scorecard waiver key is declared twice                  |
+| -                     | Rejection      | `cqrs_lint.waiver_unknown_module_key`            | a scorecard waiver key names an unscored module           |
+| -                     | Rejection      | `cqrs_lint.waiver_no_reason`                     | a scorecard waiver carries no reason                      |
+| -                     | Rejection      | `cqrs_lint.scorecard_pin_unknown_module_key`     | a module pin names an unscored module                     |
+| -                     | Rejection      | `cqrs_lint.scorecard_pin_false_unsupported`      | a module pin is set to false, which is unsupported        |
+| -                     | Rejection      | `cqrs_lint.scorecard_policy_violation`           | the scorecard settings violate the owner policy           |
+| -                     | Orchestration  | `cqrs_lint.scorecard_policy_violations`          | the scorecard policy check found several violations       |
+| errScorecardBelowThreshold | Rejection | `cqrs_lint.scorecard_command_below_threshold` | the scorecard coverage is below the threshold |
+| - | Infrastructure | `cqrs_lint.scorecard_command_load_packages` | the scorecard command cannot load the packages |
+| - | Rejection | `cqrs_lint.scorecard_command_preset` | the scorecard preset cannot be resolved |
+| - | Rejection | `cqrs_lint.scorecard_command_test_imports` | the test imports cannot be collected |
+| - | Rejection | `cqrs_lint.scorecard_command_module_pins` | the module pins in the config are invalid |
+| - | Rejection | `cqrs_lint.scorecard_command_module_pins_apply` | the module pins cannot be applied |
+| - | Rejection | `cqrs_lint.scorecard_command_waivers` | the scorecard waivers cannot be resolved |
+| - | Rejection | `cqrs_lint.scorecard_command_compute` | the scorecard cannot be computed |
+| - | Rejection | `cqrs_lint.scorecard_command_render` | the scorecard cannot be rendered |
+| - | Rejection | `cqrs_lint.scorecard_command_below_threshold_gate` | the threshold gate refuses a scorecard below the threshold |
 
 ## Default Classification
 

@@ -40,6 +40,9 @@ type eventCatalogErrorsDetail struct {
 	Total        int
 	Referenced   int
 	Unreferenced int
+	// theme carries the consumer chrome overrides; zero value keeps the
+	// built-in chrome byte-identical.
+	theme pageTheme
 }
 
 // newEventCatalogErrorsDetail projects an errorflow export (or its
@@ -55,6 +58,7 @@ func newEventCatalogErrorsDetail(
 		DocsPath: cfg.DocsPath,
 		Attached: flow != nil || readErr != nil,
 		FileName: cfg.EventCatalogErrorsFile,
+		theme:    newPageTheme(cfg),
 	}
 	if readErr != nil {
 		detail.ReadError = readErr.Error()

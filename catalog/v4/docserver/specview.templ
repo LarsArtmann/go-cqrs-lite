@@ -26,20 +26,28 @@ templ noscriptFallback(what, rawName, specURL string) {
 	</noscript>
 }
 
-// ScalarPage wraps the embedded Scalar SPA with a slim chrome. Asset URLs
-// are anchored at docsPrefix so the page works under any mount point.
+// ScalarPage wraps the embedded Scalar SPA with the built-in slim chrome.
+// Asset URLs are anchored at docsPrefix so the page works under any mount
+// point. Handlers that carry consumer chrome overrides call [scalarPage]
+// with the configured theme instead.
+templ ScalarPage(brand, docsPrefix, specURL string) {
+	@scalarPage(pageTheme{}, brand, docsPrefix, specURL)
+}
+
+// scalarPage renders the Scalar page through the shell seam: the built-in
+// Base chrome, or the consumer's Config.Shell receiving the page body.
 //
 // The spec URL travels in a data-tc-spec-url attribute (NOT data-spec-url:
 // that spelling is Scalar's deprecated legacy auto-init API, and its mere
 // presence makes the bundle log a deprecation warning) and the bootstrap
 // script reads it back, so no dynamic value is interpolated into JS.
-templ ScalarPage(brand, docsPrefix, specURL string) {
+templ scalarPage(theme pageTheme, brand, docsPrefix, specURL string) {
 	{{
 		props := docsPageProps(brand+" — OpenAPI Reference", "Interactive OpenAPI reference rendered by Scalar", docsPrefix, templ.GetNonce(ctx))
 		props.BodyClass = "bg-white dark:bg-gray-950"
 		props.HeadContent = scalarNonceMeta(templ.GetNonce(ctx))
 	}}
-	@layout.Base(props) {
+	@docsShell(theme, props) {
 		@spaHeader(brand, docsPrefix, "OpenAPI Reference")
 		<div
 			id="app"
@@ -69,16 +77,25 @@ templ asyncAPIExtraHead(docsPrefix string) {
 	@layout.Stylesheet(docsPrefix+"/static/asyncapi-react.css", nil)
 }
 
-// AsyncAPIPage wraps the embedded AsyncAPI React SPA with a slim chrome.
-// The embedded bundle (v3.x) parses AsyncAPI 2.x AND 3.x documents — the
-// generation target of catalog/v4's asyncapi exporter.
+// AsyncAPIPage wraps the embedded AsyncAPI React SPA with the built-in slim
+// chrome. The embedded bundle (v3.x) parses AsyncAPI 2.x AND 3.x documents
+// (the generation target of catalog/v4's asyncapi exporter). Handlers that
+// carry consumer chrome overrides call [asyncAPIPage] with the configured
+// theme instead.
 templ AsyncAPIPage(brand, docsPrefix, specURL string) {
+	@asyncAPIPage(pageTheme{}, brand, docsPrefix, specURL)
+}
+
+// asyncAPIPage renders the AsyncAPI page through the shell seam: the
+// built-in Base chrome, or the consumer's Config.Shell receiving the page
+// body.
+templ asyncAPIPage(theme pageTheme, brand, docsPrefix, specURL string) {
 	{{
 		props := docsPageProps(brand+" — Event Reference", "Interactive AsyncAPI documentation rendered by AsyncAPI React", docsPrefix, templ.GetNonce(ctx))
 		props.BodyClass = "bg-white dark:bg-gray-950"
 		props.HeadContent = asyncAPIExtraHead(docsPrefix)
 	}}
-	@layout.Base(props) {
+	@docsShell(theme, props) {
 		@spaHeader(brand, docsPrefix, "Event Reference")
 		<div id="asyncapi" class="min-h-[calc(100dvh-3.5rem)]" data-spec-url={ specURL }></div>
 		@noscriptFallback("AsyncAPI event reference", "AsyncAPI spec", specURL)

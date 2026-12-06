@@ -3,9 +3,10 @@ package sqliteengine
 import (
 	"database/sql"
 	"encoding/json/v2"
-	"fmt"
 	"strings"
 	"time"
+
+	errorfamily "github.com/larsartmann/go-error-family"
 )
 
 // The typed WAL columns (disk-truth plan A11): meta_stream_log historically
@@ -163,7 +164,8 @@ func ensureTypedStreamLog(db *sql.DB) error {
 		}
 
 		if _, err := db.Exec(`ALTER TABLE meta_stream_log ADD COLUMN ` + col); err != nil {
-			return fmt.Errorf("sqliteengine typed WAL: add column %s: %w", name, err)
+			return errorfamily.WrapInfrastructuref(err, "sqliteengine.typed_wal_add_column",
+				"sqliteengine typed WAL: add column %s", name)
 		}
 	}
 
@@ -180,7 +182,8 @@ func streamLogColumns(db *sql.DB) (map[string]bool, error) {
 
 	rows, err := db.Query(`PRAGMA table_info(meta_stream_log)`)
 	if err != nil {
-		return nil, fmt.Errorf("sqliteengine typed WAL: table_info: %w", err)
+		return nil, errorfamily.WrapInfrastructure(err, "sqliteengine.typed_wal_table_info",
+			"sqliteengine typed WAL: table_info")
 	}
 
 	defer rows.Close()
@@ -195,14 +198,16 @@ func streamLogColumns(db *sql.DB) (map[string]bool, error) {
 		var dflt sql.NullString
 
 		if err := rows.Scan(&cid, &name, &colType, &notNull, &dflt, &pk); err != nil {
-			return nil, fmt.Errorf("sqliteengine typed WAL: scan table_info: %w", err)
+			return nil, errorfamily.WrapInfrastructure(err, "sqliteengine.typed_wal_table_info_scan",
+				"sqliteengine typed WAL: scan table_info")
 		}
 
 		existing[name] = true
 	}
 
 	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("sqliteengine typed WAL: table_info rows: %w", err)
+		return nil, errorfamily.WrapInfrastructure(err, "sqliteengine.typed_wal_table_info_rows",
+			"sqliteengine typed WAL: table_info rows")
 	}
 
 	return existing, nil
@@ -217,11 +222,13 @@ func backfillStreamLogIdentity(db *sql.DB) error {
 	// un-backfilled rows instead of to the whole journal.
 	if _, err := db.Exec(`CREATE INDEX IF NOT EXISTS idx_stream_log_unbackfilled
 		ON meta_stream_log(collection) WHERE event_id IS NULL`); err != nil {
-		return fmt.Errorf("sqliteengine typed WAL: unbackfilled index: %w", err)
+		return errorfamily.WrapInfrastructure(err, "sqliteengine.typed_wal_unbackfilled_index",
+			"sqliteengine typed WAL: unbackfilled index")
 	}
 
 	if _, err := db.Exec(typedWALBackfillSQL); err != nil {
-		return fmt.Errorf("sqliteengine typed WAL: backfill: %w", err)
+		return errorfamily.WrapInfrastructure(err, "sqliteengine.typed_wal_backfill",
+			"sqliteengine typed WAL: backfill")
 	}
 
 	return nil
@@ -241,11 +248,10 @@ func ensureStreamLogUniqueIndexes(db *sql.DB) error {
 
 	for _, idx := range indexes {
 		if _, err := db.Exec(idx); err != nil {
-			return fmt.Errorf(
+			return errorfamily.WrapCorruption(err, "sqliteengine.typed_wal_unique_index",
 				"sqliteengine typed WAL: unique index failed — the journal contains "+
 					"duplicate event ids or (stream, version) pairs (clean up the duplicates "+
-					"and re-open): %w",
-				err,
+					"and re-open)",
 			)
 		}
 	}

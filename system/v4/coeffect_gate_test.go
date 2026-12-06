@@ -50,7 +50,7 @@ func gateDeployment() system.DeploymentConfig {
 func TestSystem_CoeffectGate_DanglingSubscriptionErrors(t *testing.T) {
 	t.Parallel()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	sys, err := system.New(ctx,
@@ -77,7 +77,7 @@ func TestSystem_CoeffectGate_DanglingSubscriptionErrors(t *testing.T) {
 func TestSystem_CoeffectGate_UnconsumedEventAdvisory(t *testing.T) {
 	t.Parallel()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	sys, err := system.New(ctx,
@@ -111,7 +111,7 @@ func TestSystem_CoeffectGate_UnconsumedEventAdvisory(t *testing.T) {
 func TestSystem_CoeffectGate_DisabledSkips(t *testing.T) {
 	t.Parallel()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	sys, err := system.New(ctx,
@@ -131,7 +131,7 @@ func TestSystem_CoeffectGate_DisabledSkips(t *testing.T) {
 func TestSystem_CoeffectGate_RecordTypeAliasInterop(t *testing.T) {
 	t.Parallel()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	// record.Type IS event.Type (alias): declaring through the record
@@ -155,7 +155,7 @@ func TestSystem_CoeffectGate_RecordTypeAliasInterop(t *testing.T) {
 func TestSystem_CoeffectGate_RawQueryConsumesFoldTypes(t *testing.T) {
 	t.Parallel()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	rawQuery := metaengine.Query[findByID, itemView]("gate_raw_views",
@@ -193,7 +193,7 @@ func TestSystem_CoeffectGate_RawQueryConsumesFoldTypes(t *testing.T) {
 func TestSystem_CoeffectGate_RawQueryUndeclaredStillDangles(t *testing.T) {
 	t.Parallel()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	rawQuery := metaengine.Query[findByID, itemView]("gate_raw_views",

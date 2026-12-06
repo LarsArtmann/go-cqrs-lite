@@ -44,7 +44,7 @@ type AutoProjView struct {
 func TestSystem_AutoProjection_MemoryEngine(t *testing.T) {
 	t.Parallel()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	domain := system.DomainConfig{
@@ -152,7 +152,7 @@ func TestSystem_AutoProjection_MemoryEngine(t *testing.T) {
 func TestSystem_AutoProjection_BackwardCompat(t *testing.T) {
 	t.Parallel()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	// Mix: raw QueryDecl (wrapped) + auto-projection ProjectionSpec

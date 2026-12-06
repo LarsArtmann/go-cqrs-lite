@@ -1,10 +1,21 @@
 package policy
 
 import (
-	"fmt"
 	"regexp"
 	"slices"
+
+	errorfamily "github.com/larsartmann/go-error-family"
 )
+
+type refusedReasonFault struct{}
+
+func (refusedReasonFault) Error() string {
+	return plainText(Err) + ": " + plainText(ErrRefused)
+}
+
+func (refusedReasonFault) Is(target error) bool {
+	return target == Err || target == ErrRefused
+}
 
 // refusedReasonClass is one argument the owner refused as a reason to fall
 // back from a default (ADR-0170, rulings of 2026-11-28). A reason that cites
@@ -122,10 +133,10 @@ func refusedFault(rule, where, reason, class, detail string) *Violation {
 
 // refusedReasonError renders a refused reason with the way out.
 func refusedReasonError(where, reason, class, detail string) error {
-	return fmt.Errorf(
-		"%w: %w in %s: %q cites the refused class %q (%s). State what makes the rule inapplicable without that argument, or enable the rule",
-		Err,
-		ErrRefused,
+	return errorfamily.WrapRejectionf(
+		refusedReasonFault{},
+		"cqrs_lint.policy_refused_reason",
+		"in %s: %q cites the refused class %q (%s). State what makes the rule inapplicable without that argument, or enable the rule",
 		where,
 		reason,
 		class,

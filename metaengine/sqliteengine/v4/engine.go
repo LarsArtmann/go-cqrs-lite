@@ -12,6 +12,8 @@ import (
 	"sync"
 	"time"
 
+	errorfamily "github.com/larsartmann/go-error-family"
+
 	metaengine "github.com/larsartmann/go-cqrs-lite/metaengine/v4"
 	"github.com/larsartmann/go-cqrs-lite/metaengine/v4/claimkit"
 )
@@ -80,7 +82,7 @@ func NewSQLiteEngine(database *sql.DB, opts ...EngineOption) (metaengine.Engine,
 	}
 
 	if _, err := database.ExecContext(context.Background(), eng.queries.ddl); err != nil {
-		return nil, fmt.Errorf("metaengine: create tables: %w", err)
+		return nil, errorfamily.WrapInfrastructure(err, "sqliteengine.create_tables", "metaengine: create tables")
 	}
 
 	// Probed after the DDL: INDEXED BY names meta_graph_edges' own indexes,
@@ -174,7 +176,8 @@ func (e *sqliteEngine) MapDelete(ctx context.Context, col string, key any) error
 		// this key must flush BEFORE the delete executes, or the deferred
 		// INSERT would resurrect the row after the delete committed.
 		if err := e.flushPlannedTable(ctx, plan.Table); err != nil {
-			return fmt.Errorf("sqliteengine: planned flush-before-delete %s: %w", plan.Table, err)
+			return errorfamily.WrapInfrastructuref(err, "sqliteengine.map_delete_flush",
+				"sqliteengine: planned flush-before-delete %s", plan.Table)
 		}
 
 		_, err := e.xd(ctx).ExecContext(ctx,
@@ -277,11 +280,9 @@ func (e *sqliteEngine) MapScan(
 	var err error
 
 	if plan, ok := e.plans[col]; ok {
-		rows, err = e.xd(ctx).
-			QueryContext(ctx, "SELECT key, value FROM "+metaengine.QuoteIdent(plan.Table))
+		rows, err = e.xd(ctx).QueryContext(ctx, "SELECT key, value FROM "+metaengine.QuoteIdent(plan.Table))
 	} else {
-		rows, err = e.xd(ctx).
-			QueryContext(ctx, `SELECT key, value FROM meta_map WHERE collection = ?`, col)
+		rows, err = e.xd(ctx).QueryContext(ctx, `SELECT key, value FROM meta_map WHERE collection = ?`, col)
 	}
 
 	if err != nil {
@@ -360,13 +361,21 @@ func (e *sqliteEngine) PushdownMapScan(
 
 	for _, f := range filters {
 		if err := metaengine.ValidateIdentifier(f.Column); err != nil {
-			return metaengine.ScanResult{}, fmt.Errorf("filter column: %w", err)
+			return metaengine.ScanResult{}, errorfamily.WrapRejection(
+				err,
+				"sqliteengine.map_scan_filter_column",
+				"filter column",
+			)
 		}
 	}
 
 	if sort != nil {
 		if err := metaengine.ValidateIdentifier(sort.Column); err != nil {
-			return metaengine.ScanResult{}, fmt.Errorf("sort column: %w", err)
+			return metaengine.ScanResult{}, errorfamily.WrapRejection(
+				err,
+				"sqliteengine.map_scan_sort_column",
+				"sort column",
+			)
 		}
 	}
 
@@ -461,13 +470,13 @@ func (e *sqliteEngine) buildStreamQuery(
 
 	for _, f := range filters {
 		if err := metaengine.ValidateIdentifier(f.Column); err != nil {
-			return "", nil, fmt.Errorf("filter column: %w", err)
+			return "", nil, errorfamily.WrapRejection(err, "sqliteengine.stream_query_filter_column", "filter column")
 		}
 	}
 
 	if sort != nil {
 		if err := metaengine.ValidateIdentifier(sort.Column); err != nil {
-			return "", nil, fmt.Errorf("sort column: %w", err)
+			return "", nil, errorfamily.WrapRejection(err, "sqliteengine.stream_query_sort_column", "sort column")
 		}
 	}
 

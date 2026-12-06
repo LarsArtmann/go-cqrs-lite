@@ -101,8 +101,7 @@ func TestDoctor_AuditSuppressions_CountsNonCQRSPackages(t *testing.T) {
 	dir, _ := staleScopeModule(t)
 	cli := newTestCLI(t)
 
-	var out string
-	out = captureStdout(t, func() {
+	out := captureStdout(t, func() {
 		if aerr := cli.ExecuteWithArgs(t.Context(), []string{
 			"doctor", "--audit-suppressions", "--path", dir,
 		}); aerr != nil {

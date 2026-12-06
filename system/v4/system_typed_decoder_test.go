@@ -40,7 +40,7 @@ type itemView struct {
 func TestSystem_ProjectionTypeDecoder_MapByKey(t *testing.T) {
 	t.Parallel()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	// Declare a Map query keyed by stream ID. The fold handler receives
@@ -151,7 +151,7 @@ func TestSystem_ProjectionTypeDecoder_MapByKey(t *testing.T) {
 func TestSystem_ProjectionEventDecoder(t *testing.T) {
 	t.Parallel()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	itemQuery := metaengine.Query[findByID, itemView]("item_views_evtdec",

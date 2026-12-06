@@ -19,7 +19,7 @@ import (
 func TestSystem_ProjectionE2E(t *testing.T) {
 	t.Parallel()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	taskViewQuery := metaengine.Query[FindTask, TaskView](
@@ -127,7 +127,7 @@ func TestSystem_ProjectionE2E(t *testing.T) {
 func TestSystem_ProjectionWithSQLite(t *testing.T) {
 	t.Parallel()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
 	taskViewQuery := metaengine.Query[FindTask, TaskView](

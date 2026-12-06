@@ -4,6 +4,7 @@ import (
 	"context"
 	"go/ast"
 	"go/token"
+	"slices"
 
 	"github.com/larsartmann/go-finding"
 
@@ -65,12 +66,15 @@ const (
 	e014SystemTypePath = "go-cqrs-lite/system"
 )
 
+//nolint:gochecknoglobals // read-only lookup set
 var e014HostGuardMethods = []string{
 	"CheckStaleness", "CheckProjectionStaleness", "LagDuration", "LagPerProjection", "Status",
 }
 
+//nolint:gochecknoglobals // read-only lookup set
 var e014SystemGuardMethods = []string{"WorkerStatus", "LagDuration", "LagPerProjection"}
 
+//nolint:gochecknoglobals // read-only lookup set
 var e014FallbackReceiverNames = []string{"sys", "system"}
 
 func e014Applies(ctx *analyzer.AnalysisContext) bool {
@@ -166,13 +170,7 @@ func isNamedReceiver(expr ast.Expr, names []string) bool {
 		return false
 	}
 
-	for _, n := range names {
-		if ident.Name == n {
-			return true
-		}
-	}
-
-	return false
+	return slices.Contains(names, ident.Name)
 }
 
 // E015: Watermill EventBus without ordered delivery.

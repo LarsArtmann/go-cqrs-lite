@@ -19,37 +19,54 @@ import (
 
 // OrderStatusView is the orders read model the gate demo folds: placed →
 // invoiced → completed. Keyed by OrderID — the bilateral contract payloads
-// key on OrderID, so the evolution declares EvolveKey("OrderID"). The field
-// stays a plain string: the evolve machinery assigns it from the wire key,
-// and a read-model row is the serialized query answer.
-// branching-flow:ignore strong-id
+// key on OrderID, so the evolution declares EvolveKey("OrderID"). The key
+// is the branded OrderID type: the fold machinery tells the key apart from
+// the other string fields of a payload by its type. A read-model row is the
+// serialized query answer; its existence means the order was placed.
 type OrderStatusView struct {
-	OrderID    string
-	Placed     bool
+	OrderID    OrderID
 	TotalCents int64
 	InvoiceRef string
 	Completed  bool
 }
 
+// OrderPlacedCreated is the read model's shape of the order.placed
+// contract: the event that creates the row, so its name carries the
+// *Created suffix that makes the evolution generate an insert fold.
+type OrderPlacedCreated struct {
+	OrderID    OrderID `json:"orderId"`
+	TotalCents int64   `json:"totalCents"`
+}
+
+// InvoiceReceived is the read model's shape of the invoice.issued
+// contract: the consumed foreign event, keyed by the branded OrderID.
+type InvoiceReceived struct {
+	OrderID    OrderID `json:"orderId"`
+	InvoiceRef string  `json:"invoiceRef"`
+}
+
+// OrderCompletedReceived is the read model's shape of the order.completed
+// contract.
+type OrderCompletedReceived struct {
+	OrderID    OrderID `json:"orderId"`
+	InvoiceRef string  `json:"invoiceRef"`
+}
+
 // ordersEvolution folds the context's own emissions plus the consumed
 // foreign event — cross-context integration is a fold, not a call
-// (ADR-0146). The payload types ARE the bilateral contracts from
-// orders.go/billing.go: the same shapes the catalogs declare.
+// (ADR-0146). The samples ARE the bilateral contracts from
+// orders.go/billing.go on the wire (same JSON shapes the catalogs
+// declare), branded at the OrderID key as contexts do at their boundary.
 func ordersEvolution() system.EvolutionSpec {
 	return system.OnEvolution(
 		system.OnEvolution(
-			system.OnEvolution(
-				system.Evolve[OrderStatusView]("orders_status", system.EvolveKey("OrderID")),
-				string(evtOrderPlaced), OrderPlacedPayload{},
-				func(e OrderPlacedPayload, v *OrderStatusView) {
-					v.Placed, v.TotalCents = true, e.TotalCents
-				},
-			),
-			string(evtInvoiceIssued), InvoiceReceivedPayload{},
-			func(e InvoiceReceivedPayload, v *OrderStatusView) { v.InvoiceRef = e.InvoiceRef },
+			system.Evolve[OrderStatusView]("orders_status", system.EvolveKey("OrderID")).
+				On(string(evtOrderPlaced), OrderPlacedCreated{}),
+			string(evtInvoiceIssued), InvoiceReceived{},
+			func(e InvoiceReceived, v *OrderStatusView) { v.InvoiceRef = e.InvoiceRef },
 		),
-		string(evtOrderCompleted), OrderCompletedPayload{},
-		func(_ OrderCompletedPayload, v *OrderStatusView) { v.Completed = true },
+		string(evtOrderCompleted), OrderCompletedReceived{},
+		func(_ OrderCompletedReceived, v *OrderStatusView) { v.Completed = true },
 	).Done()
 }
 

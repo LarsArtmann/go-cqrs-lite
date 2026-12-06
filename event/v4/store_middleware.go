@@ -71,7 +71,7 @@ var (
 // capabilities that only wrappers expose (for example a backend handle).
 func (s *decoratedStore) Unwrap() Store { return s.inner }
 
-// applySink runs the sink transform (pass-through when nil).
+// applySink runs the sink transform (pass-through when nil). // art-dupl:accept ADR-0152 copy-forward twin of core/v5/event/store_middleware.go
 func (s *decoratedStore) applySink(events []Event) ([]Event, error) {
 	if s.sinkT == nil {
 		return events, nil

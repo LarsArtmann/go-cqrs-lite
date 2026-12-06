@@ -39,26 +39,6 @@ type eventCatalogProperty struct {
 	Details     string
 }
 
-// eventCatalogMessageDetail is the view model of the message detail page.
-type eventCatalogMessageDetail struct {
-	Brand      string
-	DocsPath   string
-	CatalogRef string
-	Kind       string
-	Name       string
-	ID         string
-	Version    string
-	Summary    string
-	Deprecated bool
-	Producers  []string
-	Consumers  []string
-	Channels   []eventCatalogLink
-	Properties []eventCatalogProperty
-	SchemaJSON string
-	Examples   []string
-	Changelog  []catalog.Change
-}
-
 // eventCatalogLink is a labeled link used in lists across the catalog pages.
 type eventCatalogLink struct {
 	Label string
@@ -103,6 +83,10 @@ type eventCatalogOverview struct {
 	Groups       []eventCatalogMessageGroup
 	GroupHeading string
 	GroupingNote string
+	// theme carries the consumer chrome overrides (Config.CSSPath, Shell,
+	// NavLinks, BrandHref, HomeHref); the zero value keeps the built-in
+	// chrome byte-identical.
+	theme pageTheme
 }
 
 // unknownKindOrder sorts message kinds that are not one of the three known
@@ -268,6 +252,7 @@ func newEventCatalogOverview(cfg Config, cat *catalog.Catalog) eventCatalogOverv
 		Channels:     channels,
 		Messages:     rows,
 		DataProducts: dataProductOverviewRows(cfg, cat),
+		theme:        newPageTheme(cfg),
 	}
 	overview.Groups, overview.GroupHeading, overview.GroupingNote = messageGroups(
 		groupingLabelKey(cfg.GroupByLabel),
@@ -276,43 +261,6 @@ func newEventCatalogOverview(cfg Config, cat *catalog.Catalog) eventCatalogOverv
 	)
 
 	return overview
-}
-
-// newEventCatalogMessageDetail builds the message detail view model. The
-// second return value is false when no message with the given key exists.
-func newEventCatalogMessageDetail(
-	cfg Config,
-	cat *catalog.Catalog,
-	id string,
-) (eventCatalogMessageDetail, bool) {
-	msg, ok := findMessage(cat, id)
-	if !ok {
-		return eventCatalogMessageDetail{}, false
-	}
-
-	detail := eventCatalogMessageDetail{
-		Brand:      cmpOr(cfg.ServiceName, string(cat.Title)),
-		DocsPath:   cfg.DocsPath,
-		CatalogRef: cfg.DocsPath + "/catalog.json",
-		Kind:       string(msg.Kind),
-		Name:       cmpOr(string(msg.Name), string(msg.ID)),
-		ID:         string(catalog.Key(msg)),
-		Version:    string(msg.Version),
-		Summary:    string(msg.Summary),
-		Deprecated: msg.Deprecated,
-		Channels:   channelLinks(cat, cfg.DocsPath, msg.Channels),
-		Producers:  serviceNames(cat, msg.Producers),
-		Consumers:  serviceNames(cat, msg.Consumers),
-		SchemaJSON: prettySchema(msg.Schema),
-		Examples:   prettyExamples(msg.Examples),
-		Changelog:  msg.Changelog,
-	}
-
-	if msg.Schema != nil {
-		detail.Properties = schemaProperties(msg.Schema)
-	}
-
-	return detail, true
 }
 
 // channelLinks resolves channel IDs to labeled links toward the channel

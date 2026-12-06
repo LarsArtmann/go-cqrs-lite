@@ -42,6 +42,9 @@ type eventCatalogDataProductDetail struct {
 	Badges     []catalog.Badge
 	Inputs     []eventCatalogPortRow
 	Outputs    []eventCatalogPortRow
+	// theme carries the consumer chrome overrides; zero value keeps the
+	// built-in chrome byte-identical.
+	theme pageTheme
 }
 
 // eventCatalogDataProductHref is the detail-page path for one data product.
@@ -114,6 +117,7 @@ func newEventCatalogDataProductDetail(
 		Hidden:     product.Hidden,
 		Badges:     product.Badges,
 		Inputs:     portViewRows(cfg.DocsPath, product.Inputs, nil),
+		theme:      newPageTheme(cfg),
 	}
 
 	outputRefs := make([]catalog.Ref, len(product.Outputs))

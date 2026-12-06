@@ -1,11 +1,18 @@
 package policy
 
 import (
-	"fmt"
 	"slices"
 	"strings"
 	"time"
+
+	errorfamily "github.com/larsartmann/go-error-family"
 )
+
+type lockedFault struct{}
+
+func (lockedFault) Error() string { return plainText(Err) + ": " + plainText(ErrLocked) }
+
+func (lockedFault) Is(target error) bool { return target == Err || target == ErrLocked }
 
 // Kind names the class of an owner-policy violation, so a census or a report
 // can tally without parsing the message.
@@ -146,9 +153,10 @@ func waiverNotLocked(w Waiver) *Violation {
 		Kind:  KindWaiverNotLocked,
 		Rule:  normalizeRuleID(w.Rule),
 		Where: "policy.owner-waivers",
-		err: fmt.Errorf(
-			"%w: owner-waiver for %q does nothing: the rule is not locked (locked: %s). Remove the waiver",
+		err: errorfamily.WrapRejectionf(
 			Err,
+			"cqrs_lint.policy_waiver_not_locked",
+			"owner-waiver for %q does nothing: the rule is not locked (locked: %s). Remove the waiver",
 			w.Rule,
 			strings.Join(LockedIDs(), ", "),
 		),
@@ -161,7 +169,12 @@ func waiverDuplicate(id string) *Violation {
 		Kind:  KindWaiverDuplicate,
 		Rule:  id,
 		Where: "owner-waiver for " + id,
-		err:   fmt.Errorf("%w: duplicate owner-waiver for %s", Err, id),
+		err: errorfamily.WrapRejectionf(
+			Err,
+			"cqrs_lint.policy_waiver_duplicate",
+			"duplicate owner-waiver for %s",
+			id,
+		),
 	}
 }
 
@@ -171,7 +184,12 @@ func waiverNoReason(id string) *Violation {
 		Kind:  KindWaiverNoReason,
 		Rule:  id,
 		Where: "owner-waiver for " + id,
-		err:   fmt.Errorf("%w: %w %s: owner-waiver needs a reason", Err, ErrLocked, id),
+		err: errorfamily.WrapRejectionf(
+			lockedFault{},
+			"cqrs_lint.policy_waiver_no_reason",
+			"%s: owner-waiver needs a reason",
+			id,
+		),
 	}
 }
 
@@ -184,18 +202,20 @@ func waiverExpiry(id, until string) (Kind, error) {
 
 	day, err := time.Parse("2006-01-02", strings.TrimSpace(until))
 	if err != nil {
-		return KindWaiverBadUntil, fmt.Errorf(
-			"%w: %w %s: owner-waiver until %q is not a date (want YYYY-MM-DD)",
-			Err, ErrLocked, id, until,
+		return KindWaiverBadUntil, errorfamily.WrapRejectionf(
+			lockedFault{},
+			"cqrs_lint.policy_waiver_bad_until",
+			"%s: owner-waiver until %q is not a date (want YYYY-MM-DD)",
+			id, until,
 		)
 	}
 
 	today := time.Date(Now().Year(), Now().Month(), Now().Day(), 0, 0, 0, 0, time.UTC)
 	if day.Before(today) {
-		return KindWaiverExpired, fmt.Errorf(
-			"%w: %w %s: owner-waiver expired on %s. Re-litigate the fallback: enable the rule, or record a new waiver with a reason the owner accepted",
-			Err,
-			ErrLocked,
+		return KindWaiverExpired, errorfamily.WrapRejectionf(
+			lockedFault{},
+			"cqrs_lint.policy_waiver_expired",
+			"%s: owner-waiver expired on %s. Re-litigate the fallback: enable the rule, or record a new waiver with a reason the owner accepted",
 			id,
 			until,
 		)
@@ -242,10 +262,10 @@ func lockedDisableFault(id string, lr lockedRule) *Violation {
 		Kind:  KindLockedDisable,
 		Rule:  id,
 		Where: "rules.disable",
-		err: fmt.Errorf(
-			"%w: %w %s (%s) is disabled: %s (ADR-0170). Remove it from rules.disable, or record an owner waiver: {\"policy\":{\"owner-waivers\":[{\"rule\":%q,\"reason\":\"...\",\"until\":\"YYYY-MM-DD\"}]}}",
-			Err,
-			ErrLocked,
+		err: errorfamily.WrapRejectionf(
+			lockedFault{},
+			"cqrs_lint.policy_locked_disable",
+			"%s (%s) is disabled: %s (ADR-0170). Remove it from rules.disable, or record an owner waiver: {\"policy\":{\"owner-waivers\":[{\"rule\":%q,\"reason\":\"...\",\"until\":\"YYYY-MM-DD\"}]}}",
 			id,
 			lr.name,
 			lr.ruling,
@@ -261,10 +281,10 @@ func waivedNoReasonFault(id string) *Violation {
 		Kind:  KindWaivedNoReason,
 		Rule:  id,
 		Where: "rules.disable-reasons",
-		err: fmt.Errorf(
-			"%w: %w %s is disabled under an owner waiver but rules.disable-reasons has no entry for it. Record the accepted reason there too",
-			Err,
-			ErrLocked,
+		err: errorfamily.WrapRejectionf(
+			lockedFault{},
+			"cqrs_lint.policy_waived_no_reason",
+			"%s is disabled under an owner waiver but rules.disable-reasons has no entry for it. Record the accepted reason there too",
 			id,
 		),
 	}
@@ -288,10 +308,10 @@ func lockedDemotions(overrides map[string]string) []Violation {
 				Kind:  KindLockedDemotion,
 				Rule:  normalizeRuleID(id),
 				Where: "rules.severity-overrides",
-				err: fmt.Errorf(
-					"%w: %w %s is demoted to info by rules.severity-overrides: that is a disable by another name. Remove the override",
-					Err,
-					ErrLocked,
+				err: errorfamily.WrapRejectionf(
+					lockedFault{},
+					"cqrs_lint.policy_locked_demotion",
+					"%s is demoted to info by rules.severity-overrides: that is a disable by another name. Remove the override",
 					normalizeRuleID(id),
 				),
 			})

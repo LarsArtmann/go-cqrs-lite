@@ -11,17 +11,25 @@ import (
 	"github.com/larsartmann/go-finding"
 	"github.com/larsartmann/go-finding/pipeline"
 
+	errorfamily "github.com/larsartmann/go-error-family"
+
 	"github.com/larsartmann/go-cqrs-lite/cmd/cqrs-lint/v4/pkg/analyzer"
 	"github.com/larsartmann/go-cqrs-lite/cmd/cqrs-lint/v4/pkg/rules"
 )
 
 // errAbortClean signals that the lint found nothing to analyze but no error
 // occurred — the run should exit zero (e.g. no Go files, no CQRS imports).
-var errAbortClean = errors.New("nothing to lint")
-
-var errStaleSuppressions = errors.New("stale or unknown suppression directive(s) found")
-
-var errInvalidScope = errors.New("invalid --scope (want workspace or module)")
+var (
+	errAbortClean        error = errorfamily.NewRejection("cqrs_lint.nothing_to_lint", "nothing to lint")
+	errStaleSuppressions error = errorfamily.NewRejection(
+		"cqrs_lint.stale_suppressions",
+		"stale or unknown suppression directive(s) found",
+	)
+	errInvalidScope error = errorfamily.NewRejection(
+		"cqrs_lint.invalid_scope",
+		"invalid --scope (want workspace or module)",
+	)
+)
 
 // buildContextForScope resolves the --scope flag. "workspace" (the default)
 // is the byte-identical historical behavior: discover EVERY nested module
@@ -39,7 +47,7 @@ func buildContextForScope(scope, path string) (*analyzer.AnalysisContext, error)
 	case "module":
 		return analyzer.BuildContextForModule(path, os.Environ())
 	default:
-		return nil, fmt.Errorf("%w: %q", errInvalidScope, scope)
+		return nil, errorfamily.WrapRejectionf(errInvalidScope, "cqrs_lint.invalid_scope_value", "%q", scope)
 	}
 }
 
@@ -52,7 +60,7 @@ func run(ctx context.Context, cfg *AppConfig) error {
 
 	actx, err := buildContextForScope(cfg.Scope, cfg.Path)
 	if err != nil {
-		return fmt.Errorf("load packages: %w", err)
+		return errorfamily.WrapInfrastructuref(err, "cqrs_lint.load_packages", "load packages")
 	}
 
 	// Scorecard mode resolves the preset from the scored project's own
@@ -71,7 +79,7 @@ func run(ctx context.Context, cfg *AppConfig) error {
 
 	minConfidence, err := finding.ParseConfidence(cfg.MinConfidence)
 	if err != nil {
-		return fmt.Errorf("invalid --min-confidence: %w", err)
+		return errorfamily.WrapRejectionf(err, "cqrs_lint.invalid_min_confidence", "invalid --min-confidence")
 	}
 
 	// Scorecard mode: compute module adoption and exit early. Runs before
@@ -137,7 +145,7 @@ func run(ctx context.Context, cfg *AppConfig) error {
 	}
 
 	if err := outputFindings(ctx, reported, cfg, len(actx.LoadErrors)); err != nil {
-		return fmt.Errorf("output: %w", err)
+		return errorfamily.WrapInfrastructuref(err, "cqrs_lint.output_findings", "output")
 	}
 
 	if cfg.ShowSuppressed && len(suppressed) > 0 && !cfg.Quiet {

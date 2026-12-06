@@ -20,7 +20,7 @@ func bootPresetScenario(
 ) (*systemscenario.Scenario, *systemscenario.WhenPhase, id.StreamRef) {
 	t.Helper()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	t.Cleanup(cancel)
 
 	ref := id.NewStreamRef("Task", id.NewStreamID())

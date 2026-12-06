@@ -7,8 +7,70 @@ import (
 	"github.com/larsartmann/go-cqrs-lite/catalog/v4"
 )
 
-// Detail-page view models for channels and services in the embedded event
-// catalog. The message detail model lives in eventcatalogview.go.
+// Detail-page view models and builders for the messages, channels, and
+// services of the embedded event catalog.
+
+// eventCatalogMessageDetail is the view model of the message detail page.
+type eventCatalogMessageDetail struct {
+	Brand      string
+	DocsPath   string
+	CatalogRef string
+	Kind       string
+	Name       string
+	ID         string
+	Version    string
+	Summary    string
+	Deprecated bool
+	Producers  []string
+	Consumers  []string
+	Channels   []eventCatalogLink
+	Properties []eventCatalogProperty
+	SchemaJSON string
+	Examples   []string
+	Changelog  []catalog.Change
+	// theme carries the consumer chrome overrides (Config.CSSPath, Shell,
+	// NavLinks, BrandHref, HomeHref); the zero value keeps the built-in
+	// chrome byte-identical.
+	theme pageTheme
+}
+
+// newEventCatalogMessageDetail builds the message detail view model. The
+// second return value is false when no message with the given key exists.
+func newEventCatalogMessageDetail(
+	cfg Config,
+	cat *catalog.Catalog,
+	id string,
+) (eventCatalogMessageDetail, bool) {
+	msg, ok := findMessage(cat, id)
+	if !ok {
+		return eventCatalogMessageDetail{}, false
+	}
+
+	detail := eventCatalogMessageDetail{
+		Brand:      cmpOr(cfg.ServiceName, string(cat.Title)),
+		DocsPath:   cfg.DocsPath,
+		CatalogRef: cfg.DocsPath + "/catalog.json",
+		Kind:       string(msg.Kind),
+		Name:       cmpOr(string(msg.Name), string(msg.ID)),
+		ID:         string(catalog.Key(msg)),
+		Version:    string(msg.Version),
+		Summary:    string(msg.Summary),
+		Deprecated: msg.Deprecated,
+		Channels:   channelLinks(cat, cfg.DocsPath, msg.Channels),
+		Producers:  serviceNames(cat, msg.Producers),
+		Consumers:  serviceNames(cat, msg.Consumers),
+		SchemaJSON: prettySchema(msg.Schema),
+		Examples:   prettyExamples(msg.Examples),
+		Changelog:  msg.Changelog,
+		theme:      newPageTheme(cfg),
+	}
+
+	if msg.Schema != nil {
+		detail.Properties = schemaProperties(msg.Schema)
+	}
+
+	return detail, true
+}
 
 // eventCatalogChannelDetail is the view model of the channel detail page.
 type eventCatalogChannelDetail struct {
@@ -24,6 +86,9 @@ type eventCatalogChannelDetail struct {
 	Guarantee  string
 	Parameters map[string]catalog.ChannelParam
 	Messages   []eventCatalogLink
+	// theme carries the consumer chrome overrides; zero value keeps the
+	// built-in chrome byte-identical.
+	theme pageTheme
 }
 
 // eventCatalogServiceDetail is the view model of the service detail page.
@@ -43,6 +108,9 @@ type eventCatalogServiceDetail struct {
 	CommandRefs []eventCatalogLink
 	EventRefs   []eventCatalogLink
 	QueryRefs   []eventCatalogLink
+	// theme carries the consumer chrome overrides; zero value keeps the
+	// built-in chrome byte-identical.
+	theme pageTheme
 }
 
 func newEventCatalogChannelDetail(
@@ -78,6 +146,7 @@ func newEventCatalogChannelDetail(
 		Guarantee:  string(ch.DeliveryGuarantee),
 		Parameters: ch.Parameters,
 		Messages:   links,
+		theme:      newPageTheme(cfg),
 	}
 }
 
@@ -126,6 +195,7 @@ func newEventCatalogServiceDetail(cfg Config, svc catalog.Service) eventCatalogS
 		CommandRefs: group(svc.Commands),
 		EventRefs:   group(svc.Events),
 		QueryRefs:   group(svc.Queries),
+		theme:       newPageTheme(cfg),
 	}
 }
 

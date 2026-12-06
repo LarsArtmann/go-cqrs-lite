@@ -9,19 +9,31 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	errorfamily "github.com/larsartmann/go-error-family"
 )
 
 // Err prefixes every owner-policy violation (ADR-0170). Dynamic detail
 // (the rule, the refused reason class, the fix) wraps this sentinel.
-var Err = errors.New("owner policy")
+var Err error = errorfamily.NewRejection("cqrs_lint.policy_violation", "owner policy")
+
+// plainText renders a policy sentinel without its error-family prefix.
+func plainText(err error) string {
+	e, ok := errors.AsType[*errorfamily.Error](err)
+	if !ok {
+		return err.Error()
+	}
+
+	return e.Message()
+}
 
 // ErrLocked is wrapped when a locked rule is disabled without an owner
 // waiver, waived without a reason, or demoted to info.
-var ErrLocked = errors.New("locked rule")
+var ErrLocked error = errorfamily.NewRejection("cqrs_lint.policy_locked", "locked rule")
 
 // ErrRefused is wrapped when a disable or waiver reason cites a reason
 // class the owner refused.
-var ErrRefused = errors.New("refused reason")
+var ErrRefused error = errorfamily.NewRejection("cqrs_lint.policy_refused", "refused reason")
 
 // Settings is the "policy" subset of .cqrs-lint.json. It carries the
 // owner's recorded exceptions to the owner policy (ADR-0170); the policy

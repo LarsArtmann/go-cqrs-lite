@@ -824,6 +824,18 @@ fails, the page falls back to the D2 source and the alert says why. Set
 docserver.D2CLI(docserver.WithD2Binary(path))` to pin a binary, and a custom
 `D2SVG` func to render another way.
 
+The pages follow YOUR design system, not the library's. Set `CSSPath` to a
+stylesheet compiled from your tokens and it loads AFTER `docs-ui.css` on every
+page, so it overrides the emitted custom properties; `Shell
+func(content templ.Component) templ.Component` replaces the whole chrome;
+`NavLinks`, `BrandHref` and `HomeHref` replace the default navigation. Every
+field is zero by default and a zero value renders the unchanged page.
+
+The EventCatalog page groups messages by `catalog.Domain` (a message sits under
+every domain that owns one of its producers or consumers) and keeps a flat
+all-messages table. With no domains declared it groups by the label named in
+`GroupByLabel` (default `aggregate`).
+
 An exported tree can also be EMBEDDED and served straight from your binary —
 no Node, npm, or EventCatalog preview server at deploy time. Build once
 (`npm install && npx eventcatalog build`), then `//go:embed` the `dist/`

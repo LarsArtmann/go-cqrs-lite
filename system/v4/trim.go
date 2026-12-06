@@ -3,8 +3,9 @@ package system
 import (
 	"context"
 	"errors"
-	"fmt"
 	"time"
+
+	errorfamily "github.com/larsartmann/go-error-family"
 
 	"github.com/larsartmann/go-cqrs-lite/event/v4"
 	"github.com/larsartmann/go-cqrs-lite/id/v4"
@@ -16,7 +17,10 @@ import (
 // neither (or not the requested one) of the metaengine trim capabilities.
 // nil-surface facts, not miswires: the System simply was not built over an
 // erasable journal.
-var ErrTrimUnavailable = errors.New("system: journal trimming is not available on the configured event store")
+var ErrTrimUnavailable error = errorfamily.NewRejection(
+	"system.trim_unavailable",
+	"system: journal trimming is not available on the configured event store",
+)
 
 // snapshotsCollection is the system's snapshot namespace on the engine's
 // snapshot table — the same name buildSnapshotStore wires (roles.go) and
@@ -29,7 +33,12 @@ const snapshotsCollection = "snapshots"
 func (s *System) trimBackend() (metaengine.StreamLogBackend, string, error) {
 	ad, ok := trimAdapter(s.eventStore)
 	if !ok {
-		return nil, "", fmt.Errorf("%w: event store %T is not the engine adapter", ErrTrimUnavailable, s.eventStore)
+		return nil, "", errorfamily.WrapRejectionf(
+			ErrTrimUnavailable,
+			"system.trim_unavailable",
+			"system: event store %T is not the engine adapter",
+			s.eventStore,
+		)
 	}
 
 	return ad.Backend, ad.Collection, nil
@@ -73,23 +82,33 @@ func (s *System) TrimStream(ctx context.Context, ref id.StreamRef) (int64, error
 
 	trimmer, ok := backend.(metaengine.StreamTrimmer)
 	if !ok {
-		return 0, fmt.Errorf("%w: backend %T implements metaengine.StreamTrimmer nowhere", ErrTrimUnavailable, backend)
+		return 0, errorfamily.WrapRejectionf(
+			ErrTrimUnavailable,
+			"system.trim_unavailable",
+			"system: backend %T implements metaengine.StreamTrimmer nowhere",
+			backend,
+		)
 	}
 
 	// Sticky-key resolution: a legacy-keyed stream's rows must be erased
 	// under the key they actually live in (same rule as Save).
 	sid, err := resolveStreamKey(ctx, backend, collection, ref)
 	if err != nil {
-		return 0, fmt.Errorf("system: trim %s: resolve stream key: %w", ref, err)
+		return 0, errorfamily.WrapInfrastructuref(
+			err,
+			"system.trim_resolve_stream_key",
+			"system: trim %s: resolve stream key",
+			ref,
+		)
 	}
 
 	removed, err := trimmer.TrimStream(ctx, collection, snapshotsCollection, sid)
 	if err != nil {
-		return removed, fmt.Errorf("system: trim %s: %w", ref, err)
+		return removed, errorfamily.WrapInfrastructuref(err, "system.trim_stream", "system: trim %s", ref)
 	}
 
 	if err := trimShadowedSnapshots(ctx, backend, ref, sid); err != nil {
-		return removed, fmt.Errorf("system: trim %s: %w", ref, err)
+		return removed, errorfamily.WrapInfrastructuref(err, "system.trim_stream", "system: trim %s", ref)
 	}
 
 	return removed, nil
@@ -120,7 +139,12 @@ func trimShadowedSnapshots(
 
 		err := snaps.SnapshotDelete(ctx, snapshotsCollection, key)
 		if err != nil && !errors.Is(err, metaengine.ErrNotFound) {
-			return fmt.Errorf("delete snapshot under %q: %w", key, err)
+			return errorfamily.WrapInfrastructuref(
+				err,
+				"system.snapshot_delete",
+				"system: delete snapshot under %q",
+				key,
+			)
 		}
 	}
 
@@ -140,12 +164,19 @@ func (s *System) TrimJournalBefore(ctx context.Context, cutoff time.Time) (int64
 
 	sweeper, ok := backend.(metaengine.JournalSweeper)
 	if !ok {
-		return 0, fmt.Errorf("%w: backend %T implements metaengine.JournalSweeper nowhere", ErrTrimUnavailable, backend)
+		return 0, errorfamily.WrapRejectionf(
+			ErrTrimUnavailable,
+			"system.trim_unavailable",
+			"system: backend %T implements metaengine.JournalSweeper nowhere",
+			backend,
+		)
 	}
 
 	removed, err := sweeper.TrimJournalBefore(ctx, collection, snapshotsCollection, cutoff)
 	if err != nil {
-		return removed, fmt.Errorf("system: sweep journal before %s: %w", cutoff.Format(time.RFC3339), err)
+		return removed, errorfamily.WrapInfrastructuref(
+			err, "system.sweep_journal", "system: sweep journal before %s", cutoff.Format(time.RFC3339),
+		)
 	}
 
 	return removed, nil
@@ -162,7 +193,12 @@ func (s *System) TrimJournalBefore(ctx context.Context, cutoff time.Time) (int64
 func (s *System) TrimQueryLogBefore(ctx context.Context, cutoff time.Time) (int64, error) {
 	ad, ok := s.queryStore.(*QueryAdapter)
 	if !ok || ad == nil {
-		return 0, fmt.Errorf("%w: query store %T is not the engine adapter", ErrTrimUnavailable, s.queryStore)
+		return 0, errorfamily.WrapRejectionf(
+			ErrTrimUnavailable,
+			"system.trim_unavailable",
+			"system: query store %T is not the engine adapter",
+			s.queryStore,
+		)
 	}
 
 	return sweepAuditLogBefore(ctx, ad.Backend, ad.Collection, cutoff)
@@ -176,7 +212,12 @@ func (s *System) TrimQueryLogBefore(ctx context.Context, cutoff time.Time) (int6
 func (s *System) TrimCommandLogBefore(ctx context.Context, cutoff time.Time) (int64, error) {
 	ad, ok := s.cmdStore.(*CommandAdapter)
 	if !ok || ad == nil {
-		return 0, fmt.Errorf("%w: command store %T is not the engine adapter", ErrTrimUnavailable, s.cmdStore)
+		return 0, errorfamily.WrapRejectionf(
+			ErrTrimUnavailable,
+			"system.trim_unavailable",
+			"system: command store %T is not the engine adapter",
+			s.cmdStore,
+		)
 	}
 
 	return sweepAuditLogBefore(ctx, ad.Backend, ad.Collection, cutoff)
@@ -194,16 +235,22 @@ func sweepAuditLogBefore(
 ) (int64, error) {
 	sweeper, ok := backend.(metaengine.JournalSweeper)
 	if !ok {
-		return 0, fmt.Errorf("%w: backend %T implements metaengine.JournalSweeper nowhere", ErrTrimUnavailable, backend)
+		return 0, errorfamily.WrapRejectionf(
+			ErrTrimUnavailable,
+			"system.trim_unavailable",
+			"system: backend %T implements metaengine.JournalSweeper nowhere",
+			backend,
+		)
 	}
 
 	removed, err := sweeper.TrimJournalBefore(ctx, collection, "", cutoff)
 	if err != nil {
-		return removed, fmt.Errorf(
-			"system: sweep %s journal before %s: %w",
+		return removed, errorfamily.WrapInfrastructuref(
+			err,
+			"system.sweep_audit_log",
+			"system: sweep %s journal before %s",
 			collection,
 			cutoff.Format(time.RFC3339),
-			err,
 		)
 	}
 
