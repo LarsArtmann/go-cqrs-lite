@@ -34,7 +34,6 @@ func TestMySQLEngine_MapUpdateMissingKeySerializes(t *testing.T) {
 		)
 
 		for range 2 {
-
 			wg.Go(func() {
 				<-start
 

@@ -4,7 +4,9 @@ import (
 	"context"
 	"crypto/sha256"
 	"database/sql"
+	"errors"
 	"fmt"
+	"strconv"
 
 	metaengine "github.com/larsartmann/go-cqrs-lite/metaengine/v4"
 )
@@ -13,6 +15,11 @@ import (
 // updating the same key: a lock a dead connection failed to release must
 // fail calls loudly instead of hanging them forever.
 const mapLockWaitSeconds = 30
+
+// errMapLockNotAcquired is returned when GET_LOCK reports that it gave up
+// within mapLockWaitSeconds.
+var errMapLockNotAcquired = errors.New(
+	"mysqlengine.MapUpdate: lock key: not acquired within " + strconv.Itoa(mapLockWaitSeconds) + "s")
 
 // lockMapKey serializes MapUpdate callers on one key and returns the func
 // that releases the lock. SELECT ... FOR UPDATE alone does not: when the row
@@ -40,8 +47,7 @@ func lockMapKey(ctx context.Context, q metaengine.SQLExec, namespace, key string
 	}
 
 	if !got.Valid || got.Int64 != 1 {
-		return nil, fmt.Errorf(
-			"mysqlengine.MapUpdate: lock key: not acquired within %ds", mapLockWaitSeconds)
+		return nil, errMapLockNotAcquired
 	}
 
 	// WithoutCancel: a canceled context must not skip the release and leave
