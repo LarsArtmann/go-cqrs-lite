@@ -425,7 +425,10 @@ DEP_BUDGET["cmd/cqrs-gen/v4"]=2
 # same author, no new transitive burden beyond go-finding itself.
 # 10th dep = go-atomic-write (v0.6.2): crash-safe baseline persistence
 # (staged temp + fsync + rename) replacing the DIY temp-file dance.
-DEP_BUDGET["cmd/cqrs-lint/v4"]=10
+# 11th dep = go-error-family: the erraudit conversion (2026-12-06) moved the
+# policy and analyzer errors from fmt.Errorf to typed errorfamily values, so
+# the module is direct; it is the repo-wide error library, no new transitive.
+DEP_BUDGET["cmd/cqrs-lint/v4"]=11
 # metaengine/v4 added for the `cqrs-bench layout` planning CLI.
 # 20th dep = system/v4: the system-memory backend crosses the benchkit
 # FactoryFromSystem bridge (system.New deployments as benchmark targets).
