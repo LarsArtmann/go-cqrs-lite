@@ -439,6 +439,7 @@ Modules release on independent per-module version trains (`<module>/vX.Y.Z` git 
 | scheduling/engine              | `scheduling/engine/v4.0.2`                                       |
 | scheduling/sqlstore            | `scheduling/sqlstore/v4.1.4`                                     |
 | schema                         | `schema/v4.7.2`                                                  |
+| search/v4                      | `search/v4/v4.0.0`                                               |
 | signing                        | `signing/v4.4.3`                                                 |
 | snapshot                       | `snapshot/v4.7.0`                                                |
 | stack                          | `stack/v4.5.2`                                                   |

@@ -762,6 +762,7 @@ cmd/cqrs-lint/v4/pkg/analyzer/func ResolveConverterRoutedEventIDs
 cmd/cqrs-lint/v4/pkg/analyzer/func ResolveEmittedEventTypeConsts
 cmd/cqrs-lint/v4/pkg/analyzer/func ResolveFeatureProfile
 cmd/cqrs-lint/v4/pkg/analyzer/func ResolveFoldTombstoneCases
+cmd/cqrs-lint/v4/pkg/analyzer/func ResolveGenericTypeParamRegistrations
 cmd/cqrs-lint/v4/pkg/analyzer/func ResolveHandlerMethods
 cmd/cqrs-lint/v4/pkg/analyzer/func ResolveHelperEmitCalls
 cmd/cqrs-lint/v4/pkg/analyzer/func ResolvePreset
@@ -920,6 +921,8 @@ cmd/cqrs-lint/v4/pkg/rules/adoption/func NewF029Detector
 cmd/cqrs-lint/v4/pkg/rules/adoption/func NewF030Detector
 cmd/cqrs-lint/v4/pkg/rules/adoption/func NewF031Detector
 cmd/cqrs-lint/v4/pkg/rules/adoption/func NewF032Detector
+cmd/cqrs-lint/v4/pkg/rules/adoption/func NewF033Detector
+cmd/cqrs-lint/v4/pkg/rules/adoption/method Visit
 cmd/cqrs-lint/v4/pkg/rules/api/func NewA001Detector
 cmd/cqrs-lint/v4/pkg/rules/api/func NewA002Detector
 cmd/cqrs-lint/v4/pkg/rules/api/func NewA003Detector
@@ -1152,6 +1155,7 @@ cmd/cqrs-lint/v4/pkg/ruletest/func RunDetector
 cmd/cqrs-lint/v4/pkg/suppression/const AuditActive
 cmd/cqrs-lint/v4/pkg/suppression/const AuditStale
 cmd/cqrs-lint/v4/pkg/suppression/const AuditUnknownRule
+cmd/cqrs-lint/v4/pkg/suppression/func AuditScopeFiles
 cmd/cqrs-lint/v4/pkg/suppression/func AuditSuppressions
 cmd/cqrs-lint/v4/pkg/suppression/func DetectStaleSuppressions
 cmd/cqrs-lint/v4/pkg/suppression/func DetectUnknownRuleSuppressions
@@ -2444,6 +2448,7 @@ event/v4/method UInt64
 event/v4/method UnixNano
 event/v4/method UnmarshalCBOR
 event/v4/method UnmarshalJSON
+event/v4/method Unwrap
 event/v4/method Version
 event/v4/method WithCausationID
 event/v4/method WithCorrelationID
@@ -6395,6 +6400,7 @@ system/v4/method TrimQueryLogBefore
 system/v4/method TrimStream
 system/v4/method TypeDecoder
 system/v4/method Unmarshal
+system/v4/method Unwrap
 system/v4/method UseCommandMiddleware
 system/v4/method VerifyProjections
 system/v4/method WorkerStatus
@@ -6487,6 +6493,7 @@ systemcatalog/v4/func FromDomainConfig
 systemcatalog/v4/func FromSystem
 systemcatalog/v4/func WithCurator
 systemcatalog/v4/func WithDeployment
+systemcatalog/v4/func WithMessageEnricher
 systemcatalog/v4/func WithMessageOverrides
 systemcatalog/v4/func WithServiceID
 systemcatalog/v4/func WithServiceName
@@ -6494,6 +6501,7 @@ systemcatalog/v4/func WithServiceOwners
 systemcatalog/v4/func WithServiceSummary
 systemcatalog/v4/func WithTitle
 systemcatalog/v4/func WithVersion
+systemcatalog/v4/type MessageEnricher
 systemcatalog/v4/type Option
 systemcatalog/v4/var ErrCatalogValidation
 systemcatalog/v4/var ErrDuplicateDataStore
