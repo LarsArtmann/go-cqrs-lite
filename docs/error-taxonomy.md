@@ -807,13 +807,13 @@ errorflow export links to a code yet. Listing them in the gated
 `### metaengine/v4` table fails the gate as "stale entry", so they live
 here until the pool sees the `Wrap<Family>f` form; then move them up.
 
-| Error | Family         | Code | Meaning |
-| ----- | -------------- | ---- | ------- |
-| -     | Rejection      | `metaengine.aggregate_column_invalid` | an aggregate references an invalid column |
+| Error | Family         | Code                                           | Meaning                                        |
+| ----- | -------------- | ---------------------------------------------- | ---------------------------------------------- |
+| -     | Rejection      | `metaengine.aggregate_column_invalid`          | an aggregate references an invalid column      |
 | -     | Rejection      | `metaengine.auto_named_events_sample_unusable` | an auto-named event sample cannot be inspected |
-| -     | Rejection      | `metaengine.filter_column_invalid` | a filter references an invalid column |
-| -     | Rejection      | `metaengine.query_column_invalid` | a query references an invalid column |
-| -     | Infrastructure | `metaengine.rule_apply_failed` | a plan rule failed while being applied |
+| -     | Rejection      | `metaengine.filter_column_invalid`             | a filter references an invalid column          |
+| -     | Rejection      | `metaengine.query_column_invalid`              | a query references an invalid column           |
+| -     | Infrastructure | `metaengine.rule_apply_failed`                 | a plan rule failed while being applied         |
 
 ### storage (SQL facade)
 
@@ -834,6 +834,7 @@ storage section lists the four codes.
 ### metaengine/sqliteengine/v4
 
 Manual claims (outside the generated region): minted with the errorfamily constructors, but these modules are not in the gate's GATED_MODULES table, so `scripts/check-error-taxonomy.sh` does not diff them yet. The Family column is taken from the constructor at each mint site. The trailing Meaning column is descriptive only; the Error column names the sentinel (or `-` for inline mints), as in the generated tables.
+
 | Error | Family         | Code                                        | Meaning                                                |
 | ----- | -------------- | ------------------------------------------- | ------------------------------------------------------ |
 | -     | Rejection      | `sqliteengine.encode_value`                 | encoding a map value to its stored bytes failed        |
@@ -861,6 +862,7 @@ Manual claims (outside the generated region): minted with the errorfamily constr
 ### system/v4
 
 Manual claims (outside the generated region): minted with the errorfamily constructors, but these modules are not in the gate's GATED_MODULES table, so `scripts/check-error-taxonomy.sh` does not diff them yet. The Family column is taken from the constructor at each mint site. The trailing Meaning column is descriptive only; the Error column names the sentinel (or `-` for inline mints), as in the generated tables.
+
 | Error              | Family         | Code                             | Meaning                                                                  |
 | ------------------ | -------------- | -------------------------------- | ------------------------------------------------------------------------ |
 | ErrTrimUnavailable | Rejection      | `system.trim_unavailable`        | the backend cannot trim (no stream backend, adapter, or journal sweeper) |
@@ -873,6 +875,7 @@ Manual claims (outside the generated region): minted with the errorfamily constr
 ### catalog/v4
 
 Manual claims (outside the generated region): minted with the errorfamily constructors, but these modules are not in the gate's GATED_MODULES table, so `scripts/check-error-taxonomy.sh` does not diff them yet. The Family column is taken from the constructor at each mint site. The trailing Meaning column is descriptive only; the Error column names the sentinel (or `-` for inline mints), as in the generated tables.
+
 | Error             | Family         | Code                                  | Meaning                                                      |
 | ----------------- | -------------- | ------------------------------------- | ------------------------------------------------------------ |
 | errD2EmptyOutput  | Rejection      | `catalog.d2_cli_empty_output`         | the d2 CLI produced no diagram                               |
@@ -891,6 +894,7 @@ Manual claims (outside the generated region): minted with the errorfamily constr
 #### Numbered mints (grouped by code prefix)
 
 Remaining mint sites, grouped by code prefix; each prefix corresponds to one mint-site file, rows follow mint order.
+
 | Error                | Family         | Code                                  | Meaning                                                                 |
 | -------------------- | -------------- | ------------------------------------- | ----------------------------------------------------------------------- |
 | -                    | Infrastructure | `catalog.architecture.1`              | rendering the architecture reference document failed                    |
@@ -971,72 +975,73 @@ Remaining mint sites, grouped by code prefix; each prefix corresponds to one min
 ### cmd/cqrs-lint/v4
 
 Manual claims (outside the generated region): minted with the errorfamily constructors, but these modules are not in the gate's GATED_MODULES table, so `scripts/check-error-taxonomy.sh` does not diff them yet. The Family column is taken from the constructor at each mint site. The trailing Meaning column is descriptive only; the Error column names the sentinel (or `-` for inline mints), as in the generated tables.
-| Error                 | Family         | Code                                             | Meaning                                                   |
-| --------------------- | -------------- | ------------------------------------------------ | --------------------------------------------------------- |
-| errAbortClean         | Rejection      | `cqrs_lint.nothing_to_lint`                      | nothing to analyze; the run exits zero                    |
-| errFindingsWithErrors | Rejection      | `cqrs_lint.findings_with_errors`                 | error-severity findings were reported                     |
-| errInvalidScope       | Rejection      | `cqrs_lint.invalid_scope`                        | --scope is neither workspace nor module                   |
-| -                     | Rejection      | `cqrs_lint.invalid_scope_value`                  | the given --scope value is unknown                        |
-| -                     | Rejection      | `cqrs_lint.invalid_min_confidence`               | --min-confidence does not parse                           |
-| errStaleSuppressions  | Rejection      | `cqrs_lint.stale_suppressions`                   | stale or unknown suppression directives were found        |
-| -                     | Rejection      | `cqrs_lint.stale_suppressions_found`             | the suppression audit found stale or unknown directives   |
-| -                     | Rejection      | `cqrs_lint.stale_suppressions_found_doctor`      | doctor reports stale or unknown suppression directives    |
-| errSuppressionAudit   | Rejection      | `cqrs_lint.suppression_audit`                    | the suppression audit failed                              |
-| -                     | Rejection      | `cqrs_lint.pruned_suppressions_still_live`       | a pruned suppression is still needed                      |
-| -                     | Infrastructure | `cqrs_lint.load_packages`                        | loading the packages to lint failed                       |
-| -                     | Infrastructure | `cqrs_lint.output_findings`                      | writing the findings report failed                        |
-| -                     | Infrastructure | `cqrs_lint.resolve_path`                         | making the lint path absolute failed                      |
-| -                     | Infrastructure | `cqrs_lint.suppression_audit_pipeline`           | the detector pipeline inside the suppression audit failed |
-| -                     | Infrastructure | `cqrs_lint.suppression_audit_prune_verify_rerun` | the prune verification re-run failed                      |
-| policy.Err            | Rejection      | `cqrs_lint.policy_violation`                     | an owner-policy violation                                 |
-| policy.ErrLocked      | Rejection      | `cqrs_lint.policy_locked`                        | a locked rule was disabled, waived, or demoted            |
-| policy.ErrRefused     | Rejection      | `cqrs_lint.policy_refused`                       | a reason cites a reason class the owner refused           |
-| -                     | Rejection      | `cqrs_lint.policy_refused_reason`                | a disable or waiver reason matches a refused class        |
-| -                     | Rejection      | `cqrs_lint.policy_waiver_not_locked`             | an owner waiver targets a rule that is not locked         |
-| -                     | Rejection      | `cqrs_lint.policy_waiver_duplicate`              | a rule has more than one owner waiver                     |
-| -                     | Rejection      | `cqrs_lint.policy_waiver_no_reason`              | an owner waiver carries no reason                         |
-| -                     | Rejection      | `cqrs_lint.policy_waiver_bad_until`              | an owner waiver until-date does not parse                 |
-| -                     | Rejection      | `cqrs_lint.policy_waiver_expired`                | an owner waiver until-date lies in the past               |
-| -                     | Rejection      | `cqrs_lint.policy_locked_disable`                | a locked rule is disabled without an owner waiver         |
-| -                     | Rejection      | `cqrs_lint.policy_waived_no_reason`              | a rule is disabled-reasons waived without a reason        |
-| -                     | Rejection      | `cqrs_lint.policy_locked_demotion`               | a locked rule is demoted to info                          |
-| -                     | Rejection      | `cqrs_lint.policy_command_violations`            | the policy command found owner-policy violations          |
-| -                     | Rejection      | `cqrs_lint.policy_command_violation_count`       | the violation count for one path                          |
-| -                     | Rejection      | `cqrs_lint.policy_check_ancestor_violation`      | a violation reported against an ancestor directory config |
-| -                     | Orchestration  | `cqrs_lint.policy_check_violations`              | the policy check found violations in several configs      |
-| -                     | Infrastructure | `cqrs_lint.policy_command_load_config`           | loading the policy command config failed                  |
-| -                     | Infrastructure | `cqrs_lint.policy_command_render_json`           | rendering violations as JSON failed                       |
-| -                     | Infrastructure | `cqrs_lint.policy_check_resolve_path`            | making the policy check path absolute failed              |
-| -                     | Infrastructure | `cqrs_lint.policy_check_read_ancestor_config`    | reading an ancestor config failed                         |
-| -                     | Rejection      | `cqrs_lint.tool_policy_load_project_policy`      | the tool policy loader cannot read the project policy     |
-| -                     | Rejection      | `cqrs_lint.tool_policy_load_parent_configs`      | the tool policy loader cannot read the parent configs     |
-| errUnknownPreset      | Rejection      | `cqrs_lint.unknown_preset`                       | an unknown preset name                                    |
-| -                     | Rejection      | `cqrs_lint.config_unknown_preset`                | .cqrs-lint.json names an unknown preset                   |
-| -                     | Rejection      | `cqrs_lint.config_policy_violation`              | the project config violates the owner policy              |
-| -                     | Rejection      | `cqrs_lint.config_read_failed`                   | reading the project config file failed                    |
-| -                     | Rejection      | `cqrs_lint.config_parse_failed`                  | parsing the project config file failed                    |
-| -                     | Rejection      | `cqrs_lint.config_invalid_scorecard_waivers`     | the config holds an invalid scorecard waiver              |
-| -                     | Rejection      | `cqrs_lint.config_invalid_module_pins`           | the config holds an invalid scorecard module pin          |
-| -                     | Rejection      | `cqrs_lint.config_dir_resolve_failed`            | making the rules config directory absolute failed         |
-| ErrScorecardWaiver    | Rejection      | `cqrs_lint.waiver_invalid`                       | a scorecard waiver or module pin is invalid               |
-| -                     | Rejection      | `cqrs_lint.waiver_empty_key`                     | a scorecard waiver key is empty                           |
-| -                     | Rejection      | `cqrs_lint.waiver_duplicate_key`                 | a scorecard waiver key is declared twice                  |
-| -                     | Rejection      | `cqrs_lint.waiver_unknown_module_key`            | a scorecard waiver key names an unscored module           |
-| -                     | Rejection      | `cqrs_lint.waiver_no_reason`                     | a scorecard waiver carries no reason                      |
-| -                     | Rejection      | `cqrs_lint.scorecard_pin_unknown_module_key`     | a module pin names an unscored module                     |
-| -                     | Rejection      | `cqrs_lint.scorecard_pin_false_unsupported`      | a module pin is set to false, which is unsupported        |
-| -                     | Rejection      | `cqrs_lint.scorecard_policy_violation`           | the scorecard settings violate the owner policy           |
-| -                     | Orchestration  | `cqrs_lint.scorecard_policy_violations`          | the scorecard policy check found several violations       |
-| errScorecardBelowThreshold | Rejection | `cqrs_lint.scorecard_command_below_threshold` | the scorecard coverage is below the threshold |
-| - | Infrastructure | `cqrs_lint.scorecard_command_load_packages` | the scorecard command cannot load the packages |
-| - | Rejection | `cqrs_lint.scorecard_command_preset` | the scorecard preset cannot be resolved |
-| - | Rejection | `cqrs_lint.scorecard_command_test_imports` | the test imports cannot be collected |
-| - | Rejection | `cqrs_lint.scorecard_command_module_pins` | the module pins in the config are invalid |
-| - | Rejection | `cqrs_lint.scorecard_command_module_pins_apply` | the module pins cannot be applied |
-| - | Rejection | `cqrs_lint.scorecard_command_waivers` | the scorecard waivers cannot be resolved |
-| - | Rejection | `cqrs_lint.scorecard_command_compute` | the scorecard cannot be computed |
-| - | Rejection | `cqrs_lint.scorecard_command_render` | the scorecard cannot be rendered |
-| - | Rejection | `cqrs_lint.scorecard_command_below_threshold_gate` | the threshold gate refuses a scorecard below the threshold |
+
+| Error                      | Family         | Code                                               | Meaning                                                    |
+| -------------------------- | -------------- | -------------------------------------------------- | ---------------------------------------------------------- |
+| errAbortClean              | Rejection      | `cqrs_lint.nothing_to_lint`                        | nothing to analyze; the run exits zero                     |
+| errFindingsWithErrors      | Rejection      | `cqrs_lint.findings_with_errors`                   | error-severity findings were reported                      |
+| errInvalidScope            | Rejection      | `cqrs_lint.invalid_scope`                          | --scope is neither workspace nor module                    |
+| -                          | Rejection      | `cqrs_lint.invalid_scope_value`                    | the given --scope value is unknown                         |
+| -                          | Rejection      | `cqrs_lint.invalid_min_confidence`                 | --min-confidence does not parse                            |
+| errStaleSuppressions       | Rejection      | `cqrs_lint.stale_suppressions`                     | stale or unknown suppression directives were found         |
+| -                          | Rejection      | `cqrs_lint.stale_suppressions_found`               | the suppression audit found stale or unknown directives    |
+| -                          | Rejection      | `cqrs_lint.stale_suppressions_found_doctor`        | doctor reports stale or unknown suppression directives     |
+| errSuppressionAudit        | Rejection      | `cqrs_lint.suppression_audit`                      | the suppression audit failed                               |
+| -                          | Rejection      | `cqrs_lint.pruned_suppressions_still_live`         | a pruned suppression is still needed                       |
+| -                          | Infrastructure | `cqrs_lint.load_packages`                          | loading the packages to lint failed                        |
+| -                          | Infrastructure | `cqrs_lint.output_findings`                        | writing the findings report failed                         |
+| -                          | Infrastructure | `cqrs_lint.resolve_path`                           | making the lint path absolute failed                       |
+| -                          | Infrastructure | `cqrs_lint.suppression_audit_pipeline`             | the detector pipeline inside the suppression audit failed  |
+| -                          | Infrastructure | `cqrs_lint.suppression_audit_prune_verify_rerun`   | the prune verification re-run failed                       |
+| policy.Err                 | Rejection      | `cqrs_lint.policy_violation`                       | an owner-policy violation                                  |
+| policy.ErrLocked           | Rejection      | `cqrs_lint.policy_locked`                          | a locked rule was disabled, waived, or demoted             |
+| policy.ErrRefused          | Rejection      | `cqrs_lint.policy_refused`                         | a reason cites a reason class the owner refused            |
+| -                          | Rejection      | `cqrs_lint.policy_refused_reason`                  | a disable or waiver reason matches a refused class         |
+| -                          | Rejection      | `cqrs_lint.policy_waiver_not_locked`               | an owner waiver targets a rule that is not locked          |
+| -                          | Rejection      | `cqrs_lint.policy_waiver_duplicate`                | a rule has more than one owner waiver                      |
+| -                          | Rejection      | `cqrs_lint.policy_waiver_no_reason`                | an owner waiver carries no reason                          |
+| -                          | Rejection      | `cqrs_lint.policy_waiver_bad_until`                | an owner waiver until-date does not parse                  |
+| -                          | Rejection      | `cqrs_lint.policy_waiver_expired`                  | an owner waiver until-date lies in the past                |
+| -                          | Rejection      | `cqrs_lint.policy_locked_disable`                  | a locked rule is disabled without an owner waiver          |
+| -                          | Rejection      | `cqrs_lint.policy_waived_no_reason`                | a rule is disabled-reasons waived without a reason         |
+| -                          | Rejection      | `cqrs_lint.policy_locked_demotion`                 | a locked rule is demoted to info                           |
+| -                          | Rejection      | `cqrs_lint.policy_command_violations`              | the policy command found owner-policy violations           |
+| -                          | Rejection      | `cqrs_lint.policy_command_violation_count`         | the violation count for one path                           |
+| -                          | Rejection      | `cqrs_lint.policy_check_ancestor_violation`        | a violation reported against an ancestor directory config  |
+| -                          | Orchestration  | `cqrs_lint.policy_check_violations`                | the policy check found violations in several configs       |
+| -                          | Infrastructure | `cqrs_lint.policy_command_load_config`             | loading the policy command config failed                   |
+| -                          | Infrastructure | `cqrs_lint.policy_command_render_json`             | rendering violations as JSON failed                        |
+| -                          | Infrastructure | `cqrs_lint.policy_check_resolve_path`              | making the policy check path absolute failed               |
+| -                          | Infrastructure | `cqrs_lint.policy_check_read_ancestor_config`      | reading an ancestor config failed                          |
+| -                          | Rejection      | `cqrs_lint.tool_policy_load_project_policy`        | the tool policy loader cannot read the project policy      |
+| -                          | Rejection      | `cqrs_lint.tool_policy_load_parent_configs`        | the tool policy loader cannot read the parent configs      |
+| errUnknownPreset           | Rejection      | `cqrs_lint.unknown_preset`                         | an unknown preset name                                     |
+| -                          | Rejection      | `cqrs_lint.config_unknown_preset`                  | .cqrs-lint.json names an unknown preset                    |
+| -                          | Rejection      | `cqrs_lint.config_policy_violation`                | the project config violates the owner policy               |
+| -                          | Rejection      | `cqrs_lint.config_read_failed`                     | reading the project config file failed                     |
+| -                          | Rejection      | `cqrs_lint.config_parse_failed`                    | parsing the project config file failed                     |
+| -                          | Rejection      | `cqrs_lint.config_invalid_scorecard_waivers`       | the config holds an invalid scorecard waiver               |
+| -                          | Rejection      | `cqrs_lint.config_invalid_module_pins`             | the config holds an invalid scorecard module pin           |
+| -                          | Rejection      | `cqrs_lint.config_dir_resolve_failed`              | making the rules config directory absolute failed          |
+| ErrScorecardWaiver         | Rejection      | `cqrs_lint.waiver_invalid`                         | a scorecard waiver or module pin is invalid                |
+| -                          | Rejection      | `cqrs_lint.waiver_empty_key`                       | a scorecard waiver key is empty                            |
+| -                          | Rejection      | `cqrs_lint.waiver_duplicate_key`                   | a scorecard waiver key is declared twice                   |
+| -                          | Rejection      | `cqrs_lint.waiver_unknown_module_key`              | a scorecard waiver key names an unscored module            |
+| -                          | Rejection      | `cqrs_lint.waiver_no_reason`                       | a scorecard waiver carries no reason                       |
+| -                          | Rejection      | `cqrs_lint.scorecard_pin_unknown_module_key`       | a module pin names an unscored module                      |
+| -                          | Rejection      | `cqrs_lint.scorecard_pin_false_unsupported`        | a module pin is set to false, which is unsupported         |
+| -                          | Rejection      | `cqrs_lint.scorecard_policy_violation`             | the scorecard settings violate the owner policy            |
+| -                          | Orchestration  | `cqrs_lint.scorecard_policy_violations`            | the scorecard policy check found several violations        |
+| errScorecardBelowThreshold | Rejection      | `cqrs_lint.scorecard_command_below_threshold`      | the scorecard coverage is below the threshold              |
+| -                          | Infrastructure | `cqrs_lint.scorecard_command_load_packages`        | the scorecard command cannot load the packages             |
+| -                          | Rejection      | `cqrs_lint.scorecard_command_preset`               | the scorecard preset cannot be resolved                    |
+| -                          | Rejection      | `cqrs_lint.scorecard_command_test_imports`         | the test imports cannot be collected                       |
+| -                          | Rejection      | `cqrs_lint.scorecard_command_module_pins`          | the module pins in the config are invalid                  |
+| -                          | Rejection      | `cqrs_lint.scorecard_command_module_pins_apply`    | the module pins cannot be applied                          |
+| -                          | Rejection      | `cqrs_lint.scorecard_command_waivers`              | the scorecard waivers cannot be resolved                   |
+| -                          | Rejection      | `cqrs_lint.scorecard_command_compute`              | the scorecard cannot be computed                           |
+| -                          | Rejection      | `cqrs_lint.scorecard_command_render`               | the scorecard cannot be rendered                           |
+| -                          | Rejection      | `cqrs_lint.scorecard_command_below_threshold_gate` | the threshold gate refuses a scorecard below the threshold |
 
 ## Default Classification
 

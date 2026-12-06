@@ -17,21 +17,21 @@ and `#check-error-taxonomy` were NOT run.
 
 ## Per-issue state
 
-| Issue | State | Verification | Notes |
-| --- | --- | --- | --- |
-| #163 sqlite open-time backfill scan | DONE | sqliteengine suite ok | partial index `idx_stream_log_unbackfilled`; plan pinned by test; ~180 µs over 50k rows |
-| #167 sqlite graph CTE plan | DONE | sqliteengine + tursoengine + metaengine graph suites ok | `CROSS JOIN … INDEXED BY` per arm, driver probe with plain fallback, `ANALYZE` once per open; 662-row neighborhood 2.17 s → 1.56 ms |
-| #168 dgraph root function | DONE, live run pending | unit shape test ok | 4 DQL templates root on `cqrs.node_id`; `nix run .#integration-dgraph` NOT run |
-| #170 trim behind schema decoration | DONE | event/v4 + system/v4 suites ok | `Unwrap()` on `decoratedStore` and `CachedEventStore`; under `GOWORK=off` the new system test skips until event/v4 is tagged |
-| #174 E005 generic helper | DONE | cqrs-lint suite ok | `analyzer.ResolveGenericTypeParamRegistrations`, 6 tests |
-| #175 F005 `SchemaEvent` | DONE | ok | non-literal version now "unproven"; one old test rewritten to the new contract |
-| #176 E014 settle wait | DONE | ok | accepts `System.WorkerStatus`, `Host.Status`; no `Wait`/`Settle` helper exists |
-| #177 F009 poll timeout | DONE | ok | `time.After` ignored only as a `select` timeout arm inside a loop |
-| #178 stale-suppression scope | DONE | ok | root cause `pkg/analyzer/loader.go:191`; `suppression.AuditScopeFiles`; e2e fixture |
-| #179 docserver theme seam | DONE | catalog/v4 suite ok | `Config.CSSPath`, `Shell`, `NavLinks`, `BrandHref`, `HomeHref`; default pages byte-identical vs pre-change goldens |
-| #180 EventCatalog grouping | DONE, one item skipped | ok | domain and label grouping, `Config.GroupByLabel`; the "Domains stat on the index page" item was NOT done |
-| #181 F033 | DONE | ok | 220 rules; RULES.md, both READMEs, `meta_test.go` re-pinned |
-| #182 override enriches | DONE | systemcatalog + catalog suites ok | `WithMessageEnricher`; override for an unknown id is ignored |
+| Issue                               | State                  | Verification                                            | Notes                                                                                                                               |
+| ----------------------------------- | ---------------------- | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| #163 sqlite open-time backfill scan | DONE                   | sqliteengine suite ok                                   | partial index `idx_stream_log_unbackfilled`; plan pinned by test; ~180 µs over 50k rows                                             |
+| #167 sqlite graph CTE plan          | DONE                   | sqliteengine + tursoengine + metaengine graph suites ok | `CROSS JOIN … INDEXED BY` per arm, driver probe with plain fallback, `ANALYZE` once per open; 662-row neighborhood 2.17 s → 1.56 ms |
+| #168 dgraph root function           | DONE, live run pending | unit shape test ok                                      | 4 DQL templates root on `cqrs.node_id`; `nix run .#integration-dgraph` NOT run                                                      |
+| #170 trim behind schema decoration  | DONE                   | event/v4 + system/v4 suites ok                          | `Unwrap()` on `decoratedStore` and `CachedEventStore`; under `GOWORK=off` the new system test skips until event/v4 is tagged        |
+| #174 E005 generic helper            | DONE                   | cqrs-lint suite ok                                      | `analyzer.ResolveGenericTypeParamRegistrations`, 6 tests                                                                            |
+| #175 F005 `SchemaEvent`             | DONE                   | ok                                                      | non-literal version now "unproven"; one old test rewritten to the new contract                                                      |
+| #176 E014 settle wait               | DONE                   | ok                                                      | accepts `System.WorkerStatus`, `Host.Status`; no `Wait`/`Settle` helper exists                                                      |
+| #177 F009 poll timeout              | DONE                   | ok                                                      | `time.After` ignored only as a `select` timeout arm inside a loop                                                                   |
+| #178 stale-suppression scope        | DONE                   | ok                                                      | root cause `pkg/analyzer/loader.go:191`; `suppression.AuditScopeFiles`; e2e fixture                                                 |
+| #179 docserver theme seam           | DONE                   | catalog/v4 suite ok                                     | `Config.CSSPath`, `Shell`, `NavLinks`, `BrandHref`, `HomeHref`; default pages byte-identical vs pre-change goldens                  |
+| #180 EventCatalog grouping          | DONE, one item skipped | ok                                                      | domain and label grouping, `Config.GroupByLabel`; the "Domains stat on the index page" item was NOT done                            |
+| #181 F033                           | DONE                   | ok                                                      | 220 rules; RULES.md, both READMEs, `meta_test.go` re-pinned                                                                         |
+| #182 override enriches              | DONE                   | systemcatalog + catalog suites ok                       | `WithMessageEnricher`; override for an unknown id is ignored                                                                        |
 
 Not from the issue list, same session:
 
@@ -45,20 +45,20 @@ Not from the issue list, same session:
 
 ## Gates run on this tree
 
-| Gate | Result |
-| --- | --- |
-| api golden regen + `cmd/api-stability/v4` tests | green (9 new exports; one allowlist row for `event/v4 Unwrap`) |
-| `check-package-surface` | green after re-pin (5 reviewed symbol counts; 2 new files folded into siblings to stay under file ceilings) |
-| `check-file-size` | green |
-| `check-duplication` (art-dupl check) | green (one twin directive on event/v4, one 3-token templ entry added to the baseline) |
-| `check-md-go` | green |
-| `check-test-sleeps` | green |
-| `check-changelog-symbols` | green (80 citations) |
-| `doc-check` | green (1552 references) |
-| `check-canonical-facts` | green |
-| `lint-scope` (10 changed modules) | **RED: 12 findings** (cqrs-lint 6, catalog/v4 2, systemcatalog/v4 2, plus 2 reported in the truncated head of the run) |
-| `check-untested-exports` | **RED, foreign**: 6 `search/v4` symbols |
-| `check-test-skips` | **RED, foreign**: `search/v4/score_test.go:159` |
+| Gate                                            | Result                                                                                                                 |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| api golden regen + `cmd/api-stability/v4` tests | green (9 new exports; one allowlist row for `event/v4 Unwrap`)                                                         |
+| `check-package-surface`                         | green after re-pin (5 reviewed symbol counts; 2 new files folded into siblings to stay under file ceilings)            |
+| `check-file-size`                               | green                                                                                                                  |
+| `check-duplication` (art-dupl check)            | green (one twin directive on event/v4, one 3-token templ entry added to the baseline)                                  |
+| `check-md-go`                                   | green                                                                                                                  |
+| `check-test-sleeps`                             | green                                                                                                                  |
+| `check-changelog-symbols`                       | green (80 citations)                                                                                                   |
+| `doc-check`                                     | green (1552 references)                                                                                                |
+| `check-canonical-facts`                         | green                                                                                                                  |
+| `lint-scope` (10 changed modules)               | **RED: 12 findings** (cqrs-lint 6, catalog/v4 2, systemcatalog/v4 2, plus 2 reported in the truncated head of the run) |
+| `check-untested-exports`                        | **RED, foreign**: 6 `search/v4` symbols                                                                                |
+| `check-test-skips`                              | **RED, foreign**: `search/v4/score_test.go:159`                                                                        |
 
 ## What went wrong in this session
 

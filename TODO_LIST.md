@@ -1478,25 +1478,26 @@ replace-free — 10-25 §a2/§a3, now archived).
 > calibration, planner polish, keycodec, restart harnesses) SHIPPED in full —
 > see CHANGELOG `[Unreleased]`. What follows is the open tail.
 
-      **RULED: STRICT** ("make impossible states unrepresentable"; blanket
-      authorization): reject unknown `*encrypt*`/`*key*` params at tursoengine
-      construction with a typed Rejection-family error naming the param and
-      the close matches. Existing valid DSNs are unaffected (only MISTYPED
-      params change behavior — from silently-unencrypted to fail-loud).
-      Implementation + tests ride W2 (T08 tail). Original: the driver
-      silently ignores mistyped encryption params (`encryption_hexkkey=`
-      opens the DB UNENCRYPTED). — source: 20-57 §g3
-      DONE 2026-11-21: `tursoengine/v4/dsn.go` `strictDSNParams` runs in
-      `New()` on the caller-owned DSN (embedded AND remote); sentinel
-      `tursoengine.ErrUnknownEncryptionParam` wrapped via
-      `errorfamily.WrapRejectionf` (errors.Is + Rejection family pinned);
-      close-match suggestions (scaled Levenshtein + prefix rules →
-      `did you mean "encryption_hexkey"?`); known set {experimental,
-      encryption_cipher, encryption_hexkey} case-insensitive; non-encryption
-      unknowns (mode=memory, authtoken) untouched. Tests:
-      `dsn_strict_test.go` (13-case table + New-level rejection +
-      suggestion/distance tables); full tursoengine suite green 122s; api
-      golden regen (+1 export); CHANGELOG row under [Unreleased] Changed.
+    **RULED: STRICT** ("make impossible states unrepresentable"; blanket
+    authorization): reject unknown `*encrypt*`/`*key*` params at tursoengine
+    construction with a typed Rejection-family error naming the param and
+    the close matches. Existing valid DSNs are unaffected (only MISTYPED
+    params change behavior — from silently-unencrypted to fail-loud).
+    Implementation + tests ride W2 (T08 tail). Original: the driver
+    silently ignores mistyped encryption params (`encryption_hexkkey=`
+    opens the DB UNENCRYPTED). — source: 20-57 §g3
+    DONE 2026-11-21: `tursoengine/v4/dsn.go` `strictDSNParams` runs in
+    `New()` on the caller-owned DSN (embedded AND remote); sentinel
+    `tursoengine.ErrUnknownEncryptionParam` wrapped via
+    `errorfamily.WrapRejectionf` (errors.Is + Rejection family pinned);
+    close-match suggestions (scaled Levenshtein + prefix rules →
+    `did you mean "encryption_hexkey"?`); known set {experimental,
+    encryption_cipher, encryption_hexkey} case-insensitive; non-encryption
+    unknowns (mode=memory, authtoken) untouched. Tests:
+    `dsn_strict_test.go` (13-case table + New-level rejection +
+    suggestion/distance tables); full tursoengine suite green 122s; api
+    golden regen (+1 export); CHANGELOG row under [Unreleased] Changed.
+
 - [ ] [RULED 2026-10-08] **Upstream turso-go issues** — **FILING APPROVED**
       (blanket authorization) via the T25 filings pack, each claim re-verified
       against latest main first (verify-before-filing):

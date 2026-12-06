@@ -5,23 +5,23 @@ Supersedes `2026-12-05_12-56_thirteen-issues-fixed-in-tree-12-lint-findings-open
 
 ## a) Fully done
 
-| Item | Evidence |
-| --- | --- |
-| 12 golangci findings fixed across 6 files (see table below) | `GT_LINT_MODULES="cmd/cqrs-lint/v4 catalog/v4 systemcatalog/v4" nix run .#lint-scope` → 3/3 modules, 0 issues |
-| `nix fmt` | 6 files formatted, 0 changed |
-| Code for 13 issues (#163, #167, #168, #170, #174–#182) with regression tests | owning module suites green (carried over from earlier in the session) |
-| CI red root cause addressed (iroh LTO strip, fuzz seeds, status row) | commits `524cca524`, `7ab2ed74a`, `a44b8a65b`, `20ca839fa` |
+| Item                                                                         | Evidence                                                                                                      |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| 12 golangci findings fixed across 6 files (see table below)                  | `GT_LINT_MODULES="cmd/cqrs-lint/v4 catalog/v4 systemcatalog/v4" nix run .#lint-scope` → 3/3 modules, 0 issues |
+| `nix fmt`                                                                    | 6 files formatted, 0 changed                                                                                  |
+| Code for 13 issues (#163, #167, #168, #170, #174–#182) with regression tests | owning module suites green (carried over from earlier in the session)                                         |
+| CI red root cause addressed (iroh LTO strip, fuzz seeds, status row)         | commits `524cca524`, `7ab2ed74a`, `a44b8a65b`, `20ca839fa`                                                    |
 
 Lint fixes, one subagent per file:
 
-| File | Finding | Fix |
-| --- | --- | --- |
+| File                                                   | Finding                                        | Fix                                                                                                           |
+| ------------------------------------------------------ | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | `cmd/cqrs-lint/v4/pkg/rules/architecture/e014_e015.go` | 3× gochecknoglobals + modernize slicescontains | house-style `//nolint:gochecknoglobals // read-only lookup set` (same as e016/e023); loop → `slices.Contains` |
-| `cmd/cqrs-lint/v4/pkg/rules/adoption/f033.go` | prealloc | `scopes := coachingScopes(ctx)` + `make([]finding.Finding, 0, len(scopes))` |
-| `cmd/cqrs-lint/v4/stale_audit_scope_e2e_test.go` | staticcheck S1021 | merged `var out string` with its assignment |
-| `catalog/v4/docserver/eventcatalog_rows.go` | gochecknoglobals | existing nolint directive was on the closing-brace line; moved onto the `var` line |
-| `catalog/v4/docserver/eventcatalog_groups.go` | wsl_v5 | blank line between `var at int` and the `groups, at = …` assignment |
-| `systemcatalog/v4/enrich.go` | nolintlint + prealloc | removed stale `nolint:exhaustive`; `opts` preallocated from `cfg.enrichers[kind]` |
+| `cmd/cqrs-lint/v4/pkg/rules/adoption/f033.go`          | prealloc                                       | `scopes := coachingScopes(ctx)` + `make([]finding.Finding, 0, len(scopes))`                                   |
+| `cmd/cqrs-lint/v4/stale_audit_scope_e2e_test.go`       | staticcheck S1021                              | merged `var out string` with its assignment                                                                   |
+| `catalog/v4/docserver/eventcatalog_rows.go`            | gochecknoglobals                               | existing nolint directive was on the closing-brace line; moved onto the `var` line                            |
+| `catalog/v4/docserver/eventcatalog_groups.go`          | wsl_v5                                         | blank line between `var at int` and the `groups, at = …` assignment                                           |
+| `systemcatalog/v4/enrich.go`                           | nolintlint + prealloc                          | removed stale `nolint:exhaustive`; `opts` preallocated from `cfg.enrichers[kind]`                             |
 
 ## b) Partially done
 
