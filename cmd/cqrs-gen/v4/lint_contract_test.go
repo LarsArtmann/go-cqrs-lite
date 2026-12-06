@@ -107,8 +107,9 @@ func TestLintSuggestionsNameRealFlags(t *testing.T) {
 
 	_, cited := lintCitations(t)
 
-	defined := make([]string, 0, len(buildTestCLI(t).Describe().Flags))
-	for _, flag := range buildTestCLI(t).Describe().Flags {
+	defined := make([]string, 0, len(cited))
+	flags := buildTestCLI(t).Describe().Flags
+	for _, flag := range flags {
 		defined = append(defined, "--"+flag.Name)
 	}
 

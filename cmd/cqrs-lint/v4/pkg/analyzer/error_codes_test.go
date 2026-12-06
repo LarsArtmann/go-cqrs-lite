@@ -127,21 +127,16 @@ func requireNoError(t *testing.T, err error) {
 }
 
 func TestErrorCodes_ConfigDirResolveFailed(t *testing.T) {
-	home, err := os.Getwd()
-	requireNoError(t, err)
-
 	gone := filepath.Join(t.TempDir(), "gone")
 	requireNoError(t, os.Mkdir(gone, 0o755))
-	t.Cleanup(func() { _ = os.Chdir(home) })
-	requireNoError(t, os.Chdir(gone))
+	t.Chdir(gone)
 	requireNoError(t, os.RemoveAll(gone))
 
 	if _, err := os.Getwd(); err == nil {
 		t.Fatal("the working directory must be gone for this path to be reachable")
 	}
 
-	_, err = LoadParentRulesConfig(".")
-	if err == nil {
+	if _, err := LoadParentRulesConfig("."); err == nil {
 		t.Fatal("LoadParentRulesConfig = nil error, want a resolve error")
 	}
 

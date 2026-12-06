@@ -69,8 +69,6 @@ func TestErrorCodes(t *testing.T) {
 }
 
 func testErrorCodesMain(t *testing.T) {
-	t.Parallel()
-
 	findings := []finding.Finding{{Severity: finding.SeverityError}}
 	err := shouldExitWithError(&AppConfig{}, findings)
 	assertCode(t, err, "cqrs_lint.findings_with_errors", errorfamily.Rejection)
@@ -140,8 +138,6 @@ func withClosedStdout(t *testing.T, fn func() error) error {
 }
 
 func testErrorCodesScope(t *testing.T) {
-	t.Parallel()
-
 	_, err := buildContextForScope("bogus", ".")
 	assertCode(t, err, "cqrs_lint.invalid_scope_value", errorfamily.Rejection)
 
@@ -338,11 +334,6 @@ func mkdirAll(t *testing.T, dir string) {
 func deleteCwd(t *testing.T) {
 	t.Helper()
 
-	old, err := os.Getwd()
-	if err != nil {
-		t.Fatal(err)
-	}
-
 	gone := filepath.Join(t.TempDir(), "gone")
 	if err := os.Mkdir(gone, 0o700); err != nil {
 		t.Fatal(err)
@@ -353,6 +344,4 @@ func deleteCwd(t *testing.T) {
 	if err := os.Remove(gone); err != nil {
 		t.Fatal(err)
 	}
-
-	t.Cleanup(func() { _ = os.Chdir(old) })
 }
