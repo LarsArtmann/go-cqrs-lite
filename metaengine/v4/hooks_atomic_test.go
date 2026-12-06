@@ -18,10 +18,7 @@ func TestHooks_SwapWhileServing(t *testing.T) {
 
 	var serving sync.WaitGroup
 
-	serving.Add(1)
-
-	go func() {
-		defer serving.Done()
+	serving.Go(func() {
 
 		ctx := context.Background()
 
@@ -35,7 +32,7 @@ func TestHooks_SwapWhileServing(t *testing.T) {
 			_, _ = store.Execute(roleFindItem{ID: "x"})
 			_ = store.Apply(ctx, "roleItemCreated", roleItemCreated{ID: "x", Name: "x"})
 		}
-	}()
+	})
 
 	for range 50 {
 		RecordTrace(store, &buf).Close()

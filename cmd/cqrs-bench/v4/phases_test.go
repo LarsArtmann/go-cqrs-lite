@@ -59,7 +59,7 @@ func TestPhaseDocs_MetricNamesExist(t *testing.T) {
 			continue
 		}
 
-		for _, name := range strings.Fields(phase.metrics) {
+		for name := range strings.FieldsSeq(phase.metrics) {
 			if !slices.Contains(known, name) {
 				t.Errorf("phase %q lists metric %q, which benchkit never emits", phase.name, name)
 			}

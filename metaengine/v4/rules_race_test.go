@@ -26,10 +26,7 @@ func TestRules_ConcurrentReplanAndRegistration(t *testing.T) {
 
 	var replanner sync.WaitGroup
 
-	replanner.Add(1)
-
-	go func() {
-		defer replanner.Done()
+	replanner.Go(func() {
 
 		for i := 0; ; i++ {
 			select {
@@ -40,7 +37,7 @@ func TestRules_ConcurrentReplanAndRegistration(t *testing.T) {
 
 			_ = store.Replan(ctx)
 		}
-	}()
+	})
 
 	for i := range 12 {
 		q := Query[roleFindItem, roleItem](

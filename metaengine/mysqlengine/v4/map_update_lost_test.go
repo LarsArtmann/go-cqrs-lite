@@ -34,10 +34,8 @@ func TestMySQLEngine_MapUpdateMissingKeySerializes(t *testing.T) {
 		)
 
 		for range 2 {
-			wg.Add(1)
 
-			go func() {
-				defer wg.Done()
+			wg.Go(func() {
 				<-start
 
 				for range perGoroutine {
@@ -58,7 +56,7 @@ func TestMySQLEngine_MapUpdateMissingKeySerializes(t *testing.T) {
 						return
 					}
 				}
-			}()
+			})
 		}
 
 		close(start)

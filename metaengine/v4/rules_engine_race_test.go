@@ -25,10 +25,8 @@ func TestRules_ConcurrentReplansReadAssignedEngine(t *testing.T) {
 	)
 
 	for range 4 {
-		wg.Add(1)
 
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 
 			for range 25 {
 				if err := store.Replan(ctx); err != nil {
@@ -36,7 +34,7 @@ func TestRules_ConcurrentReplansReadAssignedEngine(t *testing.T) {
 					return
 				}
 			}
-		}()
+		})
 	}
 
 	wg.Wait()

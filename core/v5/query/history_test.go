@@ -8,7 +8,6 @@ import (
 	errorfamily "github.com/larsartmann/go-error-family"
 
 	"github.com/larsartmann/go-cqrs-lite/core/v5/id"
-	"github.com/larsartmann/go-cqrs-lite/core/v5/metadata"
 	"github.com/larsartmann/go-cqrs-lite/core/v5/query"
 	"github.com/larsartmann/go-cqrs-lite/core/v5/record"
 )
@@ -190,7 +189,7 @@ func TestForActor_MatchesTheStructuralActor(t *testing.T) {
 	t.Parallel()
 
 	bot := record.Actor{Kind: record.ActorBot, Raw: "indexer"}
-	structural := query.Metadata{Tracing: metadata.Tracing{Actor: bot}}
+	structural := query.Metadata{Actor: bot}
 	journal := &journalFake{records: []*query.PersistedQuery{
 		recordedQuery(t, "Reindex", query.WithUserID(id.NewUserID())),
 	}}
