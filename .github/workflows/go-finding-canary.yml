@@ -4,9 +4,11 @@
 # the released tag, so an upstream regression or breaking change surfaces here
 # (a small weekly fire) instead of at the next release bump (a big surprise).
 #
-# NOTE: the scheduled leg ran red for four consecutive weeks (2026-10-12 →
-# 2026-11-09) on a broken relative path (../ vs ../../) before this file was
-# fixed — if it is red again, check the checkout path first, then whether a
+# NOTE: the relative checkout path has broken twice. The scheduled leg ran red
+# 2026-10-12 to 2026-11-09 on ../ vs ../../, and 2026-11-16 to 2026-12-07 on
+# ../../ vs ../../../ after the module directory moved to cmd/cqrs-lint/v4.
+# The checkout sits at $GITHUB_WORKSPACE/go-finding-master, three levels above
+# cmd/cqrs-lint/v4. If the job is red, check that path first, then whether a
 # pin-behavior test legitimately caught upstream drift.
 #
 # The replace directives point every go-finding module at one master checkout
@@ -52,6 +54,7 @@ jobs:
           MASTER="$(cd ../../../go-finding-master && pwd)"
           go mod edit \
             -replace=github.com/larsartmann/go-finding="$MASTER" \
+            -replace=github.com/larsartmann/go-finding/toolsdk="$MASTER/toolsdk" \
             -replace=github.com/larsartmann/go-finding/pipeline="$MASTER/pipeline"
           go mod tidy
 
