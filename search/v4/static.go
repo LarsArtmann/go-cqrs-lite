@@ -80,7 +80,7 @@ func (ix *StaticIndex) WriteFile(path string) error {
 		return errorfamily.NewRejection("search.nil_index", "there is no index to write; build one first")
 	}
 
-	encoded, err := json.Marshal(ix, jsontext.WithIndentPrefix(""), jsontext.WithIndent("  "))
+	encoded, err := json.Marshal(ix, jsontext.WithIndentPrefix(""), jsontext.WithIndent("  "), json.Deterministic(true))
 	if err != nil {
 		return errorfamily.Wrap(err, errorfamily.Corruption, "search.static_encode",
 			"the static index could not be encoded; nothing was written")

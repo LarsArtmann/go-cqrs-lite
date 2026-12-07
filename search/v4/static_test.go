@@ -40,7 +40,7 @@ func TestBuildStaticIndex(t *testing.T) {
 	if _, empty := index.Items[1].Fields["body"]; empty {
 		t.Fatal("an empty value was emitted")
 	}
-	encoded, err := json.Marshal(index)
+	encoded, err := json.Marshal(index, json.Deterministic(true))
 	if err != nil {
 		t.Fatal(err)
 	}

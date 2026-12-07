@@ -139,7 +139,7 @@ func corpusCases() []corpusCase {
 
 func TestConformanceCorpusGolden(t *testing.T) {
 	corpus := corpus{Version: 1, Cases: corpusCases()}
-	encoded, err := json.Marshal(corpus, jsontext.WithIndentPrefix(""), jsontext.WithIndent("  "))
+	encoded, err := json.Marshal(corpus, jsontext.WithIndentPrefix(""), jsontext.WithIndent("  "), json.Deterministic(true))
 	if err != nil {
 		t.Fatal(err)
 	}
