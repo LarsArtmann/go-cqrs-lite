@@ -112,7 +112,14 @@ func deploymentStores(deployment system.DeploymentConfig) (map[catalog.DataStore
 	}
 
 	for _, instance := range deployment.Instances {
-		if !knownInstanceRole(instance.Role) {
+		if !slices.Contains([]system.InstanceRole{
+			system.RoleSourceOfTruth,
+			system.RoleEvents,
+			system.RoleCommands,
+			system.RoleQueries,
+			system.RoleSnapshots,
+			system.RoleProjections,
+		}, instance.Role) {
 			return nil, errorfamily.WrapRejectionf(
 				ErrInvalidDeployment, "systemcatalog.invalid_deployment",
 				"instance role %q is not a system.InstanceRole", instance.Role)

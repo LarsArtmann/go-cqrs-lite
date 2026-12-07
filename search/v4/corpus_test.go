@@ -2,7 +2,8 @@ package search_test
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -138,7 +139,7 @@ func corpusCases() []corpusCase {
 
 func TestConformanceCorpusGolden(t *testing.T) {
 	corpus := corpus{Version: 1, Cases: corpusCases()}
-	encoded, err := json.MarshalIndent(corpus, "", "  ")
+	encoded, err := json.Marshal(corpus, jsontext.WithIndentPrefix(""), jsontext.WithIndent("  "))
 	if err != nil {
 		t.Fatal(err)
 	}

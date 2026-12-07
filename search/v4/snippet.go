@@ -1,6 +1,9 @@
 package search
 
-import "strings"
+import (
+	"slices"
+	"strings"
+)
 
 // DefaultSnippetRadius is the number of characters kept on each side of the
 // first match when Snippet is called with radius 0.
@@ -80,7 +83,7 @@ func markTerms(runes []rune, terms []string) ([]bool, int, int) {
 		}
 
 		for i := 0; i+len(needle) <= len(folded); i++ {
-			if !runesEqual(folded[i:i+len(needle)], needle) {
+			if !slices.Equal(folded[i:i+len(needle)], needle) {
 				continue
 			}
 
@@ -104,15 +107,7 @@ func markTerms(runes []rune, terms []string) ([]bool, int, int) {
 }
 
 // runesEqual compares two rune slices.
-func runesEqual(a, b []rune) bool {
-	for i := range b {
-		if a[i] != b[i] {
-			return false
-		}
-	}
-
-	return true
-}
+func runesEqual(a, b []rune) bool { return slices.Equal(a, b) }
 
 // snapStart moves a cut start backward to the word boundary before it when
 // the cut lands inside a word, so the first word is whole.
