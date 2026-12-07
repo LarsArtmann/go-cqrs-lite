@@ -162,10 +162,12 @@ func f() {
 `)
 
 	var sel *ast.SelectStmt
-	ast.Inspect(file, func(n ast.Node) {
+	ast.Inspect(file, func(n ast.Node) bool {
 		if s, ok := n.(*ast.SelectStmt); ok {
 			sel = s
 		}
+
+		return true
 	})
 	if sel == nil {
 		t.Fatalf("parsed test source contains no select statement")
