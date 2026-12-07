@@ -60,6 +60,18 @@ package cqrs
 
 	// max_open_conns raises the database/sql pool ceiling (0 = engine default).
 	max_open_conns?: int & >=0
+
+	// cell_versioning enables ADR-0141 temporal versioned cells on this
+	// engine (issue #131); absent leaves the engine unversioned.
+	cell_versioning?: #CellVersioningConfig
+}
+
+#CellVersioningConfig: {
+	// keeps at most the newest N versions per cell (0 = unlimited, 1 = latest-only)
+	max_versions?: int & >=0
+
+	// drops versions older than this duration relative to each write, as a Go duration string (for example "720h"); empty or "0s" = unlimited
+	max_age?: string
 }
 
 #MaterializedView: {
