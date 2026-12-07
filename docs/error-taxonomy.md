@@ -112,7 +112,6 @@ errorfamily.Classify(err) // => Conflict
 | ErrRetryExhausted     | Infrastructure | `middleware.retry_exhausted`                       |
 | ErrValidationFailed   | Rejection      | `middleware.validation_failed`                     |
 
-- Unreferenced named errors (dead-sentinel candidates): `ErrMeterRequired`
 - 20 of 27 codes are inline mints (no named sentinel)
 
 ### graph/v4
@@ -153,7 +152,6 @@ errorfamily.Classify(err) // => Conflict
 | errSinkUnknownProp           | Rejection      | `graph.sink.unknown_prop`             |
 | errSinkWrongKeyProp          | Rejection      | `graph.sink.wrong_key_prop`           |
 
-- Unreferenced named errors (dead-sentinel candidates): `ErrPathNotFound`, `errEmptyEdgeType`, `errEmptyKeyProp`, `errEmptyLabel`, `errNilDriver`, `errNilHandler`, `errNoName`, `errSchemaNoNodeTypes`
 - 5 of 33 codes are inline mints (no named sentinel)
 
 ### storage/v4/relational
@@ -219,7 +217,6 @@ errorfamily.Classify(err) // => Conflict
 | -                            | Rejection  | `relational.unknown_table`                |
 | -                            | Rejection  | `relational.unsupported_operator`         |
 
-- Unreferenced named errors (dead-sentinel candidates): `errRelationalNilDB`, `errRelationalNilDialect`, `errRelationalNilHandler`, `errRelationalNoName`, `errSchemaNoTables`, `errSchemaTableNoColumns`, `errSchemaTableNoName`, `errSinkEmptyRow`
 - 36 of 58 codes are inline mints (no named sentinel)
 
 ### projectionhost/v4
@@ -270,7 +267,7 @@ errorfamily.Classify(err) // => Conflict
 | ErrLeaseNotHeld | Orchestration  | `claiming.lease_not_held` |
 | -               | Infrastructure | `claiming.stamp_lease`    |
 
-- Unreferenced named errors (dead-sentinel candidates): `ErrLeaseNotHeld`, `ErrUnsupported`
+- Unreferenced named errors (dead-sentinel candidates): `ErrLeaseNotHeld`
 - 1 of 2 codes are inline mints (no named sentinel)
 
 ### queue/v4
@@ -280,7 +277,7 @@ errorfamily.Classify(err) // => Conflict
 | ErrDanglingDep  | Rejection     | `queue.dangling_dep`   |
 | ErrLeaseNotHeld | Orchestration | `queue.lease_not_held` |
 
-- Unreferenced named errors (dead-sentinel candidates): `ErrDanglingDep`, `ErrDuplicateID`, `ErrEmptyType`, `ErrInvalidTransition`, `ErrLeaseNotHeld`, `ErrNoTaskDue`, `ErrNotFound`, `errObservationAbandoned`
+- Unreferenced named errors (dead-sentinel candidates): `ErrDuplicateID`
 
 ### watermill/v4
 
@@ -389,7 +386,6 @@ errorfamily.Classify(err) // => Conflict
 | -                     | Infrastructure | `pebble.write_checkpoint`          |
 | -                     | Infrastructure | `pebble.write_snapshot`            |
 
-- Unreferenced named errors (dead-sentinel candidates): `ErrNilDatabase`
 - 63 of 67 codes are inline mints (no named sentinel)
 
 ### core/event
@@ -464,7 +460,7 @@ errorfamily.Classify(err) // => Conflict
 | -                     | Corruption     | `command.typed_store.encode_batch` |
 | -                     | Infrastructure | `command.typed_store.load`         |
 
-- Unreferenced named errors (dead-sentinel candidates): `ErrCommandNotFound`, `ErrDispatcherClosed`, `ErrDuplicateCommand`, `ErrStoreClosed`, `ErrTypeAssertion`, `errNilBusSubscribeAll`
+- Unreferenced named errors (dead-sentinel candidates): `ErrCommandNotFound`, `ErrStoreClosed`
 - 6 of 17 codes are inline mints (no named sentinel)
 
 ### core/query
@@ -486,7 +482,7 @@ errorfamily.Classify(err) // => Conflict
 | -                   | Corruption     | `query.typed_store.encode` |
 | -                   | Infrastructure | `query.typed_store.load`   |
 
-- Unreferenced named errors (dead-sentinel candidates): `ErrDispatcherClosed`, `ErrDuplicateQuery`, `ErrJournalRequired`, `ErrQueryNotFound`, `ErrStoreClosed`, `ErrTypeAssertion`
+- Unreferenced named errors (dead-sentinel candidates): `ErrQueryNotFound`, `ErrStoreClosed`
 - 6 of 14 codes are inline mints (no named sentinel)
 
 ### storage/v4/view
@@ -524,7 +520,6 @@ errorfamily.Classify(err) // => Conflict
 | -                        | Rejection      | `storage.view.unsupported_operator`        |
 | -                        | Rejection      | `storage.view.validate_mapper`             |
 
-- Unreferenced named errors (dead-sentinel candidates): `errMapperColumnsRequired`, `errMapperScanRowRequired`, `errMapperTableRequired`
 - 22 of 30 codes are inline mints (no named sentinel)
 
 ### stack
@@ -614,7 +609,7 @@ errorfamily.Classify(err) // => Conflict
 | -                    | Infrastructure | `turso_preset.wire_local_bundle`        |
 | -                    | Infrastructure | `turso_preset.wire_sync_bundle`         |
 
-- Unreferenced named errors (dead-sentinel candidates): `ErrEmpty`, `ErrMissingCheckpoint`, `ErrMissingEventStore`, `ErrMissingJournal`, `ErrMissingProjection`, `ErrMissingPublisher`, `ErrMissingQueryStore`, `ErrMissingReadModels`, `ErrMissingSubscriber`, `ErrNoDatabase`
+- Unreferenced named errors (dead-sentinel candidates): `ErrMissingPublisher`, `ErrNoDatabase`
 - 70 of 82 codes are inline mints (no named sentinel)
 
 ### deriver/v4
@@ -624,7 +619,6 @@ errorfamily.Classify(err) // => Conflict
 | ErrDepthExceeded | Orchestration | `deriver.depth_exceeded` |
 | ErrNilDispatcher | Rejection     | `deriver.nil_dispatcher` |
 
-- Unreferenced named errors (dead-sentinel candidates): `ErrNilDispatcher`
 
 ### storage/v4 (SQL facade)
 
@@ -761,7 +755,7 @@ errorfamily.Classify(err) // => Conflict
 | -                        | Rejection      | `storage.view.unsupported_operator`        |
 | -                        | Rejection      | `storage.view.validate_mapper`             |
 
-- Unreferenced named errors (dead-sentinel candidates): `ErrClosed`, `ErrNilDB`, `ErrVersionMismatch`, `errMapperColumnsRequired`, `errMapperScanRowRequired`, `errMapperTableRequired`, `errRelationalNilDB`, `errRelationalNilDialect`, `errRelationalNilHandler`, `errRelationalNoName`, `errSchemaNoTables`, `errSchemaTableNoColumns`, `errSchemaTableNoName`, `errSinkEmptyRow`
+- Unreferenced named errors (dead-sentinel candidates): `ErrVersionMismatch`
 - 115 of 130 codes are inline mints (no named sentinel)
 
 ### metaengine/v4
@@ -793,7 +787,7 @@ errorfamily.Classify(err) // => Conflict
 | ErrVectorDimensionMismatch   | Rejection     | `metaengine.vector_dimension_mismatch`           |
 | ErrVerifyDrift               | Corruption    | `metaengine.verify_drift`                        |
 
-- Unreferenced named errors (dead-sentinel candidates): `ErrCollectionCountMismatch`, `ErrDuplicateEvent`, `ErrLayoutConflict`, `ErrNoEventLog`, `ErrNoQueryDecls`, `ErrPlannedColumnTypeMismatch`, `ErrVersionConflict`, `errCannotInferADT`, `errEdgeRemoval`, `errNoEngine`, `errNoQuery`, `errNotBinaryVector`, `errSSENoFlusher`, `errUndirectedGraph`, `errUnsupportedCounterOps`, `errUnsupportedCounterReads`, `errUnsupportedGraphOps`, `errUnsupportedGraphReads`, `errUnsupportedLogOps`, `errUnsupportedLogReads`, `errUnsupportedMapOps`, `errUnsupportedMultiReads`, `errUnsupportedMultimapOps`, `errUnsupportedSearchOps`, `errUnsupportedSearchReads`, `errUnsupportedSetOps`, `errUnsupportedSpatialOps`, `errUnsupportedSpatialReads`, `errUnsupportedVectorFilters`, `errUnsupportedVectorOps`, `errUnsupportedVectorReads`
+- Unreferenced named errors (dead-sentinel candidates): `ErrDuplicateEvent`, `ErrPlannedColumnTypeMismatch`
 - 16 of 24 codes are inline mints (no named sentinel)
 
 <!-- generate-error-taxonomy:end -->
