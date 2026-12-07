@@ -207,35 +207,3 @@ func TestScoreTermsIsDeterministic(t *testing.T) {
 		t.Fatalf("ScoreTerms = %v, %v then %v, %v; want the same positive score and true twice", first, ok, second, okAgain)
 	}
 }
-
-func TestProbeZeroWeight(t *testing.T) {
-	title := func(n Note) string { return n.Title }
-	spec := search.Spec[Note]{Fields: []search.Field[Note]{{Name: "title", Value: title}}}
-	score, ok := search.ScoreTerms(spec, Note{Title: "Invoice"}, []string{"invoice"})
-	t.Logf("PROBE ScoreTerms zero weight: score=%v ok=%v", score, ok)
-	score, ok = search.Score(spec, search.Request{Query: "invoice"}, Note{Title: "Invoice"})
-	t.Logf("PROBE Score zero weight: score=%v ok=%v", score, ok)
-	index, err := search.New(spec, search.NoEngine(), notes())
-	if err != nil {
-		t.Fatal(err)
-	}
-	result, err := index.Search(context.Background(), search.Request{Query: "invoice"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Logf("PROBE Index.Search zero weight: total=%d ids=%v", result.TotalCount, ids(result.Data))
-	static, err := search.BuildStaticIndex(spec, nil, func(n Note) string { return n.ID })
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Logf("PROBE BuildStaticIndex zero weight: fields=%+v", static.Fields)
-}
-
-func TestProbeEmptyTerm(t *testing.T) {
-	score, ok := search.ScoreTerms(testSpec(), Note{Title: "Holiday"}, []string{""})
-	t.Logf("PROBE empty term: score=%v ok=%v", score, ok)
-	terms, _ := search.Tokenize(`"`)
-	t.Logf("PROBE Tokenize quote: terms=%#v", terms)
-	neg := search.Snippet(strings.Repeat("x", 200)+"needle", "needle", -1)
-	t.Logf("PROBE negative radius: %d segments, first=%q", len(neg), neg[0].Text)
-}
