@@ -42,28 +42,14 @@ func newPolicyViolation(scope, path string, v policy.Violation) policyViolation 
 		Where:   v.Where,
 		Reason:  v.Reason,
 		Class:   v.Class,
-		Message: violationText(v),
+		Message: plainText(v),
 		source:  v,
 	}
 }
 
-// violationText renders a violation as the sentence the CLI prints: the
-// message, preceded by the plain text of the cause chain, without the
-// error-family prefix.
-func violationText(err error) string {
-	e, ok := errors.AsType[*errorfamily.Error](err)
-	if !ok {
-		return err.Error()
-	}
-
-	if cause := e.Cause(); cause != nil {
-		return plainText(cause) + " " + e.Message()
-	}
-
-	return e.Message()
-}
-
-// plainText renders err without the error-family prefix, cause first.
+// plainText renders an error as the sentence the CLI prints: the plain text
+// of the cause chain followed by the message, without the error-family
+// prefix; a non errorfamily error renders as err.Error().
 func plainText(err error) string {
 	e, ok := errors.AsType[*errorfamily.Error](err)
 	if !ok {
