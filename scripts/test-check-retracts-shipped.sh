@@ -153,7 +153,7 @@ check "gate exits nonzero on a retract no twin-form tag ships" test "$rc" -ne 0
 check "gate names the twin-form newest tag" bash -c "printf '%s' \"\$0\" | grep -q 'missing from lib/v2.0.0'" "$out"
 check "gate no longer says NO tags for a twin-form module" bash -c "! printf '%s' \"\$0\" | grep -q 'NO tags'" "$out"
 
-echo "━━━ Test 6: module moved after its tag (go.mod at lib/go.mod there) → PASS ━━━"
+echo "━━━ Test 6: module moved after its tag (dir-form tag lib/v2/v2.0.1, go.mod at lib/go.mod there) → PASS ━━━"
 mkdir -p "$TMPROOT/t6/lib"
 cat >"$TMPROOT/t6/go.mod" <<'EOF'
 module github.com/example/fixture
