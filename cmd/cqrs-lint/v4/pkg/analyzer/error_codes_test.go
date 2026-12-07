@@ -136,7 +136,8 @@ func TestErrorCodes_ConfigDirResolveFailed(t *testing.T) {
 		t.Fatal("the working directory must be gone for this path to be reachable")
 	}
 
-	if _, err := LoadParentRulesConfig("."); err == nil {
+	_, err := LoadParentRulesConfig(".")
+	if err == nil {
 		t.Fatal("LoadParentRulesConfig = nil error, want a resolve error")
 	}
 

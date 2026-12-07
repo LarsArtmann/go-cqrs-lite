@@ -7,6 +7,8 @@
 #
 # A package that legitimately got slower needs a fresh --update, which
 # prints every accepted delta — never hand-edit a number.
+# 2026-12-07: cmd/cqrs-lint/v4/pkg/policy and search/v4 rows added from a
+#   scoped --update (--json on those two packages); every other row unchanged.
 github.com/larsartmann/go-cqrs-lite/benchkit/v4	180.49
 github.com/larsartmann/go-cqrs-lite/catalog/v4	0.014
 github.com/larsartmann/go-cqrs-lite/catalog/v4/architecture	0.188
@@ -36,6 +38,7 @@ github.com/larsartmann/go-cqrs-lite/cmd/cqrs-gen/v4	0.017
 github.com/larsartmann/go-cqrs-lite/cmd/cqrs-lint/v4	96.744
 github.com/larsartmann/go-cqrs-lite/cmd/cqrs-lint/v4/pkg/analyzer	0.488
 github.com/larsartmann/go-cqrs-lite/cmd/cqrs-lint/v4/pkg/fix	0.006
+github.com/larsartmann/go-cqrs-lite/cmd/cqrs-lint/v4/pkg/policy	0.029
 github.com/larsartmann/go-cqrs-lite/cmd/cqrs-lint/v4/pkg/rules	3.534
 github.com/larsartmann/go-cqrs-lite/cmd/cqrs-lint/v4/pkg/rules/adoption	1.298
 github.com/larsartmann/go-cqrs-lite/cmd/cqrs-lint/v4/pkg/rules/api	0.116
@@ -139,6 +142,7 @@ github.com/larsartmann/go-cqrs-lite/scheduling/engine/v4	0.012
 github.com/larsartmann/go-cqrs-lite/scheduling/sqlstore/v4	12.176
 github.com/larsartmann/go-cqrs-lite/scheduling/v4	1.012
 github.com/larsartmann/go-cqrs-lite/schema/v4	0.033
+github.com/larsartmann/go-cqrs-lite/search/v4	0.242
 github.com/larsartmann/go-cqrs-lite/signing/v4	0.019
 github.com/larsartmann/go-cqrs-lite/signing/v4/internal/testutil	0
 github.com/larsartmann/go-cqrs-lite/signing/v4/multisig	0.019
