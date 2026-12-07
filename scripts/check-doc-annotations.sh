@@ -55,7 +55,10 @@ BANNER_RE='RESOLVED-BY-ROUTING|ARCHIVED\.|CLOSED|PROPOSED→EXECUTED|KEEP-LIVE'
 # than practice and flagged five honestly-bannered archives nightly.
 # Anchored to the blockquote+bold banner position so prose bold (e.g. a
 # phase table's **EXECUTED**) never satisfies the marker.
-BANNER_LINE_RE='^> ?\*\*(RESOLVED(-BY[- ]? ?ROUTING)?|ARCHIVED|EXECUTED|SUPERSEDED|ANNOTATED|RULED|ROUTED|POINT-IN-TIME|DONE|FIXED)'
+# 2026-12-07: the 16th docs-health pass wrote title-case `Archived <date>
+# (...):` banners on 122 archived reports; the gate flagged all of them
+# nightly until the form was anchored here (banner position only).
+BANNER_LINE_RE='^> ?\*\*((RESOLVED(-BY[- ]? ?ROUTING)?|ARCHIVED|EXECUTED|SUPERSEDED|ANNOTATED|RULED|ROUTED|POINT-IN-TIME|DONE|FIXED)|Archived [0-9]{4}-[0-9]{2}-[0-9]{2})'
 
 has_marker() {
 	grep -qE "$BANNER_RE" "$1" && return 0
@@ -172,6 +175,30 @@ self_test() {
 		echo "  ✓ PASS: EXECUTED/RULED banner verbs accepted"
 	else
 		echo "  ✗ FAIL: banner-verb widening not effective (rc=$rc)"
+		local bad=1
+	fi
+
+	# Title-case archive banners (2026-12-07 widening): `Archived <date>`
+	# counts only in banner position; prose bold elsewhere must fail.
+	printf '# r\n> **Archived 2026-11-19 (16th docs-health pass):** resolved snapshot\n' \
+		>"$tmp/docs/status/archived/archived-banner.md"
+	printf '# r\nSummary: **Archived 2026-11-19** earlier, prose bold only.\n' \
+		>"$tmp/docs/status/archived/prose-archived.md"
+	CHECK_DOCS_ROOT="$tmp" CHECK_DOCS_BASELINE="$tmp/baseline.txt" "$0" >/dev/null 2>&1
+	rc=$?
+	if [[ $rc == 1 ]]; then
+		echo "  ✓ PASS: title-case prose bold still fails (anchoring holds)"
+	else
+		echo "  ✗ FAIL: prose **Archived <date>** satisfied the marker - anchor broken (rc=$rc)"
+		local bad=1
+	fi
+	printf 'docs/status/archived/prose-archived.md\n' >>"$tmp/baseline.txt"
+	CHECK_DOCS_ROOT="$tmp" CHECK_DOCS_BASELINE="$tmp/baseline.txt" "$0" >/dev/null 2>&1
+	rc=$?
+	if [[ $rc == 0 ]]; then
+		echo "  ✓ PASS: title-case Archived <date> banner accepted"
+	else
+		echo "  ✗ FAIL: title-case archive banner not accepted (rc=$rc)"
 		local bad=1
 	fi
 

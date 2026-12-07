@@ -48,8 +48,8 @@ jobs:
         working-directory: cmd/cqrs-lint/v4
         run: |
           # actions/checkout path is relative to $GITHUB_WORKSPACE, so from
-          # cmd/cqrs-lint/v4 the sibling checkout lives two levels up.
-          MASTER="$(cd ../../go-finding-master && pwd)"
+          # cmd/cqrs-lint/v4 the sibling checkout lives three levels up.
+          MASTER="$(cd ../../../go-finding-master && pwd)"
           go mod edit \
             -replace=github.com/larsartmann/go-finding="$MASTER" \
             -replace=github.com/larsartmann/go-finding/pipeline="$MASTER/pipeline"
