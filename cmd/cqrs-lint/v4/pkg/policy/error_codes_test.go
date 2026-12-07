@@ -85,7 +85,7 @@ func errorCodeViolationCases() []errorCodeCase {
 	}
 }
 
-func theOneViolation(t *testing.T, c errorCodeConfig) (error, Kind) {
+func theOneViolation(t *testing.T, c errorCodeConfig) (Kind, error) {
 	t.Helper()
 
 	all := Violations(c.disabled, c.reasons, c.overrides, c.waivers, c.waived)
@@ -98,7 +98,7 @@ func theOneViolation(t *testing.T, c errorCodeConfig) (error, Kind) {
 		t.Fatalf("Check = %v, want the listed violation %v", first, all[0])
 	}
 
-	return first, all[0].Kind
+	return all[0].Kind, first
 }
 
 func assertPolicyRejection(t *testing.T, err error, code string, sentinels ...error) {
@@ -160,7 +160,7 @@ func TestErrorCodes_Violations(t *testing.T) {
 		t.Run(fmt.Sprintf("%s/%d", tc.kind, i), func(t *testing.T) {
 			t.Parallel()
 
-			err, kind := theOneViolation(t, tc.cfg)
+			kind, err := theOneViolation(t, tc.cfg)
 			if kind != tc.kind {
 				t.Errorf("kind = %s, want %s", kind, tc.kind)
 			}
