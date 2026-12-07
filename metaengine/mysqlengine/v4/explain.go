@@ -65,6 +65,7 @@ func (e *mysqlEngine) ExplainAggregateQuery(
 	writeAggregateSelect(&b, e, opts)
 
 	columns := make([]string, 0, 3+len(opts.Specs))
+
 	columns = append(columns, opts.Column, opts.Distinct, opts.GroupBy)
 	for _, s := range opts.Specs {
 		columns = append(columns, s.Column)

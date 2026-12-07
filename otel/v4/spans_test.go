@@ -201,7 +201,10 @@ func TestEndWithError_NilError_LeavesSpanClean(t *testing.T) {
 }
 
 func spanAttributeMap(attrs []attribute.KeyValue) map[string]any {
-	return lo.SliceToMap(attrs, func(attr attribute.KeyValue) (string, any) { return string(attr.Key), attr.Value.AsInterface() })
+	return lo.SliceToMap(
+		attrs,
+		func(attr attribute.KeyValue) (string, any) { return string(attr.Key), attr.Value.AsInterface() },
+	)
 }
 
 func eventAttribute(events []sdktrace.Event, name, key string) (string, bool) {
