@@ -104,7 +104,7 @@ package cqrs
 
 	// engine names a single engine; engines lists a mixed pool
 	// (projections). Mutually exclusive.
-	engine?: string
+	engine?:  string
 	engines?: [...string]
 
 	// durability: "strict" (fsync every commit), "normal" (crash-safe,
@@ -153,18 +153,18 @@ deployment: #DeploymentConfig
 standard: #DeploymentConfig & {
 	instances: [
 		{
-			role:   "source-of-truth"
-			engine: "primary"
+			role:        "source-of-truth"
+			engine:      "primary"
 			collections: ["events", "commands", "queries", "snapshots", "checkpoints"]
 		},
 		{
-			role:   "queries"
-			engine: "primary"
+			role:        "queries"
+			engine:      "primary"
 			collections: ["queries"]
 		},
 		{
-			role: "projections"
-			engines: [for name, _ in standard.engines {name}]
+			role:        "projections"
+			engines:     [for name, _ in standard.engines {name}]
 			collections: ["projections"]
 		},
 	]
