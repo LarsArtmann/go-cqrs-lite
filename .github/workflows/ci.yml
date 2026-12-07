@@ -91,7 +91,11 @@ jobs:
           # harness is cold-cache bound — 2026-11-06 all three breached a
           # 30s floor on a slow shared runner while the tree was green
           # locally.
-          TEST_RUNTIME_FACTOR=3 TEST_RUNTIME_FLOOR=60 nix run .#check-test-runtime
+          # Floor raised 60 to 90 on 2026-12-07 after stack/mysql/v4 (69.8s)
+          # and stack/postgres/v4 (70.6s) breached the 60s floor on run
+          # 47862246537 attempt 1 with zero test failures (fresh-runner
+          # container start-up is 40 to 70 seconds).
+          TEST_RUNTIME_FACTOR=3 TEST_RUNTIME_FLOOR=90 nix run .#check-test-runtime
 
       - name: Test with race detector
         run: nix run .#test-race

@@ -156,7 +156,7 @@ func FuzzScore(f *testing.F) {
 		spec := testSpec()
 		normalized, err := search.Request{Query: query}.Normalize(0)
 		if err != nil {
-			t.Skip()
+			t.Skip("fuzz input does not normalize to a valid request, so there is nothing to score")
 		}
 		first, _ := search.Score(spec, normalized, Note{Title: title, Body: body})
 		second, _ := search.Score(spec, normalized, Note{Title: title, Body: body})
