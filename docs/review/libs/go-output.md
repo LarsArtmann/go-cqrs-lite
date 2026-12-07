@@ -1,6 +1,8 @@
 # go-output — Utilization Audit · go-cqrs-lite
 
 > Audited 2026-11-22 · Library `github.com/larsartmann/go-output` @ 90fb2a6 (latest local tag v0.38.7) · Consumer go-cqrs-lite @ feec9bc74 · Group G4
+>
+> **Citation re-point (2026-12-07):** the 2026-11-26 cqrs-bench rework (commit `0b4d58409`) split `cmd/cqrs-bench/v4/factory.go`, `run_render.go` and the 423-line `render.go` into `backend_*.go`, `render_*.go`, `output.go`, `formats.go` and `config.go`. Every citation into `cmd/cqrs-bench/v4` below now points at the reworked files; the findings themselves were NOT re-audited against the rework.
 
 **Verdict:** UNDERUSED-SEVERE
 **Score:** 4.5/11 capabilities fully leveraged = 41% (low)
@@ -60,16 +62,20 @@ production dep budgets (`nix run .#check-arch`).
 
 Import sites and what they call:
 
-- cqrs-bench: `cmd/cqrs-bench/v4/render.go:12-15` (root, delimited, markdown,
-  table), `cmd/cqrs-bench/v4/run_render.go:8-10`,
-  `cmd/cqrs-bench/v4/layout.go:13-14`,
-  `cmd/cqrs-bench/v4/render_variation.go:6`. Surface: `output.NewTable` (render.go:109, 309,
-  334, 423…), `gotable.Write(..., WithColorMode(output.ColorModeAuto))`
-  (render.go:72, 284, 394; cmd/cqrs-bench/v4/run_render.go:28;
-  cmd/cqrs-bench/v4/layout.go:212),
-  `delimited.WriteCSV`/`WriteTSV` (render.go:88-94, 293-299, 402-408;
-  cmd/cqrs-bench/v4/run_render.go:65-71), `markdown.Render(..., ColorModeNever)`
-  (render.go:52), `output.ColorModeAuto.ShouldColor()` (render.go:38).
+- cqrs-bench: `cmd/cqrs-bench/v4/render.go:11-13` (root, markdown, table),
+  `cmd/cqrs-bench/v4/render_run.go:8-9` (root, delimited),
+  `cmd/cqrs-bench/v4/layout.go:13`, `cmd/cqrs-bench/v4/output.go:11`,
+  `cmd/cqrs-bench/v4/render_variation.go:6`. Surface: `output.NewTable`
+  (`cmd/cqrs-bench/v4/render_compare.go:66`,
+  `cmd/cqrs-bench/v4/render_soak.go:50`, `cmd/cqrs-bench/v4/render_sweep.go:49`,
+  `cmd/cqrs-bench/v4/render_run.go:99-110`, `cmd/cqrs-bench/v4/layout.go:281`),
+  `gotable.Write(..., WithColorMode(...))` (`cmd/cqrs-bench/v4/render.go:47`),
+  `delimited.WriteCSV`/`WriteTSV` (`cmd/cqrs-bench/v4/render_compare.go:41-45`,
+  `cmd/cqrs-bench/v4/render_soak.go:28-32`,
+  `cmd/cqrs-bench/v4/render_sweep.go:29-33`,
+  `cmd/cqrs-bench/v4/render_run.go:52-56`), `markdown.Render(..., ColorModeNever)`
+  (`cmd/cqrs-bench/v4/render.go:57`), `output.ColorModeAuto.ShouldColor()`
+  (`cmd/cqrs-bench/v4/output.go:28`).
 - cqrs-lint: `cmd/cqrs-lint/v4/output.go:24-25` (root, table),
   `output_grouping.go:13-14`, `scorecard_render.go:8-9`, `commands.go:12`.
   Surface: `output.NewTableBuilder` (output.go:97, 122, 136;
@@ -87,12 +93,12 @@ format renderers, so raw ANSI codes are used here", output.go:6-8).
 
 | #  | Capability (module)                                               | Grade    | Evidence / reason                                                                                                                                                                                                                                                                                                                   |
 | -- | ----------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1  | Core data model: `Table`/builders, build-freeze-render (root)     | **Full** | `output.NewTable` across `cmd/cqrs-bench/v4/render.go:102-423`; `NewTableBuilder` across `cmd/cqrs-lint/v4/output.go:97-149`                                                                                                                                                                                                        |
-| 2  | ColorMode/TTY/NO_COLOR/CI detection (root)                        | **Full** | `output.ParseColorMode` (`cmd/cqrs-lint/v4/output.go:35-42`), `ColorModeAuto.ShouldColor()` (`cmd/cqrs-bench/v4/render.go:38`)                                                                                                                                                                                                      |
+| 1  | Core data model: `Table`/builders, build-freeze-render (root)     | **Full** | `output.NewTable` across `cmd/cqrs-bench/v4/render_compare.go:66`, `cmd/cqrs-bench/v4/render_soak.go:50`, `cmd/cqrs-bench/v4/render_sweep.go:49`; `NewTableBuilder` across `cmd/cqrs-lint/v4/output.go:97-149`                                                                                                                                                                                                        |
+| 2  | ColorMode/TTY/NO_COLOR/CI detection (root)                        | **Full** | `output.ParseColorMode` (`cmd/cqrs-lint/v4/output.go:35-42`), `ColorModeAuto.ShouldColor()` (`cmd/cqrs-bench/v4/output.go:28`)                                                                                                                                                                                                      |
 | 3  | Terminal tables (`table`)                                         | **Full** | `gotable.Write` ×5 sites in bench; `table.Render` ×4 sites in lint                                                                                                                                                                                                                                                                  |
-| 4  | CSV/TSV (`delimited`)                                             | **Full** | `WriteCSV`/`WriteTSV` (bench render.go:88-94), `RenderCSV`/`RenderTSV` (lint output_grouping.go:91-99)                                                                                                                                                                                                                              |
-| 5  | Validated `Format` enum for CLI `--format` flags (root)           | Missed   | library ships `ParseFormat` + `Supports` exactly for this (go-output/README.md:73-79); bench instead hand-rolls 9 string constants + `resolveFormat` (`cmd/cqrs-bench/v4/render.go:22-47`), lint hand-rolls per-command vocabularies + `validateFormatFlag` (`cmd/cqrs-lint/v4/output.go:47-66`, cmd/cqrs-lint/v4/formats.go:13-16) |
-| 6  | Markdown tables (`markdown`)                                      | Partial  | bench renders via `markdown.Render` but post-processes away the leading border pipe (`cmd/cqrs-bench/v4/render.go:48-61`); lint pins no markdown and hand-rolls two emitters instead: scorecard (`cmd/cqrs-lint/v4/scorecard_render.go:209-286`) and grouped findings (`cmd/cqrs-lint/v4/output_grouping.go:75-88,278-290`)         |
+| 4  | CSV/TSV (`delimited`)                                             | **Full** | `WriteCSV`/`WriteTSV` (bench `cmd/cqrs-bench/v4/render_compare.go:41-45`), `RenderCSV`/`RenderTSV` (lint output_grouping.go:91-99)                                                                                                                                                                                                                              |
+| 5  | Validated `Format` enum for CLI `--format` flags (root)           | Missed   | library ships `ParseFormat` + `Supports` exactly for this (go-output/README.md:73-79); bench instead hand-rolls 9 string constants + per-command vocabularies with `validateFormat` (`cmd/cqrs-bench/v4/render.go:19-29`, `cmd/cqrs-bench/v4/formats.go:15-46`), lint hand-rolls per-command vocabularies + `validateFormatFlag` (`cmd/cqrs-lint/v4/output.go:47-66`, cmd/cqrs-lint/v4/formats.go:13-16) |
+| 6  | Markdown tables (`markdown`)                                      | Partial  | bench renders via `markdown.Render` but post-processes away the leading border pipe (`cmd/cqrs-bench/v4/render.go:54-63`); lint pins no markdown and hand-rolls two emitters instead: scorecard (`cmd/cqrs-lint/v4/scorecard_render.go:209-286`) and grouped findings (`cmd/cqrs-lint/v4/output_grouping.go:75-88,278-290`)         |
 | 7  | ASCII trees (`tree`)                                              | Missed   | no import anywhere; lint's `--group module`/`aggregate` findings and bench's layout/sweep hierarchies are flat tables                                                                                                                                                                                                               |
 | 8  | D2 diagrams (`d2`)                                                | Missed   | `catalog/v4/d2/` hand-rolls 633 lines of D2 DSL via `strings.Builder` (`catalog/v4/d2/connections.go:23-46`, `services.go:12-40`); catalog/v4 pins no go-output at all                                                                                                                                                              |
 | 9  | Per-format escaping (`escape`)                                    | Missed   | `escape.D2()` exists (go-output/FEATURES.md:221); catalog's exporter hand-rolls `sanitizeID` + `%q` quoting (`catalog/v4/d2/connections.go:221`, `services.go:84-327`)                                                                                                                                                              |
@@ -101,7 +107,7 @@ format renderers, so raw ANSI codes are used here", output.go:6-8).
 | 12 | XML/HTML/AsciiDoc (`markup`)                                      | N/A      | docserver HTML is templ + templ-components doctrine; no XML/AsciiDoc consumer exists                                                                                                                                                                                                                                                |
 | 13 | JSON/YAML/TOML/JSONL of table/tree/graph shapes (`serialization`) | N/A      | the tools' JSON is typed domain structs via `encoding/json/v2` (`benchkit/v4/report_json.go:44`, `cmd/doc-check/v4/json_report.go:4`) — correct tool; flip trigger: a tabular JSON/YAML export of findings or bench tables                                                                                                          |
 | 14 | Interactive HTML DAG (`daghtml`)                                  | N/A      | docserver renders diagrams via the D2SVG hook + templ; no demand for the JS/CSS asset bundle                                                                                                                                                                                                                                        |
-| 15 | NOM real-time progress (`nom`)                                    | Missed   | bench hand-rolls a heartbeat/phase progress reporter (`benchkit/v4/progress.go:53-151`, wired via `cmd/cqrs-bench/v4/flags.go:95-104`) — dependency trees, activity counts, and timing estimates are exactly nom's product (go-output/README.md:139)                                                                                |
+| 15 | NOM real-time progress (`nom`)                                    | Missed   | bench hand-rolls a heartbeat/phase progress reporter (`benchkit/v4/progress.go:53-151`, wired via `cmd/cqrs-bench/v4/config.go:123-125` (flag `cmd/cqrs-bench/v4/flags.go:37`)) — dependency trees, activity counts, and timing estimates are exactly nom's product (go-output/README.md:139)                                                                                |
 | 16 | Cross-shape projections (Table↔Tree↔Graph)                        | N/A      | no conversion need today; every producer has exactly one output shape                                                                                                                                                                                                                                                               |
 
 Score derivation: rows N=16, N/A rows 11–14 and 16 → **A=11**. Full=4
@@ -127,15 +133,16 @@ Score derivation: rows N=16, N/A rows 11–14 and 16 → **A=11**. Full=4
    pin.** Scorecard markdown (`cmd/cqrs-lint/v4/scorecard_render.go:209-286`)
    and grouped-findings markdown (`cmd/cqrs-lint/v4/output_grouping.go:278-290`)
    are `strings.Builder`/`fmt.Fprintf` tables; cqrs-bench demonstrates the
-   library path (`cmd/cqrs-bench/v4/render.go:51-61`). One of the two
+   library path (`cmd/cqrs-bench/v4/render.go:54-63`). One of the two
    approaches is redundant; today it is the library's.
 3. **Every tool hand-rolls the `Format` enum.** Bench's nine format
-   constants + `resolveFormat` (`cmd/cqrs-bench/v4/render.go:22-47`) and
+   constants + per-command vocabularies with `validateFormat`
+   (`cmd/cqrs-bench/v4/render.go:19-29`, `cmd/cqrs-bench/v4/formats.go:15-46`) and
    lint's four per-command vocabularies + `validateFormatFlag`
    (`cmd/cqrs-lint/v4/formats.go:13-16`, output.go:47-66) re-create
    `output.ParseFormat`/`Format.Supports` with strings, so vocabulary drift
    between tools is possible and the auto/table/text TTY fallback logic is
-   duplicated (render.go:36-47).
+   duplicated (`cmd/cqrs-bench/v4/output.go:27-28`).
 4. **NOM progress re-invented at 160 lines.** `benchkit/v4/progress.go`
    implements heartbeat, phase begin/end, and debounced printing — nom's
    dependency-tree + O(1) summary-bar product (go-output/README.md:139)
@@ -184,7 +191,7 @@ duplicating an owned one.
 2. **Pin `go-output/markdown` in cqrs-lint and delete the two hand-rolled
    emitters** (high): `scorecard_render.go:209-286` and
    `output_grouping.go:278-290` collapse to `markdown.Render` calls; the
-   bench TrimPrefix quirk (render.go:57-59) should be reported upstream so
+   bench TrimPrefix quirk (`cmd/cqrs-bench/v4/render.go:62-63`) should be reported upstream so
    both tools share one markdown shape.
 3. **Adopt the `Format` enum for `--format` flags** (medium): replace
    bench's constants and lint's vocabularies with `output.ParseFormat` +
