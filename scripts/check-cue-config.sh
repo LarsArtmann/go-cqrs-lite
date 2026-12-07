@@ -29,16 +29,19 @@ repo_root="$(git rev-parse --show-toplevel 2>/dev/null)" || {
 cd "$repo_root" || exit 1
 
 config_root="${CUE_CONFIG_ROOT:-$repo_root}"
+# module directory moved under system/v4 on 2026-11-10 - every path derives
+# from this one variable since 2026-12-07
+module_dir="system/v4"
 cue_bin="${CUE_BIN:-cue}"
 
-config_cue="$config_root/system/config.cue"
-fixture="$config_root/system/testdata/standard-fixture.cue"
-golden="$config_root/system/testdata/standard-topology.golden.yaml"
-triple="$config_root/system/testdata/standard-instance-triple.json"
-dep_fixture="$config_root/system/testdata/deployment-fixture.cue"
-dep_golden="$config_root/system/testdata/deployment-explicit.golden.yaml"
-dep_golden_json="$config_root/system/testdata/deployment-explicit.golden.json"
-go_sources=("$config_root/system/config_types.go" "$config_root/system/engine_config.go")
+config_cue="$config_root/$module_dir/config.cue"
+fixture="$config_root/$module_dir/testdata/standard-fixture.cue"
+golden="$config_root/$module_dir/testdata/standard-topology.golden.yaml"
+triple="$config_root/$module_dir/testdata/standard-instance-triple.json"
+dep_fixture="$config_root/$module_dir/testdata/deployment-fixture.cue"
+dep_golden="$config_root/$module_dir/testdata/deployment-explicit.golden.yaml"
+dep_golden_json="$config_root/$module_dir/testdata/deployment-explicit.golden.json"
+go_sources=("$config_root/$module_dir/config_types.go" "$config_root/$module_dir/engine_config.go")
 
 fail() {
 	echo "check-cue-config: FAIL: $*" >&2
@@ -118,20 +121,20 @@ self_test() {
 	fixture_dir="$(mktemp -d /tmp/cue-config-fixture.XXXXXX)" || return 1
 	trap 'rm -rf "$fixture_dir"' RETURN
 
-	mkdir -p "$fixture_dir/system/testdata"
-	cp "$repo_root/system/config.cue" "$fixture_dir/system/"
-	cp "$fixture" "$fixture_dir/system/testdata/"
-	cp "$golden" "$fixture_dir/system/testdata/"
-	cp "$triple" "$fixture_dir/system/testdata/"
-	cp "$dep_fixture" "$fixture_dir/system/testdata/"
-	cp "$dep_golden" "$fixture_dir/system/testdata/"
-	cp "$dep_golden_json" "$fixture_dir/system/testdata/"
-	cp "${go_sources[@]}" "$fixture_dir/system/"
+	mkdir -p "$fixture_dir/$module_dir/testdata"
+	cp "$repo_root/$module_dir/config.cue" "$fixture_dir/$module_dir/"
+	cp "$fixture" "$fixture_dir/$module_dir/testdata/"
+	cp "$golden" "$fixture_dir/$module_dir/testdata/"
+	cp "$triple" "$fixture_dir/$module_dir/testdata/"
+	cp "$dep_fixture" "$fixture_dir/$module_dir/testdata/"
+	cp "$dep_golden" "$fixture_dir/$module_dir/testdata/"
+	cp "$dep_golden_json" "$fixture_dir/$module_dir/testdata/"
+	cp "${go_sources[@]}" "$fixture_dir/$module_dir/"
 
 	local fails=0
 	expect_fail() { # name, mutation-cmd
 		local name="$1" cmd="$2"
-		cp "$fixture_dir/system/config.cue" "$fixture_dir/.config.cue.bak"
+		cp "$fixture_dir/$module_dir/config.cue" "$fixture_dir/.config.cue.bak"
 		eval "$cmd"
 		if CUE_CONFIG_ROOT="$fixture_dir" CUE_BIN="$cue_bin" "$0" >/dev/null 2>&1; then
 			echo "self-test: $name: expected failure, got success" >&2
@@ -139,7 +142,7 @@ self_test() {
 		else
 			echo "self-test: $name: caught (expected)"
 		fi
-		mv "$fixture_dir/.config.cue.bak" "$fixture_dir/system/config.cue"
+		mv "$fixture_dir/.config.cue.bak" "$fixture_dir/$module_dir/config.cue"
 	}
 
 	cue_ok || {
@@ -148,19 +151,19 @@ self_test() {
 	}
 
 	expect_fail "cue-field-removed" \
-		"sed -i 's/^[[:space:]]*max_open_conns?:.*$//' '$fixture_dir/system/config.cue'"
+		"sed -i 's/^[[:space:]]*max_open_conns?:.*$//' '$fixture_dir/$module_dir/config.cue'"
 	expect_fail "cue-field-added" \
-		"printf 'bogus_field?: int\n' >> '$fixture_dir/system/config.cue'"
+		"printf 'bogus_field?: int\n' >> '$fixture_dir/$module_dir/config.cue'"
 	expect_fail "go-tag-added" \
-		"printf 'type driftProbe struct{ Bogus string \`koanf:\"bogus\"\` }\n' >> '$fixture_dir/system/engine_config.go'"
+		"printf 'type driftProbe struct{ Bogus string \`koanf:\"bogus\"\` }\n' >> '$fixture_dir/$module_dir/engine_config.go'"
 	expect_fail "golden-corrupted" \
-		"sed -i 's/role: source-of-truth/role: events/' '$fixture_dir/system/testdata/standard-topology.golden.yaml'"
+		"sed -i 's/role: source-of-truth/role: events/' '$fixture_dir/$module_dir/testdata/standard-topology.golden.yaml'"
 	expect_fail "triple-corrupted" \
-		"sed -i 's/\"events\",/\"bogus\",/' '$fixture_dir/system/testdata/standard-instance-triple.json'"
+		"sed -i 's/\"events\",/\"bogus\",/' '$fixture_dir/$module_dir/testdata/standard-instance-triple.json'"
 	expect_fail "deployment-golden-corrupted" \
-		"sed -i 's/durability: strict/durability: relaxed/' '$fixture_dir/system/testdata/deployment-explicit.golden.yaml'"
+		"sed -i 's/durability: strict/durability: relaxed/' '$fixture_dir/$module_dir/testdata/deployment-explicit.golden.yaml'"
 	expect_fail "deployment-golden-json-corrupted" \
-		"sed -i 's/\"source-of-truth\",/\"bogus\",/' '$fixture_dir/system/testdata/deployment-explicit.golden.json'"
+		"sed -i 's/\"source-of-truth\",/\"bogus\",/' '$fixture_dir/$module_dir/testdata/deployment-explicit.golden.json'"
 
 	[ "$fails" -eq 0 ] || exit 1
 	echo "self-test: OK (7 fault injections caught)"
