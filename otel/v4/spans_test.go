@@ -11,8 +11,9 @@ import (
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 
-	cqrsotel "github.com/larsartmann/go-cqrs-lite/otel/v4"
 	"github.com/samber/lo"
+
+	cqrsotel "github.com/larsartmann/go-cqrs-lite/otel/v4"
 )
 
 func newSpanRecorderProvider() (*sdktrace.TracerProvider, *tracetest.SpanRecorder) {

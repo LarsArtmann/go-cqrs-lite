@@ -19,7 +19,6 @@ func TestHooks_SwapWhileServing(t *testing.T) {
 	var serving sync.WaitGroup
 
 	serving.Go(func() {
-
 		ctx := context.Background()
 
 		for {

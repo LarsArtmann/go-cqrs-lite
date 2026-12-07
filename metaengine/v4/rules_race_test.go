@@ -27,7 +27,6 @@ func TestRules_ConcurrentReplanAndRegistration(t *testing.T) {
 	var replanner sync.WaitGroup
 
 	replanner.Go(func() {
-
 		for i := 0; ; i++ {
 			select {
 			case <-stop:

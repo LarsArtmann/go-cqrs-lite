@@ -18,9 +18,7 @@ func subscribeAgainstClose(t *testing.T, subscribe func() error, closeBus func()
 	var wg sync.WaitGroup
 
 	for range 4 {
-
 		wg.Go(func() {
-
 			for range 50 {
 				_ = subscribe()
 			}

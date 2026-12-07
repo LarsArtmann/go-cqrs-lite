@@ -25,9 +25,7 @@ func TestRules_ConcurrentReplansReadAssignedEngine(t *testing.T) {
 	)
 
 	for range 4 {
-
 		wg.Go(func() {
-
 			for range 25 {
 				if err := store.Replan(ctx); err != nil {
 					failed <- err
