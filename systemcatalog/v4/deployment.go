@@ -158,17 +158,6 @@ func deploymentStores(deployment system.DeploymentConfig) (map[catalog.DataStore
 	return stores, nil
 }
 
-func knownInstanceRole(role system.InstanceRole) bool {
-	return slices.Contains([]system.InstanceRole{
-		system.RoleSourceOfTruth,
-		system.RoleEvents,
-		system.RoleCommands,
-		system.RoleQueries,
-		system.RoleSnapshots,
-		system.RoleProjections,
-	}, role)
-}
-
 func serviceOf(cat *catalog.Catalog, serviceID catalog.ServiceID) catalog.Service {
 	for _, svc := range cat.Services {
 		if svc.ID == serviceID {

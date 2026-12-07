@@ -106,9 +106,6 @@ func markTerms(runes []rune, terms []string) ([]bool, int, int) {
 	return marked, first, matchEnd
 }
 
-// runesEqual compares two rune slices.
-func runesEqual(a, b []rune) bool { return slices.Equal(a, b) }
-
 // snapStart moves a cut start backward to the word boundary before it when
 // the cut lands inside a word, so the first word is whole.
 func snapStart(runes []rune, start int) int {

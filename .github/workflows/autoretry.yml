@@ -1,7 +1,8 @@
 # One automatic retry for infrastructure-transient failures, plus a FLAKY
 # classification for what the retry hid.
 #
-# Retry policy: when CI or Nightly Gates fails on attempt 1, re-run ONLY the
+# Retry policy: when CI, Benchmarks, or Nightly Gates fails on attempt 1, re-run ONLY the
+# Benchmarks is covered: its Benchmark Regression Detection noise gate fails on shared-runner noise (write_throughput CoV 12.9 percent on run 47839226290 with no benchmark code change) and the gate itself recommends a re-run.
 # failed jobs once. The attempt==1 guard is the loop bound — a second failure
 # stands, so genuinely broken code gets no extra chances and billing sees at
 # most one extra partial run.
@@ -16,7 +17,7 @@ name: Autoretry
 
 on:
   workflow_run:
-    workflows: [CI, Nightly Gates]
+    workflows: [CI, Benchmarks, Nightly Gates]
     types: [completed]
 
 permissions:
