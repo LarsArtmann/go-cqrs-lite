@@ -89,7 +89,7 @@ type pendingPeers struct {
 }
 
 func newPendingPeers(peers []*peerConn) *pendingPeers {
-	p := &pendingPeers{
+	p := &pendingPeers{ //nolint:exhaustruct_v5 // a zero sync.Mutex is ready to use
 		peers: make(map[*peerConn]struct{}, len(peers)),
 	}
 
