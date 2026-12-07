@@ -60,33 +60,29 @@ func (b *CommandBus) ensureSubscriptionLocked() {
 
 func (b *CommandBus) runCommandLoop(ctx context.Context, msgs <-chan *message.Message) {
 	for {
-		select {
-		case msg, ok := <-msgs:
-			if !ok {
-				return
-			}
-
-			cmd, decodeErr := MessageToCommand(b.topic, msg)
-			//art-dupl:accept deliberate asymmetric twin of event_bus_internals.go runEventLoop (load-bearing Ack/Nack rationale comments differ)
-			if decodeErr != nil {
-				b.logger.ErrorContext(ctx, "watermill: decode command message failed",
-					"error", decodeErr)
-				msg.Ack()
-
-				continue
-			}
-
-			if dispatchErr := b.dispatchLocal(ctx, cmd); dispatchErr != nil {
-				b.logger.ErrorContext(ctx, "watermill: dispatch command failed",
-					"command_type", cmd.Type(), "error", dispatchErr)
-				msg.Ack()
-
-				continue
-			}
-
-			msg.Ack()
-		case <-ctx.Done():
+		msg, ok := <-msgs
+		if !ok {
 			return
 		}
+
+		cmd, decodeErr := MessageToCommand(b.topic, msg)
+		//art-dupl:accept deliberate asymmetric twin of event_bus_internals.go runEventLoop (load-bearing Ack/Nack rationale comments differ)
+		if decodeErr != nil {
+			b.logger.ErrorContext(ctx, "watermill: decode command message failed",
+				"error", decodeErr)
+			msg.Ack()
+
+			continue
+		}
+
+		if dispatchErr := b.dispatchLocal(ctx, cmd); dispatchErr != nil {
+			b.logger.ErrorContext(ctx, "watermill: dispatch command failed",
+				"command_type", cmd.Type(), "error", dispatchErr)
+			msg.Ack()
+
+			continue
+		}
+
+		msg.Ack()
 	}
 }
