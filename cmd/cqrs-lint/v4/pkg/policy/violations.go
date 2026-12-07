@@ -8,11 +8,11 @@ import (
 	errorfamily "github.com/larsartmann/go-error-family"
 )
 
-type lockedFault struct{}
+type lockedRuleError struct{}
 
-func (lockedFault) Error() string { return plainText(Err) + ": " + plainText(ErrLocked) }
+func (lockedRuleError) Error() string { return plainText(Err) + ": " + plainText(ErrLocked) }
 
-func (lockedFault) Is(target error) bool { return target == Err || target == ErrLocked }
+func (lockedRuleError) Is(target error) bool { return target == Err || target == ErrLocked }
 
 // Kind names the class of an owner-policy violation, so a census or a report
 // can tally without parsing the message.
@@ -185,7 +185,7 @@ func waiverNoReason(id string) *Violation {
 		Rule:  id,
 		Where: "owner-waiver for " + id,
 		err: errorfamily.WrapRejectionf(
-			lockedFault{},
+			lockedRuleError{},
 			"cqrs_lint.policy_waiver_no_reason",
 			"%s: owner-waiver needs a reason",
 			id,
@@ -203,7 +203,7 @@ func waiverExpiry(id, until string) (Kind, error) {
 	day, err := time.Parse("2006-01-02", strings.TrimSpace(until))
 	if err != nil {
 		return KindWaiverBadUntil, errorfamily.WrapRejectionf(
-			lockedFault{},
+			lockedRuleError{},
 			"cqrs_lint.policy_waiver_bad_until",
 			"%s: owner-waiver until %q is not a date (want YYYY-MM-DD)",
 			id, until,
@@ -213,7 +213,7 @@ func waiverExpiry(id, until string) (Kind, error) {
 	today := time.Date(Now().Year(), Now().Month(), Now().Day(), 0, 0, 0, 0, time.UTC)
 	if day.Before(today) {
 		return KindWaiverExpired, errorfamily.WrapRejectionf(
-			lockedFault{},
+			lockedRuleError{},
 			"cqrs_lint.policy_waiver_expired",
 			"%s: owner-waiver expired on %s. Re-litigate the fallback: enable the rule, or record a new waiver with a reason the owner accepted",
 			id,
@@ -263,7 +263,7 @@ func lockedDisableFault(id string, lr lockedRule) *Violation {
 		Rule:  id,
 		Where: "rules.disable",
 		err: errorfamily.WrapRejectionf(
-			lockedFault{},
+			lockedRuleError{},
 			"cqrs_lint.policy_locked_disable",
 			"%s (%s) is disabled: %s (ADR-0170). Remove it from rules.disable, or record an owner waiver: {\"policy\":{\"owner-waivers\":[{\"rule\":%q,\"reason\":\"...\",\"until\":\"YYYY-MM-DD\"}]}}",
 			id,
@@ -282,7 +282,7 @@ func waivedNoReasonFault(id string) *Violation {
 		Rule:  id,
 		Where: "rules.disable-reasons",
 		err: errorfamily.WrapRejectionf(
-			lockedFault{},
+			lockedRuleError{},
 			"cqrs_lint.policy_waived_no_reason",
 			"%s is disabled under an owner waiver but rules.disable-reasons has no entry for it. Record the accepted reason there too",
 			id,
@@ -309,7 +309,7 @@ func lockedDemotions(overrides map[string]string) []Violation {
 				Rule:  normalizeRuleID(id),
 				Where: "rules.severity-overrides",
 				err: errorfamily.WrapRejectionf(
-					lockedFault{},
+					lockedRuleError{},
 					"cqrs_lint.policy_locked_demotion",
 					"%s is demoted to info by rules.severity-overrides: that is a disable by another name. Remove the override",
 					normalizeRuleID(id),

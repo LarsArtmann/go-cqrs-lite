@@ -132,9 +132,11 @@ func backendSummaries(pick func(backendSpec) string) []string {
 // backendHelp is the "Backends:" block of the long description: one line
 // per backend, aliases included.
 func backendHelp() string {
-	lines := []string{"Backends:"}
+	registry := backendRegistry()
+	lines := make([]string, 1, len(registry)+1)
+	lines[0] = "Backends:"
 
-	for _, spec := range backendRegistry() {
+	for _, spec := range registry {
 		line := fmt.Sprintf("  %-13s %s", spec.name, spec.summary)
 		if len(spec.aliases) > 0 {
 			line += " (aliases: " + strings.Join(spec.aliases, ", ") + ")"

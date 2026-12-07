@@ -204,10 +204,9 @@ func scoreCosts(profile metaengine.EngineProfile) (layoutCosts, error) {
 	var costs layoutCosts
 
 	for _, cost := range metaengine.ScoreLayouts(profile) {
-		switch cost.Option {
-		case metaengine.LayoutEmbed:
+		if cost.Option == metaengine.LayoutEmbed {
 			costs.embed = cost
-		case metaengine.LayoutNormalize:
+		} else if cost.Option == metaengine.LayoutNormalize {
 			costs.norm = cost
 		}
 	}

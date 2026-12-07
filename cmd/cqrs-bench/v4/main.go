@@ -120,9 +120,11 @@ func longDescription() string {
 
 // profilesHelp is the "Profiles:" block of the long description.
 func profilesHelp() string {
-	lines := []string{"Profiles:"}
+	names := profileNames()
+	lines := make([]string, 1, len(names)+1)
+	lines[0] = "Profiles:"
 
-	for _, name := range profileNames() {
+	for _, name := range names {
 		profile, _ := profileByName(name)
 		lines = append(lines, fmt.Sprintf("  %-13s %s streams x %s events = %s events, %d goroutines",
 			profile.Name, fmtInt(profile.Streams), fmtInt(profile.EventsPerStream),

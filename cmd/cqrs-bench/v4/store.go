@@ -260,6 +260,7 @@ func newFileSite(path, warmupName string, calls storeCalls) (*storeSite, error) 
 				if err := removeStoreFile(path); err != nil {
 					return "", err
 				}
+			case storeReopened:
 			}
 
 			return path, nil

@@ -7,13 +7,13 @@ import (
 	errorfamily "github.com/larsartmann/go-error-family"
 )
 
-type refusedReasonFault struct{}
+type refusedClassError struct{}
 
-func (refusedReasonFault) Error() string {
+func (refusedClassError) Error() string {
 	return plainText(Err) + ": " + plainText(ErrRefused)
 }
 
-func (refusedReasonFault) Is(target error) bool {
+func (refusedClassError) Is(target error) bool {
 	return target == Err || target == ErrRefused
 }
 
@@ -134,7 +134,7 @@ func refusedFault(rule, where, reason, class, detail string) *Violation {
 // refusedReasonError renders a refused reason with the way out.
 func refusedReasonError(where, reason, class, detail string) error {
 	return errorfamily.WrapRejectionf(
-		refusedReasonFault{},
+		refusedClassError{},
 		"cqrs_lint.policy_refused_reason",
 		"in %s: %q cites the refused class %q (%s). State what makes the rule inapplicable without that argument, or enable the rule",
 		where,
