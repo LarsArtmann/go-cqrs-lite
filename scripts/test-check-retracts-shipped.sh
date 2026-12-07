@@ -172,7 +172,7 @@ git -C "$TMPROOT/t6" config user.email t@example.com
 git -C "$TMPROOT/t6" config user.name t
 git -C "$TMPROOT/t6" add -A
 git -C "$TMPROOT/t6" commit -qm old-layout
-git -C "$TMPROOT/t6" -c tag.gpgSign=false -c tag.forceSignAnnotated=false tag lib/v2.0.1
+git -C "$TMPROOT/t6" -c tag.gpgSign=false -c tag.forceSignAnnotated=false tag lib/v2/v2.0.1
 mkdir -p "$TMPROOT/t6/lib/v2"
 git -C "$TMPROOT/t6" mv lib/go.mod lib/v2/go.mod
 out="$(cd "$TMPROOT/t6" && bash "$GATE" 2>&1)" && rc=0 || rc=$?
