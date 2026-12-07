@@ -59,7 +59,10 @@ func f() {
 		ast.Walk(w, file)
 
 		if w.hit != nil {
-			t.Fatalf("Visit recorded %v, want no hit: the timeout arm of a for-select is skipped", callCalleeName(t, w.hit))
+			t.Fatalf(
+				"Visit recorded %v, want no hit: the timeout arm of a for-select is skipped",
+				callCalleeName(t, w.hit),
+			)
 		}
 	})
 
