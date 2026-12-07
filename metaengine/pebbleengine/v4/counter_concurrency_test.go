@@ -23,10 +23,8 @@ func TestPebbleCounterIncrement_ConcurrentIsNotLost(t *testing.T) {
 	var wg sync.WaitGroup
 
 	for range goroutines {
-		wg.Add(1)
 
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 
 			for range perGoroutine {
 				if err := cb.CounterIncrement(t.Context(), "counters", metaengine.Delta{"c": 1}); err != nil {
@@ -35,7 +33,7 @@ func TestPebbleCounterIncrement_ConcurrentIsNotLost(t *testing.T) {
 					return
 				}
 			}
-		}()
+		})
 	}
 
 	wg.Wait()

@@ -8,7 +8,6 @@ import (
 	"github.com/a-h/templ"
 	"github.com/larsartmann/templ-components/layout"
 	"github.com/larsartmann/templ-components/navigation"
-	"github.com/larsartmann/templ-components/utils"
 )
 
 // NavLink is one consumer-provided entry of the docs navigation rendered by
@@ -134,7 +133,7 @@ func (t pageTheme) navProps(brand, docsPrefix, currentPath, nonce string) naviga
 	}
 
 	return navigation.SimpleNavProps{
-		BaseProps:   utils.BaseProps{Nonce: nonce},
+		Nonce:       nonce,
 		BrandText:   brand,
 		BrandHref:   cmp.Or(t.brandHref, docsPrefix),
 		Links:       links,

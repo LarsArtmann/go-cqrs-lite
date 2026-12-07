@@ -313,7 +313,7 @@ func missingContractProperties(t *testing.T, css, golden []byte) []string {
 	}
 
 	missing := []string{}
-	for _, name := range strings.Split(strings.TrimSpace(string(golden)), "\n") {
+	for name := range strings.SplitSeq(strings.TrimSpace(string(golden)), "\n") {
 		if name == "" {
 			continue
 		}

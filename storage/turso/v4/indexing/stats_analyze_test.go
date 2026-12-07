@@ -26,7 +26,7 @@ func TestStats_RowEstAfterAnalyze(t *testing.T) {
 			t.Fatalf("%s: %v", stmt, err)
 		}
 	}
-	for i := 0; i < 50; i++ {
+	for range 50 {
 		if _, err := db.ExecContext(ctx, "INSERT INTO stat_probe (a, b) VALUES (?, ?)", "a", "b"); err != nil {
 			t.Fatalf("insert: %v", err)
 		}

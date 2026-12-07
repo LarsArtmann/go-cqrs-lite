@@ -241,8 +241,7 @@ func TestHost_LiveHandlerRetiredWhenWorkerFails(t *testing.T) {
 		t.Fatalf("Register: %v", err)
 	}
 
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
+	ctx := t.Context()
 
 	if err := host.Start(ctx); err != nil {
 		t.Fatalf("Start: %v", err)
@@ -295,8 +294,7 @@ func TestHost_LiveHandlerRetiredOnRestart(t *testing.T) {
 		t.Fatalf("Register: %v", err)
 	}
 
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
+	ctx := t.Context()
 
 	if err := host.Start(ctx); err != nil {
 		t.Fatalf("Start: %v", err)
