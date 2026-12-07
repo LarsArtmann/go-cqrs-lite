@@ -97,24 +97,39 @@ func TestDefaultFieldWeightIsTheWeightOfAnUnweightedField(t *testing.T) {
 			t.Parallel()
 
 			spec := search.Spec[Note]{Fields: []search.Field[Note]{{Name: "title", Weight: tc.declared, Value: title}}}
-			index, err := search.BuildStaticIndex(spec, []Note{{ID: "n1", Title: "Invoice"}}, func(n Note) string { return n.ID })
+			index, err := search.BuildStaticIndex(
+				spec,
+				[]Note{{ID: "n1", Title: "Invoice"}},
+				func(n Note) string { return n.ID },
+			)
 			if err != nil {
 				t.Fatalf("BuildStaticIndex: %v", err)
 			}
 
 			published := index.Fields[0].Weight
 			if published != tc.want {
-				t.Fatalf("a field declared with Weight %v is published with weight %v, want %v", tc.declared, published, tc.want)
+				t.Fatalf(
+					"a field declared with Weight %v is published with weight %v, want %v",
+					tc.declared,
+					published,
+					tc.want,
+				)
 			}
 
 			client := make([]search.Field[search.StaticItem], 0, len(index.Fields))
 			for _, field := range index.Fields {
 				client = append(client, search.Field[search.StaticItem]{
-					Name: field.Name, Weight: field.Weight, Value: func(item search.StaticItem) string { return item.Fields[field.Name] },
+					Name:   field.Name,
+					Weight: field.Weight,
+					Value:  func(item search.StaticItem) string { return item.Fields[field.Name] },
 				})
 			}
 
-			score, ok := search.ScoreTerms(search.Spec[search.StaticItem]{Fields: client}, index.Items[0], []string{"invoice"})
+			score, ok := search.ScoreTerms(
+				search.Spec[search.StaticItem]{Fields: client},
+				index.Items[0],
+				[]string{"invoice"},
+			)
 			if !ok || math.Abs(score-3*tc.want) > 1e-9 {
 				t.Fatalf("a client scoring the published fields got %v, %v; want %v, true", score, ok, 3*tc.want)
 			}
@@ -147,8 +162,14 @@ func TestDefaultSnippetRadiusIsTheWindowOfRadiusZero(t *testing.T) {
 	}{
 		{"Snippet with radius 0", func() []search.Segment { return search.Snippet(text, "needle", 0) }},
 		{"Snippet with the default radius", func() []search.Segment { return search.Snippet(text, "needle", radius) }},
-		{"SnippetTerms with radius 0", func() []search.Segment { return search.SnippetTerms(text, []string{"needle"}, 0) }},
-		{"SnippetTerms with the default radius", func() []search.Segment { return search.SnippetTerms(text, []string{"needle"}, radius) }},
+		{
+			"SnippetTerms with radius 0",
+			func() []search.Segment { return search.SnippetTerms(text, []string{"needle"}, 0) },
+		},
+		{
+			"SnippetTerms with the default radius",
+			func() []search.Segment { return search.SnippetTerms(text, []string{"needle"}, radius) },
+		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -179,7 +200,13 @@ func TestScoreTerms(t *testing.T) {
 		{"a body match scores with the body weight", []string{"invoice"}, Note{Body: "invoice"}, 0.2 * 3, true},
 		{"the terms are folded", []string{"INVOICE"}, Note{Title: "invoice"}, 3, true},
 		{"the score sums the terms", []string{"big", "invoice"}, Note{Title: "Big Invoice"}, 2 + 2, true},
-		{"an item without the term scores zero and does not match", []string{"invoice"}, Note{Title: "Holiday"}, 0, false},
+		{
+			"an item without the term scores zero and does not match",
+			[]string{"invoice"},
+			Note{Title: "Holiday"},
+			0,
+			false,
+		},
 		{"one missing term zeroes the whole score", []string{"big", "invoice"}, Note{Title: "Big"}, 0, false},
 	}
 	for _, tc := range cases {
@@ -204,6 +231,12 @@ func TestScoreTermsIsDeterministic(t *testing.T) {
 	first, ok := search.ScoreTerms(testSpec(), note, terms)
 	second, okAgain := search.ScoreTerms(testSpec(), note, terms)
 	if !ok || !okAgain || first != second || first <= 0 {
-		t.Fatalf("ScoreTerms = %v, %v then %v, %v; want the same positive score and true twice", first, ok, second, okAgain)
+		t.Fatalf(
+			"ScoreTerms = %v, %v then %v, %v; want the same positive score and true twice",
+			first,
+			ok,
+			second,
+			okAgain,
+		)
 	}
 }
