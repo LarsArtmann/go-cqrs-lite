@@ -13,7 +13,8 @@ import (
 	"golang.org/x/tools/go/packages"
 )
 
-const genericResolveDomainSrc = `package domain
+const (
+	genericResolveDomainSrc = `package domain
 
 type State struct{}
 
@@ -30,7 +31,7 @@ type CmdOrphan struct {
 }
 `
 
-const genericResolveRegisterHelperSrc = `package app
+	genericResolveRegisterHelperSrc = `package app
 
 import (
 	"example.com/domain"
@@ -46,6 +47,7 @@ func execute[C command.Command](sys *system.System, cmd C) error {
 	return nil
 }
 `
+)
 
 func scanWithoutGenericResolve(t *testing.T, sources map[string]string) *AnalysisContext {
 	t.Helper()
@@ -81,6 +83,20 @@ func scanWithoutGenericResolve(t *testing.T, sources map[string]string) *Analysi
 	return ctx
 }
 
+func requirePendingGenericHelper(t *testing.T, ctx *AnalysisContext, helper string) {
+	t.Helper()
+
+	pending := ctx.Registry.pendingGenericTypeParamRegs
+	if index, ok := pending[helper]; len(pending) != 1 || !ok || index != 0 {
+		t.Fatalf("only helper %s may be pending, at type parameter index 0; pending=%v", helper, pending)
+	}
+
+	if len(ctx.Registry.CommandTypesRegistered) != 0 {
+		t.Fatalf("scanning alone must not mark any command type; registered=%v",
+			ctx.Registry.CommandTypesRegistered)
+	}
+}
+
 // TestResolveGenericTypeParamRegistrations_MarksConcreteCallSiteTypes pins
 // that a concrete command type handed to a generic registration helper at a
 // call site becomes registered only once the resolve pass has run.
@@ -104,15 +120,7 @@ func wire(sys *system.System) {
 `,
 	})
 
-	if index, ok := ctx.Registry.pendingGenericTypeParamRegs["register"]; !ok || index != 0 {
-		t.Fatalf("helper register must be pending at type parameter index 0 before the resolve pass; pending=%v",
-			ctx.Registry.pendingGenericTypeParamRegs)
-	}
-
-	if len(ctx.Registry.CommandTypesRegistered) != 0 {
-		t.Fatalf("scanning alone must not mark any command type; registered=%v",
-			ctx.Registry.CommandTypesRegistered)
-	}
+	requirePendingGenericHelper(t, ctx, "register")
 
 	ResolveGenericTypeParamRegistrations(ctx)
 
@@ -157,15 +165,7 @@ func wire(sys *system.System) {
 `,
 	})
 
-	if len(ctx.Registry.pendingGenericTypeParamRegs) != 1 {
-		t.Fatalf("only the helper itself may be pending before the resolve pass; pending=%v",
-			ctx.Registry.pendingGenericTypeParamRegs)
-	}
-
-	if len(ctx.Registry.CommandTypesRegistered) != 0 {
-		t.Fatalf("scanning alone must not mark any command type; registered=%v",
-			ctx.Registry.CommandTypesRegistered)
-	}
+	requirePendingGenericHelper(t, ctx, "register")
 
 	ResolveGenericTypeParamRegistrations(ctx)
 
@@ -175,7 +175,8 @@ func wire(sys *system.System) {
 	}
 
 	if ctx.Registry.IsCommandRegistered("C") {
-		t.Errorf("a type parameter name is not a concrete command type and must not be registered")
+		t.Errorf("a type parameter name is not a concrete command type and must not be registered; registered=%v",
+			ctx.Registry.CommandTypesRegistered)
 	}
 }
 
@@ -186,19 +187,21 @@ func TestResolveGenericTypeParamRegistrations_WithoutPendingHelpersIsNoOp(t *tes
 	t.Parallel()
 
 	ctx := BuildContextFromSource(t, map[string]string{
-		"domain/domain.go": genericResolveDomainSrc,
 		"app/wire.go": `package app
 
-import (
-	"example.com/domain"
-	"github.com/larsartmann/go-cqrs-lite/system/v4"
-)
+import "github.com/larsartmann/go-cqrs-lite/system/v4"
 
-func wire(sys *system.System) {
-	_ = system.RegisterCommand[domain.CmdPing, domain.State](sys, "ping", executePing)
+type State struct{}
+
+type CmdPing struct {
+	*BasicCommand
 }
 
-func executePing(sys *system.System, cmd domain.CmdPing) error {
+func wire(sys *system.System) {
+	_ = system.RegisterCommand[CmdPing, State](sys, "ping", executePing)
+}
+
+func executePing(sys *system.System, cmd CmdPing) error {
 	return nil
 }
 `,
@@ -222,50 +225,4 @@ func executePing(sys *system.System, cmd domain.CmdPing) error {
 		t.Errorf("the registry must stay unchanged without pending generic registrations; before=%v after=%v",
 			before, ctx.Registry.CommandTypesRegistered)
 	}
-}
-
-// TestZZProbe is a temporary probe.
-func TestZZProbe(t *testing.T) {
-	t.Parallel()
-
-	ctx := scanWithoutGenericResolve(t, map[string]string{
-		"domain/domain.go": genericResolveDomainSrc,
-		"app/register.go": `package app
-
-import (
-	"example.com/domain"
-	"github.com/larsartmann/go-cqrs-lite/command/v4"
-	"github.com/larsartmann/go-cqrs-lite/system/v4"
-)
-
-type registry[T command.Command] struct {
-	sys *system.System
-}
-
-func (r registry[T]) register(typ command.Type) {
-	_ = system.RegisterCommand[T, domain.State](r.sys, typ, execute[T])
-}
-
-func execute[C command.Command](sys *system.System, cmd C) error {
-	return nil
-}
-`,
-		"app/wire.go": `package app
-
-import (
-	"example.com/domain"
-	"github.com/larsartmann/go-cqrs-lite/system/v4"
-)
-
-func wire(sys *system.System) {
-	registry[domain.CmdPing]{sys: sys}.register("ping")
-}
-`,
-	})
-
-	t.Logf("PROBE after scan: registered=%v pending=%v", ctx.Registry.CommandTypesRegistered, ctx.Registry.pendingGenericTypeParamRegs)
-
-	ResolveGenericTypeParamRegistrations(ctx)
-
-	t.Logf("PROBE after resolve: registered=%v pending=%v", ctx.Registry.CommandTypesRegistered, ctx.Registry.pendingGenericTypeParamRegs)
 }

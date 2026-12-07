@@ -213,7 +213,7 @@ func TestProbeZeroWeight(t *testing.T) {
 	spec := search.Spec[Note]{Fields: []search.Field[Note]{{Name: "title", Value: title}}}
 	score, ok := search.ScoreTerms(spec, Note{Title: "Invoice"}, []string{"invoice"})
 	t.Logf("PROBE ScoreTerms zero weight: score=%v ok=%v", score, ok)
-	score, ok = search.Score(spec, Note{Title: "Invoice"}, []string{"invoice"})
+	score, ok = search.Score(spec, search.Request{Query: "invoice"}, Note{Title: "Invoice"})
 	t.Logf("PROBE Score zero weight: score=%v ok=%v", score, ok)
 	index, err := search.New(spec, search.NoEngine(), notes())
 	if err != nil {
