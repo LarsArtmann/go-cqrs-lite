@@ -166,13 +166,13 @@ func (t *LoopbackTransport) Connect(addr string) error {
 		return fmt.Errorf("loopback connect failed: %w", err)
 	}
 
-	pc := &peerConn{conn: conn} //nolint:exhaustruct_v5 // a zero sync.Mutex is ready to use
+	peer := &peerConn{conn: conn} //nolint:exhaustruct_v5 // a zero sync.Mutex is ready to use
 
 	t.mu.Lock()
-	t.conns[addr] = pc
+	t.conns[addr] = peer
 	t.mu.Unlock()
 
-	go t.handleConnection(pc)
+	go t.handleConnection(peer)
 
 	return nil
 }
