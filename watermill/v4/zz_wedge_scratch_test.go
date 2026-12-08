@@ -289,6 +289,8 @@ func zzChainProbe(t *testing.T, hold time.Duration, useBus bool) (maxProbe time.
 	t.Helper()
 
 	start := time.Now()
+	zzPubCount.Store(0)
+	zzProbeAtPub = 0
 
 	var mu sync.Mutex
 	var wg sync.WaitGroup
@@ -327,6 +329,7 @@ func zzChainProbe(t *testing.T, hold time.Duration, useBus bool) (maxProbe time.
 				}
 
 				cmd, _ := command.New("probe.cmd", id.NewStreamID())
+				zzPubCount.Add(1)
 
 				_ = bus.Publish(context.Background(), cmd)
 			}
@@ -415,4 +418,79 @@ func TestZZScratchChainProbe(t *testing.T) {
 		t.Logf("useBus=%v: worst probe starvation=%s iters>20ms=%d/%d iters>150ms(=unbroken chain)=%d/%d maxPublishesBeforeLastProbeRan=%d",
 			useBus, worst, over20ms, iters, overHalf, iters, zzProbeAtPub)
 	}
+}
+
+// TestZZScratchPingPong: the pure "ping-pong pair" the runtime's runqput
+// comment talks about. Two goroutines hand off through one unbuffered channel
+// (each readies exactly one successor before parking); a third goroutine is
+// queued AHEAD of them in the local run queue. With GOMAXPROCS=1 sysmon is
+// supposed to preempt the pair after ~10ms; the third goroutine's first-run
+// delay shows whether that happens.
+func TestZZScratchPingPong(t *testing.T) {
+	t.Parallel()
+
+	t.Logf("GOMAXPROCS=%d", runtime.GOMAXPROCS(0))
+
+	var worst time.Duration
+
+	for range 10 {
+		start := time.Now()
+
+		var thirdNs atomic.Int64
+
+		var once sync.Once
+
+		go func() {
+			ns := int64(time.Since(start))
+
+			once.Do(func() { thirdNs.Store(ns) })
+		}()
+
+		a, b := make(chan struct{}), make(chan struct{})
+		stop := make(chan struct{})
+
+		var wg sync.WaitGroup
+
+		wg.Add(2)
+
+		go func() {
+			defer wg.Done()
+
+			for {
+				select {
+				case <-stop:
+					return
+				default:
+				}
+
+				a <- struct{}{}
+
+				<-b
+			}
+		}()
+
+		go func() {
+			defer wg.Done()
+
+			for range a {
+				select {
+				case <-stop:
+					return
+				default:
+				}
+
+				b <- struct{}{}
+			}
+		}()
+
+		time.Sleep(100 * time.Millisecond)
+		close(stop)
+		wg.Wait()
+
+		if d := time.Duration(thirdNs.Load()); d > worst {
+			worst = d
+		}
+	}
+
+	t.Logf("ping-pong: third goroutine worst first-run delay = %s (≈10ms ⇒ sysmon preemption works; ≈100ms ⇒ pair starves it until the timer)", worst)
 }
