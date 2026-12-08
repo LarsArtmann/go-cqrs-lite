@@ -1,16 +1,9 @@
 package analyzer
 
 import (
-	"go/parser"
-	"go/token"
-	"go/types"
 	"maps"
 	"path"
-	"slices"
-	"strings"
 	"testing"
-
-	"golang.org/x/tools/go/packages"
 )
 
 const (
@@ -49,38 +42,11 @@ func execute[C command.Command](sys *system.System, cmd C) error {
 `
 )
 
+// scanWithoutGenericResolve gives files in one directory one shared package path and runs no resolve pass.
 func scanWithoutGenericResolve(t *testing.T, sources map[string]string) *AnalysisContext {
-	t.Helper()
-
-	fset := token.NewFileSet()
-	ctx := &AnalysisContext{
-		Fset:     fset,
-		Registry: NewCQRSRegistry(),
-	}
-
-	for _, filename := range slices.Sorted(maps.Keys(sources)) {
-		file, err := parser.ParseFile(fset, filename, sources[filename], parser.ParseComments)
-		if err != nil {
-			t.Fatalf("parse %s: %v", filename, err)
-		}
-
-		gf := &GoFile{
-			Path: filename,
-			AST:  file,
-			Pkg: &packages.Package{
-				PkgPath:   "example.com/" + path.Dir(filename),
-				TypesInfo: &types.Info{},
-			},
-			IsTest: strings.HasSuffix(filename, "_test.go"),
-		}
-
-		ctx.GoFiles = append(ctx.GoFiles, gf)
-		if !gf.IsTest {
-			scanFile(ctx, gf)
-		}
-	}
-
-	return ctx
+	return scanSources(t, sources, func(filename string) string {
+		return "example.com/" + path.Dir(filename)
+	})
 }
 
 func requirePendingGenericHelper(t *testing.T, ctx *AnalysisContext, helper string) {
