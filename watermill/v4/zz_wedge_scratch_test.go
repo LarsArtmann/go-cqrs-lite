@@ -5,7 +5,6 @@ package watermill_test
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"os"
 	"runtime"
@@ -252,5 +251,3 @@ func TestZZScratchEventRacingCloseTiming(t *testing.T) {
 	zzStats("event-close", closes)
 	t.Logf("classes=%v GOMAXPROCS=%d", classes, runtime.GOMAXPROCS(0))
 }
-
-var _ = errors.Is // keep errors imported for parity with the real test shape
