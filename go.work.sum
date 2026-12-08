@@ -1057,6 +1057,7 @@ github.com/larsartmann/templ-components/charts/echarts v1.22.0/go.mod h1:FRgi3D6
 github.com/larsartmann/templ-components/charts/echarts v1.26.0/go.mod h1:BxuoyBPt67IgPXY73EmdjvW3Jhba5Oy5wbEpLoLre1c=
 github.com/larsartmann/templ-components/charts/echarts v1.27.0/go.mod h1:MX72P5O4y+C19/TCn6mL3AxVWS4LdVxV57CHX6UKFOo=
 github.com/larsartmann/templ-components/charts/echarts v1.27.2/go.mod h1:qslBtSf0oMLrj4iieYYxyPnGHEoypv6oVizjhC+YsFw=
+github.com/larsartmann/templ-components/charts/echarts v1.28.0/go.mod h1:bmrcy6NaD4DSAMw5SGpnK4M+K16VGmTj3sAOM44xxH4=
 github.com/larsartmann/templ-components/datastar v1.8.2/go.mod h1:0VY3QU6FpWu1kN/EDdU+CaPDEwlLgC6X7VlHXspM2oA=
 github.com/larsartmann/templ-components/datastar v1.11.0/go.mod h1:M4nSh8qGKqD+iJQ8p9mTck67ksTHEeaGX7CMuYCtbmo=
 github.com/larsartmann/templ-components/datastar v1.13.2/go.mod h1:NboBxHnArZlQKaS7k1qqRBowNbQZWnuzC1z0tS9GMGw=
@@ -1069,6 +1070,7 @@ github.com/larsartmann/templ-components/datastar v1.22.0/go.mod h1:3nkf/7n+ghCpt
 github.com/larsartmann/templ-components/datastar v1.26.0/go.mod h1:t9LD3ydtmVploogb4GIsoKYFuhFqzyzNz1HWu03rH6A=
 github.com/larsartmann/templ-components/datastar v1.27.0/go.mod h1:HH8CXIy7pqVh3MqSsXRTN6qaqGl6fN9UuBburnD+G48=
 github.com/larsartmann/templ-components/datastar v1.27.2/go.mod h1:3AQkPfvW3yE9oE8sAUyn4Zk44jZ2ibGVlWD6L2Ym1SE=
+github.com/larsartmann/templ-components/datastar v1.28.0/go.mod h1:0jtozwVRs6rPA8PuihfFF1tijCDYJIBlKTevSLKIccI=
 github.com/larsartmann/templ-components/errorpage v1.8.2/go.mod h1:ExVmotoNgWEtou/PBku44ucNnLQw+R0Uqk8QXUAfxdE=
 github.com/larsartmann/templ-components/errorpage v1.11.0/go.mod h1:bqU2IC/4X7BJTwAe9EgGJAvDRXXYIbegr7ir486RNs4=
 github.com/larsartmann/templ-components/errorpage v1.13.2/go.mod h1:4aQ0u6RIDzxskzfQjAWs+xGovQfmdERaffrlQNmR9IQ=
@@ -1081,6 +1083,7 @@ github.com/larsartmann/templ-components/errorpage v1.22.0/go.mod h1:ztEropqhWYPZ
 github.com/larsartmann/templ-components/errorpage v1.26.0/go.mod h1:skrXUZZyGIfpDI8vROhv8VMJXh7W9Qtq0yBnP0DpibM=
 github.com/larsartmann/templ-components/errorpage v1.27.0/go.mod h1:QMd37ztCHRdevOQgO0jVv9iIx4Axu4SeXvgxrPaZ3wE=
 github.com/larsartmann/templ-components/errorpage v1.27.2/go.mod h1:EJAUcmgbLmhrJuV9+sv0Liy80fHlxW1914US6Qu8n0Y=
+github.com/larsartmann/templ-components/errorpage v1.28.0/go.mod h1:0AuOvWdUM0mxANlWy+DS6rNzK2tT/pO+wfjWs86uTRY=
 github.com/leodido/go-urn v1.2.0/go.mod h1:+8+nEpDfqqsY+g338gtMEUOtuK+4dEMhiQEgxpxOKII=
 github.com/leodido/go-urn v1.4.0/go.mod h1:bvxc+MVxLKB4z00jd1z+Dvzr47oO32F/QSNjSBOlFxI=
 github.com/lithammer/fuzzysearch v1.1.8 h1:/HIuJnjHuXS8bKaiTMeeDlW2/AyIWk2brx1V8LFgLN4=
