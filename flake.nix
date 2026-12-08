@@ -538,7 +538,7 @@
 
             src = "${self}/example/standard-topology";
 
-            vendorHash = "sha256-LeWsFY6xxJZscvcIq+PKMsMkblzxrHO/g9m35cukuZ0=";
+            vendorHash = "sha256-p1NioX1xeL3ca2ua1ClN3i/lhK/YzVuYVxTfPDM6XrA=";
 
             proxyVendor = true;
             subPackages = [ "." ];
@@ -1159,7 +1159,7 @@
                 "sha256-h1cKV4VLZ5YiqW1G71pWkvzo+yFZRtS4ZtIunK2JXCw=";
             cqrs-bench =
               mkCli pkgs "cqrs-bench" "Benchmark harness for go-cqrs-lite engines"
-                "sha256-hIFpAublj0T4UD4+dLDq2babGcNorGVScIg8Gr1TnmE=";
+                "sha256-Am8g+M3YCYkLXiRRvv0W0Aiz4ULwnbXFq6ZZqvxMJpY=";
 
             # Docs gate binary: validates ```go fences in Markdown/MDX.
             # Built from the md-go-validator flake=false input via the shared
