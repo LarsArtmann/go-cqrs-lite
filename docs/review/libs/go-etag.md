@@ -66,7 +66,7 @@ Doc-tier references:
 - Recipe §2.47 credits `go-etag/server` for cache validation
   (`.agents/skills/go-cqrs-lite/references/recipes.md:3432`) and its helper
   fence imports it (`recipes.md:3513,3546`); compile-gated at
-  `cmd/doc-check/v4/recipes_catalog_meta3.go:286,300,313,320,333`.
+  `cmd/doc-check/v4/recipes_catalog_meta4.go:9,23,36,43,56`.
 - `cmd/doc-check/v4/recipes_compile_test.go:23` pins the fences to
   `go-etag/server v0.6.1` (one patch behind the example's v0.6.2).
 

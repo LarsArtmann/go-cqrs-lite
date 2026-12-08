@@ -52,7 +52,7 @@ Six packages are imported across the five docserver `.templ` sources:
 Symbol census (from the `.templ` sources, the compile truth): ~60 distinct
 exported symbols. Highlights with sites: `layout.Base`
 (`catalog/v4/docserver/specview.templ:42`), `layout.Container`
-(`catalog/v4/docserver/layout.templ:59`), `layout.ThemeToggle`
+(`catalog/v4/docserver/layout.templ:42`), `layout.ThemeToggle`
 (`catalog/v4/docserver/layout.templ:43`), `layout.Script` with nonce
 (`catalog/v4/docserver/specview.templ:50`), `layout.HTMXNone`
 (`catalog/v4/docserver/layout.templ:21`), `navigation.SimpleNav`
