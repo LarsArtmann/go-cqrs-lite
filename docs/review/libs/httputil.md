@@ -49,7 +49,7 @@ Indirect/doc references (no code usage):
   `ParseUintQuery` pattern; its job table (`recipes.md:3429-3434`) credits
   `go-error-family`, `go-etag/server`, and `httputil/server_timing` — the root
   module appears only as the query-param parser.
-- `cmd/doc-check/v4/recipes_catalog_meta3.go:287` and
+- `cmd/doc-check/v4/recipes_catalog_meta4.go:10` and
   `cmd/doc-check/v4/recipes_compile_test.go:24` — the recipe fences are
   compile-gated against released `httputil v1.5.0` (two minors behind the
   example's v1.8.0 pin; see §5).

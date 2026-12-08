@@ -78,7 +78,7 @@ Recipe tier:
   `servertiming.MeasureServerTiming(r.Context(), "query")` with the same
   stop-before-write comment (`recipes.md:3537-3539`); import at
   `recipes.md:3514`. Compile-gated at
-  `cmd/doc-check/v4/recipes_catalog_meta3.go:288,302,315,322,334,348,355`
+  `cmd/doc-check/v4/recipes_catalog_meta4.go:11,25,38,45,57,71,78`
   against `server_timing v1.0.2` (`recipes_compile_test.go:25`).
 
 So the answer to "real code or doc-only": **real** — example production
