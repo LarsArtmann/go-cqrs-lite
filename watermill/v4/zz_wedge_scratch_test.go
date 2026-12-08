@@ -9,7 +9,9 @@ import (
 	"os"
 	"runtime"
 	"sort"
+	"strconv"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -81,8 +83,23 @@ func zzPublishEvt(bus *cqrswatermill.EventBus, evt event.Event, stop <-chan stru
 	}
 }
 
+var (
+	zzDumpCount atomic.Int32
+)
+
+// zzWatchdogFor returns the per-iteration watchdog (env ZZ_WATCHDOG_MS overrides).
+func zzWatchdogFor() time.Duration {
+	if v := os.Getenv("ZZ_WATCHDOG_MS"); v != "" {
+		if ms, err := strconv.Atoi(v); err == nil && ms > 0 {
+			return time.Duration(ms) * time.Millisecond
+		}
+	}
+
+	return 5 * time.Second
+}
+
 // zzRun drives ONE publish-vs-close iteration of `run` under a watchdog,
-// classifying a >5s iteration as STARVATION (finishes late) or DEADLOCK.
+// classifying a slow iteration as STARVATION (finishes late) or DEADLOCK.
 // Returns (total duration, duration of the Close call, classification).
 func zzRun(t *testing.T, i int, run func() (string, time.Duration)) (time.Duration, time.Duration, string) {
 	t.Helper()
@@ -98,12 +115,15 @@ func zzRun(t *testing.T, i int, run func() (string, time.Duration)) (time.Durati
 	}()
 
 	start := time.Now()
+	wd := zzWatchdogFor()
 
 	select {
 	case <-done:
-	case <-time.After(5 * time.Second):
+	case <-time.After(wd):
 		at := time.Since(start)
-		zzDump(fmt.Sprintf("iter %d slow>%s", i, at.Round(time.Millisecond)))
+		if zzDumpCount.Add(1) <= 3 {
+			zzDump(fmt.Sprintf("iter %d slow>%s", i, at.Round(time.Millisecond)))
+		}
 
 		select {
 		case <-done:
