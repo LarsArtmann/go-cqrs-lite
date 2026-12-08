@@ -84,7 +84,9 @@ func zzPublishEvt(bus *cqrswatermill.EventBus, evt event.Event, stop <-chan stru
 }
 
 var (
-	zzDumpCount atomic.Int32
+	zzDumpCount  atomic.Int32
+	zzPubCount   atomic.Int64
+	zzProbeAtPub int64
 )
 
 // zzWatchdogFor returns the per-iteration watchdog (env ZZ_WATCHDOG_MS overrides).
@@ -293,10 +295,15 @@ func zzChainProbe(t *testing.T, hold time.Duration, useBus bool) (maxProbe time.
 	for range 5 {
 		wg.Go(func() {
 			d := time.Since(start)
+			n := zzPubCount.Load()
 
 			mu.Lock()
 			if d > maxProbe {
 				maxProbe = d
+			}
+
+			if n > zzProbeAtPub {
+				zzProbeAtPub = n
 			}
 			mu.Unlock()
 		})
@@ -361,6 +368,8 @@ func zzChainProbe(t *testing.T, hold time.Duration, useBus bool) (maxProbe time.
 			default:
 			}
 
+			zzPubCount.Add(1)
+
 			_ = gc.Publish("probe", message.NewMessage("p", nil))
 		}
 	}()
@@ -403,7 +412,7 @@ func TestZZScratchChainProbe(t *testing.T) {
 			}
 		}
 
-		t.Logf("useBus=%v: worst probe starvation=%s iters>20ms=%d/%d iters>150ms(=unbroken chain)=%d/%d",
-			useBus, worst, over20ms, iters, overHalf, iters)
+		t.Logf("useBus=%v: worst probe starvation=%s iters>20ms=%d/%d iters>150ms(=unbroken chain)=%d/%d maxPublishesBeforeLastProbeRan=%d",
+			useBus, worst, over20ms, iters, overHalf, iters, zzProbeAtPub)
 	}
 }
