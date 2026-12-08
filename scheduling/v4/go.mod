@@ -3,7 +3,7 @@ module github.com/larsartmann/go-cqrs-lite/scheduling/v4
 go 1.27
 
 require (
-	github.com/larsartmann/go-branded-id v0.7.1
+	github.com/larsartmann/go-branded-id v0.8.0
 	github.com/larsartmann/go-cqrs-lite/id/v4 v4.7.6
 	github.com/larsartmann/go-cqrs-lite/testutil/v4 v4.3.4
 	github.com/larsartmann/go-error-family v0.12.0
