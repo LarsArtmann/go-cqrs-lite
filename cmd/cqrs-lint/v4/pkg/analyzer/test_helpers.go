@@ -4,18 +4,20 @@ import (
 	"go/parser"
 	"go/token"
 	"go/types"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
 	"golang.org/x/tools/go/packages"
 )
 
-// BuildContextFromSource creates an AnalysisContext from Go source code strings.
-// Each source is a map of filename → content. This is for unit testing rules
-// without needing real Go module infrastructure.
-func BuildContextFromSource(t *testing.T, sources map[string]string) *AnalysisContext {
+// scanSources parses sources in sorted filename order into a fresh
+// AnalysisContext and scans each non-test file. pkgPath assigns the
+// package path of one file. No resolve pass runs.
+func scanSources(t *testing.T, sources map[string]string, pkgPath func(filename string) string) *AnalysisContext {
 	t.Helper()
 
 	fset := token.NewFileSet()
@@ -24,8 +26,8 @@ func BuildContextFromSource(t *testing.T, sources map[string]string) *AnalysisCo
 		Registry: NewCQRSRegistry(),
 	}
 
-	for filename, content := range sources {
-		file, err := parser.ParseFile(fset, filename, content, parser.ParseComments)
+	for _, filename := range slices.Sorted(maps.Keys(sources)) {
+		file, err := parser.ParseFile(fset, filename, sources[filename], parser.ParseComments)
 		if err != nil {
 			t.Fatalf("parse %s: %v", filename, err)
 		}
@@ -38,7 +40,7 @@ func BuildContextFromSource(t *testing.T, sources map[string]string) *AnalysisCo
 
 		// Create a minimal packages.Package for type info (nil TypesInfo for AST-only rules).
 		gf.Pkg = &packages.Package{
-			PkgPath:   "test.example/" + strings.TrimSuffix(filename, ".go"),
+			PkgPath:   pkgPath(filename),
 			TypesInfo: &types.Info{},
 		}
 
@@ -47,6 +49,19 @@ func BuildContextFromSource(t *testing.T, sources map[string]string) *AnalysisCo
 			scanFile(ctx, gf)
 		}
 	}
+
+	return ctx
+}
+
+// BuildContextFromSource creates an AnalysisContext from Go source code strings.
+// Each source is a map of filename → content. This is for unit testing rules
+// without needing real Go module infrastructure.
+func BuildContextFromSource(t *testing.T, sources map[string]string) *AnalysisContext {
+	t.Helper()
+
+	ctx := scanSources(t, sources, func(filename string) string {
+		return "test.example/" + strings.TrimSuffix(filename, ".go")
+	})
 
 	ctx.FeatureProfile = DetectFeatures(ctx)
 	ResolveRegisteredTypeConsts(ctx.Registry)
