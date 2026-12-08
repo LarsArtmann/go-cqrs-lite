@@ -1165,6 +1165,8 @@ Deleted — trivial `net/http/pprof` re-export. Use `import _ "net/http/pprof"` 
 | Routing semantics  | Exact `/docs/` redirect; unknown `/docs/*` paths 404; `Config.SkipIndexRoute` leaves `GET <prefix>` to a consumer-owned landing page | ✅     |
 | Catalog provider   | `CatalogProvider` func — generates fresh catalog on each request                                                                     | ✅     |
 | Embedded assets    | UI stylesheet, favicon, SPA bundles embedded via `embed.FS` — zero external file dependencies                                        | ✅     |
+| EventCatalog page  | Messages grouped under every declared `catalog.Domain` their producers or consumers belong to, in declaration order, plus a visible Ungrouped group and the flat all-messages table; without domains the page groups by `Config.GroupByLabel` (default `aggregate`), and a catalog that declares neither says so (#180) | ✅     |
+| Own design system | `Config.CSSPath` (a second stylesheet emitted after docs-ui.css), `Config.Shell` (replaces the built-in chrome), `Config.NavLinks`, `Config.BrandHref`, `Config.HomeHref`; zero values render byte-identical pages (#179) | ✅     |
 
 ---
 
