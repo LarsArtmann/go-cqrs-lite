@@ -13,6 +13,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/ThreeDotsLabs/watermill"
+	"github.com/ThreeDotsLabs/watermill/message"
+	gochannel "github.com/ThreeDotsLabs/watermill/pubsub/gochannel"
+
 	"github.com/larsartmann/go-cqrs-lite/command/v4"
 	"github.com/larsartmann/go-cqrs-lite/event/v4"
 	"github.com/larsartmann/go-cqrs-lite/id/v4"
@@ -250,4 +254,136 @@ func TestZZScratchEventRacingCloseTiming(t *testing.T) {
 	zzStats("event-total", totals)
 	zzStats("event-close", closes)
 	t.Logf("classes=%v GOMAXPROCS=%d", classes, runtime.GOMAXPROCS(0))
+}
+
+// zzChainProbe measures how long goroutines that sit in the local run queue
+// BEHIND a single publisher<->loop ping-pong chain (runnext hand-off) starve
+// under GOMAXPROCS=1. probes goroutines are created before the publisher, so
+// they are queued ahead of it; the test goroutine then sleeps `hold` and
+// stops the publisher. If sysmon preemption broke the chain the probes would
+// run after ~10ms; if the chain is unbreakable they run only when the sleep
+// timer wakes the test goroutine (≈ hold).
+func zzChainProbe(t *testing.T, hold time.Duration, useBus bool) (maxProbe time.Duration) {
+	t.Helper()
+
+	start := time.Now()
+
+	var mu sync.Mutex
+	var wg sync.WaitGroup
+	for range 5 {
+		wg.Go(func() {
+			d := time.Since(start)
+
+			mu.Lock()
+			if d > maxProbe {
+				maxProbe = d
+			}
+			mu.Unlock()
+		})
+	}
+
+	stop := make(chan struct{})
+	pdone := make(chan struct{})
+
+	if useBus {
+		bus := cqrswatermill.NewCommandBus()
+		_ = bus.Subscribe("probe.cmd", func(_ context.Context, _ command.Command) error { return nil })
+
+		go func() {
+			defer close(pdone)
+
+			for {
+				select {
+				case <-stop:
+					return
+				default:
+				}
+
+				cmd, _ := command.New("probe.cmd", id.NewStreamID())
+
+				_ = bus.Publish(context.Background(), cmd)
+			}
+		}()
+
+		time.Sleep(hold)
+		close(stop)
+		<-pdone
+
+		wg.Wait()
+
+		_ = bus.Close()
+
+		return maxProbe
+	}
+
+	gc := gochannel.NewGoChannel(gochannel.Config{BlockPublishUntilSubscriberAck: true}, watermill.NopLogger{})
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	msgs, err := gc.Subscribe(ctx, "probe")
+	if err != nil {
+		t.Fatalf("subscribe: %v", err)
+	}
+
+	go func() {
+		for msg := range msgs {
+			msg.Ack()
+		}
+	}()
+
+	go func() {
+		defer close(pdone)
+
+		for {
+			select {
+			case <-stop:
+				return
+			default:
+			}
+
+			_ = gc.Publish("probe", message.NewMessage("p", nil))
+		}
+	}()
+
+	time.Sleep(hold)
+	close(stop)
+	<-pdone
+
+	wg.Wait()
+
+	_ = gc.Close()
+
+	return maxProbe
+}
+
+func TestZZScratchChainProbe(t *testing.T) {
+	t.Parallel()
+
+	const iters = 40
+
+	t.Logf("GOMAXPROCS=%d", runtime.GOMAXPROCS(0))
+
+	for _, useBus := range []bool{false, true} {
+		var worst time.Duration
+
+		var over20ms, overHalf int
+
+		for range iters {
+			d := zzChainProbe(t, 300*time.Millisecond, useBus)
+			if d > worst {
+				worst = d
+			}
+
+			if d > 20*time.Millisecond {
+				over20ms++
+			}
+
+			if d > 150*time.Millisecond {
+				overHalf++
+			}
+		}
+
+		t.Logf("useBus=%v: worst probe starvation=%s iters>20ms=%d/%d iters>150ms(=unbroken chain)=%d/%d",
+			useBus, worst, over20ms, iters, overHalf, iters)
+	}
 }
