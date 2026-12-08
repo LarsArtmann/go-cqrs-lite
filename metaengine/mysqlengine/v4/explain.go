@@ -8,6 +8,10 @@ import (
 	metaengine "github.com/larsartmann/go-cqrs-lite/metaengine/v4"
 )
 
+// aggregateExplainFixedColumns counts the identifiers every aggregate explain
+// validates before the per-spec columns: column, distinct and group-by.
+const aggregateExplainFixedColumns = 3
+
 // ExplainScanQuery implements metaengine.ExplainableScan. It returns the SQL
 // that PushdownMapScan would execute for the given collection and options,
 // without running the query. MySQL uses JSON path operators (value->'$.field')
@@ -64,7 +68,7 @@ func (e *mysqlEngine) ExplainAggregateQuery(
 
 	writeAggregateSelect(&b, e, opts)
 
-	columns := make([]string, 0, len(opts.Specs))
+	columns := make([]string, 0, len(opts.Specs)+aggregateExplainFixedColumns)
 
 	columns = append(columns, opts.Column, opts.Distinct, opts.GroupBy)
 	for _, s := range opts.Specs {
