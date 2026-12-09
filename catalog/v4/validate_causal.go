@@ -5,7 +5,7 @@ import "fmt"
 func validateCausalTriggers(services []Service) []Violation {
 	known := collectCatalogMessages(services)
 
-	var violations []Violation
+	violations := make([]Violation, 0, len(services))
 
 	for _, svc := range services {
 		violations = append(violations, validateServiceTriggers(known, svc)...)

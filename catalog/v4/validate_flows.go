@@ -93,12 +93,12 @@ func validateFlowEdge(
 }
 
 func validateDomainFlows(c *Catalog) []Violation {
-	var violations []Violation
-
 	known := make(map[FlowID]bool, len(c.Flows))
 	for _, flow := range c.Flows {
 		known[flow.ID] = true
 	}
+
+	violations := make([]Violation, 0, len(c.Domains))
 
 	for _, domain := range c.Domains {
 		violations = append(violations, checkDomainFlowRefs(domain, known)...)
