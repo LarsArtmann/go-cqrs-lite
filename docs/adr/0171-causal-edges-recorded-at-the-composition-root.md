@@ -1,4 +1,4 @@
-# 0171: Causal edges are recorded where the composition root wires them
+# ADR-0171: Causal edges are recorded where the composition root wires them
 
 **Date:** 2026-12-09
 **Status:** Proposed
