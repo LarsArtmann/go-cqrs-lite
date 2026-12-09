@@ -149,12 +149,12 @@ type Message struct {
 	Consumers   []ServiceID       `json:"consumers,omitempty"`
 	// Triggers lists the events a received message causes this message to
 	// emit (causal edges; empty means undeclared, not "none").
-	Triggers   []Ref             `json:"triggers,omitempty"`
-	Operation  *Operation        `json:"operation,omitempty"`
-	Responses  []ResponseSpec    `json:"responses,omitempty"`
-	Badges      []Badge           `json:"badges,omitempty"`
-	Repository  *Repository       `json:"repository,omitempty"`
-	Security    []string          `json:"security,omitempty"`
+	Triggers   []Ref          `json:"triggers,omitempty"`
+	Operation  *Operation     `json:"operation,omitempty"`
+	Responses  []ResponseSpec `json:"responses,omitempty"`
+	Badges     []Badge        `json:"badges,omitempty"`
+	Repository *Repository    `json:"repository,omitempty"`
+	Security   []string       `json:"security,omitempty"`
 	// RequestBodyMediaType overrides the request-body media type exporters
 	// assume (application/json) — e.g. "multipart/form-data" for uploads.
 	RequestBodyMediaType string `json:"requestBodyMediaType,omitempty"`
