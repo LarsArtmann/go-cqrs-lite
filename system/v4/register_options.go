@@ -18,6 +18,7 @@ type registerCommandConfig struct {
 type commandDeclaration struct {
 	streamType string
 	emits      []event.Type
+	declared   bool
 }
 
 // Emits declares the event types the command can emit. Repeatable; duplicates are removed.
