@@ -153,6 +153,26 @@ type Result struct {
 	CPU    ResourceStats `json:"cpu"`
 	Disk   DiskStats     `json:"disk"`
 
+	// CPUShare is the on-CPU share of the timed region: process CPU time
+	// divided by wall time times Workers. 0 to 1; near 1 means CPU-bound.
+	CPUShare float64 `json:"cpuShare"`
+	// SysShare is the system-call part of the CPU time: 0 to 1.
+	SysShare float64 `json:"sysShare"`
+	// PeakRSSBytes is the resident-set high-water mark at the end of the run,
+	// in bytes. It includes the native heap of cgo backends.
+	PeakRSSBytes uint64 `json:"peakRssBytes"`
+	// MajorFaults is the number of major page faults during the timed region.
+	MajorFaults uint64 `json:"majorFaults"`
+	// VoluntarySwitches is the number of voluntary context switches during
+	// the timed region: the thread gave up the CPU, typically to wait.
+	VoluntarySwitches uint64 `json:"voluntarySwitches"`
+	// InvoluntarySwitches is the number of involuntary context switches
+	// during the timed region: the thread was preempted (CPU contention).
+	InvoluntarySwitches uint64 `json:"involuntarySwitches"`
+	// Bound names what the run was bound by: "cpu", "offCpu",
+	// "memoryPressure", "io" or "inconclusive". Empty until a run sets it.
+	Bound string `json:"bound"`
+
 	// Codec used for event payloads
 	Codec string `json:"codec"`
 
