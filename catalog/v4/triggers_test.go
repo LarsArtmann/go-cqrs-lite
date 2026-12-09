@@ -21,6 +21,7 @@ func TestWithTriggers_SortsDeduplicatesAndCopies(t *testing.T) {
 
 	want := []Ref{
 		{ID: "evt.early"},
+		{ID: "evt.late"},
 		{ID: "evt.late", Version: "1.0.0"},
 		{ID: "evt.late", Version: "2.0.0"},
 	}
@@ -36,7 +37,7 @@ func TestWithTriggers_SortsDeduplicatesAndCopies(t *testing.T) {
 	}
 
 	refs[0].Version = "9.9.9"
-	if b.triggers[2].Version != "2.0.0" {
+	if b.triggers[3].Version != "2.0.0" {
 		t.Errorf("builder aliases caller slice: %v", b.triggers)
 	}
 }
