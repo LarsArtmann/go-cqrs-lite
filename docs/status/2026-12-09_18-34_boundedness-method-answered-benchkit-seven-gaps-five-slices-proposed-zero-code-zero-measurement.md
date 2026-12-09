@@ -283,5 +283,7 @@ For the pure-Go engines a page-cache hit costs system time, not iowait, so "I/O 
 ## State at handoff
 
 - Written: this report and one new first row in the live-reports index of `docs/status/README.md`.
-- Not done on purpose: no commit (the auto-commit daemon picks the files up), no harvest into `TODO_LIST.md`, no code.
+- Formatting: `dprint fmt` (0.64.3, repo `dprint.json`) ran on both files; `nix fmt` on both then reported "traversed 2 files, formatted 0 files (0 changed)". The whitespace-only re-padding of the three index rows below mine is that formatter run; no words changed.
+- Not done by me: no commit, no harvest into `TODO_LIST.md`, no code. The auto-commit daemon committed both files at 18:45:46 as `6832cfee2`.
+- Noticed, not mine, untouched: a concurrent session is active in this tree. `docs/api_surface.txt` gained 9 symbols in `catalog/v4` and `system/v4` at 18:39 and `system/v4/causal_gate.go` appeared untracked at 18:48.
 - Session is paused and waiting for instructions.
