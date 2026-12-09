@@ -119,4 +119,3 @@ func causingCommand(evt event.Event) string {
 
 	return ""
 }
-
