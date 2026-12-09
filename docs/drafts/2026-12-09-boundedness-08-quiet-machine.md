@@ -7,11 +7,11 @@ Three tools decide "is this machine quiet enough to benchmark" with three differ
 
 ## Problem
 
-| Tool                              | Rule                                | Source                                               |
-| --------------------------------- | ----------------------------------- | ---------------------------------------------------- |
-| benchkit                          | load1 above 1.0 x CPUs warns        | `benchkit/v4/environment.go:10`                      |
-| `scripts/benchmark-regression.sh` | load1 and load5 below the CPU count | `scripts/benchmark-regression.sh:44`                 |
-| `scripts/calibration-gate.sh`     | load1 and load5 below 5 (absolute ceiling, `--max-load`)                       | `scripts/calibration-gate.sh:9-17,39,84-87` (read 2026-12-09 21:00; `TODO_LIST.md:1458` says load1 only) |
+| Tool                              | Rule                                                     | Source                                                                                                   |
+| --------------------------------- | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| benchkit                          | load1 above 1.0 x CPUs warns                             | `benchkit/v4/environment.go:10`                                                                          |
+| `scripts/benchmark-regression.sh` | load1 and load5 below the CPU count                      | `scripts/benchmark-regression.sh:44`                                                                     |
+| `scripts/calibration-gate.sh`     | load1 and load5 below 5 (absolute ceiling, `--max-load`) | `scripts/calibration-gate.sh:9-17,39,84-87` (read 2026-12-09 21:00; `TODO_LIST.md:1458` says load1 only) |
 
 A one-minute average is slow in both directions: it stays high for minutes after a storm ends (good windows refused) and stays low for the first seconds of a storm that just started (polluted runs accepted). During the analysis the host read `85.30 107.33 120.53` on 32 cores (`cat /proc/loadavg`), a storm that was ending while the one-minute value was still far above the gate.
 
