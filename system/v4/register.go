@@ -91,14 +91,25 @@ func RegisterDecider[State any](
 // The command type Cmd must implement [command.Command] (Type, StreamID, ID).
 // The State type must match the decider registered for the stream type
 // referenced in the handler's [Execute] call.
+//
+// The options are declarations, not behavior: [Emits] names the event types
+// the command can emit and [OnStream] names the stream type it targets.
+// Both are reported by [System.CommandRegistrations] and [System.CausalEdges].
 func RegisterCommand[Cmd command.Command, State any](
 	sys *System,
 	name command.Type,
 	handler func(ctx context.Context, cmd Cmd) Op[State],
+	opts ...RegisterCommandOption,
 ) error {
+	cfg := registerCommandConfig{}
+	for _, opt := range opts {
+		opt(&cfg)
+	}
+
 	sys.mu.Lock()
 	sys.cmdHandlerCount++
 	sys.cmdTypes[name] = reflect.TypeFor[Cmd]()
+	sys.cmdDecl[name] = cfg.declaration()
 	sys.mu.Unlock()
 
 	return sys.cmdDisp.Register(name, func(ctx context.Context, cmd command.Command) error {

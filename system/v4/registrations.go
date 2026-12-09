@@ -6,16 +6,22 @@ import (
 	"slices"
 
 	"github.com/larsartmann/go-cqrs-lite/command/v4"
+	"github.com/larsartmann/go-cqrs-lite/event/v4"
 	"github.com/larsartmann/go-cqrs-lite/query/v4"
 )
 
 // CommandRegistration describes one command handler registered on the System
-// via [RegisterCommand]: its wire type and the Go payload type the handler
-// decodes. PayloadType is the static Cmd type parameter — for handlers
-// registered with an interface type parameter it is that interface type.
+// via [RegisterCommand]: its wire type, the Go payload type the handler
+// decodes, and the declaration given alongside it. PayloadType is the static
+// Cmd type parameter — for handlers registered with an interface type
+// parameter it is that interface type. StreamType and Emits carry [OnStream]
+// and [Emits]: a handler registered without them reports an empty StreamType
+// and a nil Emits; Emits is sorted, deduplicated and a fresh copy on every call.
 type CommandRegistration struct {
 	Type        command.Type
 	PayloadType reflect.Type
+	StreamType  string
+	Emits       []event.Type
 }
 
 // QueryRegistration describes one query handler registered on the System via
@@ -35,7 +41,13 @@ func (s *System) CommandRegistrations() []CommandRegistration {
 
 	out := make([]CommandRegistration, 0, len(s.cmdTypes))
 	for cmdType, payloadType := range s.cmdTypes {
-		out = append(out, CommandRegistration{Type: cmdType, PayloadType: payloadType})
+		decl := s.cmdDecl[cmdType]
+		out = append(out, CommandRegistration{
+			Type:        cmdType,
+			PayloadType: payloadType,
+			StreamType:  decl.streamType,
+			Emits:       slices.Clone(decl.emits),
+		})
 	}
 
 	slices.SortFunc(out, func(a, b CommandRegistration) int {

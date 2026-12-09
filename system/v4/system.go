@@ -171,6 +171,7 @@ type System struct {
 	// runtime-inventory surface documentation bridges derive from.
 	cmdTypes map[command.Type]reflect.Type
 	qryTypes map[query.Type]reflect.Type
+	cmdDecl  map[command.Type]commandDeclaration
 
 	// safetyReport holds the construction-time safety diagnostics (SCREAM
 	// blocked construction; WARN+OVERRIDE and ADVISORY findings are kept here
