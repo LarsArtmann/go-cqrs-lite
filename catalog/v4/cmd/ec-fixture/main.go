@@ -62,9 +62,10 @@ const (
 	dirPerm         = 0o750
 	filePermPrivate = 0o600
 
-	fixtureTeamID  = "order-team"
-	fixtureEventID = "OrderCreated"
-	fixtureFlowID  = "checkout-flow"
+	fixtureTeamID        = "order-team"
+	fixtureEventID       = "OrderCreated"
+	fixturePlacedEventID = "OrderPlaced"
+	fixtureFlowID        = "checkout-flow"
 )
 
 func registerFixtureService(reg *catalog.Registry, visualiser bool) {
@@ -130,6 +131,13 @@ func run(outputDir string, plainProfile bool) error {
 		Schema: &catalog.Schema{Type: catalog.TypeObject, Properties: map[string]catalog.Property{
 			"orderId": {Type: catalog.TypeString},
 		}},
+		Triggers: []catalog.Ref{{ID: fixtureEventID}, {ID: fixturePlacedEventID}},
+	})
+	reg.AddEvent(fixtureServiceID, catalog.Message{
+		Kind: catalog.EventMessage, ID: fixturePlacedEventID, Name: "Order Placed",
+		Version: fixtureVersion, Summary: "Order was placed", Direction: catalog.Sends,
+		Channels: []catalog.ChannelID{"order-events"},
+		Owners:   []string{fixtureTeamID},
 	})
 	reg.AddEvent(fixtureServiceID, catalog.Message{
 		Kind: catalog.EventMessage, ID: fixtureEventID, Name: "Order Created",

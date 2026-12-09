@@ -171,3 +171,28 @@ func TestDeriveProducersConsumers_KeepsTriggers(t *testing.T) {
 		t.Errorf("triggers = %v, want [%v]", got, want)
 	}
 }
+
+func TestRegistryBuild_KeepsTriggers(t *testing.T) {
+	t.Parallel()
+
+	want := []Ref{{ID: "order.placed"}, {ID: "order.cancelled"}}
+	reg := NewRegistry("Test", "1.0.0")
+	reg.AddCommand("order-svc", Message{
+		Kind: CommandMessage, ID: "PlaceOrder", Version: "1.0.0", Triggers: want,
+	})
+	reg.AddEvent("order-svc", Message{Kind: EventMessage, ID: "order.placed", Version: "1.0.0"})
+	reg.AddEvent("order-svc", Message{Kind: EventMessage, ID: "order.cancelled", Version: "1.0.0"})
+
+	cat := reg.Build()
+	got := cat.Services[0].Commands[0].Triggers
+
+	if len(got) != len(want) {
+		t.Fatalf("Build dropped triggers: got %v, want %v", got, want)
+	}
+
+	for i := range want {
+		if got[i] != want[i] {
+			t.Errorf("triggers[%d] = %v, want %v", i, got[i], want[i])
+		}
+	}
+}
