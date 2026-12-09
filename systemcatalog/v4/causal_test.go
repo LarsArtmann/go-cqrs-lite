@@ -93,14 +93,34 @@ func TestFromDomainConfig_NoEmitsDerivesWithoutTriggers(t *testing.T) {
 	}
 }
 
-// TestFromDomainConfig_UnknownEmittedEventFailsValidation locks the honesty
-// contract: an emitted event type outside the declared universe dangles and
-// surfaces through [ErrCatalogValidation] with an error naming the service,
-// the command and the unknown event type.
-func TestFromDomainConfig_UnknownEmittedEventFailsValidation(t *testing.T) {
+// TestFromDomainConfig_UnknownEmittedEventFailsBoot pins that the system's
+// causal gate refuses the typo first: with the gate on, the ephemeral boot
+// fails with an error naming the command and the unknown event type.
+func TestFromDomainConfig_UnknownEmittedEventFailsBoot(t *testing.T) {
 	_, err := FromDomainConfig(context.Background(), causalDomain("task.vanished"),
 		WithTitle("Task Service"),
 	)
+	if err == nil {
+		t.Fatal("unknown emitted event type must fail derivation, got nil error")
+	}
+
+	for _, part := range []string{"dangling causal edge", "task.archive", "task.vanished"} {
+		if !strings.Contains(err.Error(), part) {
+			t.Errorf("error %q does not name %q", err.Error(), part)
+		}
+	}
+}
+
+// TestFromDomainConfig_UnknownEmittedEventFailsValidation locks the honesty
+// contract behind the boot gate: with the system gate silenced, an emitted
+// event type outside the declared universe still dangles and surfaces
+// through [ErrCatalogValidation] naming the service, the command and the
+// unknown event type.
+func TestFromDomainConfig_UnknownEmittedEventFailsValidation(t *testing.T) {
+	domain := causalDomain("task.vanished")
+	domain.DisableCoeffectValidation = true
+
+	_, err := FromDomainConfig(context.Background(), domain, WithTitle("Task Service"))
 	if err == nil {
 		t.Fatal("unknown emitted event type must fail derivation, got nil error")
 	}
