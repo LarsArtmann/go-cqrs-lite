@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-func TestWithTriggers_SortsDeduplicatesAndCopies(t *testing.T) {
+func TestWithTriggers_SortsAndDeduplicates(t *testing.T) {
 	t.Parallel()
 
 	refs := []Ref{
@@ -35,9 +35,18 @@ func TestWithTriggers_SortsDeduplicatesAndCopies(t *testing.T) {
 			t.Errorf("triggers[%d] = %v, want %v", i, b.triggers[i], ref)
 		}
 	}
+}
 
-	refs[0].Version = "9.9.9"
-	if b.triggers[3].Version != "2.0.0" {
+func TestWithTriggers_StoresCopy(t *testing.T) {
+	t.Parallel()
+
+	refs := []Ref{{ID: "evt.a"}, {ID: "evt.b", Version: "1.0.0"}}
+
+	var b messageBuilder
+	WithTriggers(refs...)(&b)
+
+	refs[0].ID = "evt.mutated"
+	if b.triggers[0].ID != "evt.a" {
 		t.Errorf("builder aliases caller slice: %v", b.triggers)
 	}
 }
