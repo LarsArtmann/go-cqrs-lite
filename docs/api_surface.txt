@@ -6469,6 +6469,7 @@ system/v4/type SortOrder
 system/v4/var ErrAlreadyStarted
 system/v4/var ErrCacheCapacityInvalid
 system/v4/var ErrCommandTypeMismatch
+system/v4/var ErrDanglingCausalEdge
 system/v4/var ErrDanglingEventSubscription
 system/v4/var ErrDeciderTypeMismatch
 system/v4/var ErrDuplicateInstanceRole
@@ -6519,6 +6520,7 @@ systemcatalog/v4/var ErrDuplicateDataStore
 systemcatalog/v4/var ErrInvalidDeployment
 systemscenario/v4/const RaceEnabled
 systemscenario/v4/func Adopt
+systemscenario/v4/func AssertDeclaredEmits
 systemscenario/v4/func AssertJournalEquivalence
 systemscenario/v4/func DelayedDriver
 systemscenario/v4/func Memory
