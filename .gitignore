@@ -218,3 +218,6 @@ catalog/cmd/ec-fixture/ec-fixture
 catalog/cmd/catalog-export/catalog-export
 /standard-topology
 example/standard-topology/standard-topology
+
+# docs-gates land-parity ledger: local editor state, never shared (written by `docs-gates freshness --pre-flight`)
+.docs-gates-preflight.json

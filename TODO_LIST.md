@@ -500,6 +500,7 @@ Routed, not minted (docs-health routing rule): native `[]Edge` fan-out (multi-va
 [Post-sweep release](#post-sweep-release--adoption-harvested-2026-11-05-plan-docsplanning2026-11-05_01-48_superb-post-sweep-release-and-adoption-pareto-planmd) ·
 [Post-issue-wave close-out](#post-issue-wave-close-out-found-2026-11-13-during-the-21-12-plan-cut) ·
 [Idempotency review + lint truth 2026-11-17](#harvest--2026-11-17-idempotency-review--cqrs-lint-truth-plan-docs-health-harvest)
+[Catalog causal edges and mesh 2026-12-09](#harvest--2026-12-09-catalog-read-only-session-causal-edges-and-mesh-docs-health-harvest)
 
 ## Legend
 
@@ -2945,3 +2946,23 @@ re-checked by T23, never re-executed.
 - [ ] **`scripts/census-benefit-adoption.sh` and a benefit-coverage score**: the one-off adoption probes of the 2026-11-26 census (command, system, catalog, systemscenario, OTel, scheduling, SSE, deriver, benchkit) as a repeatable script with `--self-test`, then a cqrs-lint scorecard row for adopted over applicable benefits. (Effort: M)
 - [ ] **Generator beyond v4**: a target for `core/v5` once it grows a composition root, and a CQRS preset in `go-service-template` (markers, `go:generate`, `system.New` spine). (Effort: M)
 - [ ] **Raise the `cmd/cqrs-gen/v4` coverage floor** from 90.3 to the measured 94.0 (`nix run .#check-coverage --update` re-measures every module, so it needs a quiet window). (Effort: S)
+
+## Harvest — 2026-12-09 catalog read-only session: causal edges and mesh (docs-health HARVEST)
+
+Source: `docs/status/2026-12-09_00-33_catalog-diagnosis-flows-data-mesh-answered-read-only-one-audit-lost-to-providers.md` §f items 1-15 (nothing was executed in that session; each row's premise was re-read in source on 2026-12-09 unless the row says otherwise). §f items 16-24 are design-level and sit in ROADMAP "Raw Ideas" under the same `catdiag` ids; the report's three owner questions are ROADMAP "Open Questions" 26-28.
+
+- [ ] **catdiag01: settle the correlation read-back claim.** Read the 13 production files that mention `CorrelationID` and record which only stamp or propagate it and if any Go API reconstructs a causal chain from it; append the result to the 2026-12-09 00:33 status report. (Effort: S)
+- [ ] **catdiag02: persist the two measurements under `docs/evidence/`** with their commands: the mesh emptiness of the hub (102 services, 97 events, 66 commands, 16 queries against 5 domains, 8 flows, 2 data products, 0 teams, 0 users) and the importing-repo census (37 directories, 13 with `systemcatalog`, 5 derive-only, 9 flows, 1 data product, 1 team), with the corrected manual-versus-derive numbers. (Effort: S)
+- [ ] **catdiag03: write the three answers up as a research doc** (`docs/research/2026-12-08_catalog-flows-data-mesh-diagnosis.md`): every citation, plus the EventCatalog v5 statements with URLs and access date marked "from the documentation pass, not re-verified". (Effort: M)
+- [ ] **catdiag04: make the catalog honest about flows.** `catalog.Validate` refuses a dangling flow reference (a `NextStep`/`NextSteps` ID that names no step of the same flow, a ref that names no resource); `catalog/v4/d2/doc.go` states that flows, ADRs and channels are not rendered. (Effort: S)
+- [ ] **catdiag05: channel steps in the EventCatalog exporter.** Look up the `channel` step kind in the `@eventcatalog/core` 5.9.1 schema; if present, export `FlowStep.Channel` instead of skipping it and correct `catalog/v4/AGENTS.md` lines 110-111 and 122-126; until then the exporter warns on each skipped channel step. (Effort: S)
+- [ ] **catdiag06: remove the tracked generated export tree under `catalog/v4/work/out/`** (11 files, auto-commit `3fa90ce12` of 2026-10-18) and ignore `catalog/v4/work/`. (Effort: XS)
+- [ ] **catdiag07: fix the dangling comment on the `Timers` field of `DomainConfig` in `system/v4`** (line 32; it sends the reader to `timers.go` for an ADR-0040 rationale that `timers.go` and the ADR both lack). (Effort: XS)
+- [ ] **catdiag08: read `catalog/v4/eventcatalog/errorflow.go` and `example/mesh-demo/errorflow.json`** and record if Errorflow is the failure-path concept a derived flow should reuse. (Effort: S)
+- [ ] **catdiag09: `system.RegisterQuery` also records the result type `R`** (today only `Q` is recorded, `system/v4/register.go:136`) so query results can be derived. (Effort: S)
+- [ ] **catdiag10: spike a sequence-diagram export of `systemscenario` trails** (Mermaid `sequenceDiagram`, later an EventCatalog flow): Given, When, Then and `Trail` drawn as the flow the scenario proves; needs no ADR. (Effort: M)
+- [ ] **catdiag11: amend M42 ("catalog by default") and T23** so they name the derived causal graph as the payload the running `System` should expose (the direction of the 2026-12-09 report is the same work). (Effort: S)
+- [ ] **catdiag12: the mesh stays empty until domains have names** (repo: eventcatalog-hub): run domain pass 2 and fill teams and users from projectmeta; blocked on the owner naming the domains (hub TODO_LIST "Batch domain pass #2"). [BLOCKED: owner] (Effort: S)
+- [ ] **catdiag13: subagent fallback runbook** (repo: crush-config, `references/lessons.md`): a cheap dispatch before any fan-out, word caps, provider-prefixed model ids, `reasoning` only where listed, a fresh compact dispatch instead of moving an oversized session. (Effort: S)
+- [ ] **catdiag14: provider accounts** (owner): `hyper` and `huggingface` have no credits, `synthetic` is over its rate limit, the z.ai quota returns at 06:26 on 2026-12-09; top up or drop them from the fallback chain. [BLOCKED: owner] (Effort: XS)
+- [ ] **catdiag15: the 2026-12-08 11:08 release-prep report carries 23 open §f items that no living doc reflects** (`docs-gates freshness` was red before the 2026-12-09 session); once a newer report is newest the gate stops seeing them; the harvest belongs to that session's list. [BLOCKED: foreign session] (Effort: S)

@@ -632,6 +632,15 @@ minor of dual-read support):
   properties). If mesh consumers need product-level SLOs: typed SLA/freshness
   struct on `catalog.DataProduct`, exporter emits it, our docserver renders it
   (core won't); upstream schema contribution optional.
+- **Typed reactions in `deriver`** (catdiag16, recorded 2026-12-09): `deriver.React[E, C](func(ctx, E) (C, error))` puts the event-to-command edge into the signature and keeps execution functional; gated on Open Question 27 (the ADR-0040 boundary).
+- **Derived causal graph on `System`** (catdiag17, recorded 2026-12-09): all five edge kinds, built from what the composition root registers plus typed reactions, drawn as EventCatalog flow, Mermaid and D2; gated on Open Questions 26 and 27.
+- **`RegisterCommand` declares its stream type and emitted events** (catdiag18, recorded 2026-12-09): scenarios confirm the declaration (the pattern the dangling-subscription gate uses).
+- **Declarative timer registry** (catdiag19, recorded 2026-12-09): `Timers` is a function today; a registry turns schedule edges into data.
+- **Mesh from declarations** (catdiag20, recorded 2026-12-09): `Domain` and `Owner` on event and read-model declarations, `systemcatalog` derives domains and data products (stream types and read models), advisory `mesh.unowned_event` for an unowned event; gated on Open Question 28.
+- **Runtime flow mining** (catdiag21, recorded 2026-12-09): a journal read by correlation ID that lists the flows that actually happened, with frequency and error branches.
+- **One adjacency list behind the `Registry` maps** (catdiag22, recorded 2026-12-09): every exporter draws that graph instead of re-deriving edges.
+- **`cqrs-gen --handlers` as the carrier for typed reactions** (catdiag23, recorded 2026-12-09): the `//cqrs:` marker instead of a second API (ADR-0168 scope).
+- **Flows checked against the graph** (catdiag24, recorded 2026-12-09): manually authored flows shrink to a named entry point plus examples, linked to the scenario that proves them.
 - Distributed projection runner (leader election, multi-node coordination)
 - Event archival to S3 / GCS / Azure Blob
 - CQRS-lite dashboard (web UI for inspecting streams, events, projections)
@@ -927,6 +936,10 @@ CONFLICT`, JSONB) should work with near-zero changes. Point the DSN at port
     (c) Editing about fifty owner repos for the fleet wave (D46).
     (d) Preset pins dropped beyond the ruling (D47). The library executes
     under the recommendations in the plan until answered.
+
+26. **Unit of understanding: the inside of one `system.New` app or the deployables?** (2026-12-09) — **OPEN.** The hub holds the cross-repo view (102 services, 5 domains, 8 flows); the inside view has no map (three of five edge kinds are missing at registration). The direction of the 2026-12-09 00:33 status report assumes the inside map is the missing piece. Source: that report, g1.
+27. **ADR-0040 boundary: is a reaction with the event and command types in its signature still "functional"?** (2026-12-09) — **OPEN.** `deriver.React[E, C]` changes nothing about how derivers run and names the event and command types in its signature; if that sits inside the "not a declarative rule registry" decision it gates catdiag16, catdiag17, catdiag18 and catdiag23. Source: the same report, g2.
+28. **Mesh gate strength and who names the domains** (2026-12-09) — **OPEN.** Options: a hard boot error for an event without domain and owner, an advisory like `coeffect.unconsumed_event`, or hub-side only with the owner naming the domains in one sitting. It gates catdiag20 and catdiag12. Source: the same report, g3.
 
 ---
 
