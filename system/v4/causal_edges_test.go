@@ -198,7 +198,7 @@ func TestSystem_CausalEdges(t *testing.T) {
 
 		find := func(regs []system.CommandRegistration, name string) *system.CommandRegistration {
 			for i := range regs {
-				if regs[i].Type == name {
+				if regs[i].Type == command.Type(name) {
 					return &regs[i]
 				}
 			}
