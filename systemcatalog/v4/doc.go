@@ -14,6 +14,10 @@
 //     system.DeploymentConfig once handed over via [WithDeployment] (or
 //     [DeriveDeployment] on a builder that does not derive messages).
 //
+// Declared emits edges ([system.Emits] on a command registration) become the
+// derived command's triggers, one per emitted event type, pointing at the
+// event message the catalog derives for it.
+//
 // The derived catalog documents ONE service per deployable (the fleet
 // convention); curated resources (flows, owners, further data stores) are
 // added via [WithCurator] or [DeriveInto] on a shared builder and survive
