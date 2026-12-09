@@ -215,3 +215,19 @@ Pre-flight: first run UNSAFE (30 historical items would have flipped), second ru
   and are corrected in the plan's errata table: `systemscenario` has no public
   step trail, `example/mesh-demo` is not a `systemcatalog` pilot (its catalogs
   are hand-built), and no in-repo example wires `deriver`.
+
+## Addendum (appended 2026-12-09 21:10, catdiag08: what Errorflow is)
+
+Errorflow (`catalog/v4/eventcatalog/errorflow.go`, `example/mesh-demo/errorflow.json`)
+is a static ERROR INVENTORY of one module, not a path of execution: every named
+error with its go-error-family code and family, declaration site, declared
+parent, the sites that wrap it and check it, a referenced/unreferenced status
+and the What/Why/Fix/WayOut template texts. It is produced by erraudit from
+source, before anything runs. A derived FAILURE PATH is the opposite kind of
+fact: which command ended in which rejection, observed in the journal
+(`command.rejected`, see `commandlifecycle`). Verdict: Errorflow is the
+VOCABULARY of a failure path (the codes and their user-facing texts), not the
+path; a derived failure flow should reference Errorflow codes for names and
+texts and take the sequence from the journal. Nothing is reused as-is, and no
+flow should be generated from Errorflow alone. Evidence: read-only, both files
+in full on 2026-12-09.
