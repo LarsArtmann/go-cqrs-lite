@@ -42,6 +42,7 @@ func copyMessage(m Message) Message {
 		Changelog:   copySlice(m.Changelog),
 		Producers:   copySlice(m.Producers),
 		Consumers:   copySlice(m.Consumers),
+		Triggers:    copySlice(m.Triggers),
 		Operation:   copyOperation(m.Operation),
 		Responses:   copyResponseSpecs(m.Responses),
 		Badges:      copyBadges(m.Badges),
