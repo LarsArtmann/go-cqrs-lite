@@ -982,7 +982,6 @@ system/v4/const Asc
 system/v4/func NewSnapshotAdapter
 system/v4/method AddPublisher
 system/v4/method FromAny
-system/v4/method QueryRegistrations
 system/v4/method ReadFromAfter
 system/v4/struct AdapterCore
 system/v4/struct BusTopology
@@ -992,7 +991,6 @@ system/v4/struct DispatcherInfo
 system/v4/struct InstanceTopology
 system/v4/struct MaterializedViewConfig
 system/v4/struct ProjectionHostInfo
-system/v4/struct QueryRegistration
 system/v4/struct SchemaDeclarations
 system/v4/struct ScreamDiagnostic
 system/v4/type CommandAdapterOption
