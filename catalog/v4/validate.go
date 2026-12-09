@@ -46,6 +46,8 @@ func (c *Catalog) Validate() []Violation {
 		violations = append(violations, validateService(seenMsgIDs, seenOpPaths, svc)...)
 	}
 
+	violations = append(violations, validateCausalTriggers(c.Services)...)
+
 	for _, domain := range c.Domains {
 		violations = append(violations, validateDomain(domain)...)
 	}
