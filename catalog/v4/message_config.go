@@ -30,6 +30,7 @@ type messageBuilder struct {
 	labels    map[string]string
 	producers []ServiceID
 	consumers []ServiceID
+	triggers  []Ref
 	op        *Operation
 	responses []ResponseSpec
 	examples  []jsontext.Value
@@ -55,6 +56,7 @@ func (m *messageBuilder) apply(serviceID ServiceID, reg *Registry) {
 		Labels:     m.labels,
 		Producers:  m.producers,
 		Consumers:  m.consumers,
+		Triggers:   m.triggers,
 		Operation:  m.op,
 		Responses:  m.responses,
 		Examples:   m.examples,
