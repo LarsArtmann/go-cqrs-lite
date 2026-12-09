@@ -108,11 +108,10 @@ func RegisterCommand[Cmd command.Command, State any](
 	}
 
 	decl := cfg.declaration()
-	if err := sys.checkCausalDeclaration(name, decl); err != nil {
-		return err
-	}
 
-	// adviseUndeclared is computed under the lock and logged outside it.
+	// The declaration is recorded before it is checked, so that [New] can
+	// refuse it even when a Commands closure discards the error returned here.
+	// The advisory is computed under the lock and logged outside it.
 	var advise string
 
 	sys.mu.Lock()
@@ -126,6 +125,10 @@ func RegisterCommand[Cmd command.Command, State any](
 
 	if advise != "" {
 		slog.Warn("system: command registered without an emits declaration", "command_type", string(name))
+	}
+
+	if err := sys.checkCausalDeclaration(name, decl); err != nil {
+		return err
 	}
 
 	return sys.cmdDisp.Register(name, func(ctx context.Context, cmd command.Command) error {
