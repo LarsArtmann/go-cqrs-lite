@@ -173,6 +173,11 @@ type System struct {
 	qryTypes map[query.Type]reflect.Type
 	cmdDecl  map[command.Type]commandDeclaration
 
+	// eventUniverse is the DomainConfig.Events universe the causal gate checks
+	// emits declarations against; coeffectDisabled silences both gates.
+	eventUniverse    []event.Type
+	coeffectDisabled bool
+
 	// safetyReport holds the construction-time safety diagnostics (SCREAM
 	// blocked construction; WARN+OVERRIDE and ADVISORY findings are kept here
 	// so operators can inspect them via ScreamReport without re-running the

@@ -3,6 +3,7 @@ package system
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"reflect"
 
 	"github.com/larsartmann/go-codec"
@@ -106,11 +107,26 @@ func RegisterCommand[Cmd command.Command, State any](
 		opt(&cfg)
 	}
 
+	decl := cfg.declaration()
+	if err := sys.checkCausalDeclaration(name, decl); err != nil {
+		return err
+	}
+
+	// adviseUndeclared is computed under the lock and logged outside it.
+	var advise string
+
 	sys.mu.Lock()
 	sys.cmdHandlerCount++
 	sys.cmdTypes[name] = reflect.TypeFor[Cmd]()
-	sys.cmdDecl[name] = cfg.declaration()
+	sys.cmdDecl[name] = decl
+	if !decl.declared {
+		advise = sys.recordUndeclaredCommand(name)
+	}
 	sys.mu.Unlock()
+
+	if advise != "" {
+		slog.Warn("system: command registered without an emits declaration", "command_type", string(name))
+	}
 
 	return sys.cmdDisp.Register(name, func(ctx context.Context, cmd command.Command) error {
 		typed, ok := any(cmd).(Cmd)

@@ -50,16 +50,18 @@ func New(
 	}
 
 	sys := &System{
-		deployment:   deployment,
-		safetyReport: safetyReport,
-		clock:        options.clock,
-		repos:        make(map[string]any),
-		deciders:     make(map[string]any),
-		cmdTypes:     make(map[command.Type]reflect.Type),
-		qryTypes:     make(map[query.Type]reflect.Type),
-		cmdDecl:      make(map[command.Type]commandDeclaration),
-		cmdDisp:      command.NewDispatcher(),
-		qryDisp:      query.NewDispatcher(),
+		deployment:       deployment,
+		safetyReport:     safetyReport,
+		clock:            options.clock,
+		repos:            make(map[string]any),
+		deciders:         make(map[string]any),
+		cmdTypes:         make(map[command.Type]reflect.Type),
+		qryTypes:         make(map[query.Type]reflect.Type),
+		cmdDecl:          make(map[command.Type]commandDeclaration),
+		eventUniverse:    declaredEventTypes(domain),
+		coeffectDisabled: domain.DisableCoeffectValidation,
+		cmdDisp:          command.NewDispatcher(),
+		qryDisp:          query.NewDispatcher(),
 	}
 
 	processedProjections, autoEventDecoder, err := planDomainProjections(domain, safetyReport)
@@ -319,6 +321,12 @@ func New(
 	// Let the consumer register commands, queries, and deciders.
 	if domain.Commands != nil {
 		domain.Commands(sys)
+	}
+
+	// Causal gate (ADR-0171): the closure cannot return a swallowed
+	// RegisterCommand error, so the declarations are checked here.
+	if err := sys.validateCausalDeclarations(); err != nil {
+		return nil, err
 	}
 
 	if domain.Queries != nil {
