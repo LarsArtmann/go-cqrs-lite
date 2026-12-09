@@ -133,22 +133,8 @@ func run(outputDir string, plainProfile bool) error {
 		}},
 		Triggers: []catalog.Ref{{ID: fixtureEventID}, {ID: fixturePlacedEventID}},
 	})
-	reg.AddEvent(fixtureServiceID, catalog.Message{
-		Kind: catalog.EventMessage, ID: fixturePlacedEventID, Name: "Order Placed",
-		Version: fixtureVersion, Summary: "Order was placed", Direction: catalog.Sends,
-		Channels: []catalog.ChannelID{"order-events"},
-		Owners:   []string{fixtureTeamID},
-	})
-	reg.AddEvent(fixtureServiceID, catalog.Message{
-		Kind: catalog.EventMessage, ID: fixtureEventID, Name: "Order Created",
-		Version: fixtureVersion, Summary: "Order was created", Direction: catalog.Sends,
-		Channels: []catalog.ChannelID{"order-events"},
-		Owners:   []string{fixtureTeamID},
-		Deprecation: &catalog.DeprecationInfo{
-			Message: "superseded by OrderPlaced",
-			Date:    new(time.Date(2026, 6, 1, 0, 0, 0, 0, time.UTC)),
-		},
-	})
+	registerFixtureEvents(reg)
+
 	reg.AddQuery(fixtureServiceID, catalog.Message{
 		Kind: catalog.QueryMessage, ID: "GetOrder", Name: "Get Order",
 		Version: fixtureVersion, Summary: "Get order by ID",
@@ -310,4 +296,25 @@ func run(outputDir string, plainProfile bool) error {
 		[]byte(fixtureDataContract),
 		filePermPrivate,
 	)
+}
+
+// registerFixtureEvents declares the two order events. CreateOrder triggers
+// both, so the render gate covers causal triggers.
+func registerFixtureEvents(reg *catalog.Registry) {
+	reg.AddEvent(fixtureServiceID, catalog.Message{
+		Kind: catalog.EventMessage, ID: fixturePlacedEventID, Name: "Order Placed",
+		Version: fixtureVersion, Summary: "Order was placed", Direction: catalog.Sends,
+		Channels: []catalog.ChannelID{"order-events"},
+		Owners:   []string{fixtureTeamID},
+	})
+	reg.AddEvent(fixtureServiceID, catalog.Message{
+		Kind: catalog.EventMessage, ID: fixtureEventID, Name: "Order Created",
+		Version: fixtureVersion, Summary: "Order was created", Direction: catalog.Sends,
+		Channels: []catalog.ChannelID{"order-events"},
+		Owners:   []string{fixtureTeamID},
+		Deprecation: &catalog.DeprecationInfo{
+			Message: "superseded by OrderPlaced",
+			Date:    new(time.Date(2026, 6, 1, 0, 0, 0, 0, time.UTC)),
+		},
+	})
 }

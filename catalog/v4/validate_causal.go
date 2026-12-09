@@ -15,7 +15,7 @@ func validateCausalTriggers(services []Service) []Violation {
 }
 
 func validateServiceTriggers(known map[MessageID]map[Version]bool, svc Service) []Violation {
-	var violations []Violation
+	violations := make([]Violation, 0, len(svc.Commands)+len(svc.Events))
 
 	for _, cmd := range svc.Commands {
 		violations = append(violations, validateMessageTriggers(known, svc.ID, "command", cmd)...)
@@ -91,11 +91,11 @@ func collectCatalogMessages(services []Service) map[MessageID]map[Version]bool {
 }
 
 func addCatalogMessage(known map[MessageID]map[Version]bool, msg Message) {
-	id := Key(msg)
+	key := Key(msg)
 
-	if known[id] == nil {
-		known[id] = make(map[Version]bool)
+	if known[key] == nil {
+		known[key] = make(map[Version]bool)
 	}
 
-	known[id][msg.Version] = true
+	known[key][msg.Version] = true
 }

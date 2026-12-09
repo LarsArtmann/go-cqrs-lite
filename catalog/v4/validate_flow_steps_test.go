@@ -44,15 +44,15 @@ func TestValidateFlows_ConsistentFlowPasses(t *testing.T) {
 		ID: "checkout", Name: "Checkout", Version: "1.0.0",
 		Steps: []FlowStep{
 			{
-				ID:    "s1",
-				Title: "Submit",
-				Service: &FlowStepRef{ID: "order-svc"},
+				ID:       "s1",
+				Title:    "Submit",
+				Service:  &FlowStepRef{ID: "order-svc"},
 				NextStep: &FlowEdge{ID: "s2"},
 			},
 			{
-				ID:    "s2",
-				Title: "Create",
-				Message: &FlowStepRef{ID: "CreateOrder"},
+				ID:        "s2",
+				Title:     "Create",
+				Message:   &FlowStepRef{ID: "CreateOrder"},
 				NextSteps: []FlowEdge{{ID: "s3", Label: "persist"}, {ID: "s1"}},
 			},
 			{ID: "s3", Title: "Persist", Actor: &FlowActor{Name: "Storer"}},

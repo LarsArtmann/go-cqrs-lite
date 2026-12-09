@@ -5,7 +5,7 @@ import "fmt"
 func validateFlows(cat *Catalog) []Violation {
 	known := collectCatalogMessages(cat.Services)
 
-	var violations []Violation
+	violations := make([]Violation, 0, len(cat.Flows))
 
 	for _, flow := range cat.Flows {
 		violations = append(violations, validateFlow(known, flow)...)
@@ -20,7 +20,7 @@ func validateFlow(known map[MessageID]map[Version]bool, flow Flow) []Violation {
 		steps[step.ID] = true
 	}
 
-	var violations []Violation
+	violations := make([]Violation, 0, len(flow.Steps))
 
 	for _, step := range flow.Steps {
 		violations = append(violations, validateFlowStep(known, flow, steps, step)...)
@@ -53,7 +53,7 @@ func validateFlowStep(
 
 	if step.Message != nil && !triggerResolves(known, *step.Message) {
 		violations = append(violations, Violation{
-			Path:    fmt.Sprintf("flows[%s].steps[%s].message", flow.ID, step.ID),
+			Path: fmt.Sprintf("flows[%s].steps[%s].message", flow.ID, step.ID),
 			Message: fmt.Sprintf(
 				"dangling message reference: flow %q step %q references %q "+
 					"but the catalog declares no such message — "+
@@ -80,7 +80,7 @@ func validateFlowEdge(
 	}
 
 	return []Violation{{
-		Path:    fmt.Sprintf("flows[%s].steps[%s].%s", flow.ID, step.ID, field),
+		Path: fmt.Sprintf("flows[%s].steps[%s].%s", flow.ID, step.ID, field),
 		Message: fmt.Sprintf(
 			"dangling next step: flow %q step %q jumps to %q "+
 				"but the flow declares no such step — "+
@@ -108,16 +108,16 @@ func validateDomainFlows(c *Catalog) []Violation {
 }
 
 func checkDomainFlowRefs(domain Domain, known map[FlowID]bool) []Violation {
-	var violations []Violation
+	violations := make([]Violation, 0, len(domain.Flows))
 
-	for _, id := range domain.Flows {
-		if known[id] {
+	for _, flowID := range domain.Flows {
+		if known[flowID] {
 			continue
 		}
 
 		violations = append(violations, Violation{
 			Path:    fmt.Sprintf("domains[%s].flows", domain.ID),
-			Message: fmt.Sprintf("domain %q references unknown flow %q", domain.ID, id),
+			Message: fmt.Sprintf("domain %q references unknown flow %q", domain.ID, flowID),
 		})
 	}
 

@@ -81,14 +81,15 @@ func sortedUniqueFlowIDs(ids []FlowID) []FlowID {
 	}
 
 	unique := make([]FlowID, 0, len(ids))
+
 	seen := make(map[FlowID]bool, len(ids))
-	for _, id := range ids {
-		if seen[id] {
+	for _, flowID := range ids {
+		if seen[flowID] {
 			continue
 		}
 
-		seen[id] = true
-		unique = append(unique, id)
+		seen[flowID] = true
+		unique = append(unique, flowID)
 	}
 
 	slices.Sort(unique)

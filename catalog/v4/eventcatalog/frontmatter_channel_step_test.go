@@ -41,7 +41,7 @@ func TestToFlowSteps_ChannelStepRendersChannelPointer(t *testing.T) {
 	}
 
 	fm := flowFM{ID: "order-flow", Name: "Order Flow", Version: "1.0.0", Steps: steps}
-	content, err := renderMDX(fm, string(fm.Name), "", false)
+	content, err := renderMDX(fm, fm.Name, "", false)
 	if err != nil {
 		t.Fatalf("render frontmatter: %v", err)
 	}
