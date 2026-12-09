@@ -29,6 +29,6 @@ No resource ratio is gated. Slices 1 and 3 add candidates that do not depend on 
 
 - A fixture run with one added `fsync` per op flips the gated ratio and the verdict while the median stays inside 25 percent; the gate reports both.
 
-Part of #**EPIC**.
+Part of #190.
 
 💘 Generated with Crush

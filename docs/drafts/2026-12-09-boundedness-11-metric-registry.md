@@ -31,6 +31,6 @@ Independent of the slices. Doing it first makes the rusage slice a one-line addi
 - `go test ./benchkit/v4` green with the three name-pin tests untouched.
 - A descriptor added on a scratch branch shows up in all five outputs without further edits.
 
-Part of #**EPIC**.
+Part of #190.
 
 💘 Generated with Crush

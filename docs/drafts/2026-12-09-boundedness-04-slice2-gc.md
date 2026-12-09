@@ -41,6 +41,6 @@ Keys that exist in go1.27.4 (`src/runtime/metrics/description.go`): `/cpu/classe
 - Test: a run under heavy GC pressure reports a GC CPU share clearly above its stop-the-world share.
 - Bench: write-phase P100 with the sampler on versus off, 10 repeats each, in a quiet window.
 
-Part of #**EPIC**.
+Part of #190.
 
 💘 Generated with Crush

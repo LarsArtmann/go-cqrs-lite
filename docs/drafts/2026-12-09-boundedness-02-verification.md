@@ -31,6 +31,6 @@ The host ran at load 85 on 32 cores during the analysis, so there is no capture 
 - `docs/benchmarks/README.md` carries a host capability matrix in which every line is backed by a command that ran.
 - The capture table shows at least two backends in different bound classes, or the proposal is wrong and the epic closes.
 
-Part of #**EPIC**.
+Part of #190.
 
 💘 Generated with Crush

@@ -29,6 +29,6 @@ A one-minute average is slow in both directions: it stays high for minutes after
 - Changing the shared threshold changes all three tools, proven by one test.
 - Fixture cases: a just-ended storm (high load1, zero stall delta) is accepted with a warning; a just-started storm (low load1, rising stall delta) is refused.
 
-Part of #**EPIC**.
+Part of #190.
 
 💘 Generated with Crush

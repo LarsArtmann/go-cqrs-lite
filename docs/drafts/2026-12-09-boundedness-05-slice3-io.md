@@ -29,6 +29,6 @@ Known hole (untested): fsync and fdatasync wait time is not attributed in `/proc
 - The verification issue's fsync program result is quoted in the package doc.
 - Expected, unmeasured: a pebble or sqlite run reports write bytes per op in the order of the database growth; the memory backend reports zero.
 
-Part of #**EPIC**.
+Part of #190.
 
 💘 Generated with Crush

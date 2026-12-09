@@ -71,6 +71,6 @@ Exported API or report-layer only until v5 is the first question in the owner-de
 - `go test ./benchkit/v4 -run 'Usage|Classify'` green, including the zero-value edge cases.
 - Expected, unmeasured until the evidence run: a memory-backend run reports `CPU` with a share near 1.0; a sqlite run does not.
 
-Part of #**EPIC**.
+Part of #190.
 
 💘 Generated with Crush
