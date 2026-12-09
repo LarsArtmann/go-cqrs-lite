@@ -7,11 +7,11 @@ Three tools decide "is this machine quiet enough to benchmark" with three differ
 
 ## Problem
 
-| Tool | Rule | Source |
-| --- | --- | --- |
-| benchkit | load1 above 1.0 x CPUs warns | `benchkit/v4/environment.go:10` |
-| `scripts/benchmark-regression.sh` | load1 and load5 below the CPU count | `scripts/benchmark-regression.sh:44` |
-| `scripts/calibration-gate.sh` | load1 below 5 | `TODO_LIST.md:1458` (script not read for this issue) |
+| Tool                              | Rule                                | Source                                               |
+| --------------------------------- | ----------------------------------- | ---------------------------------------------------- |
+| benchkit                          | load1 above 1.0 x CPUs warns        | `benchkit/v4/environment.go:10`                      |
+| `scripts/benchmark-regression.sh` | load1 and load5 below the CPU count | `scripts/benchmark-regression.sh:44`                 |
+| `scripts/calibration-gate.sh`     | load1 below 5                       | `TODO_LIST.md:1458` (script not read for this issue) |
 
 A one-minute average is slow in both directions: it stays high for minutes after a storm ends (good windows refused) and stays low for the first seconds of a storm that just started (polluted runs accepted). During the analysis the host read `85.30 107.33 120.53` on 32 cores (`cat /proc/loadavg`), a storm that was ending while the one-minute value was still far above the gate.
 
@@ -29,6 +29,6 @@ A one-minute average is slow in both directions: it stays high for minutes after
 - Changing the shared threshold changes all three tools, proven by one test.
 - Fixture cases: a just-ended storm (high load1, zero stall delta) is accepted with a warning; a just-started storm (low load1, rising stall delta) is refused.
 
-Part of #__EPIC__.
+Part of #**EPIC**.
 
 💘 Generated with Crush

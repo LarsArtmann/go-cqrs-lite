@@ -17,6 +17,6 @@ Three decisions block the boundedness work. Each was looked up in AGENTS.md, FEA
 - [ ] Question 2 answered; the PMU slice issue is kept or closed as not planned.
 - [ ] Question 3 answered; the sentence is in AGENTS.md.
 
-Part of #__EPIC__.
+Part of #**EPIC**.
 
 💘 Generated with Crush

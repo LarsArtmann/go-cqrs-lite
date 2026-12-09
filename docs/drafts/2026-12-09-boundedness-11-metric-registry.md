@@ -7,13 +7,13 @@ Adding one metric to benchkit means editing five places, and the last resource m
 
 ## Problem
 
-| Surface | Where | Has `CPU`? |
-| --- | --- | --- |
-| benchstat list | `allMetrics`, `benchkit/v4/artifacts.go:99-158` | no |
-| `b.ReportMetric` | `reportSuiteResult`, `benchkit/v4/benchtest.go` | no |
-| text report | `printResourcesSection`, `benchkit/v4/report.go:309` | yes, as one duration |
-| comparison table | `benchkit/v4/report_comparison.go` | no |
-| sweep table | `PrintSweep`, `benchkit/v4/sweep.go:145` | no |
+| Surface          | Where                                                | Has `CPU`?           |
+| ---------------- | ---------------------------------------------------- | -------------------- |
+| benchstat list   | `allMetrics`, `benchkit/v4/artifacts.go:99-158`      | no                   |
+| `b.ReportMetric` | `reportSuiteResult`, `benchkit/v4/benchtest.go`      | no                   |
+| text report      | `printResourcesSection`, `benchkit/v4/report.go:309` | yes, as one duration |
+| comparison table | `benchkit/v4/report_comparison.go`                   | no                   |
+| sweep table      | `PrintSweep`, `benchkit/v4/sweep.go:145`             | no                   |
 
 The name universe is pinned in three tests (`benchkit/v4/variation_rigor_test.go:128,155`, `benchkit/v4/polish_tail_test.go:106-127,233`). They protect the names, not their presence across surfaces.
 
@@ -31,6 +31,6 @@ Independent of the slices. Doing it first makes the rusage slice a one-line addi
 - `go test ./benchkit/v4` green with the three name-pin tests untouched.
 - A descriptor added on a scratch branch shows up in all five outputs without further edits.
 
-Part of #__EPIC__.
+Part of #**EPIC**.
 
 💘 Generated with Crush

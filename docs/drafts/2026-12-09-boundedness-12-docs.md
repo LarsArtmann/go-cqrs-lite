@@ -24,6 +24,6 @@ The method for classifying a benchmark as CPU, memory or I/O bound exists only i
 
 - `cd cmd/doc-check/v4 && GOWORK=off go run . ../../../SKILL.md ../../../.agents/skills/go-cqrs-lite/references/*.md ../../../AGENTS.md` exits 0.
 
-Part of #__EPIC__.
+Part of #**EPIC**.
 
 💘 Generated with Crush

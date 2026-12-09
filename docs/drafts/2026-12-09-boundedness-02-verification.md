@@ -7,13 +7,13 @@ Five claims behind the boundedness proposal are unchecked, and no benchmark was 
 
 ## Problem
 
-| Claim | State (2026-12-09, this host: AMD Ryzen AI MAX+ 395, `kernel.perf_event_paranoid` = 2) |
-| --- | --- |
-| `perf stat -M TopdownL1` separates "executing" from "stalled" | Fails here: `Cannot find metric or group 'TopdownL1'`. The group is Intel-only; no AMD equivalent was searched (`perf list` not run) |
-| `ru_maxrss` is KiB on Linux and bytes on darwin | Not verified from a source. `man 2 getrusage` prints nothing on this machine |
-| PMU counters are usable here and on CI | `perf stat -e cycles,instructions -- true` exited 0 here; the counts were not read. CI runner: unknown |
-| syscalls per op, sys share and faults per op are stable enough to gate | Not measured. The latency medians are not stable under load; the existing noise gate exists for that reason |
-| fsync waits are not attributed in `/proc/self/io` | Not tested. If true, a WAL SQLite write phase reports zero I/O bytes, and that is the phase where the verdict matters most |
+| Claim                                                                  | State (2026-12-09, this host: AMD Ryzen AI MAX+ 395, `kernel.perf_event_paranoid` = 2)                                               |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `perf stat -M TopdownL1` separates "executing" from "stalled"          | Fails here: `Cannot find metric or group 'TopdownL1'`. The group is Intel-only; no AMD equivalent was searched (`perf list` not run) |
+| `ru_maxrss` is KiB on Linux and bytes on darwin                        | Not verified from a source. `man 2 getrusage` prints nothing on this machine                                                         |
+| PMU counters are usable here and on CI                                 | `perf stat -e cycles,instructions -- true` exited 0 here; the counts were not read. CI runner: unknown                               |
+| syscalls per op, sys share and faults per op are stable enough to gate | Not measured. The latency medians are not stable under load; the existing noise gate exists for that reason                          |
+| fsync waits are not attributed in `/proc/self/io`                      | Not tested. If true, a WAL SQLite write phase reports zero I/O bytes, and that is the phase where the verdict matters most           |
 
 The host ran at load 85 on 32 cores during the analysis, so there is no capture of what the memory and the sqlite backend look like under these signals.
 
@@ -31,6 +31,6 @@ The host ran at load 85 on 32 cores during the analysis, so there is no capture 
 - `docs/benchmarks/README.md` carries a host capability matrix in which every line is backed by a command that ran.
 - The capture table shows at least two backends in different bound classes, or the proposal is wrong and the epic closes.
 
-Part of #__EPIC__.
+Part of #**EPIC**.
 
 💘 Generated with Crush

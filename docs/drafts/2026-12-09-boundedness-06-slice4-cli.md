@@ -37,6 +37,6 @@ No throughput, no speedup, no on-CPU share. The conclusion "already CPU-saturate
 - `cqrs-bench run --backend memory --trace out.trace` produces a trace that `go tool trace -pprof=sched` accepts.
 - A worker sweep with at least two points prints a saturation line.
 
-Part of #__EPIC__.
+Part of #**EPIC**.
 
 💘 Generated with Crush

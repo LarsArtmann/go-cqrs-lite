@@ -22,6 +22,6 @@ Per AGENTS.md a new script that calls `go` must self-source `scripts/go-env.sh`;
 - `scripts/bench-bound.sh --self-test` passes.
 - One run of the wrapper on the memory backend prints a table with a verdict line and no install step before it.
 
-Part of #__EPIC__.
+Part of #**EPIC**.
 
 💘 Generated with Crush

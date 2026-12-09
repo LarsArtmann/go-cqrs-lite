@@ -21,6 +21,6 @@ Three ideas that only make sense once the per-run signals exist. Listed so they 
 
 - A sqlite run reports the write phase and the read phase with different verdicts whenever the per-phase capture says they differ.
 
-Part of #__EPIC__.
+Part of #**EPIC**.
 
 💘 Generated with Crush

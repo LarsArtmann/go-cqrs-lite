@@ -58,11 +58,11 @@ type Usage struct {
 
 ## Limits the verdict must keep
 
-| Signal | What it cannot tell |
-| --- | --- |
+| Signal             | What it cannot tell                                                                                      |
+| ------------------ | -------------------------------------------------------------------------------------------------------- |
 | Voluntary switches | Lock waits and I/O waits look the same. The verdict stays `OffCPU` until the I/O counters land (slice 3) |
-| rusage overall | Memory bandwidth and memory latency are invisible without PMU counters (slice 5): `Inconclusive` |
-| `ru_maxrss` | The unit differs per platform (unverified; see the verification issue) |
+| rusage overall     | Memory bandwidth and memory latency are invisible without PMU counters (slice 5): `Inconclusive`         |
+| `ru_maxrss`        | The unit differs per platform (unverified; see the verification issue)                                   |
 
 Exported API or report-layer only until v5 is the first question in the owner-decisions issue. Slice 1 can start as a report-layer derivation either way.
 
@@ -71,6 +71,6 @@ Exported API or report-layer only until v5 is the first question in the owner-de
 - `go test ./benchkit/v4 -run 'Usage|Classify'` green, including the zero-value edge cases.
 - Expected, unmeasured until the evidence run: a memory-backend run reports `CPU` with a share near 1.0; a sqlite run does not.
 
-Part of #__EPIC__.
+Part of #**EPIC**.
 
 💘 Generated with Crush

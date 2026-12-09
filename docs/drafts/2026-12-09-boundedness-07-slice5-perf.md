@@ -27,6 +27,6 @@ Waits on the PMU decision in the owner-decisions issue.
 - On a machine without `perf` on `PATH`, the run completes and carries one warning.
 - Two runs of the same backend report an IPC inside the run-to-run CoV that the verification issue records.
 
-Part of #__EPIC__.
+Part of #**EPIC**.
 
 💘 Generated with Crush

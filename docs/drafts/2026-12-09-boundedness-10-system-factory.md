@@ -24,6 +24,6 @@ With this gap open, the boundedness signals of the tracking issue would cover th
 
 - A sqlite run through the system factory completes and the result names the factory it used.
 
-Part of #__EPIC__.
+Part of #**EPIC**.
 
 💘 Generated with Crush

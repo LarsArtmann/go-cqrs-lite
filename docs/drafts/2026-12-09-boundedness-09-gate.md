@@ -9,12 +9,12 @@ The benchmark gate fails on a latency or throughput median that moved, on noise 
 
 `scripts/benchmark-regression.sh` today:
 
-| Gate | Setting | Source |
-| --- | --- | --- |
-| Median delta | 25 percent per benchmark | `THRESHOLD="25"`, line 100 |
-| Absolute ceiling | 3x the committed baseline median | `--ceiling-factor`, `benchmarks/latency-ceilings.txt` |
-| Noise | cross-run CoV above 10 percent on `write_throughput write_p50_ns load_p50_ns` | `NOISE_HEADLINE`, line 147 |
-| Load | load1 and load5 below the CPU count | line 44 |
+| Gate             | Setting                                                                       | Source                                                |
+| ---------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------- |
+| Median delta     | 25 percent per benchmark                                                      | `THRESHOLD="25"`, line 100                            |
+| Absolute ceiling | 3x the committed baseline median                                              | `--ceiling-factor`, `benchmarks/latency-ceilings.txt` |
+| Noise            | cross-run CoV above 10 percent on `write_throughput write_p50_ns load_p50_ns` | `NOISE_HEADLINE`, line 147                            |
+| Load             | load1 and load5 below the CPU count                                           | line 44                                               |
 
 No resource ratio is gated. Slices 1 and 3 add candidates that do not depend on scheduler wait: syscalls per op, write bytes per op, minor faults per op. Their stability is unmeasured; the verification issue measures it.
 
@@ -29,6 +29,6 @@ No resource ratio is gated. Slices 1 and 3 add candidates that do not depend on 
 
 - A fixture run with one added `fsync` per op flips the gated ratio and the verdict while the median stays inside 25 percent; the gate reports both.
 
-Part of #__EPIC__.
+Part of #**EPIC**.
 
 💘 Generated with Crush
