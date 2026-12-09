@@ -147,8 +147,11 @@ type Message struct {
 	Changelog   []Change          `json:"changelog,omitempty"`
 	Producers   []ServiceID       `json:"producers,omitempty"`
 	Consumers   []ServiceID       `json:"consumers,omitempty"`
-	Operation   *Operation        `json:"operation,omitempty"`
-	Responses   []ResponseSpec    `json:"responses,omitempty"`
+	// Triggers lists the events a received message causes this message to
+	// emit (causal edges; empty means undeclared, not "none").
+	Triggers   []Ref  `json:"triggers,omitempty"`
+	Operation  *Operation
+	Responses  []ResponseSpec
 	Badges      []Badge           `json:"badges,omitempty"`
 	Repository  *Repository       `json:"repository,omitempty"`
 	Security    []string          `json:"security,omitempty"`
