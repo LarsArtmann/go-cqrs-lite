@@ -23,20 +23,20 @@ Nothing was measured: the host ran at load 85 on 32 cores during the analysis. E
 
 ## Children
 
-- [ ] Verification and evidence run
-- [ ] Slice 1: rusage deltas, on-CPU share, `Classify`
-- [ ] Slice 2: GC CPU share, no stop-the-world poll
-- [ ] Slice 3: `/proc/self/io` and pressure-stall deltas
-- [ ] Slice 4: off-CPU profile flags, sweep speedup and saturation
-- [ ] Slice 5: optional `perf stat` re-exec
-- [ ] One definition of "quiet machine"
-- [ ] Gate: resource ratios and bound drift
-- [ ] cqrs-bench on `FactoryFromSystem`
-- [ ] One metric registry
-- [ ] Docs: recipe, README, ADR, host matrix
-- [ ] Host tooling
-- [ ] Later ideas
-- [ ] Owner decisions
+- [ ] #191 Verification and evidence run
+- [ ] #192 Slice 1: rusage deltas, on-CPU share, `Classify`
+- [ ] #193 Slice 2: GC CPU share, no stop-the-world poll
+- [ ] #194 Slice 3: `/proc/self/io` and pressure-stall deltas
+- [ ] #195 Slice 4: off-CPU profile flags, sweep speedup and saturation
+- [ ] #196 Slice 5: optional `perf stat` re-exec
+- [ ] #197 One definition of "quiet machine"
+- [ ] #198 Gate: resource ratios and bound drift
+- [ ] #199 cqrs-bench on `FactoryFromSystem`
+- [ ] #200 One metric registry
+- [ ] #201 Docs: recipe, README, ADR, host matrix
+- [ ] #202 Host tooling
+- [ ] #203 Later ideas
+- [ ] #204 Owner decisions
 
 ## Order
 
@@ -56,3 +56,4 @@ Blocking, tracked in the owner-decisions child: where the verdict lives in the A
 Source: `docs/status/2026-12-09_18-34_boundedness-method-answered-benchkit-seven-gaps-five-slices-proposed-zero-code-zero-measurement.md`.
 
 💘 Generated with Crush
+
