@@ -249,3 +249,18 @@ func TestSystem_CausalEdges(t *testing.T) {
 		}
 	})
 }
+
+// TestSystem_CausalEdgeKind pins the kind vocabulary: emits is the one edge
+// kind of the v4 train (ADR-0171).
+func TestSystem_CausalEdgeKind(t *testing.T) {
+	t.Parallel()
+
+	if system.CausalEmits != system.CausalEdgeKind("emits") {
+		t.Fatalf("CausalEmits = %q, want the wire value %q", system.CausalEmits, "emits")
+	}
+
+	kind := system.CausalEdge{Kind: system.CausalEmits}.Kind
+	if kind != system.CausalEmits {
+		t.Fatalf("edge kind = %q, want %q", kind, system.CausalEmits)
+	}
+}
