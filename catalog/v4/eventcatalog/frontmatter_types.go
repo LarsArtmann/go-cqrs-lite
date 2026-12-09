@@ -5,8 +5,15 @@ package eventcatalog
 // frontmatterWriter. Field declaration order = YAML output order.
 
 type pointer struct {
-	ID      string `yaml:"id"`
-	Version string `yaml:"version,omitempty"`
+	ID       string           `yaml:"id"`
+	Version  string           `yaml:"version,omitempty"`
+	Triggers []triggerPointer `yaml:"triggers,omitempty"`
+}
+
+type triggerPointer struct {
+	ID        string `yaml:"id"`
+	Version   string `yaml:"version,omitempty"`
+	Condition string `yaml:"condition,omitempty"`
 }
 
 // channelRefFM references a channel from message frontmatter
