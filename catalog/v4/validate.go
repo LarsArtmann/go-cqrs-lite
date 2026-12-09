@@ -54,6 +54,8 @@ func (c *Catalog) Validate() []Violation {
 
 	violations = append(violations, validateDomainFlows(c)...)
 
+	violations = append(violations, validateFlows(c)...)
+
 	for _, ch := range c.Channels {
 		violations = append(violations, validateChannel(ch)...)
 	}
