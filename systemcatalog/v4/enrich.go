@@ -5,7 +5,6 @@ import (
 	"slices"
 
 	"github.com/larsartmann/go-cqrs-lite/catalog/v4"
-	"github.com/larsartmann/go-cqrs-lite/event/v4"
 	"github.com/larsartmann/go-cqrs-lite/system/v4"
 )
 
