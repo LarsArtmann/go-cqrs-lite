@@ -2923,7 +2923,7 @@ re-checked by T23, never re-executed.
 ## Fleet library utilization audit (2026-11-22 harvest; source: docs/review/libs/index.html + 23 per-lib reports, 900 sweep-verified citations)
 
 - [ ] Unify split-pin drift: `go-sse` to v0.7.0 (metaengine/v4 direct bump + tidy sweep over 40 indirects; non-breaking by diff inspection) and `go-idempotency` to v0.6.0 (5 modules behind; middleware already there) — kills the accidental two-version test matrix. (Effort: S)
-- [ ] Cross the benchkit bridge: build `cmd/cqrs-bench` factories on `benchkit/v4/system_factory.go` `FactoryFromSystem` so the bench tool stops running solely on v5-doomed stack presets. (Effort: M)
+- [ ] Cross the benchkit bridge (PARTIAL since 2026-11-26, `0b4d58409`: the `system-memory` backend already runs through `benchkit/v4/system_factory.go` `FactoryFromSystem`, see `cmd/cqrs-bench/v4/backend_embedded.go:37-63`): give the other eight backends (sqlite, sqlite-cgo, bbolt, pebble, turso, duckdb, postgres, mysql) a system-backed entry point so the bench tool stops running solely on v5-doomed stack presets. Tracked as #199. (Effort: M)
 - [ ] Adopt `ssetest`/`sseparse` in the two hand-rolled SSE harnesses: rework `metaengine/v4/sse_replay_test.go` raw-TCP legs on `ssetest.Collect` + `WithLastEventID`; replace `systemscenario/v4/sse.go:105-132` parser with `sseparse` (zero-dep). (Effort: M)
 - [ ] Harden the golden path (example/taskmanager + recipe §2.47): add `httputil` Recovery + MaxBodySize, swap hand-rolled `/health` for `RegisterHealth` (+ `/ready` with a store probe), gate Server-Timing via `ServerTimingMiddlewareWhen`. (Effort: S)
 - [ ] Replace catalog's 633-line hand-rolled D2 DSL (`catalog/v4/d2/`) with `go-output/d2` + `escape.D2()` (budget decision first). (Effort: M)
