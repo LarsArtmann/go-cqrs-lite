@@ -176,7 +176,7 @@ func TestSystem_CausalGate_NoUniverseIsSilent(t *testing.T) {
 func TestSystem_CausalGate_RegisterCommandReturnsError(t *testing.T) {
 	t.Parallel()
 
-	sys, err := causalGateSystem(t, causalGateDomain(nil, false))
+	sys, err := causalGateSystem(t, causalGateDomain([]event.Type{"task.created"}, false))
 	if err != nil {
 		t.Fatalf("system.New: %v", err)
 	}
