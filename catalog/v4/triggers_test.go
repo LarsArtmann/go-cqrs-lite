@@ -8,16 +8,14 @@ import (
 func TestWithTriggers_SortsAndDeduplicates(t *testing.T) {
 	t.Parallel()
 
-	refs := []Ref{
-		{ID: "evt.late", Version: "2.0.0"},
-		{ID: "evt.early"},
-		{ID: "evt.late"},
-		{ID: "evt.late", Version: "1.0.0"},
-		{ID: "evt.late", Version: "2.0.0"},
-	}
-
 	var b messageBuilder
-	WithTriggers(refs...)(&b)
+	WithTriggers(
+		Ref{ID: "evt.late", Version: "2.0.0"},
+		Ref{ID: "evt.early"},
+		Ref{ID: "evt.late"},
+		Ref{ID: "evt.late", Version: "1.0.0"},
+		Ref{ID: "evt.late", Version: "2.0.0"},
+	)(&b)
 
 	want := []Ref{
 		{ID: "evt.early"},
