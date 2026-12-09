@@ -874,6 +874,25 @@ cached per `*catalog.Catalog` instance, so a provider that returns a stable
 instance renders once; a provider that rebuilds per call pays a re-render per
 request, which is the honest price of freshness.
 
+#### Exported page inventory
+
+What `eventcatalog.Exporter.Export` writes, so a consumer (the fleet hub, a diff
+gate) knows every page kind and sidecar it will meet:
+
+| Group | Path under the output directory | Content |
+| --- | --- | --- |
+| Messages | `services/<id>/index.mdx`, `commands/<id>/index.mdx`, `events/<id>/index.mdx`, `queries/<id>/index.mdx` | One page per record; `receives[]` entries of a command carry `triggers[]` when the message declares `Triggers` |
+| Message sidecars | `<kind>/<id>/changelog.mdx`, `<kind>/<id>/schemas/schema.json`, `<kind>/<id>/examples/example-N.json` | History, JSON Schema, examples |
+| Resources | `domains/<id>/`, `flows/<id>/`, `channels/<id>/`, `containers/<id>/`, `data-products/<id>/`, `adrs/<id>/`, `entities/<id>/`, `agents/<id>/` | One `index.mdx` per record |
+| Domain sidecar | `domains/<id>/ubiquitous-language.mdx` | `dictionary:` frontmatter only: no id, name or version |
+| People | `teams/<file>.mdx`, `users/<file>.mdx` | Flat files, not directories |
+| Custom docs | `docs/<slug>/` | One page per `CustomDoc` |
+| Fleet index | `catalog.index.json`, `llms.txt`, `schemas.txt`, `coeffects.md` | Machine and AI readable summaries |
+| Tooling | `package.json`, `eventcatalog.config.js` | The pinned core and its config |
+
+The pinned core accepts `triggers` and the `channel` flow step; both are build-verified by
+`nix run .#check-eventcatalog` on the `cmd/ec-fixture` export.
+
 ### EventCatalog File Generation
 
 ```go
