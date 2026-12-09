@@ -938,8 +938,11 @@ CONFLICT`, JSONB) should work with near-zero changes. Point the DSN at port
     under the recommendations in the plan until answered.
 
 26. **Unit of understanding: the inside of one `system.New` app or the deployables?** (2026-12-09) — **OPEN.** The hub holds the cross-repo view (102 services, 5 domains, 8 flows); the inside view has no map (three of five edge kinds are missing at registration). The direction of the 2026-12-09 00:33 status report assumes the inside map is the missing piece. Source: that report, g1.
+    Plan recommendation (2026-12-09, D49 a): both, with fixed jobs (derive inside each app, read across apps in the hub); no choice is needed once edges exist. Unlocks M25. The emits slice (catdiag18) landed 2026-12-09: `system.Emits`, `System.CausalEdges()` (ADR-0171).
 27. **ADR-0040 boundary: is a reaction with the event and command types in its signature still "functional"?** (2026-12-09) — **OPEN.** `deriver.React[E, C]` changes nothing about how derivers run and names the event and command types in its signature; if that sits inside the "not a declarative rule registry" decision it gates catdiag16, catdiag17, catdiag18 and catdiag23. Source: the same report, g2.
+    Plan recommendation (2026-12-09, D49 b): a typed reaction is NOT a rule registry when nothing is executed from the record; name it `RegisterReaction`, not `Rule`. Unlocks M15, M26, M25. (catdiag18 no longer waits on it.)
 28. **Mesh gate strength and who names the domains** (2026-12-09) — **OPEN.** Options: a hard boot error for an event without domain and owner, an advisory like `coeffect.unconsumed_event`, or hub-side only with the owner naming the domains in one sitting. It gates catdiag20 and catdiag12. Source: the same report, g3.
+    Plan recommendation (2026-12-09, D49 c and d): advisory at boot and in the hub census, hard only where a declaration exists; agent proposes domain names from the rubric, the owner signs. Unlocks M22, M23, catdiag12.
 
 ---
 
