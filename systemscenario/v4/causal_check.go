@@ -37,20 +37,34 @@ func AssertDeclaredEmits(t *testing.T, ctx context.Context, sys *system.System) 
 // declaredEmitsViolations reads the journal and returns one line per
 // journal event that a declared command emitted without declaring it.
 func declaredEmitsViolations(ctx context.Context, sys *system.System) ([]string, error) {
+	events, err := readJournalEvents(ctx, sys, "systemscenario.causal.no_journal", "AssertDeclaredEmits")
+	if err != nil {
+		return nil, err
+	}
+
+	return undeclaredEmits(events, declaredEmitsByCommand(sys.CommandRegistrations())), nil
+}
+
+// readJournalEvents reads the whole journal of a booted system. code names
+// the caller's error family code for a store without a Journal; caller
+// prefixes the read error.
+func readJournalEvents(
+	ctx context.Context, sys *system.System, code, caller string,
+) ([]event.Event, error) {
 	journal, ok := sys.EventStore().(event.Journal)
 	if !ok {
 		return nil, errorfamily.NewRejection(
-			"systemscenario.causal.no_journal",
+			code,
 			fmt.Sprintf("event store of %T does not implement event.Journal", sys.EventStore()),
 		)
 	}
 
 	events, err := journal.ReadAll(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("AssertDeclaredEmits: read journal: %w", err)
+		return nil, fmt.Errorf("%s: read journal: %w", caller, err)
 	}
 
-	return undeclaredEmits(events, declaredEmitsByCommand(sys.CommandRegistrations())), nil
+	return events, nil
 }
 
 // declaredEmitsByCommand keeps only the commands that carry an Emits

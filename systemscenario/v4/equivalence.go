@@ -127,17 +127,9 @@ type normalizedStream struct {
 
 // readJournalTrail normalizes a system's journal into its observable trail.
 func readJournalTrail(ctx context.Context, sys *system.System) (journalTrail, error) {
-	journal, ok := sys.EventStore().(event.Journal)
-	if !ok {
-		return nil, errorfamily.NewRejection(
-			"systemscenario.equivalence.no_journal",
-			fmt.Sprintf("event store of %T does not implement event.Journal", sys.EventStore()),
-		)
-	}
-
-	events, err := journal.ReadAll(ctx)
+	events, err := readJournalEvents(ctx, sys, "systemscenario.equivalence.no_journal", "journal equivalence")
 	if err != nil {
-		return nil, fmt.Errorf("read journal: %w", err)
+		return nil, err
 	}
 
 	trail := make(journalTrail)
