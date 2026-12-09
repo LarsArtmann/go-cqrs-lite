@@ -23,7 +23,20 @@ Nothing was measured: the host ran at load 85 on 32 cores during the analysis. E
 
 ## Children
 
-- [ ] CHILDREN_PLACEHOLDER
+- [ ] Verification and evidence run
+- [ ] Slice 1: rusage deltas, on-CPU share, `Classify`
+- [ ] Slice 2: GC CPU share, no stop-the-world poll
+- [ ] Slice 3: `/proc/self/io` and pressure-stall deltas
+- [ ] Slice 4: off-CPU profile flags, sweep speedup and saturation
+- [ ] Slice 5: optional `perf stat` re-exec
+- [ ] One definition of "quiet machine"
+- [ ] Gate: resource ratios and bound drift
+- [ ] cqrs-bench on `FactoryFromSystem`
+- [ ] One metric registry
+- [ ] Docs: recipe, README, ADR, host matrix
+- [ ] Host tooling
+- [ ] Later ideas
+- [ ] Owner decisions
 
 ## Order
 
