@@ -52,8 +52,7 @@ func TestSystem_AssertDeclaredEmits_Pass(t *testing.T) {
 
 	sc.Given().Command(newTaskCmd("task.create", ref.ID)).
 		When(newTaskCmd("task.declared", ref.ID)).
-		Then("task.updated").
-		Then()
+		Then("task.updated")
 
 	systemscenario.AssertDeclaredEmits(t, ctx, sc.System())
 }
