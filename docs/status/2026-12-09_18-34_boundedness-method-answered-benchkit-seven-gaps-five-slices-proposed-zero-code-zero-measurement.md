@@ -311,3 +311,9 @@ For the pure-Go engines a page-cache hit costs system time, not iowait, so "I/O 
 - Bodies: `docs/drafts/2026-12-09-boundedness-*.md`, 15 files, identical to the posted bodies; each passed the voice checker with 0 FAIL and 0 WARN. Duplicate search over open and closed issues found nothing for benchkit, boundedness, rusage or `FactoryFromSystem`.
 - Checked and deliberately not filed: `benchkit_test.go` (2,274 lines) is outside the file-size gate by design (`scripts/check-file-size.sh:30` excludes `*_test.go`); the "Live reports index" has no documented cadence rule in this repo.
 - Still open: the `TODO_LIST.md` harvest. One pointer row to #190 would replace a 50-row harvest, and `TODO_LIST.md:2926` now duplicates #199.
+
+## Errata (2026-12-09 21:00 CET, found while planning)
+
+- **Wrong claim, mine:** #199 said `FactoryFromSystem` had no caller in `cqrs-bench`, and the ghost-systems table above lists it as never integrated. False. The `system-memory` backend has called it since `0b4d58409` (2026-11-26), `cmd/cqrs-bench/v4/backend_embedded.go:37-63`. The claim came from AGENTS.md's summary of the 2026-11-22 audit, which I repeated without a re-check. Fixed forward: #199 rewritten to the real remainder (eight backends without a system-backed sibling), AGENTS.md line annotated, `TODO_LIST.md:2926` re-framed.
+- **Imprecise claim, mine:** #197 described the calibration gate as "load1 below 5". The script gates load1 and load5 against an absolute ceiling (`scripts/calibration-gate.sh:9-17`). #197 corrected.
+- **A constraint the proposal ignored:** benchkit is pinned at both package-surface ratchets (112 exported symbols and 47 production files, `scripts/package-surface-baseline.txt:12`), and `artifacts.go` is at 347 of 350 lines. The plan of 2026-12-09 21:15 works inside them: flat exported fields on `Result`, no new exported type, no new benchkit file.
