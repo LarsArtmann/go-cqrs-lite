@@ -23,6 +23,7 @@ const causalRuleName = "causal.undeclared_command"
 // silenced by DomainConfig.DisableCoeffectValidation and stay silent while
 // no event universe is declared.
 func (s *System) checkCausalDeclaration(name command.Type, decl commandDeclaration) error {
+	println("DBG", name, decl.declared, decl.emits, s.eventUniverse, s.coeffectDisabled)
 	if s.coeffectDisabled || len(s.eventUniverse) == 0 {
 		return nil
 	}
