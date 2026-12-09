@@ -198,3 +198,16 @@ func toAttachments(attachments []catalog.Attachment) []attachmentFM {
 
 	return out
 }
+
+func toTriggerPointers(refs []catalog.Ref) []triggerPointer {
+	if len(refs) == 0 {
+		return nil
+	}
+
+	out := make([]triggerPointer, len(refs))
+	for i, ref := range refs {
+		out[i] = triggerPointer{ID: string(ref.ID), Version: string(ref.Version)}
+	}
+
+	return out
+}
