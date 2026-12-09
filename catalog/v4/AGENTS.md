@@ -107,8 +107,9 @@ fallbacks — keep both when adding pages.
     examples are individual `examples/example-N.json` files.
   - Badges REQUIRE `backgroundColor` + `textColor` (defaults: blue/white);
     custom docs REQUIRE `title` + `summary` and have no `id` field.
-  - Flow step node keys: `container` (data stores), `flow` (sub-flows) — there
-    is no channel step kind; flow actors have no `url` (externalSystem does).
+  - Flow step node keys: `container` (data stores), `flow` (sub-flows), `channel` (`{id, version}`;
+    exported since 2026-12-09, build-verified on the pinned core) — flow actors
+    have no `url` (externalSystem does).
   - ADRs (`adrs/<id>/index.mdx`): `status` enum and `appliesTo.type` enum
     and `date` (YYYY-MM-DD) are validated at EXPORT (Rejection errors) —
     schema verified against core 5.1.1's generated adrs collection schema
@@ -123,7 +124,7 @@ fallbacks — keep both when adding pages.
   a Rejection — EventCatalog needs typed `{id, version, type}` items the
   string-based `catalog.ResourceGroup.Items` cannot express),
   `BaseConfig.DetailsPanel` (no equivalent; EventCatalog's is a per-section
-  `{visible}` map), and `FlowStep.Channel` (no channel step kind exists).
+  `{visible}` map).
 - **Known upstream bug — agent-changelog crash: FIXED in the 5.x line**
   (verified 2026-10-15 on core 5.1.1). Core 4.6.3 crashed the build on ANY
   agent changelog page (`getBadgeHref` on an undefined badge — with or
