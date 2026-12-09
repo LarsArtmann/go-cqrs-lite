@@ -59,6 +59,13 @@ func ExpectedJSONFields() []string {
 		"writeTailRatio",
 		"memory",
 		"cpu",
+		"cpuShare",
+		"sysShare",
+		"peakRssBytes",
+		"majorFaults",
+		"voluntarySwitches",
+		"involuntarySwitches",
+		"bound",
 		"disk",
 		"codec",
 	}
