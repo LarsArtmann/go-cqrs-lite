@@ -80,7 +80,7 @@ func (s *System) recordUndeclaredCommand(name command.Type) string {
 // so far. [New] runs it after the Commands closure, because the closure
 // cannot return the error a swallowed [RegisterCommand] produced.
 func (s *System) validateCausalDeclarations() error {
-	println("DBG-VALIDATE")
+	println("DBG-VALIDATE", len(s.cmdDecl), maps.Keys(s.cmdDecl))
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 
