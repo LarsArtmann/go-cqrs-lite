@@ -332,18 +332,3 @@ type DiskStats struct {
 	// backends — an LSM-tree may write 10x while a row-store writes 2x.
 	WriteAmplification float64 `json:"writeAmplification"`
 }
-
-// MixedResult holds concurrent read + write metrics from the mixed workload
-// phase. The key insight: WriteLatency under read contention and ReadLatency
-// under write contention reveal whether the backend can serve both paths
-// simultaneously without degradation.
-type MixedResult struct {
-	WriteLatency LatencyStats `json:"writeLatency"`
-	ReadLatency  LatencyStats `json:"readLatency"`
-	WriteOps     int64        `json:"writeOps"`
-	ReadOps      int64        `json:"readOps"`
-	WriteErrors  int64        `json:"writeErrors,omitempty"`
-	ReadErrors   int64        `json:"readErrors,omitempty"`
-	Writers      int          `json:"writers"`
-	Readers      int          `json:"readers"`
-}

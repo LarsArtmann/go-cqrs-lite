@@ -158,3 +158,18 @@ func (r *runner) mixedWorkloadPhase(ctx context.Context) error {
 
 	return nil
 }
+
+// MixedResult holds concurrent read + write metrics from the mixed workload
+// phase. The key insight: WriteLatency under read contention and ReadLatency
+// under write contention reveal whether the backend can serve both paths
+// simultaneously without degradation.
+type MixedResult struct {
+	WriteLatency LatencyStats `json:"writeLatency"`
+	ReadLatency  LatencyStats `json:"readLatency"`
+	WriteOps     int64        `json:"writeOps"`
+	ReadOps      int64        `json:"readOps"`
+	WriteErrors  int64        `json:"writeErrors,omitempty"`
+	ReadErrors   int64        `json:"readErrors,omitempty"`
+	Writers      int          `json:"writers"`
+	Readers      int          `json:"readers"`
+}
