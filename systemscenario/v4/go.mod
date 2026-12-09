@@ -96,3 +96,8 @@ require (
 	modernc.org/memory v1.12.1 // indirect
 	modernc.org/sqlite v1.61.1 // indirect
 )
+
+// Pre-tag sibling adoption (unreleased ADR-0171 causal-edge surface,
+// system.CommandRegistration.Emits): stripped by tag-release.sh at cut time
+// (systemscenario+system co-release).
+replace github.com/larsartmann/go-cqrs-lite/system/v4 => ../../system/v4
