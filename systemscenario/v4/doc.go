@@ -25,6 +25,13 @@
 // TimeAdvances flips the scenario into await mode (timer firing is
 // scheduler-tick asynchronous).
 //
+// # Causal declarations
+//
+// A command registered with system.Emits declares the event types it may
+// emit. AssertDeclaredEmits fails the scenario when the journal holds an
+// event caused by such a command that it did not declare. Commands without
+// a declaration are never enforced (ADR-0171).
+//
 // # Phase mapping to Axon
 //
 //	Given(events)          ~ fixture.given().events(...)
