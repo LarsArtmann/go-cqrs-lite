@@ -1,7 +1,13 @@
 # SUPERB — Causal Edges: Facts, Contracts, Fleet View (2026-12-09 13:10 CET)
 
-> **STATUS: PLAN, not executed.** Nothing in §3 or §4 has been built. Planned at
-> `HEAD=20f664e21` (master, clean tree).
+> **STATUS: EXECUTING (2026-12-09 21:20).** Planned at `HEAD=20f664e21`. Landed in
+> one session: M02, M03, M04, M05, M07, M08, M09 (flow validation and the D2 note;
+> the result type `R` is open), M10, M11 (`m11.1` to `m11.3`), M16 and M17 (library
+> halves; the hub receipts are written in the hub TODO_LIST, uncommitted there),
+> M18 (routing note), `m01.2`. Not started: M06 (blocked on the next tag wave,
+> the example builds standalone against published pins), M12, M13, M14, M21,
+> M22 to M27. The gated tasks still wait on D49. Deviations from the plan are in
+> §10.
 > **Commission:** owner "PLAN" after the three-repo answer of 2026-12-09 (how
 > `eventcatalog-hub` and `graph-features-language` play a role).
 > **Sources:** `docs/status/2026-12-09_00-33_catalog-diagnosis-flows-data-mesh-answered-read-only-one-audit-lost-to-providers.md`
@@ -644,3 +650,4 @@ without waiting; nothing gated starts before the answer is recorded (m01.5).
 | Date | Change |
 | --- | --- |
 | 2026-12-09 13:10 | v1: planned after the three-repo answer; 27 medium tasks, 149 micro tasks; errata E1 to E11; D49 added |
+| 2026-12-09 21:20 | v2: execution session. (1) The boot gate runs at REGISTRATION, not only in `planDomainProjections`: consumers register commands after `system.New`, so `RegisterCommand` records the declaration first and then checks it, and `New` re-checks after the `Commands` closure because that closure cannot return the error. (2) The gate is silent while no event universe is declared. (3) `Emits()` with no argument counts as declared (emits nothing). (4) R2 is closed: the pinned core `^5.9.1` builds `triggers` and the `channel` step (`nix run .#check-eventcatalog`, 130 pages, linter clean). (5) R5 is closed: the api golden shows 9 additions and no removal for the widened `RegisterCommand`, so no `RegisterCommandDecl`. (6) `catalog` `copyMessage` dropped `Triggers` on `Build`; fixed and pinned by a test. (7) `systemcatalog` keeps its pre-tag `replace` to `system/v4`; `systemscenario` gained the same replace for `CommandRegistration.Emits` (stripped at the tag wave). (8) The package-surface ratchet was re-pinned for `catalog/v4` (260 symbols, 33 files) and `system/v4` (246, 56): the new symbols belong to those packages. (9) M06 waits: `example/taskmanager` must build standalone. |
