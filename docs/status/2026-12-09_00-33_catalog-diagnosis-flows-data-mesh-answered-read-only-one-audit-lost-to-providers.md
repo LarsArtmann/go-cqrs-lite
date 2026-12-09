@@ -4,7 +4,7 @@
 
 ## The task
 
-The owner asked three "why" questions about `catalog/`: why the module disappoints next to eventcatalog.dev, why data meshes stay hard to build and visualize, and why Flows are hard to define and to generate code from. The follow-up asked for this report. **State: answered in chat with evidence; no code, ADR, evidence file or research doc written; the only writes of this session are this report, its index row and the harvest of section (f).**
+The owner asked three "why" questions about `catalog/`: why the module disappoints next to eventcatalog.dev, why data meshes stay hard to build and visualize, and why Flows are hard to define and to generate code from. The follow-up asked for this report. **State: answered in chat with evidence; no code, ADR, evidence file or research doc written; the only writes of this session are this report, its index row, the harvest of section (f) and one `.gitignore` line.**
 
 ## What happened, in order
 
@@ -21,6 +21,7 @@ The owner asked three "why" questions about `catalog/`: why the module disappoin
 | 23:40 to 23:54 | `llama-chat` ran the model audit and delivered. |
 | 23:57 to 23:59 | Four model-audit claims spot-checked in source; the flows audit finished by hand; the answer delivered. |
 | 00:32 to 00:33 | The owner asked for this report. `date` printed `2026-12-09 00:33 CET`. |
+| 00:33 to 01:10 | Report written. First pre-flight of the harvest lines unsafe (30 historical items would have flipped); reworded; second pre-flight SAFE (batch stamp 00:03:24Z); 30 lines landed verbatim; live-index row inserted. |
 
 ## Findings (the three answers, with what was read)
 
@@ -70,7 +71,9 @@ The owner asked three "why" questions about `catalog/`: why the module disappoin
 | 5 | Four model-audit claims spot-checked in source | `catalog/v4/d2/`: no flow/ADR/channel match; `catalog/v4/validate.go`: no flow/ADR/team function; `catalog/v4/architecture/section_flow.go:103`; `catalog/v4/registry.go:18-36` |
 | 6 | Provider chain exhausted and documented | crush log: `hyper` 23:30:29, `synthetic` 23:31 to 23:33, `huggingface` 23:34:39, `llama-chat` 23:36:45 |
 | 7 | `docs-gates run .` baseline taken before any write | freshness FAIL (inherited: 23 unharvested §f items in the 2026-12-08 11:08 report), routing, cadence, stub, citations, stamps, vocabulary, agents PASS, audit-all and annotate SKIP per `.docs-gates.json` |
-| 8 | This report, its live-index row and the harvest of section (f) | `scripts/add-status-row.sh` rc=0; `docs-gates freshness . --pre-flight` and `--land-parity` rc=0; receipts in the harvest ledger |
+| 8 | This report and its live-index row | `scripts/add-status-row.sh` printed `row inserted`; the row is line 12 of `docs/status/README.md` |
+| 9 | Section (f) harvested: 15 rows appended to `TODO_LIST.md` (section "Harvest — 2026-12-09 catalog read-only session"), 9 raw ideas and open questions 26 to 28 added to `ROADMAP.md` | `docs-gates freshness . --pre-flight` SAFE on the second run; `--land-parity` OK, 30 recorded lines landed verbatim |
+| 10 | The land-parity ledger the gate writes (`.docs-gates-preflight.json`) ignored | `.gitignore` gained the entry the gate asks for; `git status` no longer lists the file |
 
 ## b) PARTIALLY DONE
 
@@ -102,7 +105,8 @@ The owner asked three "why" questions about `catalog/`: why the module disappoin
 | 3 | Two statements in the chat answer were stronger than the evidence. "5 derive it from code" was written one turn before I verified it. "Correlation IDs are stamped on write and never read back" is too strong: they are propagated and a raw SQL lookup is documented; what is missing is a Go API that reads a chain back. | Medium, a reader may cite it | A negative claim taken from a grep over two modules | Corrected here; catdiag01 closes it |
 | 4 | The hub counts, the adoption counts and the size counts lived only in chat until this report. | Medium | No evidence file written at measurement time | Appendix carries the commands; catdiag02 |
 | 5 | Two things I had read were left out of the answer: `cqrs-gen --handlers` (ADR-0168) as the natural carrier of a typed reaction, and the open M42 row, which overlaps the proposal. | Low | I wrote the answer from the proposal, not from my notes | catdiag11, catdiag23 |
-| 6 | Inherited, noticed in passing, nothing changed: `docs-gates freshness` is red at `99c2275ef` before this session (23 unharvested §f items in the 2026-12-08 11:08 report); `catalog/v4/work/out/catalog-export/` is a generated export tree tracked since auto-commit `3fa90ce12` (2026-10-18, 11 files); `system/v4/config_types.go:32` points at a rationale in `timers.go` that is not there; `golangci_lint_ls` timed out on `system/v4` on every tool call of the session. | Low to medium | Foreign sessions and the auto-commit daemon | catdiag06, catdiag07, catdiag15 |
+| 6 | Inherited, noticed in passing, nothing changed: `docs-gates freshness` is red at `99c2275ef` before this session (23 unharvested §f items in the 2026-12-08 11:08 report); `catalog/v4/work/out/catalog-export/` is a generated export tree tracked since auto-commit `3fa90ce12` (2026-10-18, 11 files); `system/v4/config_types.go:32` points at a rationale in `timers.go` that is not there; `golangci_lint_ls` timed out on `system/v4` on every tool call of the session; `.gitignore` still names the pre-reorg binary paths `catalog/cmd/ec-fixture/ec-fixture` and `catalog/cmd/catalog-export/catalog-export`, so a binary built under `catalog/v4/cmd/` is not ignored (not checked by building; recorded here because the landed catdiag06 row predates the finding). | Low to medium | Foreign sessions and the auto-commit daemon | catdiag06, catdiag07, catdiag15 |
+| 7 | The first harvest wording was unsafe: the pre-flight reported 30 historical report items that would have flipped to drift (`diagnosis`, `proposal`, `consumes`, `registrations`, `decides`, `catalog-export` and `types.go` pushed to generic). | Low, the gate caught it before anything landed | I wrote the rows for meaning and let near-generic words in | 30 lines reworded, second pre-flight SAFE |
 
 ## e) WHAT WE SHOULD IMPROVE
 
@@ -115,6 +119,7 @@ The owner asked three "why" questions about `catalog/`: why the module disappoin
 | 5 | Verify negative claims repo-wide before stating them ("never", "nothing"). | One overclaim reached the owner | Grep the whole repo, state the scope that was grepped |
 | 6 | Design: the catalog should project a derived graph. | 16k lines of renderers over a hand-written model | Section (f), items 16 to 24, after the three questions |
 | 7 | Tooling noise: the lint LSP timed out all session. | Diagnostics unusable for `system/v4` | `lsp_restart` at the start of the next session |
+| 8 | Mint the harvest keys first and keep near-generic words out of living-doc lines. | The first pre-flight was unsafe and cost one extra replay of 1,497 reports | Keep the `catdiagNN` ids; avoid words the corpus is one line from genericizing (`proposal`, `diagnosis`, `consumes`, `registrations`, `decides`) |
 
 ## f) Up to 50 things we should get done next
 
@@ -179,3 +184,15 @@ grep -n -i -E 'flow|adr|channel' catalog/v4/d2/*.go
 # docs battery, baseline before this session wrote anything
 docs-gates run .
 ```
+
+## Harvest ledger (appended by the HARVEST of the same session)
+
+| Source (report §item) | Disposition | Destination / reason |
+| --- | --- | --- |
+| §f 1 to 15 (catdiag01 to catdiag15) | new row | `TODO_LIST.md`, section "Harvest — 2026-12-09 catalog read-only session"; premise re-checked 2026-12-09 (paths and counts re-read in source while the rows were written); catdiag12 and catdiag14 blocked on the owner, catdiag15 on a foreign session |
+| §f 16 to 24 (catdiag16 to catdiag24) | ROADMAP raw idea | `ROADMAP.md` "Raw Ideas (No Design Yet)", each gated on the open question it names; premise re-checked 2026-12-09 |
+| §g 1 to 3 | open question | `ROADMAP.md` "Open Questions" 26 to 28 |
+| §e 1, 3, 5, 7 | no row | process habits and one tooling action; they live in this report only |
+| §f 6, addendum | noticed, not rowed | `.gitignore` still names the pre-reorg binary paths `catalog/cmd/ec-fixture/ec-fixture` and `catalog/cmd/catalog-export/catalog-export`; found after the safe pre-flight, recorded in d6 for the next editor of the catdiag06 row |
+
+Pre-flight: first run UNSAFE (30 historical items would have flipped), second run SAFE; land-parity OK, 30 lines landed verbatim.
