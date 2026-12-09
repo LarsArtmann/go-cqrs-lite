@@ -287,3 +287,27 @@ For the pure-Go engines a page-cache hit costs system time, not iowait, so "I/O 
 - Not done by me: no commit, no harvest into `TODO_LIST.md`, no code. The auto-commit daemon committed both files at 18:45:46 as `6832cfee2`.
 - Noticed, not mine, untouched: a concurrent session is active in this tree. `docs/api_surface.txt` gained 9 symbols in `catalog/v4` and `system/v4` at 18:39 and `system/v4/causal_gate.go` appeared untracked at 18:48.
 - Session is paused and waiting for instructions.
+
+## Filed issues (added after the owner's order "File GitHub issues for this all")
+
+| Issue | Covers                                                                                |
+| ----- | ------------------------------------------------------------------------------------- |
+| #190  | Tracking issue: seven gaps, children, order, decisions                                |
+| #191  | Verification of the five unchecked claims plus the evidence run (tasks 1 to 5 and 23) |
+| #192  | Slice 1 (tasks 6 to 16)                                                               |
+| #193  | Slice 2 (tasks 17 to 20)                                                              |
+| #194  | Slice 3 (tasks 21 to 26)                                                              |
+| #195  | Slice 4 (tasks 27 to 31)                                                              |
+| #196  | Slice 5 (tasks 32 to 35)                                                              |
+| #197  | One definition of "quiet machine" (task 40)                                           |
+| #198  | Gate: resource ratios, bound drift, calibration (tasks 36 to 38)                      |
+| #199  | cqrs-bench on `FactoryFromSystem` (task 39; overlaps `TODO_LIST.md:2926`)             |
+| #200  | One metric registry (split brain "metric surface")                                    |
+| #201  | Docs (tasks 41 to 44)                                                                 |
+| #202  | Host tooling (tasks 45 to 47)                                                         |
+| #203  | Later ideas (tasks 48 to 50)                                                          |
+| #204  | Owner decisions (the three questions of section (g))                                  |
+
+- Bodies: `docs/drafts/2026-12-09-boundedness-*.md`, 15 files, identical to the posted bodies; each passed the voice checker with 0 FAIL and 0 WARN. Duplicate search over open and closed issues found nothing for benchkit, boundedness, rusage or `FactoryFromSystem`.
+- Checked and deliberately not filed: `benchkit_test.go` (2,274 lines) is outside the file-size gate by design (`scripts/check-file-size.sh:30` excludes `*_test.go`); the "Live reports index" has no documented cadence rule in this repo.
+- Still open: the `TODO_LIST.md` harvest. One pointer row to #190 would replace a 50-row harvest, and `TODO_LIST.md:2926` now duplicates #199.

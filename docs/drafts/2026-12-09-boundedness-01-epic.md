@@ -56,4 +56,3 @@ Blocking, tracked in the owner-decisions child: where the verdict lives in the A
 Source: `docs/status/2026-12-09_18-34_boundedness-method-answered-benchkit-seven-gaps-five-slices-proposed-zero-code-zero-measurement.md`.
 
 💘 Generated with Crush
-
