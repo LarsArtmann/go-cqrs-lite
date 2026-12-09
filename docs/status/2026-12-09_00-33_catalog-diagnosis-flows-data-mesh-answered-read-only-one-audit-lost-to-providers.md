@@ -201,3 +201,17 @@ docs-gates run .
 | §f 6, addendum | noticed, not rowed | `.gitignore` still names the pre-reorg binary paths `catalog/cmd/ec-fixture/ec-fixture` and `catalog/cmd/catalog-export/catalog-export`; found after the safe pre-flight, recorded in d6 for the next editor of the catdiag06 row |
 
 Pre-flight: first run UNSAFE (30 historical items would have flipped), second run SAFE; land-parity OK, 30 lines landed verbatim.
+
+## Errata (appended 2026-12-09 13:10, found while planning `docs/planning/2026-12-09_13-10_SUPERB-causal-edges-facts-contracts-fleet-view-pareto-plan.md`)
+
+- The hub count behind §f item 2 said 0 teams and 0 users. The command in the
+  appendix lists directories only, and `teams/` and `users/` hold flat `.mdx`
+  files. Measured again on the same local merged tree: 2 teams (`billing-team`,
+  `orders-team`) and 1 user (`lars`). The tree also holds 3 channels and 9 ADRs,
+  which the first count left out. The build stamp of that tree (2026-11-26)
+  adds 4 service edges and 175 dead-end messages out of 179 edge messages. The
+  catdiag02 row in TODO_LIST carries the corrected numbers.
+- Three claims of the follow-up answer given in chat the same day were wrong
+  and are corrected in the plan's errata table: `systemscenario` has no public
+  step trail, `example/mesh-demo` is not a `systemcatalog` pilot (its catalogs
+  are hand-built), and no in-repo example wires `deriver`.
