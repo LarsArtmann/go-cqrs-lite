@@ -179,19 +179,31 @@ func collectSendsReceives(svc catalog.Service) ([]pointer, []pointer) {
 		if msg.IsSend() {
 			sends = append(sends, pointer{ID: string(id), Version: string(msg.Version)})
 		} else {
-			receives = append(receives, pointer{ID: string(id), Version: string(msg.Version)})
+			receives = append(receives, pointer{
+				ID:       string(id),
+				Version:  string(msg.Version),
+				Triggers: toTriggerPointers(msg.Triggers),
+			})
 		}
 	}
 
 	for _, cmd := range svc.Commands {
 		receives = append(
 			receives,
-			pointer{ID: string(catalog.Key(cmd)), Version: string(cmd.Version)},
+			pointer{
+				ID:       string(catalog.Key(cmd)),
+				Version:  string(cmd.Version),
+				Triggers: toTriggerPointers(cmd.Triggers),
+			},
 		)
 	}
 
 	for _, q := range svc.Queries {
-		receives = append(receives, pointer{ID: string(catalog.Key(q)), Version: string(q.Version)})
+		receives = append(receives, pointer{
+			ID:       string(catalog.Key(q)),
+			Version:  string(q.Version),
+			Triggers: toTriggerPointers(q.Triggers),
+		})
 	}
 
 	return sends, receives
