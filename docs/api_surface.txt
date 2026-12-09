@@ -344,6 +344,7 @@ catalog/v4/func DomainAttachments
 catalog/v4/func DomainBadges
 catalog/v4/func DomainDataProducts
 catalog/v4/func DomainEntities
+catalog/v4/func DomainFlows
 catalog/v4/func DomainOwners
 catalog/v4/func DomainReceives
 catalog/v4/func DomainSends
@@ -399,6 +400,7 @@ catalog/v4/func WithRequestBodyContent
 catalog/v4/func WithResponse
 catalog/v4/func WithResponseHeader
 catalog/v4/func WithSummary
+catalog/v4/func WithTriggers
 catalog/v4/func WithTypedParam
 catalog/v4/func WithVersion
 catalog/v4/httptyped/func Command
@@ -6252,6 +6254,7 @@ storage/v4/view/struct ViewColumn
 storage/v4/view/struct ViewMapper
 storage/v4/view/type ViewStoreOption
 system/v4/const Asc
+system/v4/const CausalEmits
 system/v4/const Desc
 system/v4/const DurabilityNormal
 system/v4/const DurabilityRelaxed
@@ -6270,6 +6273,7 @@ system/v4/func CheckPlanSafety
 system/v4/func CheckSafety
 system/v4/func Count
 system/v4/func DispatchQuery
+system/v4/func Emits
 system/v4/func Event
 system/v4/func Evolve
 system/v4/func EvolveKey
@@ -6293,6 +6297,7 @@ system/v4/func NewMultiBus
 system/v4/func NewQueryAdapter
 system/v4/func NewSnapshotAdapter
 system/v4/func OnEvolution
+system/v4/func OnStream
 system/v4/func OrderBy
 system/v4/func QuerySet
 system/v4/func RawQuery
@@ -6323,6 +6328,7 @@ system/v4/method AppendBatch
 system/v4/method Build
 system/v4/method Bus
 system/v4/method CacheStats
+system/v4/method CausalEdges
 system/v4/method Clock
 system/v4/method Close
 system/v4/method CommandDispatcher
@@ -6412,6 +6418,7 @@ system/v4/struct BusTopology
 system/v4/struct CacheConfig
 system/v4/struct CacheTierInfo
 system/v4/struct CachedEventStore
+system/v4/struct CausalEdge
 system/v4/struct CellVersioningConfig
 system/v4/struct CommandAdapter
 system/v4/struct CommandLifecycleResult
@@ -6445,6 +6452,7 @@ system/v4/struct ShutdownDependency
 system/v4/struct SnapshotAdapter
 system/v4/struct System
 system/v4/struct Topology
+system/v4/type CausalEdgeKind
 system/v4/type CommandAdapterOption
 system/v4/type DurabilityTier
 system/v4/type EventAdapterOption
@@ -6453,6 +6461,7 @@ system/v4/type FindOption
 system/v4/type InstanceRole
 system/v4/type Option
 system/v4/type QueryAdapterOption
+system/v4/type RegisterCommandOption
 system/v4/type RegisterDeciderOption
 system/v4/type ScreamTier
 system/v4/type SnapshotBackend
