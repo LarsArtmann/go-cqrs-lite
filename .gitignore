@@ -221,3 +221,6 @@ example/standard-topology/standard-topology
 
 # docs-gates land-parity ledger: local editor state, never shared (written by `docs-gates freshness --pre-flight`)
 .docs-gates-preflight.json
+
+# Generated catalog export tree (tracked once by mistake; untracked, never re-add)
+catalog/v4/work/

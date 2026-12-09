@@ -29,7 +29,7 @@ type DomainConfig struct {
 	// scheduling/engine, construct scheduling.Scheduler over it, and hand
 	// the lifecycle to sys.ManageTimers (started on Start, stopped on
 	// GracefulClose/Close). Deliberately a FUNCTION, not a declarative
-	// event→timeout registry — see timers.go for the ADR-0040 rationale.
+	// event→timeout registry.
 	Timers func(*System)
 
 	// Projections are sealed projection/query declarations that the System

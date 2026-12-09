@@ -1,5 +1,7 @@
 package catalog
 
+import "slices"
+
 // DomainOption configures domain-level metadata.
 type DomainOption func(*Domain)
 
@@ -64,4 +66,32 @@ func DomainDataProducts(ids ...DataProductID) DomainOption {
 	return func(d *Domain) {
 		d.DataProducts = ids
 	}
+}
+
+// DomainFlows declares the flows owned by this domain, sorted and deduplicated.
+func DomainFlows(ids ...FlowID) DomainOption {
+	return func(d *Domain) {
+		d.Flows = sortedUniqueFlowIDs(ids)
+	}
+}
+
+func sortedUniqueFlowIDs(ids []FlowID) []FlowID {
+	if len(ids) == 0 {
+		return nil
+	}
+
+	unique := make([]FlowID, 0, len(ids))
+	seen := make(map[FlowID]bool, len(ids))
+	for _, id := range ids {
+		if seen[id] {
+			continue
+		}
+
+		seen[id] = true
+		unique = append(unique, id)
+	}
+
+	slices.Sort(unique)
+
+	return unique
 }

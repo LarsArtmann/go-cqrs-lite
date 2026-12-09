@@ -135,10 +135,12 @@ func toFlowSteps(steps []catalog.FlowStep) []flowStepFM {
 			step.Agent = &pointer{ID: s.Agent.ID.String(), Version: string(s.Agent.Version)}
 		}
 
+		if s.Channel != nil {
+			step.Channel = &pointer{ID: s.Channel.ID.String(), Version: string(s.Channel.Version)}
+		}
+
 		// DataStore and SubFlow map onto EventCatalog's container and flow step
-		// node keys. FlowStep.Channel has no EventCatalog flow equivalent (flow
-		// steps support message/agent/service/flow/container/dataProduct/actor/
-		// custom/externalSystem only), so channel steps are skipped here.
+		// node keys.
 		if s.DataStore != nil {
 			step.Container = &pointer{ID: s.DataStore.ID.String()}
 		}

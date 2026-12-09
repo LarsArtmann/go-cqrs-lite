@@ -20,7 +20,7 @@ const implicitMessageVersion catalog.Version = "1.0.0"
 // derived first; enricher options and map overrides are layered on top.
 func derivedMessages(sys *system.System, domain system.DomainConfig, cfg config) []catalog.Message {
 	ids := inventoryIDs(sys, domain)
-	msgs := derivedCommandConfigs(sys, cfg)
+	msgs := derivedCommandConfigs(sys, domain, cfg)
 	msgs = append(msgs, derivedQueryConfigs(sys, cfg)...)
 	msgs = append(msgs, derivedEventConfigs(domain, cfg)...)
 
@@ -54,17 +54,18 @@ func inventoryIDs(sys *system.System, domain system.DomainConfig) []catalog.Mess
 	return ids
 }
 
-func derivedCommandConfigs(sys *system.System, cfg config) []catalog.MessageConfig {
+func derivedCommandConfigs(sys *system.System, domain system.DomainConfig, cfg config) []catalog.MessageConfig {
 	regs := sys.CommandRegistrations()
 	msgs := make([]catalog.MessageConfig, 0, len(regs))
 
 	for _, reg := range regs {
 		msgID := catalog.MessageID(reg.Type)
-		msgs = append(msgs, catalog.CommandFromSchema(
-			msgID,
-			schemaForType(reg.PayloadType),
+		opts := append(
+			causalTriggerOptions(reg, domain),
 			enricherOptions(catalog.CommandMessage, msgID, cfg)...,
-		))
+		)
+
+		msgs = append(msgs, catalog.CommandFromSchema(msgID, schemaForType(reg.PayloadType), opts...))
 	}
 
 	return msgs
@@ -87,10 +88,7 @@ func derivedQueryConfigs(sys *system.System, cfg config) []catalog.MessageConfig
 }
 
 func derivedEventConfigs(domain system.DomainConfig, cfg config) []catalog.MessageConfig {
-	schemaVersions := map[event.Type]string{}
-	for _, declared := range domain.Schema {
-		schemaVersions[declared.Type()] = declared.CurrentVersion().String()
-	}
+	versions := schemaVersions(domain)
 
 	universe := eventUniverse(domain)
 	msgs := make([]catalog.MessageConfig, 0, len(universe))
@@ -99,7 +97,7 @@ func derivedEventConfigs(domain system.DomainConfig, cfg config) []catalog.Messa
 		msgID := catalog.MessageID(evtType)
 		opts := make([]catalog.MessageOption, 0, 2)
 
-		if version, declared := schemaVersions[evtType]; declared {
+		if version, declared := versions[evtType]; declared {
 			opts = append(opts, catalog.WithVersion(version))
 		}
 

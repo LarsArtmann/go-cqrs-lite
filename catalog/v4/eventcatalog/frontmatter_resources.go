@@ -66,6 +66,7 @@ type flowStepFM struct {
 	Summary     string       `yaml:"summary,omitempty"`
 	Service     *pointer     `yaml:"service,omitempty"`
 	Message     *pointer     `yaml:"message,omitempty"`
+	Channel     *pointer     `yaml:"channel,omitempty"`
 	Actor       *flowActor   `yaml:"actor,omitempty"`
 	ExternalSys *flowActor   `yaml:"externalSystem,omitempty"` //nolint:tagliatelle // EventCatalog frontmatter key
 	Custom      *flowCustom  `yaml:"custom,omitempty"`
