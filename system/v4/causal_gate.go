@@ -23,7 +23,7 @@ const causalRuleName = "causal.undeclared_command"
 // silenced by DomainConfig.DisableCoeffectValidation and stay silent while
 // no event universe is declared.
 func (s *System) checkCausalDeclaration(name command.Type, decl commandDeclaration) error {
-	println("DBG", name, decl.declared, decl.emits, s.eventUniverse, s.coeffectDisabled)
+	println("DBG", s, name, decl.declared, decl.emits, s.eventUniverse, s.coeffectDisabled)
 	if s.coeffectDisabled || len(s.eventUniverse) == 0 {
 		return nil
 	}
@@ -80,7 +80,7 @@ func (s *System) recordUndeclaredCommand(name command.Type) string {
 // so far. [New] runs it after the Commands closure, because the closure
 // cannot return the error a swallowed [RegisterCommand] produced.
 func (s *System) validateCausalDeclarations() error {
-	println("DBG-VALIDATE", len(s.cmdDecl), maps.Keys(s.cmdDecl))
+	println("DBG-VALIDATE", s, len(s.cmdDecl), maps.Keys(s.cmdDecl))
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 
