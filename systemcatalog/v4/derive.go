@@ -71,7 +71,7 @@ func FromSystem(
 
 	cat := builder.Build()
 
-	attachCommandTriggers(cat, sys, domain)
+	attachQueryResults(cat, sys)
 
 	if violations := cat.Validate(); len(violations) > 0 {
 		return cat, fmt.Errorf("%w: %v", ErrCatalogValidation, violations)
