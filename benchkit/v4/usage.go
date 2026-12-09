@@ -55,3 +55,13 @@ func countUp(start, end uint64) uint64 {
 func clamp01(share float64) float64 {
 	return min(max(share, 0), 1)
 }
+
+// perOp is a run total as a rate per written event, or zero when no event
+// was written.
+func perOp(total uint64, events int) float64 {
+	if events <= 0 {
+		return 0
+	}
+
+	return float64(total) / float64(events)
+}
