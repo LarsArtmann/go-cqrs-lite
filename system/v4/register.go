@@ -156,7 +156,8 @@ func RegisterCommand[Cmd command.Command, State any](
 	})
 }
 
-// RegisterQuery registers a typed query handler.
+// RegisterQuery registers a typed query handler. The result type R is
+// recorded on the [QueryRegistration], so catalogs can derive query results.
 func RegisterQuery[Q any, R any](
 	sys *System,
 	name string,
@@ -164,6 +165,7 @@ func RegisterQuery[Q any, R any](
 ) error {
 	sys.mu.Lock()
 	sys.qryTypes[query.Type(name)] = reflect.TypeFor[Q]()
+	sys.qryResultTypes[query.Type(name)] = reflect.TypeFor[R]()
 	sys.mu.Unlock()
 
 	return sys.qryDisp.Register(

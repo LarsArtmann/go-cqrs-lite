@@ -57,6 +57,7 @@ func New(
 		deciders:         make(map[string]any),
 		cmdTypes:         make(map[command.Type]reflect.Type),
 		qryTypes:         make(map[query.Type]reflect.Type),
+		qryResultTypes:   make(map[query.Type]reflect.Type),
 		cmdDecl:          make(map[command.Type]commandDeclaration),
 		eventUniverse:    declaredEventTypes(domain),
 		coeffectDisabled: domain.DisableCoeffectValidation,

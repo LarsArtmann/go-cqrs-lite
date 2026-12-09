@@ -25,10 +25,12 @@ type CommandRegistration struct {
 }
 
 // QueryRegistration describes one query handler registered on the System via
-// [RegisterQuery]: its wire type and the Go query type the handler decodes.
+// [RegisterQuery]: its wire type, the Go query type the handler decodes and
+// the Go result type the handler returns.
 type QueryRegistration struct {
 	Type        query.Type
 	PayloadType reflect.Type
+	ResultType  reflect.Type
 }
 
 // CommandRegistrations returns the command handlers registered on this
@@ -65,7 +67,9 @@ func (s *System) QueryRegistrations() []QueryRegistration {
 
 	out := make([]QueryRegistration, 0, len(s.qryTypes))
 	for qryType, payloadType := range s.qryTypes {
-		out = append(out, QueryRegistration{Type: qryType, PayloadType: payloadType})
+		out = append(out, QueryRegistration{
+			Type: qryType, PayloadType: payloadType, ResultType: s.qryResultTypes[qryType],
+		})
 	}
 
 	slices.SortFunc(out, func(a, b QueryRegistration) int {

@@ -171,7 +171,10 @@ type System struct {
 	// runtime-inventory surface documentation bridges derive from.
 	cmdTypes map[command.Type]reflect.Type
 	qryTypes map[query.Type]reflect.Type
-	cmdDecl  map[command.Type]commandDeclaration
+	// qryResultTypes records each query's result type R (ADR-0171 follow-up:
+	// query results are derivable).
+	qryResultTypes map[query.Type]reflect.Type
+	cmdDecl        map[command.Type]commandDeclaration
 
 	// eventUniverse is the DomainConfig.Events universe the causal gate checks
 	// emits declarations against; coeffectDisabled silences both gates.

@@ -2,6 +2,7 @@ package system_test
 
 import (
 	"context"
+	"reflect"
 	"slices"
 	"testing"
 	"time"
@@ -262,5 +263,34 @@ func TestSystem_CausalEdgeKind(t *testing.T) {
 	kind := system.CausalEdge{Kind: system.CausalEmits}.Kind
 	if kind != system.CausalEmits {
 		t.Fatalf("edge kind = %q, want %q", kind, system.CausalEmits)
+	}
+}
+
+// TestSystem_QueryRegistration_ResultType pins that RegisterQuery records
+// the result type R beside the payload type Q.
+func TestSystem_QueryRegistration_ResultType(t *testing.T) {
+	t.Parallel()
+
+	sys := causalSystem(t, func(sys *system.System) {})
+
+	if err := system.RegisterQuery[TaskView, string](sys, "task.title",
+		func(ctx context.Context, _ TaskView) (string, error) { return "", nil }); err != nil {
+		t.Fatalf("RegisterQuery: %v", err)
+	}
+
+	var found *system.QueryRegistration
+
+	for _, reg := range sys.QueryRegistrations() {
+		if reg.Type == "task.title" {
+			found = &reg
+		}
+	}
+
+	if found == nil {
+		t.Fatal("task.title not registered")
+	}
+
+	if found.ResultType != reflect.TypeFor[string]() || found.PayloadType != reflect.TypeFor[TaskView]() {
+		t.Fatalf("result = %v, payload = %v; want string, TaskView", found.ResultType, found.PayloadType)
 	}
 }
