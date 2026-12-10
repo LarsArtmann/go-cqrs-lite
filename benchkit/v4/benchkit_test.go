@@ -2077,14 +2077,16 @@ func TestPrintComparison_FailedRowStaysOneLine(t *testing.T) {
 			tableLines, want)
 	}
 
+	// The failed row must stay one line: the badbackend line itself carries
+	// the FAILED: marker and the whole whitespace-collapsed message, and no
+	// other line repeats the continuation text.
 	for _, line := range strings.Split(output, "\n") {
 		if !strings.Contains(line, "second line") {
 			continue
 		}
 
-		if strings.HasPrefix(line, "okbackend") || strings.HasPrefix(line, "badbackend") ||
-			(strings.HasPrefix(line, "Backend ") && strings.Contains(line, "WriteP50")) {
-			t.Errorf("table line contains error continuation text: %q", line)
+		if !strings.HasPrefix(line, "badbackend") || !strings.Contains(line, "FAILED:") {
+			t.Errorf("error continuation text not confined to the failed row: %q", line)
 		}
 	}
 
