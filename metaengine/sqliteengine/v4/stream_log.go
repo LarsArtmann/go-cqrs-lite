@@ -190,6 +190,36 @@ func (e *sqliteEngine) StreamLoadByEventID(
 	return metaengine.DecodeStreamValue(valStr), nil
 }
 
+// JournalSeqByEventID returns the seq token of the journal row carrying the
+// given event ID in col: the token JournalReadFromSeq resumes after. It runs
+// the same two-branch statement shape as StreamLoadByEventID, typed event_id
+// first and the json id of backfill-pending legacy rows second, so it is two
+// index seeks and never a read of the journal. Returns metaengine.ErrNotFound
+// when no row of the collection carries the ID.
+//
+// The engine tier has no interface for this capability yet: the system event
+// adapter type-asserts for the method, because that adapter must build
+// against the released engine train.
+func (e *sqliteEngine) JournalSeqByEventID(
+	ctx context.Context,
+	col, eventID string,
+) (int64, error) {
+	var seq int64
+
+	err := e.xc(ctx).
+		queryRow(ctx, e.queries.journalSeqByEventID, col, eventID, col, eventID).
+		Scan(&seq)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return 0, metaengine.ErrNotFound
+		}
+
+		return 0, err //nolint:wrapcheck // passthrough
+	}
+
+	return seq, nil
+}
+
 // StreamReadAsOfVersion returns all values for a stream up to maxVersion.
 // This implements the metaengine.StreamTemporalReader optional interface.
 func (e *sqliteEngine) StreamReadAsOfVersion(
