@@ -1,8 +1,15 @@
 package benchkit
 
-// rusageSnapshot is one getrusage(RUSAGE_SELF) reading: the process counters
-// that say what a run was bound by. ok is false on a platform that cannot
-// report them; every other field is then zero.
+import (
+	"os"
+	"strconv"
+	"strings"
+)
+
+// rusageSnapshot is one reading of the process counters that say what a run
+// was bound by: getrusage, /proc/self/io and the garbage collector's CPU
+// time. ok is false on a platform that cannot report them and ioOK is false
+// when /proc/self/io is missing (non-Linux); the fields are then zero.
 type rusageSnapshot struct {
 	userNS              uint64
 	sysNS               uint64
@@ -10,13 +17,17 @@ type rusageSnapshot struct {
 	majorFaults         uint64
 	voluntarySwitches   uint64
 	involuntarySwitches uint64
+	writeSyscalls       uint64
+	writeBytes          uint64
+	gcCPUNS             float64
 	ok                  bool
+	ioOK                bool
 }
 
 // deriveUsage fills the usage fields of r from the snapshots taken at the
 // start and the end of the timed region: CPU time, the on-CPU share, the
-// system share, the resident peak, major faults and context switches.
-// Nothing is filled when either snapshot is unavailable.
+// system share, the GC share, the resident peak, and the counters that say
+// the run waited. Nothing is filled when either snapshot is unavailable.
 func deriveUsage(r *Result, start, end rusageSnapshot) {
 	if !start.ok || !end.ok {
 		return
@@ -34,12 +45,28 @@ func deriveUsage(r *Result, start, end rusageSnapshot) {
 		if wallNS := r.Duration.Nanoseconds(); wallNS > 0 {
 			r.CPUShare = clamp01(float64(r.CPU.Delta) / (float64(wallNS) * float64(max(r.Workers, 1))))
 		}
+
+		if end.gcCPUNS > start.gcCPUNS {
+			r.GCCPUShare = clamp01((end.gcCPUNS - start.gcCPUNS) / float64(r.CPU.Delta))
+		}
 	}
 
 	r.PeakRSSBytes = end.maxRSSBytes
+
+	deriveWaitSignals(r, start, end)
+}
+
+// deriveWaitSignals fills the counters that say a run waited: major page
+// faults, context switches, and the writes that reached the storage layer.
+func deriveWaitSignals(r *Result, start, end rusageSnapshot) {
 	r.MajorFaults = countUp(start.majorFaults, end.majorFaults)
 	r.VoluntarySwitches = countUp(start.voluntarySwitches, end.voluntarySwitches)
 	r.InvoluntarySwitches = countUp(start.involuntarySwitches, end.involuntarySwitches)
+
+	if start.ioOK && end.ioOK {
+		r.WriteSyscalls = countUp(start.writeSyscalls, end.writeSyscalls)
+		r.WriteBytes = countUp(start.writeBytes, end.writeBytes)
+	}
 }
 
 // countUp is end minus start, or zero when a counter went down.
@@ -66,6 +93,56 @@ func perOp(total uint64, events int) float64 {
 	return float64(total) / float64(events)
 }
 
+// procIO is the write side of /proc/self/io (proc_pid_io(5)).
+type procIO struct {
+	writeSyscalls uint64
+	writeBytes    uint64
+}
+
+// readProcIO reads the write counters of /proc/self/io. ok is false when the
+// file is missing (non-Linux, a restricted container) or unparsable.
+func readProcIO() (procIO, bool) {
+	raw, err := os.ReadFile("/proc/self/io")
+	if err != nil {
+		return procIO{}, false
+	}
+
+	return parseProcIO(string(raw))
+}
+
+// parseProcIO reads syscw (write calls) and write_bytes (bytes sent to the
+// storage layer) out of a /proc/self/io body.
+func parseProcIO(body string) (procIO, bool) {
+	var (
+		counts   procIO
+		gotCalls bool
+		gotBytes bool
+	)
+
+	for line := range strings.SplitSeq(body, "\n") {
+		key, value, found := strings.Cut(line, ":")
+		if !found {
+			continue
+		}
+
+		parsed, err := strconv.ParseUint(strings.TrimSpace(value), 10, 64)
+		if err != nil {
+			return procIO{}, false
+		}
+
+		switch key {
+		case "syscw":
+			counts.writeSyscalls = parsed
+			gotCalls = true
+		case "write_bytes":
+			counts.writeBytes = parsed
+			gotBytes = true
+		}
+	}
+
+	return counts, gotCalls && gotBytes
+}
+
 // The five values Result.Bound takes.
 const (
 	boundCPU            = "cpu"
@@ -83,17 +160,18 @@ const (
 	// memoryPressureFaultsPerOp is the major-fault rate per written event
 	// from which a run counts as memory-bound.
 	memoryPressureFaultsPerOp = 0.01
-	// ioWriteSyscallsPerOp is the write-call rate per written event that
-	// marks a waiting run as I/O-bound.
-	ioWriteSyscallsPerOp = 1.0
+	// ioWriteBytesPerOp is the storage-write rate per written event that
+	// marks a waiting run as I/O-bound. fsync is not a write call, so an
+	// fsync-bound wait shows in these bytes, not in the write-call count.
+	ioWriteBytesPerOp = 1024.0
 )
 
 // classify says what a run was bound by, from the numbers the Result
 // carries. A verdict is not trusted when the host was oversubscribed at the
 // start or at the end of the run: loadWarnRatio is the load-per-CPU line the
 // run already warns on, and a descheduled process looks like a waiting one
-// in the on-CPU share. The Result field WriteSyscalls does not exist yet, so
-// the I/O branch is NOT part of this item; leave it out.
+// in the on-CPU share. A run below the CPU share that wrote enough to
+// storage is I/O-bound; one that waited without writing is off-CPU.
 func classify(r *Result, loadWarnRatio float64) string {
 	switch {
 	case r.PeakRSSBytes == 0 || r.CPU.Delta == 0 || r.Duration <= 0:
@@ -104,6 +182,8 @@ func classify(r *Result, loadWarnRatio float64) string {
 		return boundMemoryPressure
 	case r.CPUShare >= cpuBoundShare:
 		return boundCPU
+	case perOp(r.WriteBytes, r.TotalEvents) >= ioWriteBytesPerOp:
+		return boundIO
 	default:
 		return boundOffCPU
 	}
