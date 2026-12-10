@@ -146,6 +146,7 @@ func PrintSweep(w io.Writer, results []SweepResult) {
 	if withCoV {
 		header += "     CoV"
 	}
+
 	fmt.Fprintf(w, "\n%s Sweep\n", TitleCase(param))
 	fmt.Fprintln(w, strings.Repeat("=", len(header)))
 
@@ -253,9 +254,9 @@ func fmtCPUShare(r *Result) string {
 const saturationGain = 0.10
 
 // saturatingStep returns the successful points that carry a write throughput,
-// in ascending parameter order, and the index of the first one that gained no
-// more than saturationGain over the point before it, 0 when every step gained more.
-func saturatingStep(results []SweepResult) (points []SweepResult, at int) {
+// in ascending parameter order, and stop: the index of the first one that
+// gained no more than saturationGain over the point before it, 0 when every step gained more.
+func saturatingStep(results []SweepResult) (points []SweepResult, stop int) {
 	points = make([]SweepResult, 0, len(results))
 
 	for _, sr := range results {
@@ -267,9 +268,8 @@ func saturatingStep(results []SweepResult) (points []SweepResult, at int) {
 	points = SortedSweepResults(points)
 
 	for i := 1; i < len(points); i++ {
-		prev, cur := points[i-1].Result.WriteThroughput, points[i].Result.WriteThroughput
-
 		// The slack absorbs float rounding: 100 to 110 is a gain of exactly saturationGain.
+		prev, cur := points[i-1].Result.WriteThroughput, points[i].Result.WriteThroughput
 		if (cur-prev)/prev <= saturationGain+1e-9 {
 			return points, i
 		}
@@ -284,22 +284,22 @@ func saturatingStep(results []SweepResult) (points []SweepResult, at int) {
 // when there are fewer than two successful points or no step stayed under
 // the gain. Failed points and points without throughput are skipped. Exactly saturationGain counts too.
 func saturationPoint(results []SweepResult) (value int, previous int, share float64, ok bool) {
-	points, at := saturatingStep(results)
-	if at == 0 {
+	points, stop := saturatingStep(results)
+	if stop == 0 {
 		return 0, 0, 0, false
 	}
 
-	return points[at].Value, points[at-1].Value, points[at].Result.CPUShare, true
+	return points[stop].Value, points[stop-1].Value, points[stop].Result.CPUShare, true
 }
 
 // printSaturation writes the one-line scaling verdict; fewer than two comparable points print nothing.
 func printSaturation(w io.Writer, param string, results []SweepResult) {
-	points, at := saturatingStep(results)
+	points, stop := saturatingStep(results)
 	if len(points) < 2 {
 		return
 	}
 
-	if at == 0 {
+	if stop == 0 {
 		fmt.Fprintf(w, "Saturation: not reached, every step gained %.0f%% or more\n", saturationGain*100)
 
 		return
@@ -307,7 +307,7 @@ func printSaturation(w io.Writer, param string, results []SweepResult) {
 
 	fmt.Fprintf(w, "Saturation: at %d %s throughput gained under %.0f%% over %d (%s on-CPU there; "+
 		"a low share says the points past it wait, a high share says the work itself stopped scaling)\n",
-		points[at].Value, param, saturationGain*100, points[at-1].Value, fmtCPUShare(points[at].Result))
+		points[stop].Value, param, saturationGain*100, points[stop-1].Value, fmtCPUShare(points[stop].Result))
 }
 
 // WriteSweepJSON serializes sweep results as a JSON array.
