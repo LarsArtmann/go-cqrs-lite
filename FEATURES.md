@@ -569,7 +569,7 @@ pattern: same workload, any backend, structured metrics report.
 | ReadRatio               | Configurable read/write mix for WriteHeavy and ReadHeavy profiles                                                                                                  | 🧪     |
 | Durability phase        | `Config.Recovery` — close bundle, reopen via factory, reload streams (`RecoveryTime`, `RecoveredEvents`)                                                           | 🧪     |
 | Replay phase            | `Config.ReplayOnly` — skip writes, discover streams from journal, benchmark reads + projections                                                                    | 🧪     |
-| `benchtest.RunSuite`    | `RunSuite(b, config, factory)` wraps benchkit into Go `testing.B` (`b.ReportMetric`); wired into `stack/bench`                                                     | 🧪     |
+| `benchtest.RunSuite`    | `RunSuite(b, config, factory)` wraps benchkit into Go `testing.B` (`b.ReportMetric`); wired into `stack/bench`; `b.ReportMetric` units `cpu-share`, `sys-share`, `B/peak-rss`                                                     | 🧪     |
 | Analytical profile      | `ProfileAnalytical` (10K streams, 90% reads, 5x journal scans) + `Profile.JournalScans`                                                                            | 🧪     |
 | Postgres backend        | `postgres` backend in `cqrs-bench`; benchkit tests skip without `POSTGRES_TEST_DSN`                                                                                | 🧪     |
 | Resource verdict        | `Result.Bound` says what a run was bound by: `cpu`, `offCpu`, `memoryPressure`, `io` or `inconclusive`; provisional thresholds until calibrated, an oversubscribed host reads `inconclusive` | 🧪     |
