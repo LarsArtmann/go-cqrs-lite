@@ -212,3 +212,42 @@ func hostBusy(r *Result, loadWarnRatio float64) bool {
 	return (r.Environment.LoadAvg1 > 0 && r.Environment.LoadAvg1 > limit) ||
 		(r.Environment.LoadAvg1End > 0 && r.Environment.LoadAvg1End > limit)
 }
+
+// readVmHWMBytes reads the resident-set high-water mark of this process out
+// of /proc/self/status, in bytes. ok is false when the file is missing
+// (non-Linux, a restricted container) or holds no readable VmHWM line.
+func readVmHWMBytes() (uint64, bool) {
+	raw, err := os.ReadFile("/proc/self/status")
+	if err != nil {
+		return 0, false
+	}
+
+	return parseVmHWM(string(raw))
+}
+
+// parseVmHWM reads the VmHWM value out of a /proc/self/status body and
+// returns it in bytes; the file reports KiB. Any other line is ignored. ok is
+// false, with zero, when the body has no VmHWM line or the first token after
+// the colon is not a whole number.
+func parseVmHWM(status string) (uint64, bool) {
+	for line := range strings.SplitSeq(status, "\n") {
+		key, value, found := strings.Cut(line, ":")
+		if !found || key != "VmHWM" {
+			continue
+		}
+
+		fields := strings.Fields(value)
+		if len(fields) == 0 {
+			return 0, false
+		}
+
+		kib, err := strconv.ParseUint(fields[0], 10, 64)
+		if err != nil {
+			return 0, false
+		}
+
+		return kib * 1024, true
+	}
+
+	return 0, false
+}

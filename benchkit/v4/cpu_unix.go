@@ -12,6 +12,11 @@ import (
 // which stay unavailable with ioOK false when the file is missing; and
 // /cpu/classes/gc/total:cpu-seconds for the GC CPU total in nanoseconds.
 // Linux reports ru_maxrss in KiB and darwin in bytes; the snapshot holds bytes.
+// Where /proc/self/status exists the resident peak is its VmHWM line instead
+// of ru_maxrss: on Linux a process also carries the high-water mark of its
+// launcher across fork and exec in ru_maxrss, so a run started from a fat
+// shell, IDE, CI runner or agent would report the launcher's peak as its own.
+// VmHWM is the process's own mark, counted from exec.
 func usageSnapshot() rusageSnapshot {
 	var usage syscall.Rusage
 	if err := syscall.Getrusage(syscall.RUSAGE_SELF, &usage); err != nil {
@@ -21,6 +26,10 @@ func usageSnapshot() rusageSnapshot {
 	maxRSS := uint64(usage.Maxrss)
 	if runtime.GOOS != "darwin" {
 		maxRSS *= 1024
+	}
+
+	if hwm, ok := readVmHWMBytes(); ok {
+		maxRSS = hwm
 	}
 
 	snapshot := rusageSnapshot{
