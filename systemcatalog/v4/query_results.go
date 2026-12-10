@@ -64,5 +64,5 @@ func derivableResult(result reflect.Type) bool {
 		return false
 	}
 
-	return result != reflect.TypeOf((*error)(nil)).Elem()
+	return result != reflect.TypeFor[error]()
 }
