@@ -48,14 +48,14 @@ host.Stop() // graceful drain
 
 ## Configuration Options
 
-| Option                              | Default  | Description                                                                              |
-| ----------------------------------- | -------- | ---------------------------------------------------------------------------------------- |
-| `WithMaxRestarts(n)`                | 5        | Max restarts per worker (-1 = unlimited)                                                 |
-| `WithBackoff(initial, max)`         | 1s, 30s  | Exponential backoff between restarts                                                     |
-| `WithBatchSize(n)`                  | 100      | Events read per journal batch                                                            |
-| `WithDeadLetterStore(s, threshold)` | disabled | Poison-message capture after N retries                                                   |
-| `WithSubscriber(bus)`               | disabled | Live event processing after the journal drain                                            |
-| `WithLiveDeliveryAfterCatchUp()`    | off      | Order live delivery behind the catch-up drain; non-blocking subscribers only             |
+| Option                              | Default  | Description                                                                  |
+| ----------------------------------- | -------- | ---------------------------------------------------------------------------- |
+| `WithMaxRestarts(n)`                | 5        | Max restarts per worker (-1 = unlimited)                                     |
+| `WithBackoff(initial, max)`         | 1s, 30s  | Exponential backoff between restarts                                         |
+| `WithBatchSize(n)`                  | 100      | Events read per journal batch                                                |
+| `WithDeadLetterStore(s, threshold)` | disabled | Poison-message capture after N retries                                       |
+| `WithSubscriber(bus)`               | disabled | Live event processing after the journal drain                                |
+| `WithLiveDeliveryAfterCatchUp()`    | off      | Order live delivery behind the catch-up drain; non-blocking subscribers only |
 
 ## Status & Lag
 
