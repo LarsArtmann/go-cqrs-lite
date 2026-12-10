@@ -94,6 +94,48 @@ func TestDeriveUsage_ShareDividesByWorkersAndClamps(t *testing.T) {
 	}
 }
 
+func TestDeriveUsage_GCCPUShareIsGCTimeOverCPUTime(t *testing.T) {
+	t.Parallel()
+
+	// The CPU delta is 5s in every case: 2s of user+sys before, 7s after.
+	start := rusageSnapshot{userNS: 1_000_000_000, sysNS: 1_000_000_000, ok: true}
+	end := rusageSnapshot{userNS: 4_000_000_000, sysNS: 3_000_000_000, ok: true}
+
+	tests := []struct {
+		name      string
+		startGCNS uint64
+		endGCNS   uint64
+		startOK   bool
+		wantShare float64
+	}{
+		{name: "half the cpu time is gc time", startGCNS: 1_000_000_000, endGCNS: 3_500_000_000, startOK: true, wantShare: 0.5},
+		{name: "gc not advancing leaves zero", startGCNS: 1_000_000_000, endGCNS: 1_000_000_000, startOK: true, wantShare: 0},
+		{name: "unavailable snapshot leaves zero", startGCNS: 1_000_000_000, endGCNS: 3_500_000_000, startOK: false, wantShare: 0},
+		{name: "gc above the cpu delta clamps to one", startGCNS: 0, endGCNS: 6_000_000_000, startOK: true, wantShare: 1},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			from := start
+			from.gcCPUNS = float64(tc.startGCNS)
+			from.ok = tc.startOK
+
+			to := end
+			to.gcCPUNS = float64(tc.endGCNS)
+
+			result := Result{Duration: time.Second, Workers: 1}
+
+			deriveUsage(&result, from, to)
+
+			if math.Abs(result.GCCPUShare-tc.wantShare) > 1e-9 {
+				t.Errorf("GCCPUShare = %v, want %v", result.GCCPUShare, tc.wantShare)
+			}
+		})
+	}
+}
+
 func TestDeriveUsage_UnavailableSnapshotFillsNothing(t *testing.T) {
 	t.Parallel()
 
