@@ -201,8 +201,15 @@ func TestResourceSampler_PeakNeverBelowBaseline(t *testing.T) {
 	}
 }
 
+// TestResourceSampler_SampleRaisesPeakOnly is deliberately sequential: a
+// concurrent 32MiB allocation would skew the back-to-back heap readings that
+// TestHeapObjectsBytes_MatchesMemStatsHeapAlloc compares.
 func TestResourceSampler_SampleRaisesPeakOnly(t *testing.T) {
-	t.Parallel()
+	// Free the ballast a previous -count iteration left behind before taking
+	// the baseline, so a GC during the new allocation cannot reclaim 32MiB
+	// that the baseline still counted.
+	sampleBallast = nil
+	runtime.GC()
 
 	rs := newResourceSampler()
 
@@ -246,9 +253,9 @@ func TestResourceSampler_SampleRaisesPeakOnly(t *testing.T) {
 	rs.stopAndSnapshot()
 }
 
+// TestHeapObjectsBytes_MatchesMemStatsHeapAlloc is sequential so no
+// concurrent allocation lands between its two back-to-back heap readings.
 func TestHeapObjectsBytes_MatchesMemStatsHeapAlloc(t *testing.T) {
-	t.Parallel()
-
 	var ms runtime.MemStats
 	runtime.ReadMemStats(&ms)
 	viaMetrics := heapObjectsBytes()
