@@ -47,13 +47,16 @@ type BenchFlags struct {
 type runFlags struct {
 	BenchFlags
 
-	Warmup      int               `default:"0"     flag:"warmup"       help:"Warmup operations before timing, written to a separate throwaway store"`
-	Recovery    bool              `default:"false" flag:"recovery"     help:"Enable the crash-recovery phase (close, reopen, reload)"`
-	Replay      bool              `default:"false" flag:"replay"       help:"Replay an existing store (skip writes, discover streams from the journal); needs --dir or a file --dsn"`
-	CPUProfile  string            `default:""      flag:"cpuprofile"   help:"Write a CPU profile to file"`
-	MemProfile  string            `default:""      flag:"memprofile"   help:"Write a heap profile to file"`
-	Soak        cmdguard.Duration `default:"0"     flag:"soak"         help:"Run in soak mode for the given duration (e.g. 5m, 1h). Repeats the workload on a fresh store and reports leak and degradation trends"`
-	IncludeRuns bool              `default:"false" flag:"include-runs" help:"With --format manifest: serialize every repeat run (runs[]) alongside the median; the file grows N-fold"`
+	Warmup       int               `default:"0"     flag:"warmup"       help:"Warmup operations before timing, written to a separate throwaway store"`
+	Recovery     bool              `default:"false" flag:"recovery"     help:"Enable the crash-recovery phase (close, reopen, reload)"`
+	Replay       bool              `default:"false" flag:"replay"       help:"Replay an existing store (skip writes, discover streams from the journal); needs --dir or a file --dsn"`
+	CPUProfile   string            `default:""      flag:"cpuprofile"   help:"Write a CPU profile to file"`
+	MemProfile   string            `default:""      flag:"memprofile"   help:"Write a heap profile to file"`
+	BlockProfile string            `default:""      flag:"blockprofile" help:"Write a goroutine-blocking profile to file"`
+	MutexProfile string            `default:""      flag:"mutexprofile" help:"Write a lock-contention profile to file"`
+	Trace        string            `default:""      flag:"trace"        help:"Write an execution trace to file (read with go tool trace)"`
+	Soak         cmdguard.Duration `default:"0"     flag:"soak"         help:"Run in soak mode for the given duration (e.g. 5m, 1h). Repeats the workload on a fresh store and reports leak and degradation trends"`
+	IncludeRuns  bool              `default:"false" flag:"include-runs" help:"With --format manifest: serialize every repeat run (runs[]) alongside the median; the file grows N-fold"`
 }
 
 // compareFlags extends BenchFlags with the flags of the compare command.

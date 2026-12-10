@@ -12,7 +12,7 @@ import (
 func profilingOrFail(t *testing.T, cpuProfile, memProfile string) func() {
 	t.Helper()
 
-	stop, err := startProfiling(cpuProfile, memProfile)
+	stop, err := startProfiling(profileTargets{cpu: cpuProfile, mem: memProfile})
 	if err != nil {
 		t.Fatalf("startProfiling(%q, %q): %v", cpuProfile, memProfile, err)
 	}
@@ -77,7 +77,7 @@ func TestStartProfiling_UnwritablePathIsAnError(t *testing.T) {
 
 	missing := filepath.Join(t.TempDir(), "missing", "cpu.pprof")
 
-	stop, err := startProfiling(missing, "")
+	stop, err := startProfiling(profileTargets{cpu: missing})
 	if !errors.Is(err, errFlagValue) {
 		t.Fatalf("startProfiling with an unwritable path: error = %v, want errFlagValue", err)
 	}

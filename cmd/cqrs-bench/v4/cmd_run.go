@@ -28,7 +28,13 @@ func runHandler(ctx context.Context, _ *appConfig, flags runFlags) error {
 		return err
 	}
 
-	stopProfiling, err := startProfiling(flags.CPUProfile, flags.MemProfile)
+	stopProfiling, err := startProfiling(profileTargets{
+		cpu:   flags.CPUProfile,
+		mem:   flags.MemProfile,
+		block: flags.BlockProfile,
+		mutex: flags.MutexProfile,
+		trace: flags.Trace,
+	})
 	if err != nil {
 		return err
 	}
