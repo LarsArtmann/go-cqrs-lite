@@ -76,7 +76,7 @@ func burnCPU(d time.Duration) {
 func parseVmHWM(t *testing.T, status string) int64 {
 	t.Helper()
 
-	for _, line := range strings.Split(status, "\n") {
+	for line := range strings.SplitSeq(status, "\n") {
 		if !strings.HasPrefix(line, "VmHWM:") {
 			continue
 		}
