@@ -188,6 +188,39 @@
 // run the machine polluted mid-flight is self-describing; the
 // oversubscription line is Config.LoadWarnThreshold (default 1.0 x CPUs).
 //
+// # What a run was bound by
+//
+// Every [Result] reports Bound, one of five values: cpu, offCpu,
+// memoryPressure, io, inconclusive. The verdict rests on flat fields:
+// CPUShare (on-CPU share, 0 to 1: process CPU time in the timed region
+// divided by wall time times workers), SysShare (system share of that
+// CPU time), GCCPUShare (total GC CPU cost read from the runtime metric
+// /cpu/classes/gc/total:cpu-seconds; GCPercent remains the
+// stop-the-world pause share of wall time), PeakRSSBytes (getrusage
+// ru_maxrss), MajorFaults, VoluntarySwitches, InvoluntarySwitches, and,
+// Linux only, WriteSyscalls and WriteBytes from /proc/self/io.
+//
+// The thresholds are provisional, not calibrated yet: CPU share 0.80 or above
+// is cpu; 0.01 or more major page faults per written event is memoryPressure;
+// a run below the CPU share that sent 1024 bytes or more to storage per
+// written event is io; one that waited without writing is offCpu. The fsync
+// hole is why io is decided on storage bytes per written event, never on
+// write calls: on btrfs, a scratch probe moved the write-call counter syscw
+// by 1 for a 4 KiB write, while a loop of 50 fsync calls spent 923 ms inside
+// the syncs and moved syscw by exactly 50 and write_bytes by 1,859,584. The
+// wait of an fsync-bound phase is invisible in the write-call count (one call
+// per sync, however long each waited) and visible in the bytes sent to storage.
+//
+// The verdict is inconclusive when no usage snapshot is available (non-Unix),
+// when the run burned no CPU time, when the duration is zero, or when
+// the host was oversubscribed at the start or end of the run: a descheduled
+// process looks like a waiting one. Counters are process-wide, so a delta
+// belongs to the run whose window it was taken in, but PeakRSSBytes is a
+// resident high-water mark that never falls: in one process that runs several
+// backends in turn, a later backend reports at least the peak of an earlier
+// one. The usage window is the timed region only; warmup, the forced
+// collections and the resident-heap measurement after the run sit outside it.
+//
 // # Soak testing
 //
 // RunSoak repeats the workload for a fixed duration, forcing GC between
