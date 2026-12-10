@@ -153,15 +153,17 @@ func (w *worker) handleProcessEventError(
 // journal drain and subscriber registration.
 //
 // WorkerLive is set BEFORE SubscribeAll because SubscribeAll IS the live phase:
-// for blocking subscribers (NATS, Postgres LISTEN/NOTIFY, Watermill GoChannel),
-// the call blocks for the entire lifetime of the projection while delivering
-// events via the callback. Setting WorkerLive after would mean it is never
-// visible during operation.
+// for blocking subscribers (NATS, Postgres LISTEN/NOTIFY, a raw Watermill
+// subscription), the call blocks for the entire lifetime of the projection
+// while delivering events via the callback. Setting WorkerLive after would mean
+// it is never visible during operation.
 //
-// For non-blocking subscribers (in-process buses like simpleBus), SubscribeAll
-// returns immediately after registering the callback. The catch-up drain then
-// reads events published between the initial drain and subscription — closing
-// the race window where events could be silently lost.
+// For non-blocking subscribers (in-process buses like simpleBus, or this
+// repo's watermill EventBus, whose SubscribeAll registers the handler and
+// returns), SubscribeAll returns immediately after registering the callback.
+// The catch-up drain then reads events published between the initial drain
+// and subscription, closing the race window where events could be silently
+// lost.
 //
 // The handleMu mutex serializes event processing between the catch-up drain
 // and the live handler callback, preventing concurrent projection.Handle calls.
