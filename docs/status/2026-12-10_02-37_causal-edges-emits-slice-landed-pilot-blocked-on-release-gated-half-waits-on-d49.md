@@ -363,3 +363,83 @@ Z.ai budget, debug the test first). They live in this report.
   untidy `commandlifecycle/projections` go.sum).
 - The LSP reports `context loading failed` for `system/v4` throughout the
   session (load), so no diagnostics from it were used.
+
+## Harvest ledger (appended by the HARVEST of the same session)
+
+The §f items of this report were harvested on 2026-12-10 between 06:05 and
+10:20 CET. `TODO_LIST.md` gained 23 rows at the end of "Routed from the
+2026-12-09 causal-edges plan" (ce22 to ce43 and ce45), `ROADMAP.md` gained
+three bullets in "Raw Ideas" after catdiag24, and the catdiag04 row was
+rewritten. Each premise was checked against the tree on 2026-12-10 unless the
+row says it was not.
+
+| Source (§f item) | Disposition | Destination / reason |
+| --- | --- | --- |
+| 1 (ce22) | new row | TODO_LIST ce22. Premise re-checked 2026-12-10: the fixture flow (`catalog/v4/cmd/ec-fixture/fixture_flow.go`) has no channel step; both catalog docs now say "unit-tested only". |
+| 2 (ce23) | new row | TODO_LIST ce23; names the rules file (`catalog/v4/validate_flows.go`). Premise re-checked 2026-12-10: the rules exist. The mesh-demo tests and the architecture fixture were not run. |
+| 3 (ce24) | new row | TODO_LIST ce24. Premise re-checked 2026-12-10: the advisory rule `causal.undeclared_command` exists (`system/v4/causal_gate.go`). The fleet suites were not run. |
+| 4 (ce25) | new row | TODO_LIST ce25; waits on question 2 of section g. |
+| 5 (ce30) | new row | TODO_LIST ce30; reworded to say what the ADR must record. Premise re-checked 2026-12-10: ADR-0171 names the registration-time check only. |
+| 6 (ce36) | new row | TODO_LIST ce36; written against the current state (see "What changed" below): a fold into one commit now needs a force push. |
+| 7 (ce39) | new row | TODO_LIST ce39. The five tests were not re-run. |
+| 8 (ce41) | new row | TODO_LIST ce41; corrected against the scripts: they strip local `replace` lines at cut time. This work added one (`systemscenario/v4/go.mod`); the three in `systemcatalog/v4/go.mod` predate it. |
+| 9 (ce04) | existing row | TODO_LIST ce04, blocked until the tag wave of ce41. |
+| 10 (ce26) | new row | TODO_LIST ce26. Premise re-checked 2026-12-10: `declaredEmitsByCommand` skips an empty `Emits`. |
+| 11 (ce29) | new row | TODO_LIST ce29. Premise re-checked 2026-12-10: one lumped CHANGELOG row, no FEATURES row, no term in `docs/DOMAIN_LANGUAGE.md`. |
+| 12 (ce28) | new row | TODO_LIST ce28; path corrected to `systemscenario/v4/README.md` (the file exists and has no causal section). |
+| 13 (ce31) | new row | TODO_LIST ce31. Premise re-checked 2026-12-10: the gate returns early on an empty event universe (`system/v4/causal_gate.go`). |
+| 14 (ce40) | new row | TODO_LIST ce40. The export directory exists; the block was still not read. |
+| 15 (ce27) | new row | TODO_LIST ce27; corrected against the package: it has no expected-failure helper for a `t.Fatalf` assert, so the row asks for an exported violations function. |
+| 16 (ce32) | new row | TODO_LIST ce32. |
+| 17 (ce34) | new row | TODO_LIST ce34. |
+| 18 (ce42) | new row | TODO_LIST ce42. |
+| 19 (catdiag01) | existing row | TODO_LIST catdiag01 (M12). |
+| 20 (catdiag02, catdiag03) | existing row | TODO_LIST catdiag02 and catdiag03 (M13). |
+| 21 (ce43) | new row | TODO_LIST ce43. |
+| 22 (ce37) | new row | TODO_LIST ce37, repo tag graph-features-language; points at ce12 instead of repeating the rule text. Premise re-checked 2026-12-10: the GFL `TODO_LIST.md` carries the P1 note and the owner agenda has no pointer row. |
+| 23 (ce38) | new row | TODO_LIST ce38, repo tag eventcatalog-hub. Premise re-checked 2026-12-10: `check-architecture-changes.sh` has no `x-responses` class. |
+| 24 (ce35) | new row | TODO_LIST ce35. Premise re-checked 2026-12-10: `Condition` exists in the frontmatter type and nothing fills it. |
+| 25 (ce33) | new row | TODO_LIST ce33. Premise re-checked 2026-12-10: `system/v4/constructor.go` has 347 lines. |
+| 26 (ce45) | new row | TODO_LIST ce45; names the file of the precedent (`system/v4/coeffect_gate.go`). |
+| 27 (ce21) | existing row | TODO_LIST ce21. |
+| 28 to 34 | existing rows | TODO_LIST ce09, ce19, ce20, ce16, ce17, ce13, ce14, ce15 and ce18; unchanged, they wait on D49 or on a hub source. |
+| 35 to 37 | new row | ROADMAP "Raw Ideas", three bullets. Item 37 has no id and every one of its tokens is generic, so an inline note on that row states the routing. |
+| 38 | declined | Foreign red, owned by the existing T01.5 row (the item carries its skip note). |
+| 39 | existing rows | TODO_LIST ce10 and ce11, struck; they close once the hub owner ticks the hub rows. |
+
+### Corrections made while harvesting
+
+- `catalog/v4/AGENTS.md` and `catalog/v4/README.md` no longer call the
+  `channel` flow step build-verified (d1 of this report). Both say
+  unit-tested only and name ce22.
+- The TODO_LIST catdiag04 row was struck as closed and is now "partly done,
+  one clause open": next-step ids and step message references are validated;
+  the other step references are not.
+- ce27, ce28, ce41 and ce45 were corrected against the code while their
+  premises were checked (see the table).
+
+### Gate results of this harvest
+
+- The first pre-flight of the candidate batch was UNSAFE: 17 open items of
+  older reports would have flipped to DRIFT because five of their anchor
+  tokens (`authored`, `causal-edges`, `catalog.validate`, `interleaved`,
+  `emissions`) would have crossed the generic bar. The batch was reworded;
+  the second run printed SAFE (07:20 CET) and `--land-parity` confirmed 27
+  landed lines. The two-row rewrite printed SAFE (10:18 CET), parity OK.
+- A whole-corpus replay after the landing lists 0 unharvested items for this
+  report and 0 for the 2026-12-09 00:33 report (1501 reports replayed;
+  22,608 unharvested items in the corpus, all older backlog).
+- The row of this report was added to `docs/status/README.md`.
+
+### What changed after the report was written
+
+- `origin/master` moved at 03:43, 04:15, 04:21 and 06:07 through pushes this
+  session did not make. The work described here is public history since
+  03:43; master was 14 commits ahead at 10:19.
+- A newer report exists (2026-12-10 04:44, boundedness execution), so the
+  default freshness check now judges that report. It reports 27 unharvested
+  items there; they belong to that session.
+- Question 1 of section g changes with the pushes: a fold into one commit
+  would need a force push. What is left to decide is whether the daemon
+  history is accepted and whether later sessions hand-commit at phase
+  boundaries. Questions 2 and 3 stand.
