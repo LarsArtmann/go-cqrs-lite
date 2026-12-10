@@ -3,6 +3,8 @@ package benchkit
 import (
 	"fmt"
 	"io"
+	"math"
+	"strconv"
 	"strings"
 )
 
@@ -239,6 +241,20 @@ func WriteBenchstatRepeated(w io.Writer, repeated *RepeatedResult) {
 	writeBenchstatLines(w, benchstatName(repeated.Median), repeated.Median, repeated.Runs)
 }
 
+// benchstatValue renders a metric with the precision its size allows. A
+// share of 0.98 must not collapse to 1, and a ratio of 2.35 keeps its
+// decimals; counts and nanoseconds print as integers as before.
+func benchstatValue(value float64) string {
+	switch magnitude := math.Abs(value); {
+	case magnitude >= 100:
+		return strconv.FormatFloat(value, 'f', 0, 64)
+	case magnitude >= 10:
+		return strconv.FormatFloat(value, 'f', 1, 64)
+	default:
+		return strconv.FormatFloat(value, 'f', 3, 64)
+	}
+}
+
 // writeBenchstatLines writes reference's metrics for every run, one line per
 // run, so a metric recorded in all N runs contributes N samples to benchstat.
 func writeBenchstatLines(w io.Writer, name string, reference *Result, runs []*Result) {
@@ -254,7 +270,7 @@ func writeBenchstatLines(w io.Writer, name string, reference *Result, runs []*Re
 				continue
 			}
 
-			fmt.Fprintf(w, "%s_%s\t1\t%.0f %s\n", name, ref.suffix, value, ref.unit)
+			fmt.Fprintf(w, "%s_%s\t1\t%s %s\n", name, ref.suffix, benchstatValue(value), ref.unit)
 		}
 	}
 }
