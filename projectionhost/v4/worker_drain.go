@@ -189,7 +189,7 @@ func (w *worker) processLive(ctx context.Context, afterID id.EventID) error {
 		return fmt.Errorf("subscribe live events: %w", err)
 	}
 
-	drainErr := w.drainCatchUp(ctx, afterID)
+	drainErr := w.drainCatchUp(ctx, afterID, sub)
 	sub.finishCatchUp()
 
 	if drainErr != nil {
@@ -248,7 +248,11 @@ func (w *worker) processEvent(ctx context.Context, evt event.Event) error {
 //
 // Each event is processed under handleMu to serialize with concurrent live
 // handler callbacks. The seenIDs ring prevents double-processing at the overlap.
-func (w *worker) drainCatchUp(ctx context.Context, afterID id.EventID) error {
+//
+// Every event the drain settles without an error is reported to sub. A live
+// handler holding that event at the catch-up gate must skip it once the gate
+// opens, and by then a long drain may have evicted it from the seenIDs ring.
+func (w *worker) drainCatchUp(ctx context.Context, afterID id.EventID, sub *liveSubscription) error {
 	for {
 		select {
 		case <-ctx.Done():
@@ -283,6 +287,11 @@ func (w *worker) drainCatchUp(ctx context.Context, afterID id.EventID) error {
 			if perr != nil {
 				return perr
 			}
+
+			// Outside handleMu, by the lock order documented on
+			// liveSubscription.hold: a handler waiting at the gate holds the
+			// same event and must not apply it again after the drain did.
+			sub.noteApplied(evt.ID())
 
 			afterID = evt.ID()
 		}
