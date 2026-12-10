@@ -26,14 +26,18 @@ func TestClassify_Table(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
-		name    string
-		share   float64
-		faults  uint64
-		load    float64
-		numCPU  int
-		noUsage bool
-		zeroDur bool
-		want    string
+		name       string
+		share      float64
+		faults     uint64
+		writes     uint64
+		calls      uint64
+		events     int
+		zeroEvents bool
+		load       float64
+		numCPU     int
+		noUsage    bool
+		zeroDur    bool
+		want       string
 	}{
 		{name: "high share is cpu", share: 0.9, numCPU: 8, want: "cpu"},
 		{name: "low share without evidence is offCpu", share: 0.3, numCPU: 8, want: "offCpu"},
@@ -41,6 +45,13 @@ func TestClassify_Table(t *testing.T) {
 		{name: "a few major faults are not pressure", share: 0.9, faults: 9, numCPU: 8, want: "cpu"},
 		{name: "the cpu threshold itself is cpu", share: cpuBoundShare, numCPU: 8, want: "cpu"},
 		{name: "just under the cpu threshold is offCpu", share: cpuBoundShare - 0.01, numCPU: 8, want: "offCpu"},
+		{name: "the io threshold itself is io", share: 0.5, writes: 10240, events: 10, numCPU: 8, want: "io"},
+		{name: "just under the io threshold is offCpu", share: 0.5, writes: 10239, events: 10, numCPU: 8, want: "offCpu"},
+		{name: "writing nothing is offCpu", share: 0.5, writes: 0, numCPU: 8, want: "offCpu"},
+		{name: "write calls alone are not io", share: 0.5, calls: 100000, writes: 0, numCPU: 8, want: "offCpu"},
+		{name: "major faults outrank io", share: 0.5, faults: 1, writes: 10 << 20, events: 10, numCPU: 8, want: "memoryPressure"},
+		{name: "a high share outranks io", share: 0.9, writes: 10 << 20, events: 10, numCPU: 8, want: "cpu"},
+		{name: "huge writes without events is offCpu", share: 0.5, writes: 1 << 40, zeroEvents: true, numCPU: 8, want: "offCpu"},
 		{name: "no usage snapshot is inconclusive", noUsage: true, numCPU: 8, want: "inconclusive"},
 		{name: "zero duration is inconclusive", share: 0.9, zeroDur: true, numCPU: 8, want: "inconclusive"},
 		{name: "busy host is inconclusive", share: 0.9, load: 9, numCPU: 8, want: "inconclusive"},
@@ -57,8 +68,18 @@ func TestClassify_Table(t *testing.T) {
 			result := boundResult()
 			result.CPUShare = tc.share
 			result.MajorFaults = tc.faults
+			result.WriteBytes = tc.writes
+			result.WriteSyscalls = tc.calls
 			result.Environment.NumCPU = tc.numCPU
 			result.Environment.LoadAvg1 = tc.load
+
+			if tc.events > 0 {
+				result.TotalEvents = tc.events
+			}
+
+			if tc.zeroEvents {
+				result.TotalEvents = 0
+			}
 
 			if tc.noUsage {
 				result = Result{Duration: time.Second, Workers: 1, TotalEvents: 1000}

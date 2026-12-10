@@ -1,6 +1,7 @@
 package benchkit
 
 import (
+	"runtime"
 	"testing"
 	"time"
 )
@@ -180,5 +181,90 @@ func TestPercentile_Empty(t *testing.T) {
 
 	if p := percentile(sorted, 50); p != 0 {
 		t.Errorf("P50 = %v, want 0", p)
+	}
+}
+
+// sampleBallast holds a large allocation live for the duration of
+// TestResourceSampler_SampleRaisesPeakOnly so the heap growth the test makes
+// is what the sampler reads.
+var sampleBallast []byte
+
+func TestResourceSampler_PeakNeverBelowBaseline(t *testing.T) {
+	t.Parallel()
+
+	rs := newResourceSampler()
+
+	peak, baseline := rs.stopAndSnapshot()
+
+	if peak < baseline.heapAlloc {
+		t.Errorf("peak = %d, want >= baseline.heapAlloc %d", peak, baseline.heapAlloc)
+	}
+}
+
+func TestResourceSampler_SampleRaisesPeakOnly(t *testing.T) {
+	t.Parallel()
+
+	rs := newResourceSampler()
+
+	heapBefore := heapObjectsBytes()
+
+	// Allocate 32 MiB and touch every page so the runtime counts it as live
+	// heap objects, then take one sample while it is still alive.
+	sampleBallast = make([]byte, 32<<20)
+	for i := 0; i < len(sampleBallast); i += 4096 {
+		sampleBallast[i] = byte(i)
+	}
+
+	rs.sample()
+
+	rs.mu.Lock()
+	peakAfterAlloc := rs.peak
+	rs.mu.Unlock()
+
+	if peakAfterAlloc < heapBefore+16<<20 {
+		t.Errorf("peak = %d, want >= %d (heapBefore %d plus half the 32MiB ballast)", peakAfterAlloc, heapBefore+16<<20, heapBefore)
+	}
+
+	// A reading must never lower the peak: plant an impossible value and
+	// sample again.
+	rs.mu.Lock()
+	rs.peak = 1 << 62
+	rs.mu.Unlock()
+
+	rs.sample()
+
+	rs.mu.Lock()
+	peakAfterFake := rs.peak
+	rs.mu.Unlock()
+
+	if peakAfterFake != 1<<62 {
+		t.Errorf("peak = %d, want unchanged at %d (a reading never lowers the peak)", peakAfterFake, uint64(1)<<62)
+	}
+
+	runtime.KeepAlive(sampleBallast)
+
+	rs.stopAndSnapshot()
+}
+
+func TestHeapObjectsBytes_MatchesMemStatsHeapAlloc(t *testing.T) {
+	t.Parallel()
+
+	var ms runtime.MemStats
+	runtime.ReadMemStats(&ms)
+	viaMetrics := heapObjectsBytes()
+
+	if viaMetrics == 0 {
+		t.Fatal("heapObjectsBytes() = 0, want nonzero")
+	}
+
+	if ms.HeapAlloc == 0 {
+		t.Fatal("MemStats.HeapAlloc = 0, want nonzero")
+	}
+
+	// Both APIs report the same quantity, but back-to-back reads under a
+	// concurrent runtime are not bit-identical, so require each value to be
+	// at least half of the other.
+	if viaMetrics*2 < ms.HeapAlloc || ms.HeapAlloc*2 < viaMetrics {
+		t.Errorf("heapObjectsBytes() = %d, MemStats.HeapAlloc = %d, want each at least half the other", viaMetrics, ms.HeapAlloc)
 	}
 }

@@ -100,9 +100,17 @@ type procIO struct {
 }
 
 // readProcIO reads the write counters of /proc/self/io. ok is false when the
-// file is missing (non-Linux, a restricted container) or unparsable.
+// file is missing (non-Linux, a restricted container) or lacks one of the two
+// counters.
 func readProcIO() (procIO, bool) {
-	raw, err := os.ReadFile("/proc/self/io")
+	return readProcIOFrom("/proc/self/io")
+}
+
+// readProcIOFrom reads the write counters out of a /proc/<pid>/io file. ok is
+// false when the file is missing (non-Linux, a restricted container) or lacks
+// one of the two counters.
+func readProcIOFrom(path string) (procIO, bool) {
+	raw, err := os.ReadFile(path)
 	if err != nil {
 		return procIO{}, false
 	}
@@ -111,7 +119,9 @@ func readProcIO() (procIO, bool) {
 }
 
 // parseProcIO reads syscw (write calls) and write_bytes (bytes sent to the
-// storage layer) out of a /proc/self/io body.
+// storage layer) out of a /proc/self/io body. Any other line is ignored, as
+// is a line whose value is not a number, so a future kernel line cannot
+// silence the signal. ok is false when either key is absent.
 func parseProcIO(body string) (procIO, bool) {
 	var (
 		counts   procIO
@@ -127,7 +137,7 @@ func parseProcIO(body string) (procIO, bool) {
 
 		parsed, err := strconv.ParseUint(strings.TrimSpace(value), 10, 64)
 		if err != nil {
-			return procIO{}, false
+			continue
 		}
 
 		switch key {

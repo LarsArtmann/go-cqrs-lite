@@ -275,16 +275,23 @@ func (rs *resourceSampler) start() {
 			case <-rs.stop:
 				return
 			case <-ticker.C:
-				heap := heapObjectsBytes()
-
-				rs.mu.Lock()
-				if heap > rs.peak {
-					rs.peak = heap
-				}
-				rs.mu.Unlock()
+				rs.sample()
 			}
 		}
 	}()
+}
+
+// sample takes one heap reading and raises the peak. It is the per-tick body
+// of start, kept separate so a test can drive it without a clock.
+func (rs *resourceSampler) sample() {
+	heap := heapObjectsBytes()
+
+	rs.mu.Lock()
+	defer rs.mu.Unlock()
+
+	if heap > rs.peak {
+		rs.peak = heap
+	}
 }
 
 func (rs *resourceSampler) stopAndSnapshot() (peak uint64, baseline memSnapshot) {
