@@ -2,10 +2,12 @@ package system
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/larsartmann/go-cqrs-lite/event/v4"
 	"github.com/larsartmann/go-cqrs-lite/id/v4"
+	"github.com/larsartmann/go-cqrs-lite/metaengine/v4"
 )
 
 // ─── SeekableJournal ───
@@ -129,11 +131,31 @@ func (a *EventAdapter) lookupSeq(ctx context.Context, eventID id.EventID) (int64
 	return 0, nil
 }
 
-// lookupSeqToken resolves an event ID to its engine seq token on a cold
-// cache miss. One full pass over JournalReadAllWithSeq seeds the cache with
-// true tokens — after this, every subsequent resume (including the caller's
-// current one) is an index seek. Unknown IDs resolve to 0 (read from start),
-// matching lookupSeq.
+// eventSeqResolver is the backend capability that resolves one event ID to
+// its journal seq token without reading the journal. It is deliberately
+// private: this package must build against the released engine train, so it
+// cannot name an engine-tier interface that is not released yet. The SQLite
+// engine implements it with its exported JournalSeqByEventID method.
+//
+// An implementation must see every journal entry this adapter can decode and
+// return [metaengine.ErrNotFound] only when the collection's journal really
+// has no such event. A miss is taken as final, without a confirming scan, so
+// a partial lookup would silently resume from the start.
+type eventSeqResolver interface {
+	JournalSeqByEventID(ctx context.Context, col, eventID string) (int64, error)
+}
+
+// lookupSeqToken resolves an event ID to its engine seq token on a cache
+// miss. Two paths, picked by backend capability:
+//
+//   - A backend implementing [eventSeqResolver] answers with one indexed
+//     seek: O(log n), and nothing is read from the journal.
+//   - Any other backend pays [EventAdapter.scanJournalForSeqTokens]: one
+//     whole-journal read that decodes every entry, seconds of CPU on a large
+//     journal, paid again by every process start because the cache is per
+//     process.
+//
+// Unknown IDs resolve to 0 (read from start), matching lookupSeq.
 func (a *EventAdapter) lookupSeqToken(ctx context.Context, eventID id.EventID) (int64, error) {
 	key := eventID.String()
 
@@ -141,6 +163,31 @@ func (a *EventAdapter) lookupSeqToken(ctx context.Context, eventID id.EventID) (
 		return seq, nil
 	}
 
+	if resolver, ok := a.Backend.(eventSeqResolver); ok {
+		seq, err := resolver.JournalSeqByEventID(ctx, a.Collection, key)
+		if err != nil {
+			if errors.Is(err, metaengine.ErrNotFound) {
+				// A miss is final: see eventSeqResolver. Scanning here would
+				// bring back the whole-journal read this path exists to avoid.
+				return 0, nil
+			}
+
+			return 0, fmt.Errorf("event adapter: lookup resume token by event ID: %w", err)
+		}
+
+		a.seqCache.Set(key, seq)
+
+		return seq, nil
+	}
+
+	return a.scanJournalForSeqTokens(ctx, key)
+}
+
+// scanJournalForSeqTokens seeds the seq cache with every token of the
+// collection journal, then returns the token for key. It is the fallback for
+// engines without [eventSeqResolver] and costs one whole-journal read that
+// decodes every entry. An unknown ID resolves to 0, matching lookupSeq.
+func (a *EventAdapter) scanJournalForSeqTokens(ctx context.Context, key string) (int64, error) {
 	entries, err := a.seqSeek.JournalReadAllWithSeq(ctx, a.Collection)
 	if err != nil {
 		return 0, fmt.Errorf("event adapter: scan journal for resume token: %w", err)
