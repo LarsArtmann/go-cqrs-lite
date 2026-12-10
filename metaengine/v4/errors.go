@@ -240,4 +240,41 @@ var (
 		"metaengine.verify_drift",
 		"metaengine.Verify: collection row-count drift",
 	)
+
+	// --- Shadow catch-up and engine A/B errors ---
+	//
+	// Exported AND classified so a shadow manager can branch on the outcome
+	// (METAENGINE-LAYOUT-ROLES.md §5): Rejection means the call cannot do its
+	// job on this store, Conflict means the shadow is in a state that refuses
+	// the operation.
+
+	// ErrUnknownEngine is returned by ExecuteQueryOn and the compare methods
+	// when a named engine is not registered on the store.
+	ErrUnknownEngine error = errorfamily.NewRejection(
+		"metaengine.unknown_engine",
+		"metaengine: no engine registered under this name",
+	)
+
+	// ErrShadowUnknown is returned by the shadow catch-up methods when the
+	// named engine is not registered, or is registered with a routable role.
+	ErrShadowUnknown error = errorfamily.NewRejection(
+		"metaengine.shadow_unknown",
+		"metaengine: no shadow engine registered under this name",
+	)
+
+	// ErrShadowNotSuspended is returned by Store.ReplayShadow when the shadow
+	// is not in the catching-up state: replaying beside a live applier would
+	// apply events twice and out of order.
+	ErrShadowNotSuspended error = errorfamily.NewConflict(
+		"metaengine.shadow_not_suspended",
+		"metaengine: shadow engine is not catching up — call BeginShadowCatchUp first",
+	)
+
+	// ErrShadowCatchUpUnsupported is returned by Store.BeginShadowCatchUp
+	// with WithShadowReset when the shadow engine cannot drop its
+	// materialized state (no EngineResetter).
+	ErrShadowCatchUpUnsupported error = errorfamily.NewRejection(
+		"metaengine.shadow_catch_up_unsupported",
+		"metaengine: shadow engine cannot be reset (no EngineResetter)",
+	)
 )
