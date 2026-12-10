@@ -69,10 +69,11 @@ func TestBuildSweepTable_ScalingColumns(t *testing.T) {
 	}
 
 	// Throughput, Speedup, On-CPU % and CoV % cells of each row, in worker order.
+	// 105 over 100 rounds to 1.1x, as it does in the text layout.
 	wantCells := [][]string{
 		{"100", "-", "90%", "2.1%"},
 		{"103", "1.0x", "37%", "2.1%"},
-		{"105", "1.0x", "-", "2.1%"},
+		{"105", "1.1x", "-", "2.1%"},
 	}
 
 	if len(table.Rows) != len(wantCells) {
@@ -171,9 +172,9 @@ func TestRenderSweep_SaturationLine(t *testing.T) {
 	}
 }
 
-// TestRenderSweep_NoVerdictNoBlankLine: a sweep with fewer than two
-// comparable points has no verdict, and the table layouts stay as they were.
-func TestRenderSweep_NoVerdictNoBlankLine(t *testing.T) {
+// TestRenderSweep_NoVerdictAddsNothing: a sweep with fewer than two
+// comparable points has no verdict, and the table layouts print the bare table.
+func TestRenderSweep_NoVerdictAddsNothing(t *testing.T) {
 	t.Parallel()
 
 	single := []benchkit.SweepResult{
@@ -181,18 +182,15 @@ func TestRenderSweep_NoVerdictNoBlankLine(t *testing.T) {
 	}
 
 	for _, format := range []string{formatTable, formatMarkdown} {
-		got := renderSweepOutput(t, format, single)
+		var bare bytes.Buffer
 
-		if got == "" {
-			t.Fatalf("%s layout printed nothing", format)
+		out := reportWriter{w: &bare, color: output.ColorModeNever}
+		if err := writeSweepTable(out, format, buildSweepTable(single)); err != nil {
+			t.Fatalf("bare %s table failed: %v", format, err)
 		}
 
-		if strings.Contains(got, "Saturation") {
-			t.Errorf("%s layout printed a verdict without a step to judge:\n%s", format, got)
-		}
-
-		if strings.HasSuffix(got, "\n\n") {
-			t.Errorf("%s layout ends with a blank line:\n%q", format, got)
+		if got := renderSweepOutput(t, format, single); got != bare.String() {
+			t.Errorf("%s layout without a verdict must print the bare table, got:\n%s", format, got)
 		}
 	}
 }
