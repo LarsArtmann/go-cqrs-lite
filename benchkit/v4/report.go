@@ -306,7 +306,23 @@ func printResourcesSection(w io.Writer, r *Result) {
 		"  RAM:   %s resident (post-GC data footprint)\n",
 		formatBytes(r.Memory.Resident),
 	)
-	fmt.Fprintf(w, "  CPU:   %s\n", formatCPUDuration(r.CPU.Delta))
+	cpuLine := formatCPUDuration(r.CPU.Delta)
+	if r.PeakRSSBytes > 0 {
+		cpuLine += fmt.Sprintf(" (%.0f%% on-CPU, %.0f%% sys)", r.CPUShare*100, r.SysShare*100)
+	}
+
+	fmt.Fprintf(w, "  CPU:   %s\n", cpuLine)
+
+	if r.PeakRSSBytes > 0 {
+		fmt.Fprintf(w, "  RSS:   %s resident peak, %s major page faults\n",
+			formatBytes(r.PeakRSSBytes), formatInt(int(r.MajorFaults)))
+		fmt.Fprintf(w, "  Csw:   %s voluntary, %s involuntary context switches\n",
+			formatInt(int(r.VoluntarySwitches)), formatInt(int(r.InvoluntarySwitches)))
+	}
+
+	if r.Bound != "" {
+		fmt.Fprintf(w, "  Bound: %s\n", r.Bound)
+	}
 
 	if r.GCCount > 0 {
 		fmt.Fprintf(w, "  GC:    %d cycles, max pause %s, total %s (%.1f%% of duration)\n",
