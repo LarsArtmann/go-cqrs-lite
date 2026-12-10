@@ -205,13 +205,16 @@ func (r *replicator) applyJobFilter(
 }
 
 // tryEnqueue offers a job without blocking. Called under the store read lock,
-// making enqueue atomic against PromoteEngine's write-locked transition.
+// making enqueue atomic against PromoteEngine's write-locked transition and
+// against the catch-up resume gate. A catching-up shadow drops the job — its
+// caller supplies the event through ReplayShadow instead — and a resumed
+// shadow skips events its history replay already covered (the watermark).
 // Overflow marks the engine stale and halts it.
 func (r *replicator) tryEnqueue(job repJob) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
-	if !r.accepting {
+	if !r.accepting || r.suspended || r.behindWatermark(job.rec.ID) {
 		return
 	}
 
