@@ -48,12 +48,14 @@ host.Stop() // graceful drain
 
 ## Configuration Options
 
-| Option                              | Default  | Description                              |
-| ----------------------------------- | -------- | ---------------------------------------- |
-| `WithMaxRestarts(n)`                | 5        | Max restarts per worker (-1 = unlimited) |
-| `WithBackoff(initial, max)`         | 1s, 30s  | Exponential backoff between restarts     |
-| `WithBatchSize(n)`                  | 100      | Events read per journal batch            |
-| `WithDeadLetterStore(s, threshold)` | disabled | Poison-message capture after N retries   |
+| Option                              | Default  | Description                                                                              |
+| ----------------------------------- | -------- | ---------------------------------------------------------------------------------------- |
+| `WithMaxRestarts(n)`                | 5        | Max restarts per worker (-1 = unlimited)                                                 |
+| `WithBackoff(initial, max)`         | 1s, 30s  | Exponential backoff between restarts                                                     |
+| `WithBatchSize(n)`                  | 100      | Events read per journal batch                                                            |
+| `WithDeadLetterStore(s, threshold)` | disabled | Poison-message capture after N retries                                                   |
+| `WithSubscriber(bus)`               | disabled | Live event processing after the journal drain                                            |
+| `WithLiveDeliveryAfterCatchUp()`    | off      | Order live delivery behind the catch-up drain; non-blocking subscribers only             |
 
 ## Status & Lag
 
@@ -98,6 +100,38 @@ The Host reads directly from `event.SeekableJournal` — it does NOT depend on
 Watermill or any message bus. This keeps it a pure library component. For live
 streaming (push-based event delivery), use the `watermill/CatchUpSubscriber`
 alongside the Host.
+
+### Live delivery order
+
+Without `WithLiveDeliveryAfterCatchUp()`, a worker's live bus handler and its
+post-subscription catch-up drain share one mutex that only serializes them: a
+newer live event can be applied before an older journaled one that the drain
+is still reading, and an overwrite-style fold (an unconditional insert, for
+example) then loses the newer state.
+
+With the option, a live event that reaches the handler while the catch-up
+drain of that phase is still running waits until the drain completed; an
+event the drain already applied is not applied again, however long the
+drain is (it does not depend on the 1024-entry seen ring); and if the
+worker context is cancelled or the worker is stopped while an event
+waits, the event is not applied (the journal keeps it for the next
+catch-up). Only NON-BLOCKING subscribers qualify: their `SubscribeAll`
+registers the handler and returns (in-process buses, including
+`github.com/larsartmann/go-cqrs-lite/watermill/v4` `EventBus`). With a
+blocking `SubscribeAll` (NATS, Postgres LISTEN/NOTIFY, a raw Watermill
+subscription) the call never returns, the catch-up drain never runs and
+every live event would wait forever. Two live events published
+concurrently (two publishers at the same time) are not ordered against
+each other; per-stream order is the publisher's job. `system.New` sets the
+option itself whenever it built the bus, so `system/v4` consumers get the
+ordering by default; a hand-built host opts in explicitly:
+
+```go
+host, err := projectionhost.New(journal, cpStore,
+    projectionhost.WithSubscriber(bus),               // bus.SubscribeAll registers and returns
+    projectionhost.WithLiveDeliveryAfterCatchUp(),    // live delivery waits for the catch-up drain
+)
+```
 
 ## Related Modules
 
