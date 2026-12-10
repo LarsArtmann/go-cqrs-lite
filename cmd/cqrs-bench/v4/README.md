@@ -51,6 +51,8 @@ cqrs-bench compare --profile medium --backends mem,sq,peb --format markdown
 | `--progress`                   | duration                                                                                                        | `5s`     | Heartbeat per phase (0 disables)                                                                                                         |
 | `--quiet`                      | bool                                                                                                            | `false`  | Summary-only output                                                                                                                      |
 | `--cpuprofile`, `--memprofile` | path                                                                                                            | —        | pprof output                                                                                                                             |
+| `--blockprofile`, `--mutexprofile` | path                                                                                                            | —        | pprof output for off-CPU time (blocking, lock contention)                                                                                |
+| `--trace`                      | path                                                                                                            | —        | Go execution trace (`go tool trace`); starts first, stops last                                                                           |
 
 ## Workload Profiles
 
