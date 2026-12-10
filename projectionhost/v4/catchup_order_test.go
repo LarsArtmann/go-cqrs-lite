@@ -13,9 +13,11 @@ import (
 
 // overtakeJournal is a scripted SeekableJournal. The first read after a live
 // subscriber is registered (the catch-up drain's read) appends an older gap
-// event and a newer event, hands the NEWER one to the live handler first
+// event and a newer event, publishes the NEWER one from a publisher goroutine
 // (what an in-process bus does for a dispatch that lands right after
-// SubscribeAll), and only then returns both for the drain.
+// SubscribeAll) while the read is still blocked, and then returns only the
+// gap event (the first catch-up page). The drain therefore applies the gap event while the live event
+// is already waiting at the handler.
 type overtakeJournal struct {
 	mu       sync.Mutex
 	events   []event.Event
@@ -45,7 +47,13 @@ func (j *overtakeJournal) ReadFrom(
 		newer, handler := j.newer, j.sub.handler
 		j.mu.Unlock()
 
-		_ = handler(context.Background(), newer)
+		published := make(chan struct{})
+		go func() {
+			close(published)
+			_ = handler(context.Background(), newer)
+		}()
+		<-published
+		time.Sleep(50 * time.Millisecond)
 
 		j.mu.Lock()
 	}
@@ -60,7 +68,12 @@ func (j *overtakeJournal) ReadFrom(
 		}
 	}
 
-	out := append([]event.Event(nil), j.events[start:]...)
+	end := len(j.events)
+	if j.catching && afterID.IsZero() {
+		end = 2
+	}
+
+	out := append([]event.Event(nil), j.events[start:end]...)
 	if limit > 0 && len(out) > limit {
 		out = out[:limit]
 	}
@@ -88,8 +101,8 @@ type overtakeProjection struct {
 	order []string
 }
 
-func (p *overtakeProjection) Name() string                     { return "overtake" }
-func (p *overtakeProjection) EventTypes() []event.Type         { return nil }
+func (p *overtakeProjection) Name() string             { return "overtake" }
+func (p *overtakeProjection) EventTypes() []event.Type { return nil }
 func (p *overtakeProjection) Handle(_ context.Context, evt event.Event) error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -149,7 +162,7 @@ func TestHost_LiveDeliveryWaitsForCatchUpDrain(t *testing.T) {
 	for {
 		row, order := proj.snapshot()
 		if len(order) == 2 {
-			if row != "inventory+coords" {
+			if row != "inventory+coords" || order[0] != "replace" || order[1] != "merge" {
 				t.Fatalf("newer live event was applied before the drained gap: %v -> %q", order, row)
 			}
 
