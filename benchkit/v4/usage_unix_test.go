@@ -5,10 +5,14 @@ package benchkit
 import (
 	"os"
 	"runtime"
+	"runtime/debug"
 	"strconv"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/larsartmann/go-cqrs-lite/stack/memory/v4"
+	"github.com/larsartmann/go-cqrs-lite/stack/v4"
 )
 
 // TestUsageSnapshot_CountsCPUBurned pins the live reader: CPU burned after
@@ -61,6 +65,40 @@ func TestUsageSnapshot_MaxRSSMatchesProcStatus_OnLinux(t *testing.T) {
 
 	if diff := gotKB - wantKB; diff > toleranceKB || diff < -toleranceKB {
 		t.Errorf("maxRSSBytes = %d KiB, /proc/self/status VmHWM = %d KiB", gotKB, wantKB)
+	}
+}
+
+// TestRun_FillsGCCPUShare pins the unit on a live run: GCCPUShare is the GC's
+// slice of the process CPU time, the total GC cost, of which the
+// stop-the-world pauses are only a fraction. Forcing a low GOGC makes GC
+// during the run certain.
+func TestRun_FillsGCCPUShare(t *testing.T) {
+	t.Parallel()
+
+	previous := debug.SetGCPercent(5)
+	t.Cleanup(func() { debug.SetGCPercent(previous) })
+
+	result := mustRun(t, Config{Profile: ProfileDev, PayloadSize: 64, Backend: "memory"}, func() (*stack.Bundle, error) {
+		return memory.New()
+	})
+
+	if result.CPU.Delta <= 0 {
+		t.Fatalf("CPU.Delta = %d, want cpu time in the timed region", result.CPU.Delta)
+	}
+
+	if result.GCCPUShare <= 0 || result.GCCPUShare > 1 {
+		t.Errorf("GCCPUShare = %v, want a share in (0, 1]", result.GCCPUShare)
+	}
+
+	// The total GC CPU time must cover the stop-the-world pause total: the
+	// pauses are part of the GC cost. The pause total also counts two forced
+	// collections after the timed region, so the windows are not identical.
+	gcNS := result.GCCPUShare * float64(result.CPU.Delta)
+	pauseNS := float64(result.GCTotalPause.Nanoseconds())
+
+	if gcNS < pauseNS {
+		t.Logf("GC CPU ns = %.0f, stop-the-world pause ns = %.0f", gcNS, pauseNS)
+		t.Errorf("GC CPU time %.0f ns is below the stop-the-world total %.0f ns", gcNS, pauseNS)
 	}
 }
 
