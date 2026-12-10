@@ -319,10 +319,10 @@ Two limits on reading the numbers:
   least the peak of an earlier one. For cgo backends (duckdb) it includes
   the native heap, which is the wanted number.
 - **The usage window is the timed region only**: warmup, the forced collections
-  and the resident-heap measurement after the run are outside it. The write-phase
-  heap poll reads `/memory/classes/heap/objects:bytes` through `runtime/metrics`
-  and no longer stops the world; the two end-of-run `ReadMemStats` calls sit
-  outside the timed region.
+  and the resident-heap measurement after the run are outside it. The
+  write-phase heap poll reads `/memory/classes/heap/objects:bytes` through
+  `runtime/metrics` and no longer stops the world; the two end-of-run
+  `ReadMemStats` calls sit outside the timed region.
 
 The Resources block of the text report for a run that waited on storage:
 
