@@ -619,7 +619,6 @@ errorfamily.Classify(err) // => Conflict
 | ErrDepthExceeded | Orchestration | `deriver.depth_exceeded` |
 | ErrNilDispatcher | Rejection     | `deriver.nil_dispatcher` |
 
-
 ### storage/v4 (SQL facade)
 
 | Error                    | Family         | Code                                       |

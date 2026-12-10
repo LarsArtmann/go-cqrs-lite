@@ -207,7 +207,7 @@ func PrintMarkdown(w io.Writer, results map[string]*Result) {
 	for _, name := range names {
 		r := results[name]
 		if r.Error != "" {
-			fmt.Fprintf(w, "| %s | FAILED | | | | | | | | | | | | | | |", name)
+			fmt.Fprintf(w, "| %s | FAILED | | | | | | | | | | | | | | |\n", name)
 
 			continue
 		}

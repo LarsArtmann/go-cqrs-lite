@@ -3,8 +3,7 @@
 **Date:** 2026-12-09
 **Status:** Proposed
 **Related:** ADR-0040 (deriver design: functional, not a rule registry), ADR-0147
-(cross-source checks live in the hub), [causal-edges pareto
-plan](../planning/2026-12-09_13-10_SUPERB-causal-edges-facts-contracts-fleet-view-pareto-plan.md)
+(cross-source checks live in the hub), [causal-edges pareto plan](../planning/2026-12-09_13-10_SUPERB-causal-edges-facts-contracts-fleet-view-pareto-plan.md)
 
 ## Context
 
@@ -42,12 +41,12 @@ consumers of the export.
 
 ### Edge kinds
 
-| Fact              | Recorded by                   | Read by                                                              | Rendered as             |
-| ----------------- | ----------------------------- | -------------------------------------------------------------------- | ----------------------- |
+| Fact                                             | Recorded by                         | Read by                                                                    | Rendered as             |
+| ------------------------------------------------ | ----------------------------------- | -------------------------------------------------------------------------- | ----------------------- |
 | Emits (command causes event), kind `CausalEmits` | `system.Emits(...)` at registration | `CausalEdges()`, `CommandRegistrations()`, catalog export, scenario checks | `receives[].triggers[]` |
-| Reacts (event causes command)   | deferred | deferred | deferred |
-| Projects (event updates a read model) | deferred | deferred | deferred |
-| Schedules (event starts a timer) | deferred | deferred | deferred |
+| Reacts (event causes command)                    | deferred                            | deferred                                                                   | deferred                |
+| Projects (event updates a read model)            | deferred                            | deferred                                                                   | deferred                |
+| Schedules (event starts a timer)                 | deferred                            | deferred                                                                   | deferred                |
 
 Only the emits edge kind is in the v4 train. Reacts, projects and schedules
 edges are deferred and need an addendum here. The reacts kind waits on owner

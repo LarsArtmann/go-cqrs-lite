@@ -8,36 +8,36 @@ Carried request: clear every blocker, cut Wave A (7 trains) and Wave B with comp
 
 ## What happened, in order
 
-| Time (CET)      | Event                                                                                                                                                                                                                      |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 11:28           | The daemon pushed by itself: origin moved `0733aa9c9` → `914fa376e` (the 18.5 h stall of the 11:08 report ended without a hand push).                                                                                       |
-| 11:52           | CI run `48039979755` on `914fa376e`: 2 red jobs (`Verify (fast pre-merge gate)`, `Nix Flake Check`), one cause: "1 new clone group" in a cqrs-lint test helper. No test failed in that run.                                 |
-| 12:00 to 12:40  | Nine dispatches in total. Done and absorbed by the daemon: 5 citation files, the clone consolidation, the mysqlengine prealloc const, 2 FEATURES rows. Died on the provider quota: the Watermill wedge proof and the CHANGELOG rows. |
-| 12:35           | `check-libreports.sh` rc=0: 913 citations ok, 0 bad.                                                                                                                                                                       |
-| about 13:00     | Clone group removed (`scanSources` in `test_helpers.go`), `art-dupl check` 0 new groups, analyzer tests ok.                                                                                                                 |
-| 14:00 to 15:20  | Gates: cue-config rc=0 + self-test 7/7; release-scripts rc=0 (includes the 3 new retracts fixture cases); generated artifacts 6/6 fresh. Drift audit rebuilt, Wave A versions confirmed, Wave B tiers computed.             |
-| 15:15           | FEATURES rows for #179 and #180 committed by the daemon (`b2be9bbfe`).                                                                                                                                                     |
-| 13:18, 16:11    | CI runs `48068757934` (`7fa837c6f`) and `48102720535` (`7cd75a846`): red at `check-test-sleeps` and in the flake check, cause: `time.Sleep` in my dead agent's scratch test.                                                |
-| 16:16 to 18:30  | Not mine: a repo-wide third-party dependency sweep landed in the working tree (91 `go.mod` + 91 `go.sum`), committed by the daemon.                                                                                         |
-| 16:42           | Last write of the wedge agent's scratch file; the agent died later on the quota without its report and without deleting the file.                                                                                          |
-| 16:05 to 20:25  | My turn was idle, waiting for the two agent reports.                                                                                                                                                                       |
-| 20:25           | Status request arrived; my first capture ran, then my own session hit the same usage limit ("resets 2026-12-09 01:22:27").                                                                                                 |
-| 23:24           | CI run `48186442857` on `99c2275ef`: at least 10 jobs red (table in section d1).                                                                                                                                           |
-| 02:17 to 02:29  | Resumed: state re-captured, scratch file trashed, this report written.                                                                                                                                                     |
+| Time (CET)     | Event                                                                                                                                                                                                                                |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 11:28          | The daemon pushed by itself: origin moved `0733aa9c9` → `914fa376e` (the 18.5 h stall of the 11:08 report ended without a hand push).                                                                                                |
+| 11:52          | CI run `48039979755` on `914fa376e`: 2 red jobs (`Verify (fast pre-merge gate)`, `Nix Flake Check`), one cause: "1 new clone group" in a cqrs-lint test helper. No test failed in that run.                                          |
+| 12:00 to 12:40 | Nine dispatches in total. Done and absorbed by the daemon: 5 citation files, the clone consolidation, the mysqlengine prealloc const, 2 FEATURES rows. Died on the provider quota: the Watermill wedge proof and the CHANGELOG rows. |
+| 12:35          | `check-libreports.sh` rc=0: 913 citations ok, 0 bad.                                                                                                                                                                                 |
+| about 13:00    | Clone group removed (`scanSources` in `test_helpers.go`), `art-dupl check` 0 new groups, analyzer tests ok.                                                                                                                          |
+| 14:00 to 15:20 | Gates: cue-config rc=0 + self-test 7/7; release-scripts rc=0 (includes the 3 new retracts fixture cases); generated artifacts 6/6 fresh. Drift audit rebuilt, Wave A versions confirmed, Wave B tiers computed.                      |
+| 15:15          | FEATURES rows for #179 and #180 committed by the daemon (`b2be9bbfe`).                                                                                                                                                               |
+| 13:18, 16:11   | CI runs `48068757934` (`7fa837c6f`) and `48102720535` (`7cd75a846`): red at `check-test-sleeps` and in the flake check, cause: `time.Sleep` in my dead agent's scratch test.                                                         |
+| 16:16 to 18:30 | Not mine: a repo-wide third-party dependency sweep landed in the working tree (91 `go.mod` + 91 `go.sum`), committed by the daemon.                                                                                                  |
+| 16:42          | Last write of the wedge agent's scratch file; the agent died later on the quota without its report and without deleting the file.                                                                                                    |
+| 16:05 to 20:25 | My turn was idle, waiting for the two agent reports.                                                                                                                                                                                 |
+| 20:25          | Status request arrived; my first capture ran, then my own session hit the same usage limit ("resets 2026-12-09 01:22:27").                                                                                                           |
+| 23:24          | CI run `48186442857` on `99c2275ef`: at least 10 jobs red (table in section d1).                                                                                                                                                     |
+| 02:17 to 02:29 | Resumed: state re-captured, scratch file trashed, this report written.                                                                                                                                                               |
 
 ## a) Fully done
 
 1. **Push stall (question g1 of the 11:08 report).** Resolved without action: origin reached `8cbb2ecac`, equal to local HEAD.
 2. **Six stale library-report citations** (file, old → new), gate `bash scripts/check-libreports.sh` rc=0:
 
-   | Report                       | Old citation                                   | New citation                                        |
-   | ---------------------------- | ---------------------------------------------- | --------------------------------------------------- |
-   | `go-appkit.md` row 1         | `go-appkit/cqrs/eventservice.go:447`           | `go-appkit/cqrs/engine.go:228` (`buildSystem`)      |
-   | `go-appkit.md` row 2         | `go-appkit/cqrs/eventservice.go:294`           | `go-appkit/cqrs/engine.go:81` (`defaultDeployment`) |
-   | `templ-components.md`        | `catalog/v4/docserver/layout.templ:59`         | `catalog/v4/docserver/layout.templ:42`               |
-   | `go-etag.md`                 | `recipes_catalog_meta3.go:286,300,313,320,333` | `recipes_catalog_meta4.go:9,23,36,43,56`             |
-   | `httputil-server-timing.md`  | `recipes_catalog_meta3.go:288,302,315,322,334,348,355` | `recipes_catalog_meta4.go:11,25,38,45,57,71,78` |
-   | `httputil.md`                | `recipes_catalog_meta3.go:287`                 | `recipes_catalog_meta4.go:10`                        |
+   | Report                      | Old citation                                           | New citation                                        |
+   | --------------------------- | ------------------------------------------------------ | --------------------------------------------------- |
+   | `go-appkit.md` row 1        | `go-appkit/cqrs/eventservice.go:447`                   | `go-appkit/cqrs/engine.go:228` (`buildSystem`)      |
+   | `go-appkit.md` row 2        | `go-appkit/cqrs/eventservice.go:294`                   | `go-appkit/cqrs/engine.go:81` (`defaultDeployment`) |
+   | `templ-components.md`       | `catalog/v4/docserver/layout.templ:59`                 | `catalog/v4/docserver/layout.templ:42`              |
+   | `go-etag.md`                | `recipes_catalog_meta3.go:286,300,313,320,333`         | `recipes_catalog_meta4.go:9,23,36,43,56`            |
+   | `httputil-server-timing.md` | `recipes_catalog_meta3.go:288,302,315,322,334,348,355` | `recipes_catalog_meta4.go:11,25,38,45,57,71,78`     |
+   | `httputil.md`               | `recipes_catalog_meta3.go:287`                         | `recipes_catalog_meta4.go:10`                       |
 
 3. **CI red class "new clone group"**: the parse loop of `BuildContextFromSource` and of the new `scanWithoutGenericResolve` were consolidated into one unexported `scanSources(t, sources, pkgPath)` (`cmd/cqrs-lint/v4/pkg/analyzer/test_helpers.go`). `art-dupl check . --threshold 3`: "No new clones detected (baseline: 194 groups)". The next CI run confirmed "✅ No new clones detected" in its log.
 4. **`metaengine/mysqlengine/v4/explain.go`**: the under-sized prealloc now uses the named const `aggregateExplainFixedColumns = 3`; module lint clean.
@@ -47,15 +47,15 @@ Carried request: clear every blocker, cut Wave A (7 trains) and Wave B with comp
 8. **Release drift audit rebuilt** at HEAD (scripts live in `/tmp`, not committed): newest tag per train, production/test/go.mod/docs deltas since it, exported declarations added and removed, dependency levels. Result for the taggable trains: 35 Wave B candidates (31 patch, 4 minor), listed in section f.
 9. **Wave A versions confirmed by exported-surface diff**:
 
-   | Train                           | Tag      | Exported declarations since the last tag            | Why minor / patch                     |
-   | ------------------------------- | -------- | -------------------------------------------------- | ------------------------------------- |
-   | `event/v4`                      | v4.16.0  | +1 (`decoratedStore.Unwrap`)                       | additive                              |
-   | `metaengine/v4`                 | v4.27.1  | 0 (3 production files changed)                     | fixes only                            |
-   | `metaengine/sqliteengine/v4`    | v4.10.1  | 0 (5 production files changed)                     | fixes only                            |
-   | `system/v4`                     | v4.21.0  | +2 (`CachedEventStore.Unwrap`), 1 changed          | additive; `ErrTrimUnavailable` still exists, its type changed to an errorfamily Rejection |
-   | `catalog/v4`                    | v4.17.0  | +1 (`docserver.NavLink`)                           | additive                              |
-   | `systemcatalog/v4`              | v4.2.0   | +2 (`WithMessageEnricher`, `MessageEnricher`)      | additive                              |
-   | `cmd/cqrs-lint/v4`              | v4.23.0  | +31, 1 moved (`BuildContextFromSource` stays)      | additive                              |
+   | Train                        | Tag     | Exported declarations since the last tag      | Why minor / patch                                                                         |
+   | ---------------------------- | ------- | --------------------------------------------- | ----------------------------------------------------------------------------------------- |
+   | `event/v4`                   | v4.16.0 | +1 (`decoratedStore.Unwrap`)                  | additive                                                                                  |
+   | `metaengine/v4`              | v4.27.1 | 0 (3 production files changed)                | fixes only                                                                                |
+   | `metaengine/sqliteengine/v4` | v4.10.1 | 0 (5 production files changed)                | fixes only                                                                                |
+   | `system/v4`                  | v4.21.0 | +2 (`CachedEventStore.Unwrap`), 1 changed     | additive; `ErrTrimUnavailable` still exists, its type changed to an errorfamily Rejection |
+   | `catalog/v4`                 | v4.17.0 | +1 (`docserver.NavLink`)                      | additive                                                                                  |
+   | `systemcatalog/v4`           | v4.2.0  | +2 (`WithMessageEnricher`, `MessageEnricher`) | additive                                                                                  |
+   | `cmd/cqrs-lint/v4`           | v4.23.0 | +31, 1 moved (`BuildContextFromSource` stays) | additive                                                                                  |
 
 10. **CHANGELOG need established by reading every production diff since the last CHANGELOG edit (`45ca8d4cf`, 2026-12-06)**: of 20 changed production files only four areas are consumer- or gate-visible and need a row: `search/v4` static index JSON is now marshalled with `encoding/json/v2` and `json.Deterministic(true)`; the `watermill` command loop receive; the `check-retracts-shipped` gate reading both tag forms; the nightly CI chain repairs (canary path, cue-config module dir, doc-annotations regex). The rest are lint cleanups (renames, `nolint` reasons, `binary.BigEndian`, sentinel errors).
 11. **Dependabot**: #183 is closed and superseded by #185 (open, 34 updates, opened 2026-12-06 23:32 UTC).
@@ -87,14 +87,14 @@ Carried request: clear every blocker, cut Wave A (7 trains) and Wave B with comp
 
 1. **Master CI went from 2 red jobs to at least 10.** Run `48186442857` on `99c2275ef` (23:24 UTC), as read at 02:20:
 
-   | Job                                            | Cause (verified from the job log where stated)                                                                                                                             |
-   | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-   | `Module watermill/v4`                          | `panic: test timed out after 10m0s`, running test `TestZZScratchPingPong`: the last scratch test of my dead agent hangs. Mine.                                              |
-   | `Verify (fast pre-merge gate)`, `Nix Flake Check` | `check-test-sleeps`: new `time.Sleep` sites in that scratch file (same cause on the two earlier runs). Mine.                                                                |
-   | `Module go.mod/go.sum Tidy (cold-cache safety)` | `check-modsums: 106 modules checked, some not tidy`: missing `go.sum` rows for `gofrs/flock v0.13.1`, `go-atomic-write v0.7.0` after the dependency sweep. Not mine.       |
-   | `Module Isolation Build`                       | `go: updates to go.mod needed` three times. Not mine.                                                                                                                       |
-   | `Module cmd/cqrs-lint/v4`, `Module cmd/api-stability/v4` | not read (logs not fetched). Probably the sweep.                                                                                                                      |
-   | `NATS Broker Integration (ephemeral)`, `Redis Broker Integration (ephemeral, cancelled)`, `Lint integration-tagged files` | not read.                                                                                                                 |
+   | Job                                                                                                                       | Cause (verified from the job log where stated)                                                                                                                       |
+   | ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+   | `Module watermill/v4`                                                                                                     | `panic: test timed out after 10m0s`, running test `TestZZScratchPingPong`: the last scratch test of my dead agent hangs. Mine.                                       |
+   | `Verify (fast pre-merge gate)`, `Nix Flake Check`                                                                         | `check-test-sleeps`: new `time.Sleep` sites in that scratch file (same cause on the two earlier runs). Mine.                                                         |
+   | `Module go.mod/go.sum Tidy (cold-cache safety)`                                                                           | `check-modsums: 106 modules checked, some not tidy`: missing `go.sum` rows for `gofrs/flock v0.13.1`, `go-atomic-write v0.7.0` after the dependency sweep. Not mine. |
+   | `Module Isolation Build`                                                                                                  | `go: updates to go.mod needed` three times. Not mine.                                                                                                                |
+   | `Module cmd/cqrs-lint/v4`, `Module cmd/api-stability/v4`                                                                  | not read (logs not fetched). Probably the sweep.                                                                                                                     |
+   | `NATS Broker Integration (ephemeral)`, `Redis Broker Integration (ephemeral, cancelled)`, `Lint integration-tagged files` | not read.                                                                                                                                                            |
 
    The sweep: 91 `go.mod` and 91 `go.sum` files changed between 16:16 and 18:30, all in daemon auto-commits (`a61e7061d` to `e9d13a748`), plus `.gitignore`, `flake.nix`, `ROADMAP.md`, `TODO_LIST.md` and six regenerated docserver `*_templ.go` files. Bumps: `go-branded-id v0.8.0` (86 indirect and 5 direct lines), `go-atomic-write v0.7.0` (34), `go-flightrecorder v0.2.2` (28), `templ-components v1.28.0`, `httputil v1.9.1`, `go-health v0.11.0`. The content matches Dependabot PR #185. Another session or the owner applied it in the tree; I did not author it and cannot tell who did.
 2. **A scratch file of my own dispatch entered git history and origin.** I gave the wedge agent write access for one scratch test; the daemon committed every iteration (253 lines at one point); the agent died on the quota before its delete step; I did not check for leftovers when the two failure notices arrived. Consequences: three red CI runs and one 10-minute hang. Removed at 02:28.
