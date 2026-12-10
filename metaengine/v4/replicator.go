@@ -65,6 +65,14 @@ type replicator struct {
 	stale     bool
 	lastErr   string
 
+	// suspended marks a catching-up shadow (METAENGINE-LAYOUT-ROLES §5):
+	// live jobs are dropped while the caller replays history, and watermark
+	// (record ID) skips live jobs the replay already covered. Both are
+	// mu-guarded; position is the record ID of the last settled job.
+	suspended bool
+	watermark string
+	position  string
+
 	applied atomic.Int64
 }
 
@@ -95,7 +103,7 @@ func (r *replicator) run() {
 				return
 			}
 
-			r.applied.Add(1)
+			r.settled(job)
 		case <-r.stopCh:
 			r.drain()
 			return
@@ -118,7 +126,7 @@ func (r *replicator) drain() {
 				return
 			}
 
-			r.applied.Add(1)
+			r.settled(job)
 		default:
 			return
 		}
