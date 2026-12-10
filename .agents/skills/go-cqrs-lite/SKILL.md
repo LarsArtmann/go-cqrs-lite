@@ -88,6 +88,33 @@ metrics each phase feeds).
 ./cqrs-bench run --backend sqlite --profile small --repeat 5            # median + Variation section
 ```
 
+**What is the run bound by?** Every text report ends its `Resources:` block
+with one `Bound:` line: `cpu`, `offCpu`, `memoryPressure`, `io` or
+`inconclusive`. Read the verdict together with the numbers it rests on; on its
+own it is one word.
+
+```bash
+./cqrs-bench run --backend sqlite --profile dev | grep -E 'CPU:|RSS:|Csw:|Bound:'
+./cqrs-bench run --backend sqlite --profile dev --repeat 10 --format benchstat > bound.txt
+```
+
+The benchstat file carries the same numbers as the rows `cpu_share`, `sys_share`,
+`gc_cpu_share`, `major_faults`, `write_syscalls_per_op` and `write_bytes_per_op`.
+
+| `Bound:`         | The run waited on                           | Numbers behind it (provisional thresholds)                                                                                   |
+| ---------------- | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `cpu`            | the CPU itself: compute, GC, the Go runtime | on-CPU share at or above 0.80; then read the sys share and the `GC:` line                                                    |
+| `offCpu`         | a lock, a channel or a timer, without I/O   | on-CPU share below 0.80 and under 1 KiB written per event; `--blockprofile`, `--mutexprofile` and `--trace` say where it waits |
+| `memoryPressure` | the kernel reclaiming or swapping memory    | 0.01 or more major page faults per written event                                                                              |
+| `io`             | the storage layer, `fsync` included         | on-CPU share below 0.80 and 1 KiB or more written per event                                                                    |
+| `inconclusive`   | nothing is claimed                          | no usage snapshot, a zero-length run, or a host above one running job per CPU at the start or the end: re-run on a quiet machine |
+
+The thresholds are provisional until a quiet-window capture calibrates them.
+Before optimizing on a verdict, perturb once: change the thing the verdict
+names (workers, batch size, `fsync` mode) and confirm that the verdict or its
+number moves. A verdict that stays put while its number moves is measuring
+the host, not the code.
+
 | Use `cqrs-bench` when...                        | Use `go test -bench` (stack/bench) when...  |
 | ----------------------------------------------- | ------------------------------------------- |
 | Comparing backends (memory vs sqlite vs pebble) | Micro-benchmarks inside your own test suite |
