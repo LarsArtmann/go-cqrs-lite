@@ -275,4 +275,12 @@ func TestJournalSeqByEventID_QueryPlanUsesIndexes(t *testing.T) {
 	if !strings.Contains(joined, "uq_stream_log_event") {
 		t.Fatalf("typed branch is not served by uq_stream_log_event; plan:\n%s", joined)
 	}
+
+	// The legacy branch is a seek on the json id expression index (the
+	// planner's pick today); the partial unbackfilled index would serve too.
+	// Only a table scan would be a regression.
+	if !strings.Contains(joined, "idx_stream_log_event_id") &&
+		!strings.Contains(joined, "idx_stream_log_unbackfilled") {
+		t.Fatalf("legacy branch is not served by an event ID index; plan:\n%s", joined)
+	}
 }

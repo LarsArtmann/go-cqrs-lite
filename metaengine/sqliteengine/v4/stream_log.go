@@ -192,10 +192,11 @@ func (e *sqliteEngine) StreamLoadByEventID(
 
 // JournalSeqByEventID returns the seq token of the journal row carrying the
 // given event ID in col: the token JournalReadFromSeq resumes after. It runs
-// the same two-branch statement shape as StreamLoadByEventID, typed event_id
-// first and the json id of backfill-pending legacy rows second, so it is two
-// index seeks and never a read of the journal. Returns metaengine.ErrNotFound
-// when no row of the collection carries the ID.
+// the same two-branch statement shape as StreamLoadByEventID: the typed
+// event_id branch is a covering-index seek on uq_stream_log_event, and the
+// json_extract branch serves backfill-pending legacy rows from the
+// idx_stream_log_event_id expression index. Neither branch reads the journal.
+// Returns metaengine.ErrNotFound when no row of the collection carries the ID.
 //
 // The engine tier has no interface for this capability yet: the system event
 // adapter type-asserts for the method, because that adapter must build
