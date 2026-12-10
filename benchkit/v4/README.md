@@ -178,9 +178,10 @@ See [ADR-0060](../../docs/adr/0060-benchkit-design-decisions.md) for design rati
 - **Derived rates**: AllocsPerOp, BytesPerOp, GCPercent (time spent in GC), TailRatio (P99/P50)
 - **Write amplification**: `DatabaseBytes / EventBytes` ratio — reveals LSM amplification
 - **Data integrity**: post-write read-back verification of 20 sampled streams (count, payload decode, version sequence). Zero errors = trustworthy data.
-- **Memory**: peak heap allocation via runtime.MemStats
+- **Memory**: peak heap allocation via `runtime.MemStats`, plus the resident peak `PeakRSSBytes` (getrusage `ru_maxrss` normalized to bytes, native heap of cgo backends included)
 - **Storage**: on-disk database size (when DiskPath configured)
-- **CPU**: process user+sys time via `syscall.Getrusage` (Unix), stub on non-Unix
+- **CPU**: process user+sys time via `syscall.Getrusage` (Unix), stub on non-Unix. The same start and end readings also yield the on-CPU share (`CPUShare`), the system share (`SysShare`) and the GC CPU share (`GCCPUShare`)
+- **Bound**: `Result.Bound`, what the run was bound by: `cpu`, `offCpu`, `memoryPressure`, `io` or `inconclusive` (see [Resources and what the run was bound by](#resources-and-what-the-run-was-bound-by))
 - **Environment**: Go version, OS/arch, CPU model (`/proc/cpuinfo` on Linux), GOMAXPROCS, total RAM, 1-minute load average at run start (`Environment.LoadAvg1`; a run started with load > CPU count records an oversubscription warning)
 
 ## Testing.B integration
@@ -275,12 +276,74 @@ available (-1), it falls back to walking `Config.DiskPath`. The Pebble preset
 wires `backend.DiskUsage()` (computed from Metrics level sizes + WAL) via
 `stack.WithDiskSize()` at construction time.
 
-### CPU measurement
+### Resources and what the run was bound by
 
-CPU time is measured via `syscall.Getrusage` (Unix) at benchmark start and end.
-This provides microsecond resolution, replacing the previous `/proc/self/stat`
-parsing which had 10ms tick resolution and returned `n/a` for fast benchmarks.
-On non-Unix platforms (Windows, wasm), a stub returns 0.
+CPU time is measured via `syscall.Getrusage` (Unix) at the start and end of
+the timed region. This provides microsecond resolution, replacing the previous
+`/proc/self/stat` parsing which had 10ms tick resolution and returned `n/a`
+for fast benchmarks. On non-Unix platforms (Windows, wasm), a stub returns 0.
+
+The tool now also says what a run was bound by. `Result.Bound` takes exactly
+five values: `cpu`, `offCpu`, `memoryPressure`, `io` and `inconclusive`. The
+verdict rests on these `Result` fields, each derived from usage snapshots
+taken at both ends of the timed region:
+
+| Field | What it measures | Source |
+| ----- | ---------------- | ------ |
+| `CPUShare`, `SysShare` | on-CPU share (0 to 1): process CPU time over wall time times `Workers`; the system part of that CPU time | `getrusage` user and sys time |
+| `GCCPUShare` | share of the CPU time the garbage collector used, pauses included. `GCPercent` stays the stop-the-world pause share of wall time | runtime metric `/cpu/classes/gc/total:cpu-seconds` |
+| `PeakRSSBytes` | resident high-water mark in bytes (Linux reports KiB, darwin bytes) | `getrusage` `ru_maxrss` |
+| `MajorFaults`, `VoluntarySwitches`, `InvoluntarySwitches` | major page faults and context switches of the timed region | `getrusage` |
+| `WriteSyscalls`, `WriteBytes` | write calls and bytes sent to the storage layer | `/proc/self/io` (Linux only) |
+
+The thresholds are provisional, not calibrated yet. The checks run in this
+order and the first match wins:
+
+1. `inconclusive`: no usage snapshot exists (non-Unix platforms), the run
+   burned no CPU time, the duration is zero, or the host was oversubscribed
+   (load average above the run's load warning line) at the start or at the
+   end of the run.
+2. `memoryPressure`: 0.01 major page faults per written event or above.
+3. `cpu`: an on-CPU share of 0.80 or above.
+4. `io`: below the CPU share, 1024 storage bytes or more per written event.
+5. `offCpu`: below the CPU share with no such writes.
+
+`io` is decided on storage bytes per written event, never on write calls:
+measured 2026-12-10 on btrfs, a 4 KiB write moved the write-call counter by
+1, while 50 fsync calls spent 923 ms inside the syncs and moved the
+write-call counter by exactly 50 and the storage byte counter by 1,859,584.
+The wait of an fsync-bound phase is invisible in write calls and visible in
+bytes.
+
+Two limits on reading the numbers:
+
+- **Peak RSS never falls**: a process-wide high-water mark, so in a
+  comparison (several backends in one process) a later backend reports at
+  least the peak of an earlier one. For cgo backends (duckdb) it includes
+  the native heap, which is the wanted number.
+- **The usage window is the timed region only**: warmup, the forced
+  collections and the resident-heap measurement after the run are outside
+  it. The write-phase heap poll reads `/memory/classes/heap/objects:bytes`
+  through `runtime/metrics` and no longer stops the world; the two end-of-run
+  `ReadMemStats` calls sit outside the timed region.
+
+The Resources block of the text report prints the verdict below the numbers,
+after its `Heap:` and `RAM:` lines. A run that waited on storage:
+
+```
+  CPU:   5.208s (62% on-CPU, 38% sys)
+  RSS:   486 MiB resident peak, 3 major page faults
+  Csw:   30,412 voluntary, 1,204 involuntary context switches
+  Bound: io
+```
+
+Elsewhere the names differ. JSON keys: `cpuShare`, `sysShare`, `gcCpuShare`,
+`peakRssBytes`, `majorFaults`, `voluntarySwitches`, `involuntarySwitches`,
+`writeSyscalls`, `writeBytes` and `bound`. `go test -bench` lines carry
+`cpu-share`, `sys-share` and `B/peak-rss`. Benchstat rows: `cpu_share`,
+`sys_share`, `gc_cpu_share`, `peak_rss_bytes`, `major_faults`,
+`voluntary_switches_per_op`, `involuntary_switches_per_op`,
+`write_syscalls_per_op` and `write_bytes_per_op`.
 
 ### Multi-sample averaging (`--repeat N`)
 
