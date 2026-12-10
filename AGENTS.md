@@ -302,6 +302,7 @@ set was known. One edit window covering ALL of:
 
 1. **Inventory**: FEATURES.md row upsert + CHANGELOG `[Unreleased]` row for anything user-visible — module registration in 6 gates with zero feature-inventory presence is how drift starts (2026-10-10 lesson).
 2. **Harvest**: any status-report next-items go into TODO_LIST BEFORE session end (docs-health HARVEST mode) — a timestamped report is not a backlog home (the 07-37 entombment lesson).
+   - **Harvest mechanics (2026-12-10):** `docs-gates freshness . --pre-flight` refuses a batch whose words push an anchor token of older reports to 8 living lines (the output names the boundary tokens) — reword the new rows, never the old items; land them byte-exact, then run `--land-parity`. Every §f row of a report needs an id: a row without one whose words are all generic can never bind and needs an inline `<!-- fresh:skip: routed to ... -->` note. The default check judges only the NEWEST report, so a parallel session's newer report takes the gate over — prove your own report with `--explain-item "<row text>"` or `--audit-all`.
 3. **ADR claiming**: run `nix run .#check-adr-numbering` before AND after adding an ADR — the filesystem scan catches parallel-session collisions pre-commit.
 4. **Engine claims**: per-engine capability facts link `docs/engine-capabilities.md` (generated + gated) — never restate the matrix in prose.
 
