@@ -64,6 +64,18 @@ func PrintSoakReport(w io.Writer, r *SoakResult) {
 		formatBytes(r.HeapGrowthBytes),
 		formatBytes(uint64(r.HeapLeakRate)))
 
+	if first.PeakRSSBytes > 0 {
+		majorFaults := uint64(0)
+		for _, s := range r.Samples {
+			majorFaults += s.MajorFaults
+		}
+
+		fmt.Fprintf(w, "RSS peak:   %s → %s (%+.1f%% drift) | major page faults %s → %s (%s total)\n",
+			formatBytes(first.PeakRSSBytes), formatBytes(last.PeakRSSBytes),
+			r.PeakRSSDriftPct, formatInt(int(first.MajorFaults)),
+			formatInt(int(last.MajorFaults)), formatInt(int(majorFaults)))
+	}
+
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, "Per-iteration samples:")
 	fmt.Fprintln(w, "  iter   throughput   heap      writeP50   writeP99")
