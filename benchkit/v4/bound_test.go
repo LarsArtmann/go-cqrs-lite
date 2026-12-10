@@ -45,7 +45,8 @@ func TestClassify_Table(t *testing.T) {
 		{name: "zero duration is inconclusive", share: 0.9, zeroDur: true, numCPU: 8, want: "inconclusive"},
 		{name: "busy host is inconclusive", share: 0.9, load: 9, numCPU: 8, want: "inconclusive"},
 		{name: "host exactly at the line keeps the verdict", share: 0.9, load: 8, numCPU: 8, want: "cpu"},
-		{name: "unknown cpu count treats any load as busy", share: 0.9, load: 0.5, want: "inconclusive"},
+		{name: "unknown cpu count counts as one cpu", share: 0.9, load: 0.5, want: "cpu"},
+		{name: "unknown cpu count still sees a heavy load", share: 0.9, load: 1.5, want: "inconclusive"},
 		{name: "no load reported keeps the verdict", share: 0.3, want: "offCpu"},
 	}
 
