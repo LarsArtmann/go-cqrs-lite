@@ -52,6 +52,14 @@ type SoakSample struct {
 	// AllocBytesPerIter = total bytes allocated / iteration count.
 	GCMaxPause time.Duration `json:"gcMaxPause,omitempty"`
 	AllocBytes uint64        `json:"allocBytes,omitempty"`
+
+	// PeakRSSBytes is the resident high-water mark at the end of the iteration.
+	// The mark never falls inside one process, so a rise across the iterations
+	// while HeapBytes stays flat is memory held outside the Go heap. Zero
+	// without a usage snapshot.
+	PeakRSSBytes uint64 `json:"peakRssBytes,omitempty"`
+	// MajorFaults is the number of major page faults during the iteration.
+	MajorFaults uint64 `json:"majorFaults,omitempty"`
 }
 
 // SoakResult holds the outcome of a soak test, including per-iteration samples
@@ -99,6 +107,14 @@ type SoakResult struct {
 	// AllocGrowthPct is the percentage change in allocation bytes from the
 	// first sample to the last. Positive values signal an allocation leak.
 	AllocGrowthPct float64 `json:"allocGrowthPct,omitempty"`
+
+	// PeakRSSDriftPct is the percentage change of the resident peak
+	// ([SoakSample.PeakRSSBytes]) from the first sample to the last.
+	// Positive values mean the high-water mark grew. Because the mark never
+	// falls, zero means it never grew. Compare it with HeapGrowthBytes: heap
+	// flat and peak rising is memory outside the Go heap. Zero when the first
+	// sample has no peak.
+	PeakRSSDriftPct float64 `json:"peakRssDriftPct,omitempty"`
 
 	// ThroughputCoV is the cross-iteration coefficient of variation of
 	// Throughput (benchkit's dispersion measure, applied to the soak loop).
@@ -178,19 +194,21 @@ func RunSoak(ctx context.Context, config SoakConfig, factory Factory) (*SoakResu
 		runtime.ReadMemStats(&m)
 
 		sample := SoakSample{
-			Iteration:   len(result.Samples),
-			Duration:    res.Duration,
-			Throughput:  res.WriteThroughput,
-			WriteP50:    res.WriteLatency.P50,
-			WriteP99:    res.WriteLatency.P99,
-			LoadP50:     res.LoadLatency.P50,
-			HeapBytes:   m.HeapAlloc,
-			TotalEvents: res.TotalEvents,
-			JourneyP99:  res.JourneyLatency.P99,
-			QueryHitP99: res.QueryHitLatency.P99,
-			CacheHitP99: res.CacheHitLatency.P99,
-			GCMaxPause:  res.GCMaxPause,
-			AllocBytes:  res.AllocBytes,
+			Iteration:    len(result.Samples),
+			Duration:     res.Duration,
+			Throughput:   res.WriteThroughput,
+			WriteP50:     res.WriteLatency.P50,
+			WriteP99:     res.WriteLatency.P99,
+			LoadP50:      res.LoadLatency.P50,
+			HeapBytes:    m.HeapAlloc,
+			TotalEvents:  res.TotalEvents,
+			JourneyP99:   res.JourneyLatency.P99,
+			QueryHitP99:  res.QueryHitLatency.P99,
+			CacheHitP99:  res.CacheHitLatency.P99,
+			GCMaxPause:   res.GCMaxPause,
+			AllocBytes:   res.AllocBytes,
+			PeakRSSBytes: res.PeakRSSBytes,
+			MajorFaults:  res.MajorFaults,
 		}
 
 		result.Samples = append(result.Samples, sample)
@@ -284,5 +302,10 @@ func computeSoakTrends(r *SoakResult) {
 	if first.AllocBytes > 0 && last.AllocBytes > 0 {
 		r.AllocGrowthPct = float64(last.AllocBytes-first.AllocBytes) /
 			float64(first.AllocBytes) * 100
+	}
+
+	if first.PeakRSSBytes > 0 {
+		r.PeakRSSDriftPct = float64(last.PeakRSSBytes-first.PeakRSSBytes) /
+			float64(first.PeakRSSBytes) * 100
 	}
 }
