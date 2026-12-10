@@ -66,6 +66,9 @@ func ExpectedJSONFields() []string {
 		"voluntarySwitches",
 		"involuntarySwitches",
 		"bound",
+		"writeSyscalls",
+		"writeBytes",
+		"gcCpuShare",
 		"disk",
 		"codec",
 	}
