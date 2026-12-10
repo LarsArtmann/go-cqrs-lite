@@ -129,6 +129,17 @@ func WithLogger(l *slog.Logger) HostOption {
 // ends in an error (restart or terminal failure) retires its handler, and a
 // restart registers exactly one fresh handler.
 //
+// This option alone does not ORDER the two paths: handleMu only serializes
+// the live handler against the catch-up drain, so a newer live event can be
+// applied before an older journaled one. Add WithLiveDeliveryAfterCatchUp
+// when the subscriber is non-blocking. Without this option, the host is a
+// batch-drainer: workers exit after catching up.
+func WithSubscriber(subscriber event.Subscriber) HostOption {
+	return func(o *hostOptions) {
+		o.subscriber = subscriber
+	}
+}
+
 // WithLiveDeliveryAfterCatchUp orders live delivery behind the catch-up
 // drain: a live event reaching the registered handler while that phase's
 // catch-up drain is still running waits until the drain completed. handleMu
@@ -136,19 +147,18 @@ func WithLogger(l *slog.Logger) HostOption {
 // before an older journaled one, and an overwrite-style fold then lost the
 // newer state.
 //
+// An event the drain applied while it was waiting is not applied again,
+// however long the drain is. If the worker's context is cancelled or the
+// worker stops while an event waits, the event stays unapplied: the journal
+// keeps it for the next catch-up. Two live events published concurrently are
+// not ordered against each other; per-stream order is the publisher's job.
+//
 // Only for NON-BLOCKING subscribers (in-process buses): a blocking
 // SubscribeAll never returns, so the catch-up drain never runs and every live
 // event would wait forever.
 func WithLiveDeliveryAfterCatchUp() HostOption {
 	return func(o *hostOptions) {
 		o.liveAfterCatchUp = true
-	}
-}
-
-// Without this option, the host is a batch-drainer: workers exit after catching up.
-func WithSubscriber(subscriber event.Subscriber) HostOption {
-	return func(o *hostOptions) {
-		o.subscriber = subscriber
 	}
 }
 
