@@ -13,18 +13,19 @@ import (
 
 // overtakeJournal is a scripted SeekableJournal. The first read after a live
 // subscriber is registered (the catch-up drain's read) appends an older gap
-// event and a newer event, publishes the NEWER one from a publisher goroutine
-// (what an in-process bus does for a dispatch that lands right after
-// SubscribeAll) while the read is still blocked, and then returns only the
-// gap event (the first catch-up page). The drain therefore applies the gap event while the live event
-// is already waiting at the handler.
+// event and a newer event, starts the live delivery of the NEWER one (what an
+// in-process bus does for a dispatch that lands right after SubscribeAll) and
+// returns only once that delivery has started, while the read is still
+// blocked. The drain therefore applies the gap event while the newer live
+// event is already on its way into the handler.
 type overtakeJournal struct {
-	mu       sync.Mutex
-	events   []event.Event
-	sub      *overtakeSubscriber
-	gap      event.Event
-	newer    event.Event
-	catching bool
+	mu          sync.Mutex
+	events      []event.Event
+	sub         *overtakeSubscriber
+	gap         event.Event
+	newer       event.Event
+	catching    bool
+	liveEntered chan struct{}
 }
 
 func (j *overtakeJournal) ReadAll(context.Context) ([]event.Event, error) {
@@ -47,13 +48,14 @@ func (j *overtakeJournal) ReadFrom(
 		newer, handler := j.newer, j.sub.handler
 		j.mu.Unlock()
 
-		published := make(chan struct{})
 		go func() {
-			close(published)
+			close(j.liveEntered)
 			_ = handler(context.Background(), newer)
 		}()
-		<-published
-		time.Sleep(50 * time.Millisecond)
+
+		// A handshake, not a sleep: the live delivery has started and is one
+		// statement away from the handler while the drain is still in here.
+		<-j.liveEntered
 
 		j.mu.Lock()
 	}
@@ -68,12 +70,7 @@ func (j *overtakeJournal) ReadFrom(
 		}
 	}
 
-	end := len(j.events)
-	if j.catching && afterID.IsZero() {
-		end = 2
-	}
-
-	out := append([]event.Event(nil), j.events[start:end]...)
+	out := append([]event.Event(nil), j.events[start:]...)
 	if limit > 0 && len(out) > limit {
 		out = out[:limit]
 	}
@@ -99,6 +96,9 @@ type overtakeProjection struct {
 	mu    sync.Mutex
 	row   string
 	order []string
+
+	// applied is closed once both events were handled.
+	applied chan struct{}
 }
 
 func (p *overtakeProjection) Name() string             { return "overtake" }
@@ -114,6 +114,10 @@ func (p *overtakeProjection) Handle(_ context.Context, evt event.Event) error {
 	case "row.merged":
 		p.order = append(p.order, "merge")
 		p.row += "+coords"
+	}
+
+	if len(p.order) == 2 {
+		close(p.applied)
 	}
 
 	return nil
@@ -135,8 +139,14 @@ func TestHost_LiveDeliveryWaitsForCatchUpDrain(t *testing.T) {
 
 	seed, gap, newer := makeEvent("row.seeded"), makeEvent("row.replaced"), makeEvent("row.merged")
 	sub := &overtakeSubscriber{}
-	journal := &overtakeJournal{events: []event.Event{seed}, sub: sub, gap: gap, newer: newer}
-	proj := &overtakeProjection{}
+	journal := &overtakeJournal{
+		events:      []event.Event{seed},
+		sub:         sub,
+		gap:         gap,
+		newer:       newer,
+		liveEntered: make(chan struct{}),
+	}
+	proj := &overtakeProjection{applied: make(chan struct{})}
 
 	host, err := projectionhost.New(
 		journal, newMemoryCheckpointStore(),
@@ -157,22 +167,16 @@ func TestHost_LiveDeliveryWaitsForCatchUpDrain(t *testing.T) {
 
 	defer func() { _ = host.Stop() }()
 
-	deadline := time.Now().Add(5 * time.Second)
-
-	for {
+	// The projection signals; the timeout only turns a hang into a failure.
+	select {
+	case <-proj.applied:
+	case <-time.After(5 * time.Second):
 		row, order := proj.snapshot()
-		if len(order) == 2 {
-			if row != "inventory+coords" || order[0] != "replace" || order[1] != "merge" {
-				t.Fatalf("newer live event was applied before the drained gap: %v -> %q", order, row)
-			}
+		t.Fatalf("worker never applied both events: row=%q order=%v", row, order)
+	}
 
-			return
-		}
-
-		if time.Now().After(deadline) {
-			t.Fatalf("worker never applied both events: row=%q order=%v", row, order)
-		}
-
-		time.Sleep(5 * time.Millisecond)
+	row, order := proj.snapshot()
+	if row != "inventory+coords" || len(order) != 2 || order[0] != "replace" || order[1] != "merge" {
+		t.Fatalf("newer live event was applied before the drained gap: %v -> %q", order, row)
 	}
 }
