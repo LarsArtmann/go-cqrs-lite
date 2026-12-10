@@ -116,3 +116,8 @@ replace github.com/larsartmann/go-cqrs-lite/metaengine/sqliteengine/v4 => ../../
 // not the String() display form); stripped by tag-release.sh at cut time
 // (projectionadapter+system co-release).
 replace github.com/larsartmann/go-cqrs-lite/metaengine/projectionadapter/v4 => ../../metaengine/projectionadapter/v4
+
+// Sibling replace for the ordered live-delivery option
+// (WithLiveDeliveryAfterCatchUp) that system.New sets by default; stripped by
+// tag-release.sh at cut time (projectionhost+system co-release).
+replace github.com/larsartmann/go-cqrs-lite/projectionhost/v4 => ../../projectionhost/v4
