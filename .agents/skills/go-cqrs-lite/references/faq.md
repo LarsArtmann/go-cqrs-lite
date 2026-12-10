@@ -777,6 +777,26 @@ The write-tail ratio uses the exact max deliberately:
 one write that stalled the pipeline. See `recipes.md` §2.40 for the repeat
 and CoV workflow.
 
+### "The benchmark is slow; what is it bound by?"
+
+Read the `Bound:` line at the end of the report's `Resources:` block before
+touching code. It is one of `cpu`, `offCpu`, `memoryPressure`, `io` or
+`inconclusive`, and it comes with the numbers it rests on: the on-CPU share
+on the `CPU:` line, major page faults on the `RSS:` line, storage bytes per
+event in the JSON (`writeBytes` divided by `totalEvents`) and in the benchstat
+rows (`cpu_share`, `write_bytes_per_op`).
+
+- `Bound: inconclusive` is the common case on a busy machine: the host was
+  above one running job per CPU at the start or the end of the run, so no
+  verdict is claimed. Re-run on a quiet machine instead of optimizing.
+- `Bound: cpu` with a high sys share or a long `GC:` line points at the Go
+  runtime, not at the storage layer.
+- `Bound: io` or `Bound: offCpu`: re-run with `--blockprofile`,
+  `--mutexprofile` and `--trace` to see where the run waits.
+
+The thresholds and the perturbation check are in `SKILL.md`, section
+Benchmarking ("What is the run bound by?").
+
 ## Documentation availability
 
 ### "Why does pkg.go.dev show no documentation for these modules?"
