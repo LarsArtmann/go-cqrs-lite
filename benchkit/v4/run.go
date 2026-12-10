@@ -202,6 +202,12 @@ func reportSuiteResult(b *testing.B, result *Result) {
 		b.ReportMetric(result.WriteTailRatio, "write-tail-ratio")
 	}
 
+	if result.PeakRSSBytes > 0 {
+		b.ReportMetric(result.CPUShare, "cpu-share")
+		b.ReportMetric(result.SysShare, "sys-share")
+		b.ReportMetric(float64(result.PeakRSSBytes), "B/peak-rss")
+	}
+
 	if result.ColdReadLatency.Count > 0 {
 		b.ReportMetric(float64(result.ColdReadLatency.P99.Nanoseconds()), "ns/cold-read-p99")
 	}
