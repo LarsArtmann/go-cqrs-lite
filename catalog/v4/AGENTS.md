@@ -107,9 +107,10 @@ fallbacks — keep both when adding pages.
     examples are individual `examples/example-N.json` files.
   - Badges REQUIRE `backgroundColor` + `textColor` (defaults: blue/white);
     custom docs REQUIRE `title` + `summary` and have no `id` field.
-  - Flow step node keys: `container` (data stores), `flow` (sub-flows), `channel` (`{id, version}`;
-    exported since 2026-12-09, build-verified on the pinned core) — flow actors
-    have no `url` (externalSystem does).
+  - Flow step node keys: `container` (data stores), `flow` (sub-flows), `channel`
+    (`{id, version}`; exported since 2026-12-09, unit-tested only: the fixture flow carries
+    no channel step, so `nix run .#check-eventcatalog` has never built one, TODO ce22) —
+    flow actors have no `url` (externalSystem does).
   - ADRs (`adrs/<id>/index.mdx`): `status` enum and `appliesTo.type` enum
     and `date` (YYYY-MM-DD) are validated at EXPORT (Rejection errors) —
     schema verified against core 5.1.1's generated adrs collection schema

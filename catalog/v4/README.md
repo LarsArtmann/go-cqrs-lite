@@ -890,8 +890,10 @@ gate) knows every page kind and sidecar it will meet:
 | Fleet index      | `catalog.index.json`, `llms.txt`, `schemas.txt`, `coeffects.md`                                                                             | Machine and AI readable summaries                                                                              |
 | Tooling          | `package.json`, `eventcatalog.config.js`                                                                                                    | The pinned core and its config                                                                                 |
 
-The pinned core accepts `triggers` and the `channel` flow step; both are build-verified by
-`nix run .#check-eventcatalog` on the `cmd/ec-fixture` export.
+The pinned core accepts `triggers` and the `channel` flow step. `triggers` is build-verified by
+`nix run .#check-eventcatalog` on the `cmd/ec-fixture` export. The `channel` step is
+unit-tested only: the fixture flow carries no channel step, so the render gate has never built
+one (TODO_LIST ce22).
 
 ### EventCatalog File Generation
 
