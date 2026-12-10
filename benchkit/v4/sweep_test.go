@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestScalingSweep_SynthesizesFailedWhenRunReturnsNil(t *testing.T) {
@@ -296,4 +297,22 @@ func TestPrintSweep_COLUMNS(t *testing.T) {
 	if got := saturationLine(lines); got != "" {
 		t.Errorf("saturation line printed without a step to judge: %q", got)
 	}
+}
+
+func TestZZPrintSample(t *testing.T) {
+	pts := []SweepResult{
+		{Parameter: "workers", Value: 1, Result: &Result{WriteThroughput: 123456.0, PeakRSSBytes: 4096, CPUShare: 0.98, GCMaxPause: 300 * time.Microsecond, Memory: ResourceStats{After: 1 << 20}, AllocsPerOp: 12.4, Disk: DiskStats{WriteAmplification: 2.5}}},
+		{Parameter: "workers", Value: 2, Result: &Result{Error: "boom boom boom boom boom boom boom boom boom boom boom boom boom boom boom boom boom"}},
+		{Parameter: "workers", Value: 4, Result: &Result{WriteThroughput: 128000.0, PeakRSSBytes: 4096, CPUShare: 0.37}},
+		{Parameter: "workers", Value: 8, Result: &Result{WriteThroughput: 0}},
+	}
+	var buf bytes.Buffer
+	PrintSweep(&buf, pts)
+	fmt.Print(buf.String())
+	buf.Reset()
+	PrintSweep(&buf, pts[:1])
+	fmt.Print(buf.String())
+	buf.Reset()
+	PrintSweep(&buf, nil)
+	fmt.Print(buf.String(), "<end>")
 }
