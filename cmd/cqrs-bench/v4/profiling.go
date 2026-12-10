@@ -49,6 +49,7 @@ func startProfiling(target profileTargets) (func(), error) {
 
 	if target.mutex != "" {
 		runtime.SetMutexProfileFraction(1)
+
 		teardown = append(teardown,
 			func() { writeProfile("mutex", target.mutex) },
 			func() { runtime.SetMutexProfileFraction(0) },
@@ -57,6 +58,7 @@ func startProfiling(target profileTargets) (func(), error) {
 
 	if target.block != "" {
 		runtime.SetBlockProfileRate(1)
+
 		teardown = append(teardown,
 			func() { writeProfile("block", target.block) },
 			func() { runtime.SetBlockProfileRate(0) },
