@@ -4678,6 +4678,7 @@ projectionhost/v4/func WithClock
 projectionhost/v4/func WithDeadLetterStore
 projectionhost/v4/func WithFlightRecorder
 projectionhost/v4/func WithKeepStaleState
+projectionhost/v4/func WithLiveDeliveryAfterCatchUp
 projectionhost/v4/func WithLogger
 projectionhost/v4/func WithMaxRestarts
 projectionhost/v4/func WithMetrics
