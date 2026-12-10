@@ -34,6 +34,7 @@ type hostOptions struct {
 	logger                *slog.Logger
 	metrics               MetricsRecorder
 	subscriber            event.Subscriber
+	liveAfterCatchUp      bool
 	shutdownTimeout       time.Duration
 	onFailed              func(projectionName, lastError string)
 	flightRecorder        *flightrecorder.Recorder
@@ -128,6 +129,22 @@ func WithLogger(l *slog.Logger) HostOption {
 // ends in an error (restart or terminal failure) retires its handler, and a
 // restart registers exactly one fresh handler.
 //
+// WithLiveDeliveryAfterCatchUp orders live delivery behind the catch-up
+// drain: a live event reaching the registered handler while that phase's
+// catch-up drain is still running waits until the drain completed. handleMu
+// alone only serializes the two paths, so a newer live event could be applied
+// before an older journaled one, and an overwrite-style fold then lost the
+// newer state.
+//
+// Only for NON-BLOCKING subscribers (in-process buses): a blocking
+// SubscribeAll never returns, so the catch-up drain never runs and every live
+// event would wait forever.
+func WithLiveDeliveryAfterCatchUp() HostOption {
+	return func(o *hostOptions) {
+		o.liveAfterCatchUp = true
+	}
+}
+
 // Without this option, the host is a batch-drainer: workers exit after catching up.
 func WithSubscriber(subscriber event.Subscriber) HostOption {
 	return func(o *hostOptions) {

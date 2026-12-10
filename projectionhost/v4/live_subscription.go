@@ -16,6 +16,10 @@ import (
 // reporting WorkerFailed.
 type liveSubscription struct {
 	active atomic.Bool
+
+	// catchUpDone is closed once this phase's catch-up drain returned; nil
+	// when delivery is not ordered behind the drain.
+	catchUpDone chan struct{}
 }
 
 func newLiveSubscription() *liveSubscription {
@@ -30,6 +34,33 @@ func newLiveSubscription() *liveSubscription {
 // the retired handler skips, so the next live phase's catch-up drain (or the
 // next Start) picks them up from the checkpoint.
 func (s *liveSubscription) retire() { s.active.Store(false) }
+
+func (s *liveSubscription) armCatchUpGate() {
+	s.catchUpDone = make(chan struct{})
+}
+
+func (s *liveSubscription) finishCatchUp() {
+	if s.catchUpDone != nil {
+		close(s.catchUpDone)
+	}
+}
+
+// awaitCatchUp blocks until the catch-up drain completed, or the worker's
+// context or stop channel ends the live phase.
+func (s *liveSubscription) awaitCatchUp(ctx context.Context, stop <-chan struct{}) error {
+	if s.catchUpDone == nil {
+		return nil
+	}
+
+	select {
+	case <-s.catchUpDone:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-stop:
+		return nil
+	}
+}
 
 // handler returns the event.Handler for the live subscriber.
 // The handler acquires handleMu to serialize with any concurrent catch-up
@@ -47,6 +78,14 @@ func (s *liveSubscription) handler(w *worker, ctx context.Context) event.Handler
 		case <-w.stop:
 			return nil
 		default:
+		}
+
+		if err := s.awaitCatchUp(ctx, w.stop); err != nil {
+			return err
+		}
+
+		if !s.active.Load() {
+			return nil
 		}
 
 		w.handleMu.Lock()

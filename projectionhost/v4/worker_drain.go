@@ -179,16 +179,23 @@ func (w *worker) processLive(ctx context.Context, afterID id.EventID) error {
 	// phase ends in an error (restart or terminal failure).
 	sub := newLiveSubscription()
 
+	if w.opts.liveAfterCatchUp {
+		sub.armCatchUpGate()
+	}
+
 	if err := w.opts.subscriber.SubscribeAll(sub.handler(w, ctx)); err != nil {
 		sub.retire()
 
 		return fmt.Errorf("subscribe live events: %w", err)
 	}
 
-	if err := w.drainCatchUp(ctx, afterID); err != nil {
+	drainErr := w.drainCatchUp(ctx, afterID)
+	sub.finishCatchUp()
+
+	if drainErr != nil {
 		sub.retire()
 
-		return fmt.Errorf("catch-up drain: %w", err)
+		return fmt.Errorf("catch-up drain: %w", drainErr)
 	}
 
 	return nil
