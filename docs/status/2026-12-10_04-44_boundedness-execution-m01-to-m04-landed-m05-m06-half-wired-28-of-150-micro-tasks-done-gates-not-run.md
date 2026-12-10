@@ -1,12 +1,13 @@
-# Status 2026-12-10 04:44: boundedness plan validated, execution at M04, 28 of 150 micro tasks done, gates not run
+# Status 2026-12-10 04:44: boundedness plan validated, execution at M04, 30 of 150 micro tasks done, gates not run
 
 > **Scope line.** This report covers ONE session: the boundedness epic (#190 to #204), from
 > the plan file to the execution state at report time. It is not a project status.
 >
 > **Verified here (fresh commands, this session):**
 >
-> - `date` at report time: 2026-12-10 04:44:01 CET. HEAD `86987f28f` (master), working tree
->   clean, 4 commits ahead and 0 behind `origin/master` (no fetch since 2026-12-09 22:35).
+> - `date` at report time: 2026-12-10 04:44:01 CET. HEAD `03b7a860c` (master; the code it describes
+>   is `86987f28f`, the commit before it, which only adds this report), working tree clean, 5 commits
+>   ahead and 0 behind `origin/master` (no fetch since 2026-12-09 22:35).
 > - `benchkit/v4` at HEAD: `gofmt -l .` empty; `GOWORK=off go build ./... && go vet ./...`
 >   silent; `GOWORK=off go test -run` over 15 patterns (the new usage, verdict, snapshot and
 >   report tests plus JSON schema, metric names, CPU consistency, RunSuiteRepeated, the
@@ -34,8 +35,9 @@
 >   `stack/bench` suite beyond one test.
 > - api golden, doc-check, md-go, changelog-symbols, untested-exports, coverage, duplication,
 >   test-sleep, test-skip, erraudit gates.
-> - Two workers were still running at report time: the `usage.go` model rewrite (its edit is on
->   disk, 199 lines, its report had not arrived) and the `cqrs-bench` profile flags (M12).
+> - The M12 change (`cqrs-bench` profile flags, commit `c63a722a8`) was verified only by its
+>   worker: five tests matching `Profil` passed under `GOWORK=off` in `cmd/cqrs-bench/v4`. The
+>   manager did not re-run them.
 > - Any absolute number. The host load was 100 to 160 on 32 cores for most of the session
 >   (21 at report time), so every measurement is shape only.
 > - darwin. Only the Windows cross-vet ran.
@@ -56,22 +58,22 @@
 | 8 | m06.4 probe: a 4 KiB write moves `wchar` and `syscw`; fsync moves only `write_bytes` (32 KiB); 50 write-plus-fsync rounds spent 923 ms in Sync against `syscw` +50 and `write_bytes` +1.86 MB. An fsync-bound wait is invisible in the write-call count | `build/proc-io-probe.txt` (gitignored) | `build/procio/main.go` |
 | 9 | m08.1 and m08.2 in part: `ru_maxrss` is KiB on this Linux (pinned by test); this AMD host has no Intel topdown group but has `stalled-cycles-frontend`, `backend_cycles_idle`, `cache-misses` | `perf list` output read at 04:2x | host facts for the capability matrix |
 
-Process facts: 35 workers dispatched (33 reported, 2 running), about 1.14 US dollars in total,
-every brief one item with one verification command and a 5-line report.
+Process facts: 35 workers dispatched, all 35 reported, about 1.24 US dollars in total, every brief
+one item with one verification command and a 5-line report.
 
 ## b) PARTIALLY DONE
 
 | # | What works now | What remains open | Blocker | Effort |
 | --- | --- | --- | --- | --- |
 | 1 | M05 GC CPU share: `gcCPUSeconds` and `heapObjectsBytes` readers exist; the 100 ms heap poll no longer calls `ReadMemStats` (it stopped the world at `src/runtime/mstats.go:358`); `Result.GCCPUShare`, its JSON key and benchstat row exist; `usage.go` derives the share | `cpu_unix.go` does not fill `gcCPUNS` yet, so the share is always 0 today; test "GC share is at least the stop-the-world share" (m05.2); sampler peak test and the doc of the two end-of-run `ReadMemStats` calls (m05.4) | none | S |
-| 2 | M06 `/proc/self/io`: `readProcIO` and `parseProcIO` exist in `usage.go`; `WriteSyscalls` and `WriteBytes` on `Result` with keys and benchstat rows; `classify` has its `io` branch, resting on storage bytes per event (1 KiB per event, provisional), not on calls per event as the plan said | `cpu_unix.go` does not call `readProcIO` yet, so `io` can never fire and the three JSON fields are always 0; fixture tests for the parser (m06.3); `io` rows in the classify table (m06.5); the fsync hole in `doc.go` and the README (m06.6) | the worker report of the `usage.go` rewrite was still out at report time | S |
-| 3 | M12 off-CPU profile flags: one worker is rewriting `startProfiling` to take a `profileTargets` struct with `--blockprofile`, `--mutexprofile`, `--trace` | worker report outstanding; help text, FEATURES and CHANGELOG rows (m12.4); the manual `go tool trace` check (m12.5) | none | S |
+| 2 | M06 `/proc/self/io`: `readProcIO` and `parseProcIO` exist in `usage.go`; `WriteSyscalls` and `WriteBytes` on `Result` with keys and benchstat rows; `classify` has its `io` branch, resting on storage bytes per event (1 KiB per event, provisional), not on calls per event as the plan said | `cpu_unix.go` does not call `readProcIO` yet, so `io` can never fire and the three JSON fields are always 0; fixture tests for the parser (m06.3); `io` rows in the classify table (m06.5); the fsync hole in `doc.go` and the README (m06.6); `deriveWaitSignals` and `parseProcIO` have no test | none (the rewrite landed as `86987f28f`) | S |
+| 3 | M12 code landed: `run` accepts `--blockprofile`, `--mutexprofile` and `--trace`; `startProfiling` takes a `profileTargets` struct, starts the trace first and stops it last (`profiling.go`, 159 lines); the two call sites in `profiling_test.go` follow | no test covers the three new profiles (m12.3); the flag tables at `cmd/cqrs-bench/v4/README.md:53` and `FEATURES.md:644` still list only the two old flags (m12.4); the manual `go tool trace` check (m12.5) | none | S |
 | 4 | m02.9: the benchstat rows exist | the package-surface gate command was not run; 112 symbols is an expectation, not a measurement | none | S |
 | 5 | The plan file is validated and pushed | its text now differs from the code in seven places (see e1) and has no v3 revision row | none | S |
 
 ## c) NOT STARTED
 
-116 of 150 micro tasks. By medium task:
+117 of 150 micro tasks. By medium task:
 
 | Task | State | Note |
 | --- | --- | --- |
@@ -154,7 +156,7 @@ Ranked: finish and prove what is on disk first, then the rest of the chain, then
 | 6 | m04.6: extend `TestPrintComparison_EvidenceColumns` with `OnCPU` and `Bound`; a test for the markdown columns and the FAILED-row newline | High | S | Quality |
 | 7 | m04.7: `cqrs-bench` render and compare tests in workspace mode; update goldens for the new lines only | High | M | Quality |
 | 8 | m04.8: `-race` test runs for benchkit, `cqrs-bench` (workspace mode) and `stack/bench` | High | M | Quality |
-| 9 | Finish M12: worker report, help text, FEATURES and CHANGELOG rows, `go tool trace` check, a describe golden if the package pins one | High | S | Feature |
+| 9 | Finish M12: a test for the three new profiles (m12.3), the flag tables in the `cqrs-bench` README and in FEATURES (m12.4), the `go tool trace` check (m12.5) | High | S | Feature |
 | 10 | m06.6: the fsync hole in `doc.go` (two sentences) and the same paragraph in `benchkit/README.md` | High | S | Documentation |
 | 11 | Plan v3: revision row and per-section notes for the seven deviations (four moves, `usage.go`, metric and unit names, four report lines, `io` on storage bytes, CPU window over the timed region only, `perOp` location) | High | S | Documentation |
 | 12 | CHANGELOG `[Unreleased]` rows for slices 1 to 4, citing `pkg.Symbol`s, with the CPU window note (`cpu` now excludes warmup and the two forced GCs) | High | S | Documentation |
@@ -166,7 +168,7 @@ Ranked: finish and prove what is on disk first, then the rest of the chain, then
 | 18 | M08 rest: darwin `ru_maxrss` citation, the AMD capability line, CI PMU (unknown until measured), ratio CoV run in a quiet window, host matrix in `docs/benchmarks/README.md`, tick #191 | Medium | M | Documentation |
 | 19 | M09: ADR "benchkit says what a run was bound by", index row, numbering and md-go gates | Medium | M | Documentation |
 | 20 | M20.1 now, not late: move `phaseSteps()` from `runner.go` to `phases.go` to regain ratchet room | Medium | S | Cleanup |
-| 21 | One progress comment on #190: 28 of 150 micro tasks done, what landed, what is half wired | Medium | S | Documentation |
+| 21 | One progress comment on #190: 30 of 150 micro tasks done, what landed, what is half wired | Medium | S | Documentation |
 | 22 | M11: pressure-stall deltas on `Environment`, `memoryPressure` from a real stall (5 steps) | Medium | M | Feature |
 | 23 | M13: sweep columns and the saturation line (6 steps) | Medium | L | Feature |
 | 24 | M14: one quiet-machine rule for benchkit and both gate scripts, as a behavior-preserving shared env file plus a pin test (7 steps) | Medium | L | Cleanup |
