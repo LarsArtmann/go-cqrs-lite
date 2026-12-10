@@ -283,10 +283,9 @@ the timed region. This provides microsecond resolution, replacing the previous
 `/proc/self/stat` parsing which had 10ms tick resolution and returned `n/a`
 for fast benchmarks. On non-Unix platforms (Windows, wasm), a stub returns 0.
 
-The tool now also says what a run was bound by. `Result.Bound` takes exactly
-five values: `cpu`, `offCpu`, `memoryPressure`, `io` and `inconclusive`. The
-verdict rests on these `Result` fields, each derived from usage snapshots
-taken at both ends of the timed region:
+The run also gets a verdict: `Result.Bound` names what it was bound by and takes
+exactly five values, `cpu`, `offCpu`, `memoryPressure`, `io` and `inconclusive`.
+It rests on these `Result` fields, read at both ends of the timed region:
 
 | Field | What it measures | Source |
 | ----- | ---------------- | ------ |
@@ -296,8 +295,7 @@ taken at both ends of the timed region:
 | `MajorFaults`, `VoluntarySwitches`, `InvoluntarySwitches` | major page faults and context switches of the timed region | `getrusage` |
 | `WriteSyscalls`, `WriteBytes` | write calls and bytes sent to the storage layer | `/proc/self/io` (Linux only) |
 
-The thresholds are provisional, not calibrated yet. The checks run in this
-order and the first match wins:
+Thresholds are provisional, not calibrated yet. The first match wins:
 
 1. `inconclusive`: no usage snapshot exists (non-Unix platforms), the run
    burned no CPU time, the duration is zero, or the host was oversubscribed
@@ -309,11 +307,10 @@ order and the first match wins:
 5. `offCpu`: below the CPU share with no such writes.
 
 `io` is decided on storage bytes per written event, never on write calls:
-measured 2026-12-10 on btrfs, a 4 KiB write moved the write-call counter by
-1, while 50 fsync calls spent 923 ms inside the syncs and moved the
-write-call counter by exactly 50 and the storage byte counter by 1,859,584.
-The wait of an fsync-bound phase is invisible in write calls and visible in
-bytes.
+measured 2026-12-10 on btrfs, a 4 KiB write moved the write-call counter by 1,
+while 50 fsync calls spent 923 ms inside the syncs and moved the write-call
+counter by exactly 50 and the storage byte counter by 1,859,584. The wait of an
+fsync-bound phase is invisible in write calls and visible in bytes.
 
 Two limits on reading the numbers:
 
@@ -327,8 +324,7 @@ Two limits on reading the numbers:
   through `runtime/metrics` and no longer stops the world; the two end-of-run
   `ReadMemStats` calls sit outside the timed region.
 
-The Resources block of the text report prints the verdict below the numbers,
-after its `Heap:` and `RAM:` lines. A run that waited on storage:
+The Resources block of the text report for a run that waited on storage:
 
 ```
   CPU:   5.208s (62% on-CPU, 38% sys)
@@ -336,14 +332,6 @@ after its `Heap:` and `RAM:` lines. A run that waited on storage:
   Csw:   30,412 voluntary, 1,204 involuntary context switches
   Bound: io
 ```
-
-Elsewhere the names differ. JSON keys: `cpuShare`, `sysShare`, `gcCpuShare`,
-`peakRssBytes`, `majorFaults`, `voluntarySwitches`, `involuntarySwitches`,
-`writeSyscalls`, `writeBytes` and `bound`. `go test -bench` lines carry
-`cpu-share`, `sys-share` and `B/peak-rss`. Benchstat rows: `cpu_share`,
-`sys_share`, `gc_cpu_share`, `peak_rss_bytes`, `major_faults`,
-`voluntary_switches_per_op`, `involuntary_switches_per_op`,
-`write_syscalls_per_op` and `write_bytes_per_op`.
 
 ### Multi-sample averaging (`--repeat N`)
 
