@@ -44,3 +44,11 @@ func TestScalingSweep_SynthesizesFailedWhenRunReturnsNil(t *testing.T) {
 		t.Errorf("expected PrintSweep output to mark rows FAILED, got: %s", buf.String())
 	}
 }
+
+func TestZZProbe(t *testing.T) {
+	t.Parallel()
+
+	if zzOnlyTestProbe() != 1 {
+		t.Fatal("probe")
+	}
+}
