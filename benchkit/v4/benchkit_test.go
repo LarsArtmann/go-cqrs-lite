@@ -339,6 +339,59 @@ func TestPrintMarkdown(t *testing.T) {
 	if !strings.Contains(output, "| memory |") {
 		t.Error("PrintMarkdown output missing memory row")
 	}
+
+	var header string
+
+	for _, line := range strings.Split(output, "\n") {
+		if strings.HasPrefix(line, "| Backend ") {
+			header = line
+
+			break
+		}
+	}
+
+	if header == "" {
+		t.Fatal("PrintMarkdown output missing header line")
+	}
+
+	if !strings.Contains(header, "| On-CPU |") {
+		t.Error("PrintMarkdown header missing On-CPU column")
+	}
+
+	if !strings.Contains(header, "| Bound |") {
+		t.Error("PrintMarkdown header missing Bound column")
+	}
+
+	var memoryRow string
+
+	for _, line := range strings.Split(output, "\n") {
+		if strings.HasPrefix(line, "| memory ") {
+			memoryRow = line
+
+			break
+		}
+	}
+
+	if memoryRow == "" {
+		t.Fatal("PrintMarkdown output missing memory data row")
+	}
+
+	verdicts := []string{"cpu", "offCpu", "memoryPressure", "io", "inconclusive"}
+	foundVerdict := false
+
+	for _, v := range verdicts {
+		// Whole-cell match: the | borders rule out a verdict embedded
+		// inside another word.
+		if strings.Contains(memoryRow, "| "+v+" |") {
+			foundVerdict = true
+
+			break
+		}
+	}
+
+	if !foundVerdict {
+		t.Errorf("memory row has no whole Bound verdict cell, got: %s", memoryRow)
+	}
 }
 
 func TestRun_FactoryError(t *testing.T) {
@@ -1967,12 +2020,85 @@ func TestPrintComparison_EvidenceColumns(t *testing.T) {
 		"A/op",
 		"WrtAmp",
 		"CoV%",
+		"Noisy",
+		"OnCPU",
+		"Bound",
 	}
 
 	for _, h := range requiredHeaders {
 		if !strings.Contains(output, h) {
 			t.Errorf("PrintComparison output missing %q column header", h)
 		}
+	}
+}
+
+// TestPrintComparison_FailedRowStaysOneLine feeds PrintComparison a failed
+// result whose error message embeds a newline: the failed row must stay a
+// single table line instead of smuggling in extra rows.
+func TestPrintComparison_FailedRowStaysOneLine(t *testing.T) {
+	failedErr := errors.New("phase x failed:\nsecond line")
+	results := map[string]*Result{
+		"okbackend":  {Bound: "cpu", CPUShare: 0.9},
+		"badbackend": {Error: failedErr.Error()},
+	}
+
+	var buf bytes.Buffer
+	PrintComparison(&buf, results)
+
+	output := buf.String()
+
+	if !strings.Contains(output, "okbackend") {
+		t.Error("PrintComparison output missing successful backend")
+	}
+
+	if !strings.Contains(output, "badbackend") {
+		t.Error("PrintComparison output missing failed backend")
+	}
+
+	// The text table carries no | cell borders, so a table line is the
+	// column-header line, its dash rule, or a data line starting with a
+	// backend name. The exact count is 2 header lines plus one line per
+	// result; the newline in the error must not widen it.
+	tableLines := 0
+
+	for _, line := range strings.Split(strings.TrimRight(output, "\n"), "\n") {
+		switch {
+		case strings.HasPrefix(line, "Backend ") && strings.Contains(line, "WriteP50"):
+			tableLines++ // column-header line
+		case line != "" && strings.Trim(line, "-") == "":
+			tableLines++ // dash rule under the header
+		case strings.HasPrefix(line, "okbackend"), strings.HasPrefix(line, "badbackend"):
+			tableLines++ // data line
+		}
+	}
+
+	if want := 2 + len(results); tableLines != want {
+		t.Errorf("table line count = %d, want %d: failed row must stay on one line",
+			tableLines, want)
+	}
+
+	for _, line := range strings.Split(output, "\n") {
+		if !strings.Contains(line, "second line") {
+			continue
+		}
+
+		if strings.HasPrefix(line, "okbackend") || strings.HasPrefix(line, "badbackend") ||
+			(strings.HasPrefix(line, "Backend ") && strings.Contains(line, "WriteP50")) {
+			t.Errorf("table line contains error continuation text: %q", line)
+		}
+	}
+
+	for _, line := range strings.Split(output, "\n") {
+		if !strings.HasPrefix(line, "okbackend") {
+			continue
+		}
+
+		fields := strings.Fields(line)
+		if got := fields[len(fields)-1]; got != "cpu" {
+			t.Errorf("successful row Bound column = %q, want %q", got, "cpu")
+		}
+
+		break
 	}
 }
 
