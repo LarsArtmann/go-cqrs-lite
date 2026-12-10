@@ -3,6 +3,7 @@ package benchkit
 import (
 	"math/rand/v2"
 	"runtime"
+	"runtime/metrics"
 	"slices"
 	"sync"
 	"time"
@@ -215,6 +216,35 @@ func readMemStats() memSnapshot {
 	}
 }
 
+// gcCPUSeconds reads /cpu/classes/gc/total:cpu-seconds: the CPU time the
+// garbage collector used since the process started. Unlike ReadMemStats,
+// this read does not stop the world.
+func gcCPUSeconds() float64 {
+	sample := []metrics.Sample{{Name: "/cpu/classes/gc/total:cpu-seconds"}}
+
+	metrics.Read(sample)
+
+	if sample[0].Value.Kind() != metrics.KindFloat64 {
+		return 0
+	}
+
+	return sample[0].Value.Float64()
+}
+
+// heapObjectsBytes reads /memory/classes/heap/objects:bytes, the same number
+// as MemStats.HeapAlloc, without the stop-the-world pause ReadMemStats takes.
+func heapObjectsBytes() uint64 {
+	sample := []metrics.Sample{{Name: "/memory/classes/heap/objects:bytes"}}
+
+	metrics.Read(sample)
+
+	if sample[0].Value.Kind() != metrics.KindUint64 {
+		return 0
+	}
+
+	return sample[0].Value.Uint64()
+}
+
 // resourceSampler polls memory usage in a background goroutine and tracks
 // the peak heap allocation. Used during the write phase to detect memory
 // pressure under load.
@@ -245,11 +275,11 @@ func (rs *resourceSampler) start() {
 			case <-rs.stop:
 				return
 			case <-ticker.C:
-				m := readMemStats()
+				heap := heapObjectsBytes()
 
 				rs.mu.Lock()
-				if m.heapAlloc > rs.peak {
-					rs.peak = m.heapAlloc
+				if heap > rs.peak {
+					rs.peak = heap
 				}
 				rs.mu.Unlock()
 			}
