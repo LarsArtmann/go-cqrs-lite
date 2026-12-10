@@ -32,16 +32,7 @@ func (r *runner) finalizeResult(peakMem uint64, baseline memSnapshot) {
 		r.result.Memory.Resident = residentStats.HeapAlloc - baseline.heapAlloc
 	}
 
-	endCPU := cpuTime()
-
-	r.result.CPU = ResourceStats{
-		Before: r.startCPU,
-		After:  endCPU,
-	}
-
-	if endCPU > r.startCPU {
-		r.result.CPU.Delta = endCPU - r.startCPU
-	}
+	deriveUsage(&r.result, r.startUsage, r.endUsage)
 
 	r.result.Disk.EventBytes = int64(r.result.TotalEvents) * int64(r.gen.MeanSize())
 

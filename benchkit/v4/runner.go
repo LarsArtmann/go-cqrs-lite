@@ -33,7 +33,8 @@ type runner struct {
 	concurrency      int
 	result           Result
 	sampler          *resourceSampler
-	startCPU         uint64
+	startUsage       rusageSnapshot
+	endUsage         rusageSnapshot
 	baselineMemStats runtime.MemStats
 	progress         *progressReporter
 }
@@ -103,7 +104,6 @@ func (r *runner) run(ctx context.Context) (*Result, error) {
 	r.progress.startHeartbeat()
 	defer r.progress.stop()
 
-	r.startCPU = cpuTime()
 	runtime.ReadMemStats(&r.baselineMemStats)
 
 	if r.config.Warmup > 0 {
@@ -119,6 +119,7 @@ func (r *runner) run(ctx context.Context) (*Result, error) {
 	r.sampler = newResourceSampler()
 	r.sampler.start()
 
+	r.startUsage = usageSnapshot()
 	startTime := time.Now()
 
 	runCtx := ctx
@@ -133,6 +134,8 @@ func (r *runner) run(ctx context.Context) (*Result, error) {
 	if err := r.runPhases(runCtx, ctx); err != nil {
 		return nil, err
 	}
+
+	r.endUsage = usageSnapshot()
 
 	peakMem, baselineMem := r.sampler.stopAndSnapshot()
 

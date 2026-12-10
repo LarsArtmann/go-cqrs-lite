@@ -154,6 +154,12 @@ func allMetrics(r *Result) []metric {
 		{"write_tail_ratio", "ratio", r.WriteTailRatio},
 		{"write_amplification", "ratio", r.Disk.WriteAmplification},
 		{"heap_bytes", "B", float64(r.Memory.After)},
+		{"cpu_share", "ratio", r.CPUShare},
+		{"sys_share", "ratio", r.SysShare},
+		{"peak_rss_bytes", "B", float64(r.PeakRSSBytes)},
+		{"major_faults", "faults", float64(r.MajorFaults)},
+		{"voluntary_switches_per_op", "switches/op", perOp(r.VoluntarySwitches, r.TotalEvents)},
+		{"involuntary_switches_per_op", "switches/op", perOp(r.InvoluntarySwitches, r.TotalEvents)},
 	}
 }
 
