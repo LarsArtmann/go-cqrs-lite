@@ -178,6 +178,9 @@ type Result struct {
 	// WriteBytes is the bytes the process sent to the storage layer during
 	// the timed region (write_bytes of proc_pid_io). Zero when unavailable.
 	WriteBytes uint64 `json:"writeBytes"`
+	// GCCPUShare is the share of the run's CPU time the garbage collector
+	// used (0 to 1). GCPercent below counts stop-the-world pauses only.
+	GCCPUShare float64 `json:"gcCpuShare"`
 
 	// Codec used for event payloads
 	Codec string `json:"codec"`
@@ -249,8 +252,9 @@ type Result struct {
 	// Measures per-event allocation footprint (payload + encoding overhead).
 	BytesPerOp float64 `json:"bytesPerOp,omitempty"`
 
-	// GCPercent is the percentage of wall-clock time spent in GC pauses.
-	// GCPercent > 5 means GC is a significant performance factor.
+	// GCPercent is the percentage of wall-clock time spent in stop-the-world
+	// GC pauses. GCPercent > 5 means GC pauses are a significant factor; the
+	// total GC cost, pauses included, is GCCPUShare.
 	GCPercent float64 `json:"gcPercent,omitempty"`
 
 	// TailRatio is LoadLatency.P99 / LoadLatency.P50. A ratio > 3 means
