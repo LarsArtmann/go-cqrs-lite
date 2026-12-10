@@ -172,6 +172,12 @@ type Result struct {
 	// Bound names what the run was bound by: "cpu", "offCpu",
 	// "memoryPressure", "io" or "inconclusive". Empty until a run sets it.
 	Bound string `json:"bound"`
+	// WriteSyscalls is the number of write system calls during the timed
+	// region. Zero when the platform reports no /proc/self/io.
+	WriteSyscalls uint64 `json:"writeSyscalls"`
+	// WriteBytes is the bytes the process sent to the storage layer during
+	// the timed region (write_bytes of proc_pid_io). Zero when unavailable.
+	WriteBytes uint64 `json:"writeBytes"`
 
 	// Codec used for event payloads
 	Codec string `json:"codec"`
