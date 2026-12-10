@@ -105,13 +105,18 @@ func TestSystem_CausalGate_UndeclaredCommandAdvises(t *testing.T) {
 			var found bool
 
 			for _, d := range sys.ScreamReport().Diagnostics {
-				if d.Rule == causalGateRule && d.Tier == system.TierAdvisory && strings.Contains(d.Detail, "task.create") {
+				if d.Rule == causalGateRule && d.Tier == system.TierAdvisory &&
+					strings.Contains(d.Detail, "task.create") {
 					found = true
 				}
 			}
 
 			if !found {
-				t.Fatalf("expected one %s advisory naming task.create, got %+v", causalGateRule, sys.ScreamReport().Diagnostics)
+				t.Fatalf(
+					"expected one %s advisory naming task.create, got %+v",
+					causalGateRule,
+					sys.ScreamReport().Diagnostics,
+				)
 			}
 		})
 	}
