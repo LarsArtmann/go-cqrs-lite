@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/larsartmann/go-cqrs-lite/event/v4"
-	"github.com/larsartmann/go-idempotency/v4/dedup"
 	"github.com/larsartmann/go-cqrs-lite/id/v4"
 	"github.com/larsartmann/go-cqrs-lite/projectionhost/v4"
 )
@@ -91,15 +90,6 @@ type overtakeProjection struct {
 
 func (p *overtakeProjection) Name() string                     { return "overtake" }
 func (p *overtakeProjection) EventTypes() []event.Type         { return nil }
-func (p *overtakeProjection) IsStarted() <-chan struct{}        { closedStarted() }
-
-func closedStarted() chan struct{} {
-	ch := make(chan struct{})
-	close(ch)
-
-	return ch
-}
-
 func (p *overtakeProjection) Handle(_ context.Context, evt event.Event) error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -173,5 +163,3 @@ func TestHost_LiveDeliveryWaitsForCatchUpDrain(t *testing.T) {
 		time.Sleep(5 * time.Millisecond)
 	}
 }
-
-var _ = dedup.DefaultCapacity
