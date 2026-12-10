@@ -94,6 +94,8 @@ func (r *runner) finalizeResult(peakMem uint64, baseline memSnapshot) {
 			float64(r.result.WriteLatency.P50)
 	}
 
+	// The verdict reads everything above, so it is assigned last.
+	r.result.Bound = classify(&r.result, r.loadWarnRatio())
 	r.auditZeroValues()
 }
 
