@@ -213,8 +213,8 @@ func TestBuildSweepTable(t *testing.T) {
 		t.Fatal("expected non-nil table")
 	}
 
-	if len(table.Headers) != 8 {
-		t.Errorf("expected 8 headers, got %d", len(table.Headers))
+	if len(table.Headers) != 11 {
+		t.Errorf("expected 11 headers, got %d", len(table.Headers))
 	}
 
 	if table.Headers[0] != "Workers" {

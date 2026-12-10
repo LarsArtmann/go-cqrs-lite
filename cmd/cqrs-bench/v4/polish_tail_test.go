@@ -98,8 +98,8 @@ func TestBuildSweepTable_CoVColumnWhenRepeated(t *testing.T) {
 		}},
 	}
 
-	if got := len(buildSweepTable(single).Headers); got != 8 {
-		t.Errorf("single-run sweep headers = %d, want 8 (no CoV column)", got)
+	if got := len(buildSweepTable(single).Headers); got != 11 {
+		t.Errorf("single-run sweep headers = %d, want 11 (no CoV column)", got)
 	}
 
 	repeated := []benchkit.SweepResult{
@@ -111,15 +111,15 @@ func TestBuildSweepTable_CoVColumnWhenRepeated(t *testing.T) {
 
 	table := buildSweepTable(repeated)
 
-	if got := len(table.Headers); got != 9 {
-		t.Fatalf("repeated sweep headers = %d, want 9 (with CoV column): %v", got, table.Headers)
+	if got := len(table.Headers); got != 12 {
+		t.Fatalf("repeated sweep headers = %d, want 12 (with CoV column): %v", got, table.Headers)
 	}
 
-	if table.Headers[8] != "CoV %" {
-		t.Errorf("last header = %q, want 'CoV %%'", table.Headers[8])
+	if table.Headers[11] != "CoV %" {
+		t.Errorf("last header = %q, want 'CoV %%'", table.Headers[11])
 	}
 
-	if !strings.Contains(table.Rows[0][8], "12.3%") {
-		t.Errorf("CoV cell = %q, want 12.3%%", table.Rows[0][8])
+	if !strings.Contains(table.Rows[0][11], "12.3%") {
+		t.Errorf("CoV cell = %q, want 12.3%%", table.Rows[0][11])
 	}
 }
