@@ -121,7 +121,8 @@ func readProcIOFrom(path string) (procIO, bool) {
 // parseProcIO reads syscw (write calls) and write_bytes (bytes sent to the
 // storage layer) out of a /proc/self/io body. Any other line is ignored, as
 // is a line whose value is not a number, so a future kernel line cannot
-// silence the signal. ok is false when either key is absent.
+// silence the signal. ok is false, with the counts zero, when either key is
+// absent.
 func parseProcIO(body string) (procIO, bool) {
 	var (
 		counts   procIO
@@ -150,7 +151,11 @@ func parseProcIO(body string) (procIO, bool) {
 		}
 	}
 
-	return counts, gotCalls && gotBytes
+	if !gotCalls || !gotBytes {
+		return procIO{}, false
+	}
+
+	return counts, true
 }
 
 // The five values Result.Bound takes.
