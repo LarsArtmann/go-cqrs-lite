@@ -99,7 +99,7 @@ func TestJournalSeqByEventID_TypedRow(t *testing.T) {
 		appendTypedEvent(t, eng, "events", eventID, i+1)
 
 		// Another collection appends in between: the events tokens gap.
-		appendTypedEvent(t, eng, "commands", "01SEQCMD0000000000000000"+fmt.Sprintf("%02d", i+1), 1)
+		appendTypedEvent(t, eng, "commands", fmt.Sprintf("01SEQCMD0000000000000%03d", i+1), 1)
 	}
 
 	for i, eventID := range ids {
@@ -140,7 +140,7 @@ func TestJournalSeqByEventID_TypedRow(t *testing.T) {
 			t.Fatalf("resume after %s returned %d entries, want 1", eventID, len(entries))
 		}
 
-		//nolint:forcetypeassert // test asserts the engine's decoded JSON shape
+		// The engine decodes stored JSON envelopes to maps on read.
 		next := entries[0].Value.(map[string]any)["id"]
 		if next != ids[i+1] {
 			t.Fatalf("resume after %s starts at %v, want %s", eventID, next, ids[i+1])
@@ -264,6 +264,9 @@ func TestJournalSeqByEventID_QueryPlanUsesIndexes(t *testing.T) {
 		"events", probeID, "events", probeID,
 	)
 	joined := strings.Join(details, "\n")
+
+	// Shown on failure and with -v: which index served which branch.
+	t.Logf("plan:\n%s", joined)
 
 	if strings.Contains(joined, "SCAN meta_stream_log") {
 		t.Fatalf("a branch scans the journal instead of seeking an index; plan:\n%s", joined)
