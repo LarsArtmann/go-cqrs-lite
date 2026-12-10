@@ -268,12 +268,6 @@ func (rs *resourceSampler) stopAndSnapshot() (peak uint64, baseline memSnapshot)
 	return peak, baseline
 }
 
-// cpuTime returns the process CPU time (user + sys) in nanoseconds.
-// The platform-specific implementation lives in cpu_unix.go / cpu_other.go.
-func cpuTime() uint64 {
-	return cpuTimeProc()
-}
-
 // gcMetrics computes GC pause statistics between two runtime.MemStats snapshots.
 // Returns count, total pause, max pause, and mean pause for all GC cycles
 // that occurred between the baseline and final snapshots.
