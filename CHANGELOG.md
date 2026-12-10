@@ -27,6 +27,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
      importable packages) — root stays v4.0.0. -->
 ## [Unreleased]
 
+### Fixed
+
+- **projectionhost/system: live delivery is ordered behind the catch-up drain.** `projectionhost.WithLiveDeliveryAfterCatchUp` makes a live event that reaches the registered handler while that phase's catch-up drain is still running wait until the drain completed. `handleMu` only serialized the two paths, so a newer live event could be applied before an older journaled one and an overwrite-style fold then lost the newer state. `system.New` sets it for the system bus (non-blocking); a blocking `SubscribeAll` must not use it.
+
 ### Added
 
 - **Causal edges (ADR-0171).** `system.RegisterCommand` takes the declaration options `system.Emits` and `system.OnStream`; `system.System.CausalEdges` returns the sorted emits inventory and `CommandRegistration` carries `Emits` and `StreamType` per command. Causal gate: a declaration naming an event outside `DomainConfig.Events` fails `system.New` with `system.ErrDanglingCausalEdge`; an undeclared command is the advisory `causal.undeclared_command`; `DisableCoeffectValidation` silences both. `catalog.Message.Triggers` with `catalog.WithTriggers` renders as EventCatalog `receives[].triggers[]` and is validated (a trigger naming no message is a violation); `systemcatalog` derives triggers from emits declarations. `systemscenario.AssertDeclaredEmits` fails a scenario whose journal contradicts a declaration. Also `catalog.DomainFlows`, flow-reference validation in `catalog.Validate`, and the `FlowStep.Channel` export (`channel:` flow step). `system.RegisterQuery` records its result type on `QueryRegistration.ResultType`, and `systemcatalog` derives it as the query's 200 response schema.
