@@ -27,6 +27,8 @@ type sqliteQuerySet struct {
 	journalReadAll      string
 	journalReadFrom     string
 	streamLoadByEventID string
+	// Event ID to resume token (JournalSeqByEventID)
+	journalSeqByEventID string
 	// Seq-resumable journal reads (SeqSeekableStreamLog)
 	journalReadAllWithSeq string
 	journalReadFromSeq    string
@@ -113,6 +115,16 @@ func defaultSQLiteQueries() sqliteQuerySet {
 			SELECT seq, value FROM meta_stream_log WHERE collection = ? AND event_id = ?
 			UNION ALL
 			SELECT seq, value FROM meta_stream_log WHERE collection = ? AND event_id IS NULL AND json_valid(value) AND json_extract(value, '$.id') = ?
+		) ORDER BY seq LIMIT 1`,
+		// One journal row's resume token from its event ID. The typed
+		// event_id branch is a covering-index seek on uq_stream_log_event; the
+		// json_extract branch covers backfill-pending legacy rows only and is
+		// guarded by event_id IS NULL, so neither branch reads the journal.
+		// Same two-branch shape as streamLoadByEventID.
+		journalSeqByEventID: `SELECT seq FROM (
+			SELECT seq FROM meta_stream_log WHERE collection = ? AND event_id = ?
+			UNION ALL
+			SELECT seq FROM meta_stream_log WHERE collection = ? AND event_id IS NULL AND json_valid(value) AND json_extract(value, '$.id') = ?
 		) ORDER BY seq LIMIT 1`,
 		journalReadAllWithSeq: `SELECT seq, value FROM meta_stream_log WHERE collection = ? ORDER BY seq`,
 		// Token resumption: a pure index range seek on
