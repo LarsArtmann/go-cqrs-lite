@@ -21,7 +21,10 @@ func (r *runner) finalizeResult(peakMem uint64, baseline memSnapshot) {
 
 	// Resident heap: force GC to flush write-phase temporaries, then measure
 	// the settled heap. The delta from baseline is the actual RAM footprint
-	// of the stored data — the metric for capacity planning.
+	// of the stored data, the metric for capacity planning. Both ReadMemStats
+	// calls in this function run after the timed region closed (r.endUsage is
+	// already taken), so their stop-the-world pause lands in no latency, CPU
+	// or usage number of the result.
 	runtime.GC()
 	runtime.GC()
 
@@ -50,7 +53,7 @@ func (r *runner) finalizeResult(peakMem uint64, baseline memSnapshot) {
 		}
 	}
 
-	// GC pause metrics — capture final MemStats and compute deltas from baseline.
+	// GC pause metrics: capture final MemStats and compute deltas from baseline.
 	var finalStats runtime.MemStats
 	runtime.ReadMemStats(&finalStats)
 
