@@ -641,6 +641,9 @@ minor of dual-read support):
 - **One adjacency list behind the `Registry` maps** (catdiag22, recorded 2026-12-09): every exporter draws that graph instead of re-deriving edges.
 - **`cqrs-gen --handlers` as the carrier for typed reactions** (catdiag23, recorded 2026-12-09): the `//cqrs:` marker instead of a second API (ADR-0168 scope).
 - **Flows checked against the graph** (catdiag24, recorded 2026-12-09): manually authored flows shrink to a named entry point plus examples, linked to the scenario that proves them.
+- **cqrs-gen derives the Emits wiring** (2026-12-10, status report f 35): the `//cqrs:` marker names the events a command emits, so `cqrs-gen` writes the `system.Emits` option (the catdiag23 scope above); parked until a second consumer declares its emitted events by hand.
+- **D2 emits edges ahead of the full causal graph** (2026-12-10, status report f 36): the D2 exporter draws the emits edges that are recorded now, without waiting for catdiag17's five kinds.
+- **Docserver shows triggers** (2026-12-10, status report f 37): the message page of the first-party docserver lists what a command causes; the EventCatalog export has the triggers, the docserver does not.
 - Distributed projection runner (leader election, multi-node coordination)
 - Event archival to S3 / GCS / Azure Blob
 - CQRS-lite dashboard (web UI for inspecting streams, events, projections)
