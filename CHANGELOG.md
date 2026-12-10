@@ -29,7 +29,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
-- **projectionhost/system: live delivery is ordered behind the catch-up drain.** `projectionhost.WithLiveDeliveryAfterCatchUp` makes a live event that reaches the registered handler while that phase's catch-up drain is still running wait until the drain completed. `handleMu` only serialized the two paths, so a newer live event could be applied before an older journaled one and an overwrite-style fold then lost the newer state. `system.New` sets it for the system bus (non-blocking); a blocking `SubscribeAll` must not use it.
+- **projectionhost: live delivery can be ordered behind the catch-up drain (opt-in).** `projectionhost.WithLiveDeliveryAfterCatchUp` makes a live event that reaches the registered handler while that phase's catch-up drain is still running wait until the drain completed. `handleMu` only serialized the two paths, so a newer live event could be applied before an older journaled one and an overwrite-style fold then lost the newer state. `system.New` does NOT set it by default: a consumer whose bus is non-blocking opts in through `system.DomainConfig.ProjectionHostOptions`, and a blocking `SubscribeAll` must never use it (the drain would never run and every live event would wait forever).
 
 ### Added
 
