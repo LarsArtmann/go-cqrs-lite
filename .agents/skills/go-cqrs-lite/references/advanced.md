@@ -239,7 +239,9 @@ Understanding the lifecycle prevents common integration mistakes:
 3. **Checkpoint advance** → after each successful event, the checkpoint is persisted.
 4. **Live transition** → when the journal catch-up completes, the host transitions
    to the subscriber (if `WithSubscriber` was configured). Event-ID dedup prevents
-   double-processing at the replay→live boundary.
+   double-processing at the replay→live boundary. Ordering is NOT automatic: add
+   `WithLiveDeliveryAfterCatchUp()` for non-blocking subscribers; `system.New`
+   does it for you.
 5. **Error handling (family-gated)** → on `Handle` error the error family decides:
    Rejection/Corruption (non-retryable poison) exhausts `WithMaxRestarts` retries,
    then the event goes to the dead-letter store (`WithDeadLetterStore`) and the
@@ -311,6 +313,30 @@ go func() {
 **⚠️ ORDERING:** `projectionhost` workers run sequentially within a single projection
 (one goroutine per projection, FIFO from journal). For ordered multi-projection
 delivery, consume the `CatchUpSubscriber` output channel from a single goroutine.
+
+**⚠️ LIVE DELIVERY IS NOT ORDERED BEHIND THE CATCH-UP DRAIN BY DEFAULT:** for
+hand-built hosts, a worker's live bus handler and its post-subscription
+catch-up drain share one mutex (`handleMu`) that only serializes them: a newer
+live event can be applied before an older journaled one that the drain is
+still reading. An overwrite-style fold (an unconditional insert, for example)
+then loses the newer state. Add `WithLiveDeliveryAfterCatchUp()`: live
+delivery then waits behind the drain, an event the drain already applied is
+not applied again, and a worker cancel or stop while an event waits leaves it
+unapplied (the journal keeps it for the next catch-up). Only for NON-BLOCKING
+subscribers whose `SubscribeAll` registers the handler and returns (in-process
+buses, including `github.com/larsartmann/go-cqrs-lite/watermill/v4`
+`EventBus`): with a blocking `SubscribeAll` (NATS, Postgres LISTEN/NOTIFY, a
+raw Watermill subscription) the call never returns, the catch-up drain never
+runs and every live event would wait forever. `system.New` sets the option
+itself whenever it built the bus, so `system/v4` consumers get the ordering by
+default; a hand-built host opts in explicitly:
+
+```go
+host, err := projectionhost.New(journal, cpStore,
+    projectionhost.WithSubscriber(bus),               // bus.SubscribeAll registers and returns
+    projectionhost.WithLiveDeliveryAfterCatchUp(),    // live delivery waits for the catch-up drain
+)
+```
 
 **⚠️ WATERMARK ORDERING ASSUMPTION:** the catch-up watermark dedup compares event
 IDs (ULIDs, time-sortable). Cross-process clock skew can mint an event whose ID
