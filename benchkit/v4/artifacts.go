@@ -160,6 +160,9 @@ func allMetrics(r *Result) []metric {
 		{"major_faults", "faults", float64(r.MajorFaults)},
 		{"voluntary_switches_per_op", "switches/op", perOp(r.VoluntarySwitches, r.TotalEvents)},
 		{"involuntary_switches_per_op", "switches/op", perOp(r.InvoluntarySwitches, r.TotalEvents)},
+		{"write_syscalls_per_op", "calls/op", perOp(r.WriteSyscalls, r.TotalEvents)},
+		{"write_bytes_per_op", "B/op", perOp(r.WriteBytes, r.TotalEvents)},
+		{"gc_cpu_share", "ratio", r.GCCPUShare},
 	}
 }
 
