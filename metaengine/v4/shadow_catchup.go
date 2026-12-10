@@ -6,9 +6,6 @@ import (
 	"fmt"
 	"maps"
 	"slices"
-	"sync"
-
-	"github.com/larsartmann/go-cqrs-lite/record/v4"
 )
 
 // ShadowState is the replication lifecycle state of a shadow engine
@@ -320,9 +317,3 @@ func (r *replicator) markers() (position, watermark string) {
 
 	return r.position, r.watermark
 }
-
-// compile-time proof that the catch-up helpers keep the replicator's lock
-// discipline (mu is the only guard they take).
-var _ sync.Locker = (*replicator).mu //nolint:unused
-
-func (r *replicator) lockTest() {} //nolint:unused
