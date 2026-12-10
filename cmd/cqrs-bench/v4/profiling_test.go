@@ -123,7 +123,7 @@ func TestProfiling_WritesBlockMutexAndTrace(t *testing.T) {
 		wg sync.WaitGroup
 	)
 
-	for i := range 64 {
+	for range 64 {
 		wg.Add(1)
 
 		go func() {
