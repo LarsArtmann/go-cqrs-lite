@@ -175,7 +175,7 @@ See [ADR-0060](../../docs/adr/0060-benchkit-design-decisions.md) for design rati
 - **Statistical reliability**: coefficient of variation (CoV), standard deviation, `RepeatIsReliable` flag (CoV < 10% = trustworthy). Use `Repeat > 1` to enable. `Result.MetricVariation` extends this to EVERY measured metric, not just throughput (see [Repeats and statistical rigor](#repeats-and-statistical-rigor)).
 - **GC pauses**: cycle count, max/mean/total pause duration — reveals whether tail latency is caused by the backend or by Go's GC
 - **Allocations**: total alloc count + bytes — correlates with GC pressure
-- **Derived rates**: AllocsPerOp, BytesPerOp, GCPercent (time spent in GC), TailRatio (P99/P50)
+- **Derived rates**: AllocsPerOp, BytesPerOp, GCPercent (stop-the-world pause time as a percent of wall time; `GCCPUShare` is the total GC CPU share of the run's CPU time), TailRatio (P99/P50)
 - **Write amplification**: `DatabaseBytes / EventBytes` ratio — reveals LSM amplification
 - **Data integrity**: post-write read-back verification of 20 sampled streams (count, payload decode, version sequence). Zero errors = trustworthy data.
 - **Memory**: peak heap allocation via `runtime.MemStats`, plus the resident peak `PeakRSSBytes` (getrusage `ru_maxrss` normalized to bytes, native heap of cgo backends included)
@@ -327,11 +327,19 @@ Two limits on reading the numbers:
 The Resources block of the text report for a run that waited on storage:
 
 ```
-  CPU:   5.208s (62% on-CPU, 38% sys)
-  RSS:   486 MiB resident peak, 3 major page faults
-  Csw:   30,412 voluntary, 1,204 involuntary context switches
+  CPU:   486.57ms (62% on-CPU, 38% sys)
+  RSS:   48 MiB resident peak, 0 major page faults
+  Csw:   1,504 voluntary, 12 involuntary context switches
   Bound: io
 ```
+
+Machine-readable surfaces use their own names. JSON keys: `cpuShare`,
+`sysShare`, `gcCpuShare`, `peakRssBytes`, `majorFaults`, `voluntarySwitches`,
+`involuntarySwitches`, `writeSyscalls`, `writeBytes` and `bound`.
+`go test -bench` units: `cpu-share`, `sys-share` and `B/peak-rss`.
+Benchstat rows: `cpu_share`, `sys_share`, `gc_cpu_share`, `peak_rss_bytes`,
+`major_faults`, `voluntary_switches_per_op`, `involuntary_switches_per_op`,
+`write_syscalls_per_op` and `write_bytes_per_op`.
 
 ### Multi-sample averaging (`--repeat N`)
 
