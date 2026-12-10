@@ -242,13 +242,7 @@ func New(
 
 		// Auto-wire the system bus as the subscriber for live event delivery
 		// after the initial journal drain. Append to consumer-provided options.
-		hostOpts := append(
-			make([]projectionhost.HostOption, 0, len(domain.ProjectionHostOptions)+1),
-			domain.ProjectionHostOptions...,
-		)
-		if bus, ok := sys.bus.(event.Subscriber); ok {
-			hostOpts = append(hostOpts, projectionhost.WithSubscriber(bus))
-		}
+		hostOpts := projectionHostOptions(domain, sys.bus)
 
 		cpStore := resolveCheckpointStore(domain, sys)
 
