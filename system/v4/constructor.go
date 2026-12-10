@@ -246,8 +246,14 @@ func New(
 			make([]projectionhost.HostOption, 0, len(domain.ProjectionHostOptions)+1),
 			domain.ProjectionHostOptions...,
 		)
+		// The system bus is non-blocking: its registered handlers keep running
+		// after SubscribeAll returns, so live delivery can and must be ordered
+		// behind each phase's catch-up drain.
 		if bus, ok := sys.bus.(event.Subscriber); ok {
-			hostOpts = append(hostOpts, projectionhost.WithSubscriber(bus))
+			hostOpts = append(hostOpts,
+				projectionhost.WithSubscriber(bus),
+				projectionhost.WithLiveDeliveryAfterCatchUp(),
+			)
 		}
 
 		cpStore := resolveCheckpointStore(domain, sys)
