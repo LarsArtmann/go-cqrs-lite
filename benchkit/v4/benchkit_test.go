@@ -342,7 +342,7 @@ func TestPrintMarkdown(t *testing.T) {
 
 	var header string
 
-	for _, line := range strings.Split(output, "\n") {
+	for line := range strings.SplitSeq(output, "\n") {
 		if strings.HasPrefix(line, "| Backend ") {
 			header = line
 
@@ -364,7 +364,7 @@ func TestPrintMarkdown(t *testing.T) {
 
 	var memoryRow string
 
-	for _, line := range strings.Split(output, "\n") {
+	for line := range strings.SplitSeq(output, "\n") {
 		if strings.HasPrefix(line, "| memory ") {
 			memoryRow = line
 
@@ -2061,7 +2061,7 @@ func TestPrintComparison_FailedRowStaysOneLine(t *testing.T) {
 	// result; the newline in the error must not widen it.
 	tableLines := 0
 
-	for _, line := range strings.Split(strings.TrimRight(output, "\n"), "\n") {
+	for line := range strings.SplitSeq(strings.TrimRight(output, "\n"), "\n") {
 		switch {
 		case strings.HasPrefix(line, "Backend ") && strings.Contains(line, "WriteP50"):
 			tableLines++ // column-header line
@@ -2080,7 +2080,7 @@ func TestPrintComparison_FailedRowStaysOneLine(t *testing.T) {
 	// The failed row must stay one line: the badbackend line itself carries
 	// the FAILED: marker and the whole whitespace-collapsed message, and no
 	// other line repeats the continuation text.
-	for _, line := range strings.Split(output, "\n") {
+	for line := range strings.SplitSeq(output, "\n") {
 		if !strings.Contains(line, "second line") {
 			continue
 		}
@@ -2090,7 +2090,7 @@ func TestPrintComparison_FailedRowStaysOneLine(t *testing.T) {
 		}
 	}
 
-	for _, line := range strings.Split(output, "\n") {
+	for line := range strings.SplitSeq(output, "\n") {
 		if !strings.HasPrefix(line, "okbackend") {
 			continue
 		}
