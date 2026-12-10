@@ -9,115 +9,6 @@ import (
 	"github.com/larsartmann/go-cqrs-lite/id/v4"
 )
 
-// rawSinkPhase pre-builds all events and then times only EventSink.Save,
-// isolating backend write capacity from event generation and encoding overhead.
-// Uses the main bundle but writes to SEPARATE stream IDs so it does not
-// conflict with the write phase's streams.
-//
-// Boundary: the timed region starts at the first Save call and ends after the
-// last Save returns. Event creation, payload generation, codec encoding, ID
-// generation, and metadata construction are all performed BEFORE timing begins.
-// This produces RawSinkLatency and RawSinkThroughput — the pure storage cost.
-//
-// Note: raw sink events are written to the same store and will appear in the
-// journal. They are NOT counted in Result.TotalEvents (which reflects only
-// the write phase). Tests that assert journal contents or replay event counts
-// should set Config.SkipRawSink = true.
-func (r *runner) rawSinkPhase(ctx context.Context) error {
-	if r.skipPhase(ctx, "raw sink phase", "bundle has no EventSink", r.bundle.EventSink != nil) {
-		return nil
-	}
-
-	profile := r.config.Profile
-
-	// Separate stream IDs for raw sink measurement.
-	rawIDs := make([]id.StreamID, profile.Streams)
-	rawRefs := make([]id.StreamRef, profile.Streams)
-
-	for i := range profile.Streams {
-		rawIDs[i] = id.NewStreamID()
-		rawRefs[i] = id.NewStreamRef(benchStreamType, rawIDs[i])
-	}
-
-	// Pre-build all events (not timed).
-	type prebuiltBatch struct {
-		ref     id.StreamRef
-		events  []event.Event
-		version event.Version
-	}
-
-	allBatches := make([][]prebuiltBatch, profile.Streams)
-
-	for i := range profile.Streams {
-		var version event.Version
-
-		written := 0
-
-		for written < profile.EventsPerStream {
-			batchSize := min(profile.BatchSize, profile.EventsPerStream-written)
-
-			events, err := r.createBatch(rawIDs[i], version, batchSize)
-			if err != nil {
-				return err
-			}
-
-			allBatches[i] = append(allBatches[i], prebuiltBatch{
-				ref:     rawRefs[i],
-				events:  events,
-				version: version,
-			})
-
-			version = version.Add(uint(batchSize))
-			written += batchSize
-		}
-	}
-
-	// Time only the Save calls.
-	coll := r.newCollector(0)
-
-	var totalEvents atomic.Int64
-
-	start := time.Now()
-
-	err := runConcurrent(
-		ctx, profile.Streams, r.concurrency,
-		func(ctx context.Context, aggIdx int) error {
-			for _, batch := range allBatches[aggIdx] {
-				startSave := time.Now()
-
-				if err := r.bundle.EventSink.Save(
-					ctx,
-					batch.ref,
-					batch.events,
-					batch.version,
-				); err != nil {
-					return err
-				}
-
-				coll.Record(time.Since(startSave))
-				totalEvents.Add(int64(len(batch.events)))
-			}
-
-			return nil
-		},
-	)
-
-	elapsed := time.Since(start)
-	r.result.RawSinkLatency = coll.Stats()
-
-	if elapsed > 0 && err == nil {
-		r.result.RawSinkThroughput = float64(totalEvents.Load()) / elapsed.Seconds()
-	}
-
-	// Context cancellation during raw sink is not fatal — the main phases
-	// still produced their measurements.
-	if ctx.Err() != nil {
-		return nil //nolint:nilerr // ctx done; not fatal
-	}
-
-	return err
-}
-
 // writePhase writes events to all streams concurrently and collects
 // write latency percentiles plus overall throughput.
 func (r *runner) writePhase(ctx context.Context) error {
@@ -273,4 +164,81 @@ func (r *runner) createBatch(
 	}
 
 	return events, nil
+}
+
+// phaseStep holds one benchmark phase entry with its skip flag and handler.
+type phaseStep struct {
+	skip  bool
+	code  string
+	msg   string
+	phase func(context.Context) error
+}
+
+// phaseSteps returns the ordered list of benchmark phases with their skip
+// flags resolved from the current config. Extracted from runPhases so
+// countActivePhases can share the same definitions.
+func (r *runner) phaseSteps() []phaseStep {
+	return []phaseStep{
+		{r.config.ReplayOnly, "benchkit.write_phase", "write phase", r.writePhase},
+		{
+			r.config.ReplayOnly || r.config.SkipBatchWrite,
+			"benchkit.batch_write_phase",
+			"batch write phase",
+			r.batchWritePhase,
+		},
+		{r.config.SkipReads, "benchkit.read_phase", "read phase", r.readPhase},
+		{
+			r.config.SkipReads,
+			"benchkit.versioned_read_phase",
+			"versioned read phase",
+			r.versionedReadPhase,
+		},
+		{
+			r.config.SkipReadModels,
+			"benchkit.read_model_phase",
+			"read model phase",
+			r.readModelPhase,
+		},
+		{
+			r.config.SkipProjections,
+			"benchkit.projection_phase",
+			"projection phase",
+			r.projectionPhase,
+		},
+		{
+			r.config.SkipProjections,
+			"benchkit.checkpoint_phase",
+			"checkpoint phase",
+			r.checkpointPhase,
+		},
+		{
+			r.config.SkipMixed || r.config.ReplayOnly, "benchkit.mixed_workload",
+			"mixed workload phase", r.mixedWorkloadPhase,
+		},
+		{
+			r.config.ReplayOnly || r.config.SkipJourney,
+			"benchkit.journey_phase",
+			"journey phase",
+			r.journeyPhase,
+		},
+		{r.config.SkipQuery, "benchkit.query_phase", "query phase", r.queryPhase},
+		{
+			r.config.ReplayOnly || r.config.SkipSnapshot,
+			"benchkit.snapshot_phase",
+			"snapshot phase",
+			r.snapshotPhase,
+		},
+		{
+			r.config.SkipMetaEngine,
+			"benchkit.metaengine_phase",
+			"metaengine phase",
+			r.metaEnginePhase,
+		},
+		{
+			r.config.ReplayOnly || r.config.SkipRawSink,
+			"benchkit.raw_sink_phase",
+			"raw sink phase",
+			r.rawSinkPhase,
+		},
+	}
 }
