@@ -108,10 +108,34 @@ func TestDeriveUsage_GCCPUShareIsGCTimeOverCPUTime(t *testing.T) {
 		startOK   bool
 		wantShare float64
 	}{
-		{name: "half the cpu time is gc time", startGCNS: 1_000_000_000, endGCNS: 3_500_000_000, startOK: true, wantShare: 0.5},
-		{name: "gc not advancing leaves zero", startGCNS: 1_000_000_000, endGCNS: 1_000_000_000, startOK: true, wantShare: 0},
-		{name: "unavailable snapshot leaves zero", startGCNS: 1_000_000_000, endGCNS: 3_500_000_000, startOK: false, wantShare: 0},
-		{name: "gc above the cpu delta clamps to one", startGCNS: 0, endGCNS: 6_000_000_000, startOK: true, wantShare: 1},
+		{
+			name:      "half the cpu time is gc time",
+			startGCNS: 1_000_000_000,
+			endGCNS:   3_500_000_000,
+			startOK:   true,
+			wantShare: 0.5,
+		},
+		{
+			name:      "gc not advancing leaves zero",
+			startGCNS: 1_000_000_000,
+			endGCNS:   1_000_000_000,
+			startOK:   true,
+			wantShare: 0,
+		},
+		{
+			name:      "unavailable snapshot leaves zero",
+			startGCNS: 1_000_000_000,
+			endGCNS:   3_500_000_000,
+			startOK:   false,
+			wantShare: 0,
+		},
+		{
+			name:      "gc above the cpu delta clamps to one",
+			startGCNS: 0,
+			endGCNS:   6_000_000_000,
+			startOK:   true,
+			wantShare: 1,
+		},
 	}
 
 	for _, tc := range tests {

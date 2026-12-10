@@ -78,9 +78,13 @@ func TestRun_FillsGCCPUShare(t *testing.T) {
 	previous := debug.SetGCPercent(5)
 	t.Cleanup(func() { debug.SetGCPercent(previous) })
 
-	result := mustRun(t, Config{Profile: ProfileDev, PayloadSize: 64, Backend: "memory"}, func() (*stack.Bundle, error) {
-		return memory.New()
-	})
+	result := mustRun(
+		t,
+		Config{Profile: ProfileDev, PayloadSize: 64, Backend: "memory"},
+		func() (*stack.Bundle, error) {
+			return memory.New()
+		},
+	)
 
 	if result.CPU.Delta <= 0 {
 		t.Fatalf("CPU.Delta = %d, want cpu time in the timed region", result.CPU.Delta)

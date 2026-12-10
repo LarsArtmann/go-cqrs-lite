@@ -229,7 +229,12 @@ func TestResourceSampler_SampleRaisesPeakOnly(t *testing.T) {
 	rs.mu.Unlock()
 
 	if peakAfterAlloc < heapBefore+16<<20 {
-		t.Errorf("peak = %d, want >= %d (heapBefore %d plus half the 32MiB ballast)", peakAfterAlloc, heapBefore+16<<20, heapBefore)
+		t.Errorf(
+			"peak = %d, want >= %d (heapBefore %d plus half the 32MiB ballast)",
+			peakAfterAlloc,
+			heapBefore+16<<20,
+			heapBefore,
+		)
 	}
 
 	// A reading must never lower the peak: plant an impossible value and
@@ -272,6 +277,10 @@ func TestHeapObjectsBytes_MatchesMemStatsHeapAlloc(t *testing.T) {
 	// concurrent runtime are not bit-identical, so require each value to be
 	// at least half of the other.
 	if viaMetrics*2 < ms.HeapAlloc || ms.HeapAlloc*2 < viaMetrics {
-		t.Errorf("heapObjectsBytes() = %d, MemStats.HeapAlloc = %d, want each at least half the other", viaMetrics, ms.HeapAlloc)
+		t.Errorf(
+			"heapObjectsBytes() = %d, MemStats.HeapAlloc = %d, want each at least half the other",
+			viaMetrics,
+			ms.HeapAlloc,
+		)
 	}
 }
