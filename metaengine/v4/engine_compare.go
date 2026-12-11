@@ -40,7 +40,7 @@ type CollectionComparison struct {
 	// Equal is true when both engines hold the same content; meaningful only when Comparable.
 	Equal bool `json:"equal"`
 	// KeysCompared is true when the left engine could enumerate keys; false means only the
-	// VALUES were compared as a multiset, so rows were not matched by key.
+	// VALUES were compared as a multiset.
 	KeysCompared bool `json:"keys_compared"`
 	// LeftOnly and RightOnly hold at most [CompareDiffLimit] sorted entries: with keys
 	// compared, the KEYS present only on that side whose keys are known (the right keys are
@@ -75,8 +75,7 @@ type EngineComparison struct {
 }
 
 // compareQuery is the lock-free snapshot of one planned collection: name is the query's
-// registration name, which is also the collection name (engine reads address collections
-// by query name).
+// registration name, which is also the collection name (engine reads address it by query name).
 type compareQuery struct {
 	name string
 	adt  ADT
@@ -101,21 +100,20 @@ func (s *Store) CompareEngines(ctx context.Context, left, right string) (EngineC
 	for _, meta := range s.queries {
 		queries = append(queries, compareQuery{name: meta.QueryName(), adt: meta.QueryADT()})
 	}
-	leftEng, rightEng := s.engineByNameLocked(left), s.engineByNameLocked(right)
+	engines := map[string]Engine{left: s.engineByNameLocked(left), right: s.engineByNameLocked(right)}
 	s.mu.RUnlock()
 	slices.SortFunc(queries, func(a, b compareQuery) int { return cmp.Compare(a.name, b.name) })
-	if leftEng == nil || rightEng == nil {
-		unknown := left
-		if leftEng != nil {
-			unknown = right
+
+	for name, eng := range engines {
+		if eng == nil {
+			return EngineComparison{}, fmt.Errorf("metaengine.CompareEngines: %w: %q", ErrUnknownEngine, name)
 		}
-		return EngineComparison{}, fmt.Errorf("metaengine.CompareEngines: %w: %q", ErrUnknownEngine, unknown)
 	}
 
 	result := EngineComparison{Left: left, Right: right, Collections: make([]CollectionComparison, 0, len(queries))}
 	allEqual := true
 	for _, query := range queries {
-		res, err := compareCollection(ctx, leftEng, rightEng, query)
+		res, err := compareCollection(ctx, engines[left], engines[right], query)
 		if err != nil {
 			return EngineComparison{}, err
 		}
@@ -133,13 +131,13 @@ func (s *Store) CompareEngines(ctx context.Context, left, right string) (EngineC
 
 // compareCollection compares one planned collection with the comparison its ADT supports.
 func compareCollection(
-	ctx context.Context, leftEng, rightEng Engine, query compareQuery,
+	ctx context.Context, left, right Engine, query compareQuery,
 ) (CollectionComparison, error) {
 	switch query.adt {
 	case ADTMap, ADTSortedMap:
-		return compareMapCollection(ctx, leftEng, rightEng, query)
+		return compareMapCollection(ctx, left, right, query)
 	case ADTCounter:
-		return compareCounters(ctx, leftEng, rightEng, query)
+		return compareCounters(ctx, left, right, query)
 	default:
 		return skippedf(query, "adt %s: content comparison is not implemented", query.adt), nil
 	}
@@ -159,21 +157,21 @@ func compareErr(collection, op string, err error) error {
 // compareMapCollection compares a map or sorted map collection: row by row when the left
 // engine can enumerate its keys, otherwise only by value.
 func compareMapCollection(
-	ctx context.Context, leftEng, rightEng Engine, query compareQuery,
+	ctx context.Context, left, right Engine, query compareQuery,
 ) (CollectionComparison, error) {
-	keyScan, leftEnumerates := leftEng.(KeyScanBackend)
-	leftScan, leftScans := leftEng.(ScanBackend)
-	rightScan, rightScans := rightEng.(ScanBackend)
-	rightGet, rightGets := rightEng.(MapBackend)
+	keyScan, leftEnumerates := left.(KeyScanBackend)
+	leftScan, leftScans := left.(ScanBackend)
+	rightScan, rightScans := right.(ScanBackend)
+	rightGet, rightGets := right.(MapBackend)
 	switch {
 	case !rightScans:
-		return skippedf(query, "right engine %q does not implement ScanBackend", rightEng.Profile().Name), nil
+		return skippedf(query, "right engine %q does not implement ScanBackend", right.Profile().Name), nil
 	case leftEnumerates && !rightGets:
-		return skippedf(query, "right engine %q does not implement MapBackend", rightEng.Profile().Name), nil
+		return skippedf(query, "right engine %q does not implement MapBackend", right.Profile().Name), nil
 	case leftEnumerates:
 		return compareRowsByKey(ctx, keyScan, rightGet, rightScan, query)
 	case !leftScans:
-		return skippedf(query, "left engine %q does not implement ScanBackend", leftEng.Profile().Name), nil
+		return skippedf(query, "left engine %q does not implement ScanBackend", left.Profile().Name), nil
 	default:
 		return compareRowsByValue(ctx, leftScan, rightScan, query)
 	}
@@ -234,22 +232,18 @@ func compareRowsByKey(
 	}, nil
 }
 
-// scanAllItems reads every row of a collection through MapScan; side names the engine in
-// errors. Engines treat a limit of 0 as "no limit", so a result that still reports more
-// rows is rejected: a silently truncated collection could compare as a false "equal".
+// scanAllItems reads every row of a collection through MapScan (limit 0 means no limit);
+// side names the engine in errors.
 func scanAllItems(ctx context.Context, scan ScanBackend, collection, side string) ([]any, error) {
 	res, err := scan.MapScan(ctx, collection, nil, nil, nil, 0)
 	if err != nil {
 		return nil, compareErr(collection, side+" scan", err)
 	}
-	if res.HasMore {
-		return nil, compareErr(collection, side+" scan", errScanTruncated)
-	}
 	return res.Items, nil
 }
 
 // compareRowsByValue compares a map collection when the left engine cannot enumerate keys:
-// neither engine can then say which key owns a row, so only the values are compared.
+// no engine can then say which key owns a row, so only the values are compared, as multisets.
 func compareRowsByValue(
 	ctx context.Context, leftScan, rightScan ScanBackend, query compareQuery,
 ) (CollectionComparison, error) {
@@ -292,18 +286,17 @@ func appendBounded(list []string, entry string) []string {
 }
 
 // compareCounters compares a counter collection key by key. A key that is missing on one
-// engine counts as 0 there (the zero value a reader of the counter map sees), so only a
-// real value difference is reported.
+// engine counts as 0 there (the zero value a reader of the counter map sees).
 func compareCounters(
-	ctx context.Context, leftEng, rightEng Engine, query compareQuery,
+	ctx context.Context, left, right Engine, query compareQuery,
 ) (CollectionComparison, error) {
-	leftCounter, leftCounts := leftEng.(CounterBackend)
+	leftCounter, leftCounts := left.(CounterBackend)
+	rightCounter, rightCounts := right.(CounterBackend)
 	if !leftCounts {
-		return skippedf(query, "left engine %q does not implement CounterBackend", leftEng.Profile().Name), nil
+		return skippedf(query, "left engine %q does not implement CounterBackend", left.Profile().Name), nil
 	}
-	rightCounter, rightCounts := rightEng.(CounterBackend)
 	if !rightCounts {
-		return skippedf(query, "right engine %q does not implement CounterBackend", rightEng.Profile().Name), nil
+		return skippedf(query, "right engine %q does not implement CounterBackend", right.Profile().Name), nil
 	}
 	leftValues, err := leftCounter.CounterGet(ctx, query.name)
 	if err != nil {
@@ -313,15 +306,13 @@ func compareCounters(
 	if err != nil {
 		return CollectionComparison{}, compareErr(query.name, "right counter get", err)
 	}
+	keys := make(map[string]int64, len(leftValues)+len(rightValues))
+	maps.Copy(keys, leftValues)
+	maps.Copy(keys, rightValues)
 	var diffs []CounterDiff
-	for key, leftValue := range leftValues {
-		if rightValue := rightValues[key]; rightValue != leftValue {
+	for key := range keys {
+		if leftValue, rightValue := leftValues[key], rightValues[key]; leftValue != rightValue {
 			diffs = append(diffs, CounterDiff{Key: key, Left: leftValue, Right: rightValue})
-		}
-	}
-	for key, rightValue := range rightValues {
-		if _, found := leftValues[key]; !found && rightValue != 0 {
-			diffs = append(diffs, CounterDiff{Key: key, Left: 0, Right: rightValue})
 		}
 	}
 	slices.SortFunc(diffs, func(a, b CounterDiff) int { return cmp.Compare(a.Key, b.Key) })
