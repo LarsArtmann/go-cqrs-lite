@@ -179,9 +179,10 @@ func compareRowsByKey(
 		keys, values, hasMore, err := keyScan.MapScanKeyValues(ctx, query.name, cursor, 500)
 		switch {
 		case err != nil:
-			return CollectionComparison{}, fmt.Errorf("metaengine.CompareEngines: collection %s: key scan: %w", query.name, err)
-		case len(keys) == 0 && hasMore: // an empty page cannot advance the cursor and would loop forever
-			return CollectionComparison{}, fmt.Errorf("metaengine.CompareEngines: collection %s: key scan: %w", query.name, errScanTruncated)
+			return CollectionComparison{}, fmt.Errorf("metaengine.CompareEngines: %s: key scan: %w", query.name, err)
+		case len(keys) == 0 && hasMore: // the cursor cannot advance, so this would loop forever
+			return CollectionComparison{}, fmt.Errorf("metaengine.CompareEngines: %s: key scan: %w",
+				query.name, errScanTruncated)
 		}
 		for i := range keys {
 			rows[fmt.Sprint(keys[i])] = leftRow{key: keys[i], canonical: canonicalValue(values[i])}
@@ -200,8 +201,7 @@ func compareRowsByKey(
 	for _, key := range slices.Sorted(maps.Keys(rows)) {
 		value, found, getErr := rightGet.MapGet(ctx, query.name, rows[key].key)
 		if getErr != nil {
-			return CollectionComparison{}, fmt.Errorf("metaengine.CompareEngines: collection %s: map get: %w",
-				query.name, getErr)
+			return CollectionComparison{}, fmt.Errorf("metaengine.CompareEngines: %s: map get: %w", query.name, getErr)
 		}
 		switch {
 		case !found:
@@ -223,7 +223,7 @@ func compareRowsByKey(
 func scanAllItems(ctx context.Context, scan ScanBackend, collection, side string) ([]any, error) {
 	res, err := scan.MapScan(ctx, collection, nil, nil, nil, 0)
 	if err != nil {
-		return nil, fmt.Errorf("metaengine.CompareEngines: collection %s: %s scan: %w", collection, side, err)
+		return nil, fmt.Errorf("metaengine.CompareEngines: %s: %s scan: %w", collection, side, err)
 	}
 	return res.Items, nil
 }
@@ -284,13 +284,11 @@ func compareCounters(
 	}
 	leftValues, err := leftCounter.CounterGet(ctx, query.name)
 	if err != nil {
-		return CollectionComparison{}, fmt.Errorf("metaengine.CompareEngines: collection %s: left counter get: %w",
-			query.name, err)
+		return CollectionComparison{}, fmt.Errorf("metaengine.CompareEngines: %s: counter get (left): %w", query.name, err)
 	}
 	rightValues, err := rightCounter.CounterGet(ctx, query.name)
 	if err != nil {
-		return CollectionComparison{}, fmt.Errorf("metaengine.CompareEngines: collection %s: right counter get: %w",
-			query.name, err)
+		return CollectionComparison{}, fmt.Errorf("metaengine.CompareEngines: %s: counter get (right): %w", query.name, err)
 	}
 	keys := make(map[string]int64, len(leftValues)+len(rightValues))
 	maps.Copy(keys, leftValues)
