@@ -123,7 +123,6 @@ func (a *Adapter) EventTypes() []event.Type { return a.types }
 // Handle implements projection.Projection.
 func (a *Adapter) Handle(ctx context.Context, evt event.Event) error {
 	eventType := string(evt.Type())
-	payload := evt.Payload()
 
 	if span := cqrsotel.SpanFromContext(ctx); span.IsRecording() {
 		span.SetAttributes(
@@ -134,45 +133,74 @@ func (a *Adapter) Handle(ctx context.Context, evt event.Event) error {
 		)
 	}
 
-	var decoded any
+	in, err := a.inputFor(evt)
+	if err != nil {
+		return err
+	}
 
-	var err error
-
-	switch {
-	// EventDecoder takes precedence — it has full event context (StreamID, etc.).
-	case a.eventDecoder != nil:
-		decoded, err = a.eventDecoder(evt)
-	case a.decoder != nil:
-		decoded, err = a.decoder(eventType, payload)
-	default:
-		// No decoder configured: let the store decode the raw bytes. It
-		// detects JSON vs CBOR and decodes per fold sample, which is the
-		// only shape a typed fold can consume. A decode failure surfaces
-		// as a Corruption-family error (see ApplyEncodedRecord).
+	if a.eventDecoder == nil && a.decoder == nil {
+		// No decoder configured: the store decodes the raw bytes itself.
 		if applyErr := a.store.ApplyEncodedRecord(
-			ctx, event.AsRecord(evt), payload,
+			ctx, in.Record, in.Payload.([]byte),
 		); applyErr != nil {
-			return fmt.Errorf("projectionadapter: apply %s: %w", eventType, applyErr)
+			return fmt.Errorf("projectionadapter: apply %s: %w", in.Type, applyErr)
 		}
 
 		return nil
 	}
 
+	if err := a.store.ApplyRecord(ctx, in.Record, in.Payload); err != nil {
+		return fmt.Errorf("projectionadapter: apply %s: %w", in.Type, err)
+	}
+
+	return nil
+}
+
+// inputFor is the one place a journal event becomes a store input; Handle and
+// the shadow replay share it so a shadow can never decode differently from
+// the primary.
+func (a *Adapter) inputFor(evt event.Event) (metaengine.EventInput, error) {
+	eventType := string(evt.Type())
+	payload := evt.Payload()
+
+	var decoded any
+
+	var err error
+
+	switch {
+	// EventDecoder takes precedence; it has full event context (StreamID, etc.).
+	case a.eventDecoder != nil:
+		decoded, err = a.eventDecoder(evt)
+	case a.decoder != nil:
+		decoded, err = a.decoder(eventType, payload)
+	default:
+		// No decoder configured: Payload keeps the raw bytes and the store
+		// decodes them itself through ApplyEncodedRecord. It detects JSON
+		// vs CBOR and decodes per fold sample, which is the only shape a
+		// typed fold can consume. A decode failure surfaces as a
+		// Corruption-family error (see ApplyEncodedRecord).
+		return metaengine.EventInput{
+			Type:    eventType,
+			Payload: payload,
+			Record:  event.AsRecord(evt),
+		}, nil
+	}
+
 	if err != nil {
-		// A payload that cannot decode is deterministic — retrying cannot
-		// fix the stored bytes — so it classifies as Corruption: hosts with a
-		// DeadLetterStore quarantine it (ADR-0043 poison-message capture)
+		// A payload that cannot decode is deterministic; retrying cannot
+		// fix the stored bytes; so it classifies as Corruption: hosts with
+		// a DeadLetterStore quarantine it (ADR-0043 poison-message capture)
 		// instead of crash-looping the worker on an unclassifiable error.
-		return errorfamily.WrapCorruption(err,
+		return metaengine.EventInput{}, errorfamily.WrapCorruption(err,
 			"projectionadapter.decode_payload",
 			"projectionadapter: decode payload for "+eventType)
 	}
 
-	if err := a.store.ApplyRecord(ctx, event.AsRecord(evt), decoded); err != nil {
-		return fmt.Errorf("projectionadapter: apply %s: %w", eventType, err)
-	}
-
-	return nil
+	return metaengine.EventInput{
+		Type:    eventType,
+		Payload: decoded,
+		Record:  event.AsRecord(evt),
+	}, nil
 }
 
 // Compile-time assertion that Adapter implements projection.Projection.
