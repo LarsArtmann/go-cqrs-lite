@@ -120,10 +120,7 @@ class Browser {
   }
 
   failPending(error) {
-    for (const waiter of this.pending.values()) {
-      clearTimeout(waiter.timer);
-      waiter.reject(error);
-    }
+    for (const waiter of this.pending.values()) { clearTimeout(waiter.timer); waiter.reject(error); }
     this.pending.clear();
   }
 
@@ -143,9 +140,7 @@ class Browser {
   async waitExit(timeout) {
     let timer;
     if (running(this.child)) {
-      await Promise.race([this.exited, new Promise((done) => {
-        timer = setTimeout(done, timeout);
-      })]);
+      await Promise.race([this.exited, new Promise((done) => { timer = setTimeout(done, timeout); })]);
       clearTimeout(timer);
     }
     return running(this.child);
@@ -161,9 +156,7 @@ class Browser {
     }
     if (this.socket) this.socket.close();
     this.failPending(new Error(CLOSED));
-    try {
-      rmSync(this.profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
-    } catch {}
+    try { rmSync(this.profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch {}
   }
 
   waitEvent(method, timeout = START_TIMEOUT_MS) {
@@ -213,23 +206,13 @@ class Browser {
     return point;
   }
 
-  async hover(selector) {
-    const { x, y } = await this.locate(selector, true);
-    await this.mouseMove(x, y);
-  }
+  async hover(selector) { const { x, y } = await this.locate(selector, true); await this.mouseMove(x, y); }
 
-  async click(selector) {
-    const { x, y } = await this.locate(selector, true);
-    await this.clickAt(x, y);
-  }
+  async click(selector) { const { x, y } = await this.locate(selector, true); await this.clickAt(x, y); }
 
-  center(selector) {
-    return this.locate(selector, false);
-  }
+  center(selector) { return this.locate(selector, false); }
 
-  mouseMove(x, y) {
-    return this.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
-  }
+  mouseMove(x, y) { return this.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y }); }
 
   async clickAt(x, y) {
     await this.mouseMove(x, y);
@@ -253,17 +236,11 @@ class Browser {
     }
   }
 
-  setViewport(width, height) {
-    return this.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
-  }
+  setViewport(width, height) { return this.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false }); }
 
-  back() {
-    return this.evaluate('void history.back()');
-  }
+  back() { return this.evaluate('void history.back()'); }
 
-  url() {
-    return this.evaluate('location.href');
-  }
+  url() { return this.evaluate('location.href'); }
 
   async screenshot(file, { maxBytes = 150000 } = {}) {
     let bytes;
