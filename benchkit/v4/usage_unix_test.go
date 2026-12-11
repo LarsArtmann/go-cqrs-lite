@@ -6,8 +6,6 @@ import (
 	"os"
 	"runtime"
 	"runtime/debug"
-	"strconv"
-	"strings"
 	"testing"
 	"time"
 
@@ -58,7 +56,7 @@ func TestUsageSnapshot_MaxRSSMatchesProcStatus_OnLinux(t *testing.T) {
 		t.Fatalf("read /proc/self/status: %v", err)
 	}
 
-	wantKB := parseVmHWM(t, string(status))
+	wantKB := mustVmHWMKB(t, string(status))
 	gotKB := int64(usageSnapshot().maxRSSBytes / 1024)
 
 	const toleranceKB = 128 * 1024
@@ -114,29 +112,15 @@ func burnCPU(d time.Duration) {
 	}
 }
 
-// parseVmHWM returns the VmHWM value of a /proc/self/status body, in KiB.
-func parseVmHWM(t *testing.T, status string) int64 {
+// mustVmHWMKB returns the VmHWM value of a /proc/self/status body, in KiB,
+// read through the production parser (which returns bytes).
+func mustVmHWMKB(t *testing.T, status string) int64 {
 	t.Helper()
 
-	for line := range strings.SplitSeq(status, "\n") {
-		if !strings.HasPrefix(line, "VmHWM:") {
-			continue
-		}
-
-		fields := strings.Fields(line)
-		if len(fields) < 2 {
-			t.Fatalf("VmHWM line %q has no value", line)
-		}
-
-		kb, err := strconv.ParseInt(fields[1], 10, 64)
-		if err != nil {
-			t.Fatalf("VmHWM line %q: %v", line, err)
-		}
-
-		return kb
+	bytes, ok := parseVmHWM(status)
+	if !ok {
+		t.Fatal("/proc/self/status has no readable VmHWM line")
 	}
 
-	t.Fatal("/proc/self/status has no VmHWM line")
-
-	return 0
+	return int64(bytes / 1024)
 }
