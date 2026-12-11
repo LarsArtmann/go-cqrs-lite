@@ -42,14 +42,12 @@ type CollectionComparison struct {
 	// KeysCompared is true when the left engine could enumerate keys; false means only the
 	// VALUES were compared as a multiset.
 	KeysCompared bool `json:"keys_compared"`
-	// LeftOnly and RightOnly hold at most [CompareDiffLimit] sorted entries: with keys
-	// compared, the KEYS present only on that side whose keys are known (the right keys are
-	// unknown, so RightOnly stays empty); without keys, canonical value strings present
-	// only on that side.
+	// LeftOnly and RightOnly hold at most [CompareDiffLimit] sorted entries: with keys compared,
+	// the KEYS present only on that side whose keys are known (the right keys are unknown, so
+	// RightOnly stays empty); without keys, canonical value strings present only on that side.
 	LeftOnly  []string `json:"left_only,omitempty"`
 	RightOnly []string `json:"right_only,omitempty"`
-	// Changed holds at most [CompareDiffLimit] keys whose canonical value differs (only with
-	// keys compared).
+	// Changed holds at most [CompareDiffLimit] keys whose canonical value differs (only with keys compared).
 	Changed []string `json:"changed,omitempty"`
 	// RightExtra counts, when keys are compared, the right rows without a left counterpart
 	// whose keys are unknown and therefore not listed; 0 otherwise.
@@ -66,8 +64,7 @@ type EngineComparison struct {
 	Right string `json:"right"`
 	// Collections is sorted by Query, so two reports of one store can be diffed.
 	Collections []CollectionComparison `json:"collections"`
-	// Equal is true when every comparable collection is equal AND at least one collection
-	// was comparable: an engine pair on which nothing could be compared proves nothing.
+	// Equal needs every comparable collection equal and at least one comparable (nothing compared proves nothing).
 	Equal bool `json:"equal"`
 	// Compared counts the comparable collections; Skipped the collections that were not compared.
 	Compared int `json:"compared"`
@@ -143,15 +140,9 @@ func compareCollection(
 	}
 }
 
-// skippedf reports a collection that was not compared; the formatted reason names what is
-// missing, so a skipped collection is never read as an equal one.
+// skippedf reports a collection that was not compared; the reason names what is missing.
 func skippedf(query compareQuery, format string, args ...any) CollectionComparison {
 	return CollectionComparison{Query: query.name, ADT: query.adt, Reason: fmt.Sprintf(format, args...)}
-}
-
-// compareErr wraps a failed engine read, naming the collection and the operation.
-func compareErr(collection, op string, err error) error {
-	return fmt.Errorf("metaengine.CompareEngines: collection %s: %s: %w", collection, op, err)
 }
 
 // compareMapCollection compares a map or sorted map collection: row by row when the left
@@ -177,16 +168,14 @@ func compareMapCollection(
 	}
 }
 
-// leftRow is one row of the left engine: the key as the engine returned it (the right
-// engine looks it up unchanged) and the canonical rendering of its value.
+// leftRow is one left row: the key as the engine returned it, and its canonical value.
 type leftRow struct {
 	key       any
 	canonical string
 }
 
-// compareRowsByKey pages through the left engine's keys and looks every key up on the right
-// engine. Keys are visited in sorted order, so the bounded lists hold the smallest differing
-// keys; right rows without a left counterpart have unknown keys and can only be counted.
+// compareRowsByKey pages through the left keys and looks each one up on the right engine, in
+// sorted order (so the bounded lists hold the smallest keys); right-only rows are only counted.
 func compareRowsByKey(
 	ctx context.Context, keyScan KeyScanBackend, rightGet MapBackend, rightScan ScanBackend, query compareQuery,
 ) (CollectionComparison, error) {
@@ -195,7 +184,7 @@ func compareRowsByKey(
 	for {
 		keys, values, hasMore, err := keyScan.MapScanKeyValues(ctx, query.name, cursor, 500)
 		if err != nil {
-			return CollectionComparison{}, compareErr(query.name, "key scan", err)
+			return CollectionComparison{}, fmt.Errorf("metaengine.CompareEngines: collection %s: key scan: %w", query.name, err)
 		}
 		for i := range keys {
 			rows[fmt.Sprint(keys[i])] = leftRow{key: keys[i], canonical: canonicalValue(values[i])}
@@ -214,7 +203,7 @@ func compareRowsByKey(
 	for _, key := range slices.Sorted(maps.Keys(rows)) {
 		value, found, getErr := rightGet.MapGet(ctx, query.name, rows[key].key)
 		if getErr != nil {
-			return CollectionComparison{}, compareErr(query.name, "map get", getErr)
+			return CollectionComparison{}, fmt.Errorf("metaengine.CompareEngines: collection %s: map get: %w", query.name, getErr)
 		}
 		switch {
 		case !found:
@@ -237,13 +226,12 @@ func compareRowsByKey(
 func scanAllItems(ctx context.Context, scan ScanBackend, collection, side string) ([]any, error) {
 	res, err := scan.MapScan(ctx, collection, nil, nil, nil, 0)
 	if err != nil {
-		return nil, compareErr(collection, side+" scan", err)
+		return nil, fmt.Errorf("metaengine.CompareEngines: collection %s: %s scan: %w", collection, side, err)
 	}
 	return res.Items, nil
 }
 
-// compareRowsByValue compares a map collection when the left engine cannot enumerate keys:
-// no engine can then say which key owns a row, so only the values are compared, as multisets.
+// compareRowsByValue compares only the values as multisets: without keys no row has an identity.
 func compareRowsByValue(
 	ctx context.Context, leftScan, rightScan ScanBackend, query compareQuery,
 ) (CollectionComparison, error) {
@@ -285,8 +273,7 @@ func appendBounded(list []string, entry string) []string {
 	return list
 }
 
-// compareCounters compares a counter collection key by key. A key that is missing on one
-// engine counts as 0 there (the zero value a reader of the counter map sees).
+// compareCounters compares a counter collection key by key (a key missing on one side is 0).
 func compareCounters(
 	ctx context.Context, left, right Engine, query compareQuery,
 ) (CollectionComparison, error) {
@@ -300,11 +287,11 @@ func compareCounters(
 	}
 	leftValues, err := leftCounter.CounterGet(ctx, query.name)
 	if err != nil {
-		return CollectionComparison{}, compareErr(query.name, "left counter get", err)
+		return CollectionComparison{}, fmt.Errorf("metaengine.CompareEngines: collection %s: left counter get: %w", query.name, err)
 	}
 	rightValues, err := rightCounter.CounterGet(ctx, query.name)
 	if err != nil {
-		return CollectionComparison{}, compareErr(query.name, "right counter get", err)
+		return CollectionComparison{}, fmt.Errorf("metaengine.CompareEngines: collection %s: right counter get: %w", query.name, err)
 	}
 	keys := make(map[string]int64, len(leftValues)+len(rightValues))
 	maps.Copy(keys, leftValues)
@@ -325,10 +312,9 @@ func compareCounters(
 
 // canonicalValue renders one stored value so that two engines holding the same row compare
 // equal: the memory engine returns the Go struct, SQL and graph engines return a map decoded
-// from JSON, and JSON numbers arrive as float64. Marshalling with json/v2 and decoding again
-// reduces every shape to one generic tree; integral floats below 2^53 become int64 so 3 and
-// 3.0 print alike; the tree is printed with fmt (which sorts map keys) because the JSON
-// bytes are no canonical form: encoding/json/v2 does not sort map keys.
+// from JSON, and JSON numbers arrive as float64. Marshal and decode again yields one generic
+// tree; integral floats below 2^53 become int64 so 3 and 3.0 print alike; fmt prints the tree
+// (it sorts map keys) because the JSON bytes are no canonical form: json/v2 does not sort keys.
 func canonicalValue(value any) string {
 	data, err := json.Marshal(value)
 	if err != nil {
@@ -341,8 +327,7 @@ func canonicalValue(value any) string {
 	return fmt.Sprintf("%v", normalizeComparable(decoded))
 }
 
-// normalizeComparable rewrites a JSON-decoded tree element wise: an integral float64 whose
-// absolute value is below 2^53 is exactly representable and becomes an int64.
+// normalizeComparable turns every integral float64 below 2^53 into an int64, element wise.
 func normalizeComparable(value any) any {
 	switch typed := value.(type) {
 	case float64:
