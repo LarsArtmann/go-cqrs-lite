@@ -101,3 +101,5 @@ require (
 // system.CommandRegistration.Emits): stripped by tag-release.sh at cut time
 // (systemscenario+system co-release).
 replace github.com/larsartmann/go-cqrs-lite/system/v4 => ../../system/v4
+
+replace github.com/larsartmann/go-cqrs-lite/projectionhost/v4 => ../../projectionhost/v4
