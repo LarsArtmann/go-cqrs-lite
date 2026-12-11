@@ -3,8 +3,9 @@ package system_test
 // Cold-cache resume pins. A ReadFrom with a checkpoint resolves the checkpoint's
 // event ID to an engine seq token before it reads. Engines that answer that
 // lookup by index must not also read the journal whole; engines that cannot
-// still fall back to exactly one such read. The tests count both paths instead
-// of timing them.
+// still fall back to exactly one such read. The tests count whole-journal
+// reads, lookups and journal rows at the engine boundary instead of timing
+// anything.
 
 import (
 	"context"
@@ -42,14 +43,16 @@ type seqLookupCall struct {
 }
 
 // countingSeqSeekBackend reduces an engine to the two capabilities the
-// seq-token resume path uses and counts whole-journal reads. It has no event-ID
-// lookup, so it also stands in for an engine without that capability.
+// seq-token resume path uses. It counts whole-journal reads and every journal
+// row it hands out, whole reads and pages alike. It has no event-ID lookup, so
+// it also stands in for an engine without that capability.
 type countingSeqSeekBackend struct {
 	metaengine.StreamLogBackend
 
 	seeker metaengine.SeqSeekableStreamLog
 
 	journalScans atomic.Int64
+	journalRows  atomic.Int64
 }
 
 // Compile-time checks: each wrapper exposes exactly the capabilities it is
@@ -98,23 +101,31 @@ func (b *countingSeqSeekBackend) JournalReadAllWithSeq(
 ) ([]metaengine.StreamLogEntry, error) {
 	b.journalScans.Add(1)
 
-	return b.seeker.JournalReadAllWithSeq(ctx, col)
+	entries, err := b.seeker.JournalReadAllWithSeq(ctx, col)
+
+	b.journalRows.Add(int64(len(entries)))
+
+	return entries, err
 }
 
 // JournalReadFromSeq is the paged read a resolved token feeds. It is not a
-// scan, so it is not counted.
+// scan, so only its rows are counted.
 func (b *countingSeqSeekBackend) JournalReadFromSeq(
 	ctx context.Context,
 	col string,
 	afterSeq int64,
 	limit int,
 ) ([]metaengine.StreamLogEntry, error) {
-	return b.seeker.JournalReadFromSeq(ctx, col, afterSeq, limit)
+	entries, err := b.seeker.JournalReadFromSeq(ctx, col, afterSeq, limit)
+
+	b.journalRows.Add(int64(len(entries)))
+
+	return entries, err
 }
 
 // countingSeqByIDBackend adds the event-ID lookup to countingSeqSeekBackend.
-// The lookup reads the wrapped engine's journal past the scan counter, which is
-// how an indexed engine answers: one seek, no journal read.
+// The lookup reads the wrapped engine's journal past the counters, which is how
+// an indexed engine answers: the adapter sees one seek and no journal read.
 type countingSeqByIDBackend struct {
 	*countingSeqSeekBackend
 
@@ -181,8 +192,8 @@ func (b *countingSeqByIDBackend) lookupCalls() []seqLookupCall {
 }
 
 // seqResolvingBackend gives a scan-counting wrapper the event-ID lookup of the
-// engine it wraps. The real-engine test uses it to count whole-journal reads
-// while the adapter still gets the engine's own indexed answer.
+// engine it wraps. The real-engine test uses it to count journal reads while
+// the adapter still gets the engine's own indexed answer.
 type seqResolvingBackend struct {
 	*countingSeqSeekBackend
 
@@ -262,6 +273,16 @@ func assertJournalScans(t *testing.T, backend *countingSeqSeekBackend, want int6
 	}
 }
 
+// assertJournalRows pins how many journal rows the engine handed the adapter,
+// whole reads and pages alike.
+func assertJournalRows(t *testing.T, backend *countingSeqSeekBackend, want int64) {
+	t.Helper()
+
+	if got := backend.journalRows.Load(); got != want {
+		t.Fatalf("journal rows read = %d, want %d", got, want)
+	}
+}
+
 // assertSeqLookups pins how many event-ID lookups happened.
 func assertSeqLookups(t *testing.T, backend *countingSeqByIDBackend, want int64) {
 	t.Helper()
@@ -291,48 +312,70 @@ func assertTypedJournalRows(t *testing.T, db *sql.DB, want bool) {
 	}
 }
 
-// TestEventAdapter_ReadFrom_SeqByEventIDSkipsJournalScan pins the fix for the
-// cold-cache resume cost: an engine that resolves the checkpoint's event ID
-// places the read with one lookup, and the journal is never read whole. A warm
-// cache answers the same resume without asking the engine again.
+// TestEventAdapter_ReadFrom_SeqByEventIDSkipsJournalScan is the cost claim of
+// the fix, counted at the engine boundary: a cold resume over an engine that
+// resolves the checkpoint's event ID reads exactly its page, however long the
+// journal is, and never the whole journal. A warm cache answers the same
+// resume without asking the engine again.
 func TestEventAdapter_ReadFrom_SeqByEventIDSkipsJournalScan(t *testing.T) {
 	t.Parallel()
 
-	const eventCount = 5
+	const (
+		checkpoint = 2
+		page       = 2
+	)
 
-	adapter, backend, all := newSeqLookupAdapter(t, eventCount)
+	for _, journalLen := range []int{5, 200} {
+		t.Run(fmt.Sprintf("journal of %d events", journalLen), func(t *testing.T) {
+			t.Parallel()
 
-	resume := func() {
-		got, err := adapter.ReadFrom(context.Background(), all[2].ID(), 2)
-		if err != nil {
-			t.Fatalf("ReadFrom: %v", err)
-		}
+			adapter, backend, all := newSeqLookupAdapter(t, journalLen)
+			after, want := all[checkpoint].ID(), all[checkpoint+1:checkpoint+1+page]
 
-		assertEventIDs(t, got, all[3:])
+			got, err := adapter.ReadFrom(context.Background(), after, page)
+			if err != nil {
+				t.Fatalf("ReadFrom: %v", err)
+			}
+
+			assertEventIDs(t, got, want)
+
+			// One lookup, one page: nothing in the cost grows with the journal.
+			assertSeqLookups(t, backend, 1)
+			assertJournalScans(t, backend.countingSeqSeekBackend, 0)
+			assertJournalRows(t, backend.countingSeqSeekBackend, page)
+
+			// The lookup names the adapter's collection and the checkpoint's ID.
+			wantCalls := []seqLookupCall{{col: "events", eventID: after.String()}}
+
+			if got := backend.lookupCalls(); !slices.Equal(got, wantCalls) {
+				t.Fatalf("lookups = %+v, want %+v", got, wantCalls)
+			}
+
+			// Warm cache: the same resume needs neither a lookup nor a scan.
+			got, err = adapter.ReadFrom(context.Background(), after, page)
+			if err != nil {
+				t.Fatalf("warm ReadFrom: %v", err)
+			}
+
+			assertEventIDs(t, got, want)
+			assertSeqLookups(t, backend, 1)
+			assertJournalScans(t, backend.countingSeqSeekBackend, 0)
+			assertJournalRows(t, backend.countingSeqSeekBackend, 2*page)
+		})
 	}
-
-	resume() // Cold cache: one lookup places the read.
-	resume() // Warm cache: no lookup and no scan.
-
-	// The lookup names the adapter's collection and the checkpoint's ID.
-	wantCalls := []seqLookupCall{{col: "events", eventID: all[2].ID().String()}}
-
-	if got := backend.lookupCalls(); !slices.Equal(got, wantCalls) {
-		t.Fatalf("lookups = %+v, want %+v", got, wantCalls)
-	}
-
-	assertSeqLookups(t, backend, 1)
-	assertJournalScans(t, backend.countingSeqSeekBackend, 0)
 }
 
 // TestEventAdapter_ReadFrom_SeqByEventIDUnknownReadsFromStartWithoutScan pins
 // the miss: an unknown checkpoint ID still means "read from the start", and
-// with the capability it costs one lookup rather than a journal scan. A miss
-// is final even when the engine wraps the sentinel.
+// with the capability it costs one lookup and one page rather than a journal
+// scan. A miss is final even when the engine wraps the sentinel.
 func TestEventAdapter_ReadFrom_SeqByEventIDUnknownReadsFromStartWithoutScan(t *testing.T) {
 	t.Parallel()
 
-	const eventCount = 4
+	const (
+		eventCount = 4
+		page       = 2
+	)
 
 	for _, tc := range []struct {
 		name    string
@@ -347,23 +390,24 @@ func TestEventAdapter_ReadFrom_SeqByEventIDUnknownReadsFromStartWithoutScan(t *t
 			adapter, backend, all := newSeqLookupAdapter(t, eventCount)
 			backend.missErr = tc.missErr
 
-			got, err := adapter.ReadFrom(context.Background(), id.NewEventID(), 2)
+			got, err := adapter.ReadFrom(context.Background(), id.NewEventID(), page)
 			if err != nil {
 				t.Fatalf("ReadFrom after an unknown ID: %v", err)
 			}
 
-			assertEventIDs(t, got, all[:2])
-
+			assertEventIDs(t, got, all[:page])
 			assertSeqLookups(t, backend, 1)
 			assertJournalScans(t, backend.countingSeqSeekBackend, 0)
+			assertJournalRows(t, backend.countingSeqSeekBackend, page)
 		})
 	}
 }
 
 // TestEventAdapter_ReadFrom_WithoutSeqByEventIDScansJournalOnce pins the
-// fallback: an engine that cannot resolve event IDs still pays the old
-// whole-journal read, exactly once. The scan seeds every token, so the next
-// resume on that adapter is served from the cache.
+// fallback and its price: an engine that cannot resolve event IDs pays the old
+// whole-journal read, exactly once, so a resume reads the journal plus its
+// page. The scan seeds every token, so the next resume on that adapter reads
+// its page only.
 func TestEventAdapter_ReadFrom_WithoutSeqByEventIDScansJournalOnce(t *testing.T) {
 	t.Parallel()
 
@@ -397,6 +441,11 @@ func TestEventAdapter_ReadFrom_WithoutSeqByEventIDScansJournalOnce(t *testing.T)
 			assertEventIDs(t, got, want)
 			assertJournalScans(t, backend, 1)
 
+			// The scan read every row; the page came on top of that.
+			scanAndPage := int64(eventCount + len(want))
+
+			assertJournalRows(t, backend, scanAndPage)
+
 			got, err = adapter.ReadFrom(context.Background(), all[0].ID(), eventCount)
 			if err != nil {
 				t.Fatalf("second ReadFrom: %v", err)
@@ -404,6 +453,7 @@ func TestEventAdapter_ReadFrom_WithoutSeqByEventIDScansJournalOnce(t *testing.T)
 
 			assertEventIDs(t, got, all[1:])
 			assertJournalScans(t, backend, 1)
+			assertJournalRows(t, backend, scanAndPage+int64(len(all[1:])))
 		})
 	}
 }
@@ -437,6 +487,7 @@ func TestEventAdapter_ReadFrom_SeqByEventIDErrorSurfacesWithoutScan(t *testing.T
 
 	assertSeqLookups(t, backend, 1)
 	assertJournalScans(t, backend.countingSeqSeekBackend, 0)
+	assertJournalRows(t, backend.countingSeqSeekBackend, 0)
 
 	backend.failErr = nil
 
@@ -448,6 +499,7 @@ func TestEventAdapter_ReadFrom_SeqByEventIDErrorSurfacesWithoutScan(t *testing.T
 	assertEventIDs(t, got, all[1:])
 	assertSeqLookups(t, backend, 2)
 	assertJournalScans(t, backend.countingSeqSeekBackend, 0)
+	assertJournalRows(t, backend.countingSeqSeekBackend, int64(len(all[1:])))
 }
 
 // TestEventAdapter_ReadFrom_SeqByEventIDSQLiteColdCache runs the cold-cache
@@ -541,6 +593,7 @@ func TestEventAdapter_ReadFrom_SeqByEventIDSQLiteColdCache(t *testing.T) {
 		return
 	}
 
-	// Three cold resumes, none of them a whole-journal read.
+	// Three cold resumes: no whole-journal read, and only their pages read.
 	assertJournalScans(t, base, 0)
+	assertJournalRows(t, base, int64(2*len(all[2:])+len(all)))
 }
