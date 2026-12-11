@@ -124,3 +124,5 @@ replace (
 	github.com/larsartmann/go-cqrs-lite/metaengine/v4 => ../../metaengine/v4
 	github.com/larsartmann/go-cqrs-lite/system/v4 => ../../system/v4
 )
+
+replace github.com/larsartmann/go-cqrs-lite/projectionhost/v4 => ../../projectionhost/v4
