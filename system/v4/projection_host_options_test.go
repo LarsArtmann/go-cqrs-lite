@@ -287,7 +287,11 @@ func TestProjectionHostOptions_LeavesOtherSubscribersUnordered(t *testing.T) {
 	// The drained event is applied only once the read is released.
 	journal.releaseDrain()
 
-	if got := receiveOrFail(t, recorder.handled, "the drained event to be handled after the release"); got != journal.older.ID() {
+	if got := receiveOrFail(
+		t,
+		recorder.handled,
+		"the drained event to be handled after the release",
+	); got != journal.older.ID() {
 		t.Fatalf("handled %s after the release, want the drained event %s", got, journal.older.ID())
 	}
 
