@@ -125,4 +125,8 @@ replace (
 	github.com/larsartmann/go-cqrs-lite/system/v4 => ../../system/v4
 )
 
+// Sibling replace for the ordered live-delivery option
+// (projectionhost.WithLiveDeliveryAfterCatchUp) that the replaced local
+// system/v4 sets by default; replaces do not cascade. Stripped by
+// tag-release.sh at cut time (projectionhost+system co-release).
 replace github.com/larsartmann/go-cqrs-lite/projectionhost/v4 => ../../projectionhost/v4
