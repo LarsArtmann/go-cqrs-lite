@@ -192,12 +192,14 @@ order is the execution order. "Items" are the row numbers of section f in the
 | M24  | Close-out: gate sweep, changed-set tests, one `#verify`, revision log, TODO ticks                                                                                                                             | all  | 90  | (all)    | M          | Owner: proof that it is done                                                   | rc=0 list in section 11                                               |
 
 **Totals:** 27 tasks; 1% tier 11 tasks / 960 min; 4% tier 6 tasks / 550 min;
-20% tier 3 tasks / 195 min; rest 6 tasks / 610 min; close-out 90 min.
+20% tier 3 tasks / 195 min; rest 7 tasks / 610 min (the close-out's 90 are
+inside). Waves: W0 220, W1 90, W2 280, W3 180, W4 335, W5 360, W6 180, W7
+250, W8 165, W9 255.
 
-**Gated on the owner (section 9):** M04, M05, M07 to M19, M21 need D51
-answer (a) to be "keycodec only" (then M13, M14 are dropped) or "keycodec plus
-planner". M02 needs answer (c). M03's comment fix and M06 run under the
-default of answer (b).
+**Gated on the owner (section 9):** when D51 (a) is "no", M04, M05, M07 to
+M19, M21 and the Lean parts of M09 to M12 are dropped; when it is "keycodec
+only", M13 and M14 are dropped. M02 needs answer (c). M03's comment fix and
+M06 run under the default of answer (b).
 
 ## 4. Fine breakdown: tasks of at most 12 minutes each
 
@@ -572,7 +574,7 @@ M06 and M08.
 | E1 | "Most Float ops do not reduce in the kernel" (chat answer, 04:45)                                                   | False for 4.35.0 (probe at 05:22). DD6 uses an abstract ordered cost for another reason                                                               |
 | E2 | Item 39 names `docs/status/lean-keycodec-laws-spike-2026-12-11.lean`                                                | The path changes in M04; from M05 on the check is `nix run .#check-laws`. Until then item 39 stays a one-time check                                   |
 | E3 | Items 5 and 15, 14 and 37, 26 and 27 and 32 and 33, 29 to 31, 34 and 38 read as separate rows                          | Each group is one landing; they are one medium task each                                                                                               |
-| E4 | Item 3 reads as "wait for the owner"                                                                                 | The row is written in M01 with a default (DD9 of the 04:53 answer, section 9 here); work that needs the answer waits, the rest does not                 |
+| E4 | Item 3 reads as "wait for the owner"                                                                                 | The row is written in M01 with a default (section 9); work that needs the answer waits, the rest does not                 |
 | E5 | The 04:53 report lists no close-out task                                                                             | Added as M24: a plan without a closing gate run repeats the "nothing in a living doc" finding                                           |
 | E6 | The pareto skill allows 150 fine tasks at 15 minutes                                                                 | The owner's 12-minute rule over 2,315 minutes forces at least 193 rows; the owner's two constraints win (section 4 has 207)                            |
 | E7 | "Next free" ids can be taken by a parallel session at any time                                                       | D51 and 0172 were free at 07:20; M01 and M12 re-check before writing                                                                                   |
@@ -611,7 +613,7 @@ module tests, then `#verify` alone.
 
 | #  | Risk                                                                                                                | Likelihood | Impact   | Mitigation                                                                                                     |
 | -- | ------------------------------------------------------------------------------------------------------------------- | ---------- | -------- | -------------------------------------------------------------------------------------------------------------- |
-| R1 | The owner answers D51 (a) with "no"                                                                                  | low        | high     | M04, M05, M07 to M19 and M21 are dropped, recorded in section 11; M03, M06, M20, M22 to M24 survive unchanged   |
+| R1 | The owner answers D51 (a) with "no"                                                                                  | low        | high     | M04, M05, M07 to M19, M21 and the Lean parts of M09 to M12 are dropped, recorded in section 11; M00 to M03, M06, M20, M22 to M24 survive   |
 | R2 | The planner model is too abstract to compare against the real planner (a ghost model)                               | medium     | medium   | Kill check is the first row of M13a (DD8); worst case is a documentation-only verdict, not a wasted week         |
 | R3 | `lake` integration surprises: lakefile schema, cache location, a fetch attempt                                        | medium     | medium   | `lake help` probe before writing the lakefile (m04.3); dependency-free lakefile; app inputs are nix packages only |
 | R4 | `nix fmt` reformats the new TOML or walks into `.lake/`                                                               | medium     | low      | `.lake/` in `.gitignore` before the first build; `nix fmt` run and committed in m04.9                          |
