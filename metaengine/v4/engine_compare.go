@@ -10,8 +10,7 @@ import (
 	"slices"
 )
 
-// CompareDiffLimit bounds every difference list of a [CollectionComparison]: a shadow that
-// drifted on a million rows must still produce a report an operator can read.
+// CompareDiffLimit bounds every difference list so that a huge drift still yields a readable report.
 const CompareDiffLimit = 20
 
 // CounterDiff names one counter key whose value differs between the two compared engines.
@@ -57,7 +56,6 @@ type CollectionComparison struct {
 // EngineComparison is the content comparison of two registered engines, one entry per
 // planned collection: the operator-facing proof that a shadow engine mirrors the primary.
 type EngineComparison struct {
-	// Left and Right are the names of the compared engines.
 	Left  string `json:"left"`
 	Right string `json:"right"`
 	// Collections is sorted by Query, so two reports of one store can be diffed.
@@ -69,8 +67,7 @@ type EngineComparison struct {
 	Skipped  int `json:"skipped"`
 }
 
-// compareQuery is the lock-free snapshot of one planned collection: name is the query's
-// registration name, which is also the collection name (engine reads address it by query name).
+// compareQuery snapshots a planned collection: name is its registration name and its collection name.
 type compareQuery struct {
 	name string
 	adt  ADT
@@ -180,8 +177,11 @@ func compareRowsByKey(
 	var cursor any
 	for {
 		keys, values, hasMore, err := keyScan.MapScanKeyValues(ctx, query.name, cursor, 500)
-		if err != nil {
+		switch {
+		case err != nil:
 			return CollectionComparison{}, fmt.Errorf("metaengine.CompareEngines: collection %s: key scan: %w", query.name, err)
+		case len(keys) == 0 && hasMore: // an empty page cannot advance the cursor and would loop forever
+			return CollectionComparison{}, fmt.Errorf("metaengine.CompareEngines: collection %s: key scan: %w", query.name, errScanTruncated)
 		}
 		for i := range keys {
 			rows[fmt.Sprint(keys[i])] = leftRow{key: keys[i], canonical: canonicalValue(values[i])}
