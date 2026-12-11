@@ -93,4 +93,8 @@ replace github.com/larsartmann/go-cqrs-lite/catalog/v4 => ../../catalog/v4
 // Drop this replace in the wave's replace-strip sweep.
 replace github.com/larsartmann/go-cqrs-lite/metaengine/v4 => ../../metaengine/v4
 
+// Sibling replace for the ordered live-delivery option
+// (projectionhost.WithLiveDeliveryAfterCatchUp) that the replaced local
+// system/v4 sets by default; replaces do not cascade. Stripped by
+// tag-release.sh at cut time (projectionhost+system co-release).
 replace github.com/larsartmann/go-cqrs-lite/projectionhost/v4 => ../../projectionhost/v4
