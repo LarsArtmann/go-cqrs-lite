@@ -147,4 +147,7 @@ require (
 	turso.tech/database/tursogo v0.8.3 // indirect
 )
 
-replace github.com/larsartmann/go-cqrs-lite/benchkit/v4 => ../../benchkit/v4
+// Sibling replace for the unreleased benchkit usage metrics the suite asserts
+// (cpu-share, sys-share and B/peak-rss); stripped by tag-release.sh at cut time
+// (benchkit+stack/bench co-release).
+replace github.com/larsartmann/go-cqrs-lite/benchkit/v4 => ../../../benchkit/v4
