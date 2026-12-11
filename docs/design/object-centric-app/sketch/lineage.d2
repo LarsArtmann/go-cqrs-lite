@@ -1,10 +1,8 @@
-direction: right
-title: |md
+  direction: right
+  title: |md
   Lineage sketch: commands emit events, events feed objects
-|
+  |
 
-billing: {
-  label: "Plans & usage"
   subscription.started: "subscription.started"
   subscription.changed: "subscription.changed"
   subscription.cancelled: "subscription.cancelled"
@@ -15,10 +13,7 @@ billing: {
   usage.record: "usage.record"
   subscriptions: "SubscriptionView" {style.border-radius: 8}
   usage_meters: "UsageMeterView" {style.border-radius: 8}
-}
 
-identity: {
-  label: "Identity & access"
   user.registered: "user.registered"
   user.profile-updated: "user.profile-updated"
   user.email-verified: "user.email-verified"
@@ -41,10 +36,7 @@ identity: {
   passkey.remove: "passkey.remove"
   sessions: "SessionView" {style.border-radius: 8}
   users: "UserView" {style.border-radius: 8}
-}
 
-notifications: {
-  label: "Notifications"
   project.member-added: "project.member-added"
   task.commented: "task.commented"
   notification.created: "notification.created"
@@ -57,10 +49,7 @@ notifications: {
   digest.generate: "digest.generate"
   digests: "DigestView" {style.border-radius: 8}
   notifications: "NotificationView" {style.border-radius: 8}
-}
 
-projects: {
-  label: "Projects & membership"
   project.created: "project.created"
   project.renamed: "project.renamed"
   project.archived: "project.archived"
@@ -75,10 +64,7 @@ projects: {
   project.change-member-role: "project.change-member-role"
   project_members: "ProjectMemberView" {style.border-radius: 8}
   projects: "ProjectView" {style.border-radius: 8}
-}
 
-tasks: {
-  label: "Tasks"
   task.created: "task.created"
   task.updated: "task.updated"
   task.assigned: "task.assigned"
@@ -97,85 +83,81 @@ tasks: {
   task.restore: "task.restore"
   task_activity: "TaskActivityView" {style.border-radius: 8}
   tasks: "TaskView" {style.border-radius: 8}
-}
 
-ungrouped: {
-  label: "Ungrouped"
   audit_trail: "AuditEntryView" {style.border-radius: 8}
-}
-user_register -> user_registered
-user_update-profile -> user_profile-updated
-user_verify-email -> user_email-verified
-user_disable -> user_disabled
-user_restore -> user_restored
-session_start -> session_started
-session_refresh -> session_refreshed
-session_end -> session_ended
-passkey_add -> passkey_added
-passkey_remove -> passkey_removed
-project_create -> project_created
-project_rename -> project_renamed
-project_archive -> project_archived
-project_restore -> project_restored
-project_add-member -> project_member-added
-project_remove-member -> project_member-removed
-project_change-member-role -> project_member-role-changed
-task_create -> task_created
-task_update -> task_updated
-task_assign -> task_assigned
-task_complete -> task_completed
-task_reopen -> task_reopened
-task_move -> task_moved
-task_delete -> task_deleted
-task_restore -> task_restored
-task_comment -> task_commented
-notification_send -> notification_created
-notification_mark-read -> notification_read
-digest_generate -> digest_sent
-subscription_start -> subscription_started
-subscription_change -> subscription_changed
-subscription_cancel -> subscription_cancelled
-usage_record -> usage_recorded
-user_registered -> users
-user_profile-updated -> task_activity
-user_profile-updated -> users
-user_email-verified -> users
-user_disabled -> audit_trail
-user_disabled -> users
-user_restored -> users
-session_started -> sessions
-session_refreshed -> sessions
-session_ended -> sessions
-project_created -> projects
-project_renamed -> projects
-project_archived -> audit_trail
-project_archived -> projects
-project_restored -> projects
-project_member-added -> notifications
-project_member-added -> project_members
-project_member-removed -> project_members
-project_member-role-changed -> project_members
-task_created -> task_activity
-task_created -> tasks
-task_updated -> tasks
-task_assigned -> notifications
-task_assigned -> task_activity
-task_assigned -> tasks
-task_completed -> task_activity
-task_completed -> tasks
-task_reopened -> task_activity
-task_reopened -> tasks
-task_moved -> tasks
-task_deleted -> audit_trail
-task_deleted -> tasks
-task_restored -> tasks
-task_commented -> notifications
-task_commented -> task_activity
-notification_created -> notifications
-notification_read -> notifications
-digest_sent -> digests
-subscription_started -> subscriptions
-subscription_changed -> subscriptions
-subscription_cancelled -> audit_trail
-subscription_cancelled -> subscriptions
-usage_recorded -> usage_meters
+  user_register -> user_registered
+  user_update-profile -> user_profile-updated
+  user_verify-email -> user_email-verified
+  user_disable -> user_disabled
+  user_restore -> user_restored
+  session_start -> session_started
+  session_refresh -> session_refreshed
+  session_end -> session_ended
+  passkey_add -> passkey_added
+  passkey_remove -> passkey_removed
+  project_create -> project_created
+  project_rename -> project_renamed
+  project_archive -> project_archived
+  project_restore -> project_restored
+  project_add-member -> project_member-added
+  project_remove-member -> project_member-removed
+  project_change-member-role -> project_member-role-changed
+  task_create -> task_created
+  task_update -> task_updated
+  task_assign -> task_assigned
+  task_complete -> task_completed
+  task_reopen -> task_reopened
+  task_move -> task_moved
+  task_delete -> task_deleted
+  task_restore -> task_restored
+  task_comment -> task_commented
+  notification_send -> notification_created
+  notification_mark-read -> notification_read
+  digest_generate -> digest_sent
+  subscription_start -> subscription_started
+  subscription_change -> subscription_changed
+  subscription_cancel -> subscription_cancelled
+  usage_record -> usage_recorded
+  user_registered -> users
+  user_profile-updated -> task_activity
+  user_profile-updated -> users
+  user_email-verified -> users
+  user_disabled -> audit_trail
+  user_disabled -> users
+  user_restored -> users
+  session_started -> sessions
+  session_refreshed -> sessions
+  session_ended -> sessions
+  project_created -> projects
+  project_renamed -> projects
+  project_archived -> audit_trail
+  project_archived -> projects
+  project_restored -> projects
+  project_member-added -> notifications
+  project_member-added -> project_members
+  project_member-removed -> project_members
+  project_member-role-changed -> project_members
+  task_created -> task_activity
+  task_created -> tasks
+  task_updated -> tasks
+  task_assigned -> notifications
+  task_assigned -> task_activity
+  task_assigned -> tasks
+  task_completed -> task_activity
+  task_completed -> tasks
+  task_reopened -> task_activity
+  task_reopened -> tasks
+  task_moved -> tasks
+  task_deleted -> audit_trail
+  task_deleted -> tasks
+  task_restored -> tasks
+  task_commented -> notifications
+  task_commented -> task_activity
+  notification_created -> notifications
+  notification_read -> notifications
+  digest_sent -> digests
+  subscription_started -> subscriptions
+  subscription_changed -> subscriptions
+  subscription_cancelled -> audit_trail
+  subscription_cancelled -> subscriptions
+  usage_recorded -> usage_meters
