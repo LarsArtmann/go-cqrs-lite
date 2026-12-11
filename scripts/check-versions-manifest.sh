@@ -37,9 +37,11 @@
 #   bash scripts/check-versions-manifest.sh --self-test   # hermetic fixture suite (incl. stale-manifest
 #                                                         #   mutation legs)
 #
-# Gate semantics are strict equality (regenerated == committed, both artifacts):
-# a manifest that lags a tag AND a manifest that cites an unpushed tag are both
-# drift worth surfacing — the same spirit as check-retracts-shipped.sh.
+# Gate semantics are strict equality (regenerated == committed): versions.json
+# byte for byte, the README table by STRUCTURE (pipes, cells, notes; a dprint
+# pass pads the columns and must not flap the gate). A manifest that lags a tag
+# AND a manifest that cites an unpushed tag are both drift worth surfacing —
+# the same spirit as check-retracts-shipped.sh.
 set -euo pipefail
 
 MANIFEST="versions.json"
@@ -180,6 +182,27 @@ WANT
 	(cd "$TMP/repo" && UNTAGGED_TRAINS_FILE="$TMP/untagged.txt" bash "$SELF" --check) >/dev/null 2>&1 || rc=$?
 	check "check green with marker in place" 0 "$rc"
 
+	# FORMATTER STABILITY: a dprint pass pads the columns, rewrites the
+	# separator row and renders *italic* as _italic_ (the 2026-12-11 real-repo
+	# red: --check failed right after a format pass on identical tag truth).
+	# --check compares the table structure, so the formatted shape stays green
+	# and a stripped marker still fails below.
+	sed -i -E \
+		-e 's/[ ]?\*\(untagged per ADR-0152\)\*/ _(untagged per ADR-0152)_/' \
+		-e 's/[|] ([^|]+)[ ]*[|]/| \1                  |/' \
+		-e 's/[|][[:space:]]*$/                              |/' \
+		"$TMP/repo/README.md"
+	grep -qE '[|] alpha +[|] `alpha/v4.11.0` _\(untagged per ADR-0152\)_ +[|]' "$TMP/repo/README.md" &&
+		echo "  ✓ PASS: fixture README carries the formatter shape" || {
+		echo "  ✗ FAIL: fixture README formatter shape not applied"
+		fails=$((fails + 1))
+	}
+	rc=0
+	(cd "$TMP/repo" && UNTAGGED_TRAINS_FILE="$TMP/untagged.txt" bash "$SELF" --check) >/dev/null 2>&1 || rc=$?
+	check "check stays green after a formatter pass" 0 "$rc"
+
+	(cd "$TMP/repo" && UNTAGGED_TRAINS_FILE="$TMP/untagged.txt" bash "$SELF" --update) >/dev/null 2>&1
+
 	sed -i 's/`alpha\/v4.11.0` \*(untagged per ADR-0152)\*/`alpha\/v4.11.0`/' "$TMP/repo/README.md"
 	rc=0
 	(cd "$TMP/repo" && UNTAGGED_TRAINS_FILE="$TMP/untagged.txt" bash "$SELF" --check) >/dev/null 2>&1 || rc=$?
@@ -294,6 +317,20 @@ render_readme_table() {
 	done
 }
 
+# A formatter pass over README.md (dprint) pads the table columns, rewrites
+# the separator row and renders *italic* as _italic_, so the committed section
+# is byte-different from render_readme_table while carrying the same tag truth
+# (the 2026-12-11 real-repo red: --check failed right after a format pass).
+# --check therefore compares the table's STRUCTURE, never its bytes.
+normalize_table() {
+	sed -E \
+		-e 's/_\((untagged per ADR-0152)\)_/*(\1)*/' \
+		-e 's/[[:space:]]*[|][[:space:]]*/|/g' \
+		-e 's/[[:space:]]+$//' \
+		-e '/^[|][-|]+[|]$/s/-+/-/g' \
+		-e '/^[[:space:]]*$/d'
+}
+
 if [ "$MODE" = "update" ]; then
 	render_manifest >"$MANIFEST"
 	if ! grep -qF "$BEGIN_SENTINEL" "$README" || ! grep -qF "$END_SENTINEL" "$README"; then
@@ -316,7 +353,8 @@ if [ "$MODE" = "update" ]; then
 	exit 0
 fi
 
-# --check: strict equality, both artifacts, diff shown for actionable failures.
+# --check: strict equality, both artifacts (README: structure-equal), diff shown
+# for actionable failures.
 rc=0
 gen=$(mktemp)
 trap 'rm -f "$gen"' EXIT
@@ -339,7 +377,7 @@ if ! awk -v begin="$BEGIN_SENTINEL" -v end="$END_SENTINEL" '
 	in_sec { print }' "$README" >"$gen.sec"; then
 	echo "::error::failed to extract README section"
 	rc=1
-elif ! diff -u "$gen.sec" "$gen_table" >"$gen.tdiff"; then
+elif ! diff -u <(normalize_table <"$gen.sec") <(normalize_table <"$gen_table") >"$gen.tdiff"; then
 	echo "::error::README versions section is stale vs $MANIFEST — run: bash scripts/check-versions-manifest.sh --update"
 	sed 's/^/  /' "$gen.tdiff"
 	rm -f "$gen.tdiff"
