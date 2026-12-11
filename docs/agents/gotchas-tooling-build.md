@@ -637,3 +637,12 @@ A `git commit` through the pre-commit hook in a linked worktree came out with 7,
 - Never type a benchmark number from scrollback: redirect every run to a file, keep the files, and generate tables from them by script. Four quoted runs of which one was kept is an anecdote.
 - Measure `scrollHeight` before claiming a "full page render inspected"; tile the whole height.
 - Verify absence/open-state claims ("no such symbol", "still an open row") against the artifact the claim is about (`rg` over the tree, the workflow file), not against another TODO row.
+
+## `/tmp` is swept every four hours: nothing that must outlive a task goes there (2026-12-11)
+
+`tmp-cleanup.timer` starts `tmp-cleanup.service` every four hours (`OnUnitActiveSec=4h`). The unit's description is "Remove stale top-level entries in /tmp untouched for >4h + the on-tmpfs trash", and it can write to `/tmp` only (`ReadWritePaths=/tmp`). Two losses in one day fit it exactly: the original lineage sketch (`/tmp/cqrs-lineage-sketch/`, created 2026-12-10 19:04, listed present at 00:52, gone at 03:15; the 01:13 run logged "removed 876 stale entries") and a planning session's probe scripts (written 07:30 to 08:10, gone by 15:35; the 13:21 run). Neither was a reboot (`uptime`: 9 days) and neither was ever in git. The status report of 05:05 still says "cause unknown"; its annotation is planned as m12.5 of `docs/planning/2026-12-11_17-01_SUPERB-lineage-view-works-real-shipped-pareto-plan.md`.
+
+- Anything that must outlive a step goes under the gitignored `build/` directory or into the tree, committed in the same step. `/tmp` is for files whose loss costs nothing.
+- `trash` is no safekeeping for `/tmp` files either: the same service purges the aged on-tmpfs trash.
+- A shell that sourced `scripts/go-env.sh` puts its temp files on `TMPDIR=/mnt/buildcache/go-tmp` instead, where this timer cannot reach them. That is the other trap (section above); say which of the two a measurement used.
+- Evidence commands: `systemctl cat tmp-cleanup.timer tmp-cleanup.service` and `journalctl -u tmp-cleanup.service --since yesterday`.
