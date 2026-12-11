@@ -2,6 +2,7 @@ globalThis.Lineage = (() => {
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const UNGROUPED = 'ungrouped';
   const PALETTE = { light: ['#7c8f6f', '#5e7a9b', '#b8915a', '#9c6b50', '#6e6479', '#bfc0c0'], dark: ['#9db08c', '#7f9cc0', '#d4ab72', '#bd8667', '#958aa8', '#bfc0c0'] };
+  let graphSeq = 0;
   const KINDS = { command: 'cmd', event: 'evt', query: 'qry' };
   const unique = (xs) => [...new Set(xs)];
 
@@ -162,7 +163,7 @@ globalThis.Lineage = (() => {
 
   function svg(idx, spec, opt = {}) {
     const { W, H, cols, nodes, edges, bands } = spec;
-    const sid = 'g' + Math.random().toString(36).slice(2, 8);
+    const sid = 'g' + (++graphSeq);
     const out = [`<svg class="graph" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="group" aria-labelledby="${sid}-t"><title id="${sid}-t">${esc(opt.title)}</title>`,
       `<defs><marker id="${sid}-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mk"/></marker><marker id="${sid}-d" viewBox="0 0 10 10" refX="5" refY="9" markerWidth="7" markerHeight="7" orient="0"><path d="M0 0L10 0L5 10z" class="mk"/></marker></defs>`];
     const G = opt.gutter ?? 0;
@@ -416,5 +417,5 @@ ${section('Objects that fold it', e.feeds.length ? table(['Object', 'Domain', 'Q
 <p class="nav-h">Catalog</p><a href="#/queries" data-nav="queries">Queries<span class="n">${idx.queries.length}</span></a><a href="#/events" data-nav="events">Events<span class="n">${idx.events.length}</span></a><a href="#/commands" data-nav="commands">Commands<span class="n">${idx.commands.length}</span></a><a href="#/objects" data-nav="objects">Objects<span class="n">${idx.objects.length}</span></a>
 <p class="nav-h">Review</p><a href="#/signals" data-nav="signals">Worth a look<span class="n">${n}</span></a></nav>`;
   }
-  return { buildIndex, views, sidebar, signals, layout, svg };
+  return { buildIndex, views, sidebar, signals, layout, svg, related, highlight };
 })();
