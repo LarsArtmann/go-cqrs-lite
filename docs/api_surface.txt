@@ -3372,6 +3372,7 @@ metaengine/sqliteengine/v4/method JournalReadAll
 metaengine/sqliteengine/v4/method JournalReadAllWithSeq
 metaengine/sqliteengine/v4/method JournalReadFrom
 metaengine/sqliteengine/v4/method JournalReadFromSeq
+metaengine/sqliteengine/v4/method JournalSeqByEventID
 metaengine/sqliteengine/v4/method LogAppend
 metaengine/sqliteengine/v4/method LogTail
 metaengine/sqliteengine/v4/method MapDelete
@@ -3602,6 +3603,9 @@ metaengine/v4/const RoleMigration
 metaengine/v4/const SQLiteNsPerOp
 metaengine/v4/const SampleRTT
 metaengine/v4/const SampleRead
+metaengine/v4/const ShadowCatchingUp
+metaengine/v4/const ShadowReplicating
+metaengine/v4/const ShadowStale
 metaengine/v4/const TraceOpApply
 metaengine/v4/const TraceOpQuery
 metaengine/v4/const TursoGoIVMFixedFromPre
@@ -3870,6 +3874,7 @@ metaengine/v4/func WithSSEMaxBuffer
 metaengine/v4/func WithSSEReconnectAfter
 metaengine/v4/func WithSSEReplayLimit
 metaengine/v4/func WithSSETimeout
+metaengine/v4/func WithShadowReset
 metaengine/v4/func WithSharedCollection
 metaengine/v4/func WithSlowQueryLog
 metaengine/v4/func WithSort
@@ -4021,6 +4026,7 @@ metaengine/v4/method ApplyRecord
 metaengine/v4/method Avg
 metaengine/v4/method Backfill
 metaengine/v4/method BackfillPlannedTables
+metaengine/v4/method BeginShadowCatchUp
 metaengine/v4/method CapGroupCol
 metaengine/v4/method CapGroupRows
 metaengine/v4/method CapOrderBy
@@ -4054,6 +4060,7 @@ metaengine/v4/method Distinct
 metaengine/v4/method Do
 metaengine/v4/method Doctor
 metaengine/v4/method DotGraph
+metaengine/v4/method DrainShadows
 metaengine/v4/method EffectiveNetworkRTT
 metaengine/v4/method EffectiveReplicationLag
 metaengine/v4/method Encode
@@ -4194,6 +4201,7 @@ metaengine/v4/method RenewLease
 metaengine/v4/method Replan
 metaengine/v4/method ReplanLayout
 metaengine/v4/method Replay
+metaengine/v4/method ReplayShadow
 metaengine/v4/method ReplicationMode
 metaengine/v4/method ReplicationStatus
 metaengine/v4/method Report
@@ -4201,6 +4209,8 @@ metaengine/v4/method ReportSample
 metaengine/v4/method Reset
 metaengine/v4/method ResetEngine
 metaengine/v4/method Resolve
+metaengine/v4/method ResumeShadow
+metaengine/v4/method ResumeShadowWhenCaughtUp
 metaengine/v4/method RunInTx
 metaengine/v4/method Sample
 metaengine/v4/method Scan
@@ -4410,6 +4420,8 @@ metaengine/v4/type Replication
 metaengine/v4/type SSEOption
 metaengine/v4/type SampleKind
 metaengine/v4/type ScanOption
+metaengine/v4/type ShadowCatchUpOption
+metaengine/v4/type ShadowState
 metaengine/v4/type SortColumn
 metaengine/v4/type StorageLayout
 metaengine/v4/type StoreHooks
@@ -4436,7 +4448,11 @@ metaengine/v4/var ErrNotFound
 metaengine/v4/var ErrPlannedColumnTypeMismatch
 metaengine/v4/var ErrPoisoned
 metaengine/v4/var ErrScanTruncated
+metaengine/v4/var ErrShadowCatchUpUnsupported
+metaengine/v4/var ErrShadowNotSuspended
+metaengine/v4/var ErrShadowUnknown
 metaengine/v4/var ErrUnknownDriver
+metaengine/v4/var ErrUnknownEngine
 metaengine/v4/var ErrUnknownFoldKind
 metaengine/v4/var ErrUnsupportedADT
 metaengine/v4/var ErrUnsupportedCellVersioning
