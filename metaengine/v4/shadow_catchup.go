@@ -110,7 +110,9 @@ func (s *Store) BeginShadowCatchUp(
 	}
 
 	if cfg.reset {
-		if err := eng.(EngineResetter).ResetEngine(ctx); err != nil { //nolint:forcetypeassert // capability checked under the lock above
+		if err := eng.(EngineResetter).ResetEngine(
+			ctx,
+		); err != nil { //nolint:forcetypeassert // capability checked under the lock above
 			return fmt.Errorf("metaengine.BeginShadowCatchUp(%s): reset: %w", name, err)
 		}
 	}
