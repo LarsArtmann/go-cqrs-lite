@@ -199,9 +199,270 @@ answer (a) to be "keycodec only" (then M13, M14 are dropped) or "keycodec plus
 planner". M02 needs answer (c). M03's comment fix and M06 run under the
 default of answer (b).
 
-<!-- FINE-PART-1 -->
+## 4. Fine breakdown: tasks of at most 12 minutes each
 
-<!-- FINE-PART-2 -->
+**207 tasks, 2,315 minutes**, same order as section 3. `Dep` names the row or
+the medium task a row needs first; `-` means none. The pareto skill's cap of
+150 fine tasks cannot hold under the owner's 12-minute rule (2,315 ÷ 12 = 193
+rows is the floor), so the owner's two constraints win. Every row ends in
+something checkable: a file, a command, a return code.
+
+### W0: unblock (M00, M01, M02), 220 minutes
+
+| ID     | Task                                                                                                                                                                                                                                      | Min | Dep      |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --- | -------- |
+| m00.1  | Preconditions: `git status --short benchkit/v4` and `git log -3 -- benchkit/v4/usage.go benchkit/v4/usage_unix_test.go` show that nobody is mid-edit; baseline `cd benchkit/v4 && source ../../scripts/go-env.sh && GOWORK=off go vet ./...` returns rc=1 and names both declarations. If another session is mid-edit: stop M00 and leave a note | 12  | -        |
+| m00.2  | Rename the test helper at `usage_unix_test.go:117` to `mustVmHWMKB`; it calls the production parser, fails on `!ok`, returns `int64(bytes / 1024)`                                                                                          | 12  | m00.1    |
+| m00.3  | Update the call at `usage_unix_test.go:61`; format the file                                                                                                                                                                               | 9   | m00.2    |
+| m00.4  | `GOWORK=off go vet ./...` rc=0 and `GOWORK=off go test -short -count=1 .` rc=0 in `benchkit/v4`; record both return codes                                                                                                                  | 12  | m00.3    |
+| m01.1  | `docs-gates freshness . --dump-items <04:53 report>` into `build/`; the 39 rows are the checklist                                                                                                                                           | 10  | -        |
+| m01.2  | `docs-gates freshness . --pre-flight`; record rc and every refused wording                                                                                                                                                                 | 11  | m01.1    |
+| m01.3  | Map each of the 39 rows: own TODO row, or "routed to plan Mxx"; write the mapping into section 11                                                                                                                                           | 12  | m01.2    |
+| m01.4  | Re-read the decision table in `TODO_LIST.md` (D50 sits at line 77); confirm D51 is free; write the D51 row with the three questions, their defaults and the tasks each one gates                                                            | 12  | -        |
+| m01.5  | Write the plan pointer row; annotate T14 (`TODO_LIST.md:2814`) and A9 (`TODO_LIST.md:611`) with the plan's task ids                                                                                                                         | 12  | m01.3, m01.4 |
+| m01.6  | `docs-gates freshness . --land-parity`; `--explain-item` on one new row; reword until green                                                                                                                                                 | 12  | m01.5    |
+| m01.7  | `git diff --stat TODO_LIST.md`: only the intended rows moved (another session edits this file)                                                                                                                                              | 6   | m01.6    |
+| m02.1  | `--dump-items` for the 05:05 and the 18:57 report; expect 19 and 23 rows                                                                                                                                                                    | 10  | M01      |
+| m02.2  | `--pre-flight` on the current tree; note the anchor tokens it names                                                                                                                                                                         | 8   | m02.1    |
+| m02.3  | Classify the 05:05 rows: own row, routed to an existing row, not this plan's to judge                                                                                                                                                       | 12  | m02.2    |
+| m02.4  | Classify the 18:57 rows the same way                                                                                                                                                                                                       | 12  | m02.3    |
+| m02.5  | Rows already done in code: tick with done-at evidence (`git log -S`, a test name)                                                                                                                                                           | 12  | m02.4    |
+| m02.6  | Write the TODO rows for the 05:05 items that need one                                                                                                                                                                                      | 12  | m02.5    |
+| m02.7  | Write the TODO rows for the 18:57 items that need one                                                                                                                                                                                      | 12  | m02.6    |
+| m02.8  | `--land-parity`; `--explain-item` for one row per report                                                                                                                                                                                   | 12  | m02.7    |
+| m02.9  | `docs-gates freshness .`: record rc and the remaining count (`--audit-all` is M23)                                                                                                                                                          | 10  | m02.8    |
+
+### W1: Go only (M03), 90 minutes
+
+| ID    | Task                                                                                                                                                                                   | Min | Dep   |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --- | ----- |
+| m03.1 | Read `key_lt` and `joinSegs_lt` in the spike; read `adversarialSegment` (`v2_law_test.go:22`) and the three `rapid` laws (lines 127, 147, 166); write the theorem's premise as the test's doc comment | 12  | -     |
+| m03.2 | New file `metaengine/v4/keycodec/v2_order_test.go`: `TestEscapePreservesOrder`, a fixed table over 0x00, 0x01, 0x02, 0x30, 0x31, 0x7F, 0xFF, the empty segment and prefix pairs            | 12  | m03.1 |
+| m03.3 | Its `rapid` form: random pairs from `adversarialSegment`; `Escape(a)` compares against `Escape(b)` exactly as `a` compares against `b`                                                   | 12  | m03.2 |
+| m03.4 | `TestMapKeyV2PreservesTupleOrder`: fixed table over (collection, key) pairs, including the v1 collision pair                                                                             | 12  | m03.3 |
+| m03.5 | Its `rapid` form over pairs of tuples                                                                                                                                                   | 12  | m03.4 |
+| m03.6 | `cd metaengine/v4 && source ../../scripts/go-env.sh && GOWORK=off go test -count=1 ./keycodec/`: green; mutation: invert one expectation, see red, restore                                | 12  | m03.5 |
+| m03.7 | Rewrite `escape.go:15-18` to the true statement (order is preserved: 0x00 becomes `01 30`, 0x01 becomes `01 31`, a monotone prefix code); keep the conservative rule; cite the two tests; reword `v2_law_test.go:145` to say the test samples | 12  | m03.6 |
+| m03.8 | `GOWORK=off go vet ./...` rc=0; the whole keycodec package green; record both                                                                                                             | 6   | m03.7 |
+
+### W2: the spec loop (M04, M05, M06), 280 minutes
+
+| ID    | Task                                                                                                                                                                                   | Min | Dep   |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --- | ----- |
+| m04.1 | Confirm D51 (a) is not "no" (the TODO row or an owner message); `rg -n -e elan -e lean4 -e leanPackages flake.nix`: what the dev shell carries today                                      | 10  | M01   |
+| m04.2 | `git mv docs/status/lean-keycodec-laws-spike-2026-12-11.lean spec/lean/KeyCodec.lean`; `sha256sum` still `87602edb…f75c3`                                                               | 10  | m04.1 |
+| m04.3 | `lake help` from the store output: confirm the lakefile keys (`lean_lib`, `lean_exe`, `root`) on 4.35.0                                                                                  | 12  | m04.2 |
+| m04.4 | Write `spec/lean/lakefile.toml`: name, one `lean_lib`, one `lean_exe` named `oracle`; no dependencies; no `lean-toolchain` file                                                          | 12  | m04.3 |
+| m04.5 | `lake build` in `spec/lean`: builds with no error and no warning                                                                                                                         | 12  | m04.4 |
+| m04.6 | `.gitignore`: add `.lake/`; `git status` shows no build output                                                                                                                           | 8   | m04.5 |
+| m04.7 | `flake.nix` dev shell: add `pkgs.lean4` from the locked nixpkgs, no `elan`; `nix develop -c lean --version` prints 4.35.0                                                                 | 12  | m04.6 |
+| m04.8 | Write `spec/lean/README.md`: what it proves, what it does not, the gate command, the kill criterion, the vector contract                                                                  | 12  | m04.7 |
+| m04.9 | Repair the moved-file link in the 04:53 report with a dated note; `bash scripts/check-doc-links.sh`; `nix fmt`, then `git status` shows only the intended files                             | 12  | m04.8 |
+| m05.1 | `spec/lean/Oracle.lean`: `axioms` mode prints one `{"theorem": …, "axioms": […]}` object per required name through `Lean.Json`                                                            | 12  | M04   |
+| m05.2 | The oracle exits 1 and names the first missing theorem                                                                                                                                   | 12  | m05.1 |
+| m05.3 | `lake exe oracle axioms` on the pristine spec: six objects, each `[propext, Quot.sound]`                                                                                                  | 6   | m05.2 |
+| m05.4 | `scripts/check-laws.sh`: build, run the oracle, a `jq` filter for any axiom outside {`propext`, `Quot.sound`}; fail with theorem and axiom                                                 | 12  | m05.3 |
+| m05.5 | Flake app `check-laws` with `mkApp`, beside `check-cycles` (`flake.nix:1824`); `nix run .#check-laws` rc=0; wall time recorded                                                            | 12  | m05.4 |
+| m05.6 | `--self-test`: a planted `sorry` fails; a renamed theorem fails as missing; the pristine copy passes                                                                                      | 12  | m05.5 |
+| m05.7 | Mutation-test the self-test: disable the axiom filter, the self-test must go red; restore                                                                                                 | 12  | m05.6 |
+| m05.8 | `lake check` once in `spec/lean`: record rc, time and the verdict (in or out of the gate) in the README                                                                                   | 12  | m05.7 |
+| m06.1 | Read the A9 row (`TODO_LIST.md:611`) and the design docs it cites; note every place that assumes segment byte order is not preserved                                                      | 12  | -     |
+| m06.2 | `rg -l -e UserKeyBytes -e keyset -e cursor metaengine -g '*.go'`: where cursors and sort orders are built                                                                                 | 12  | m06.1 |
+| m06.3 | Read two cursor builders (sqlite and one LSM engine); note the key parts and the tiebreak they use                                                                                         | 12  | m06.2 |
+| m06.4 | Read the sqlite tiebreak entry at `CHANGELOG.md:666`: which premise it violated                                                                                                            | 12  | m06.3 |
+| m06.5 | Write the verdict: sort orders on v2 keys yes or no; keyset cursors on v2 keys yes or no; each with its precondition                                                                       | 12  | m06.4 |
+| m06.6 | List what a v2-riding cursor still needs (seq tail, a total order, prefix-scan compatibility)                                                                                              | 12  | m06.5 |
+| m06.7 | Write the verdict into the A9 row and into section 11                                                                                                                                     | 12  | m06.6 |
+| m06.8 | Follow-up TODO row with file anchors, or "no row" recorded                                                                                                                                | 6   | m06.7 |
+
+### W3: tie the model to the code (M07, M08), 180 minutes
+
+| ID    | Task                                                                                                                                                                                   | Min | Dep   |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --- | ----- |
+| m07.1 | Fix the vector JSON shape in `spec/lean/README.md`: fields, bytes as decimal ints, case names                                                                                            | 10  | M05   |
+| m07.2 | `Oracle.lean`: enumerate the byte alphabet {0x00, 0x01, 0x02, 0x30, 0x31, 0x7F, 0xFF} to depth 3 (400 segments)                                                                          | 12  | m07.1 |
+| m07.3 | Emit per-segment cases: the `escape` output, and `key [collection, key]` for pairs                                                                                                       | 12  | m07.2 |
+| m07.4 | Emit order pairs: adjacent pairs plus a deterministic stride, each with the expected sign                                                                                                 | 12  | m07.3 |
+| m07.5 | Emit the v1 collision pair and its two distinct v2 keys as named cases                                                                                                                    | 12  | m07.4 |
+| m07.6 | `lake exe oracle vectors` into `metaengine/v4/keycodec/testdata/lean_keycodec_vectors.json`; run twice, `cmp`: identical; size under 1 MB                                                 | 12  | m07.5 |
+| m07.7 | Hand-check five vectors, among them `MapKeyV2("a", "\x00b")` = `[109, 50, 0, 97, 0, 1, 48, 98]`                                                                                           | 10  | m07.6 |
+| m07.8 | `nix run .#check-laws` rc=0; every theorem the vectors rely on is on the required list                                                                                                    | 10  | m07.7 |
+| m08.1 | `metaengine/v4/keycodec/lean_vectors_test.go`: decode the JSON, bytes from decimal ints                                                                                                   | 12  | M07   |
+| m08.2 | `TestLeanVectorsEscape`: for every case `Escape(in)` equals `escaped` and `Unescape(escaped)` equals `in`                                                                                 | 12  | m08.1 |
+| m08.3 | `TestLeanVectorsKey`: `MapKeyV2` bytes equal the vector; `TestLeanVectorsOrder`: the `bytes.Compare` sign equals the vector's sign                                                        | 12  | m08.2 |
+| m08.4 | Run with `-v`, count the cases; mutation: flip one byte in the JSON, the test fails naming the case; restore                                                                               | 12  | m08.3 |
+| m08.5 | `check-laws.sh --vectors`: regenerate into a temp file and `diff` against the committed file                                                                                              | 12  | m08.4 |
+| m08.6 | Self-test leg: a planted oracle change makes `--vectors` fail                                                                                                                             | 12  | m08.5 |
+| m08.7 | `GOWORK=off go vet ./...` rc=0 in metaengine/v4; `nix run .#check-test-sleeps`: no new finding                                                                                            | 12  | m08.6 |
+| m08.8 | `nix run .#check-file-size` and `.#check-untested-exports`: green (no new export)                                                                                                         | 6   | m08.7 |
+
+### W4: widen and document (M09, M10, M11, M12), 335 minutes
+
+| ID    | Task                                                                                                                                                                                   | Min | Dep           |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --- | ------------- |
+| m09.1 | Quiet-box timing: `nix run .#quiet-window-run -- nix run .#check-laws`, three runs; record the median                                                                                    | 12  | M05, M08      |
+| m09.2 | Same for `--vectors` and for `--self-test`                                                                                                                                              | 12  | m09.1         |
+| m09.3 | Budget = 3 × median + 60 s floor; `rg -n -e check-cycles -e check-nix-hashes .github/workflows`: how `ci.yml` runs a script gate                                                          | 12  | m09.2         |
+| m09.4 | Add the `check-laws` job in that shape: nix shell, `.lake/` cached, `nix run .#check-laws --vectors`                                                                                      | 12  | m09.3         |
+| m09.5 | "No network at test time": prove it locally where a network namespace is available; otherwise record the fetch-free proof (dependency-free lakefile, nix-store inputs) and say which was done | 12  | m09.4         |
+| m09.6 | Workflow lint (`actionlint` if the repo has it, else a YAML parse); `rg` whether `gates-rollup.yml` lists the gates and add the job there if so                                          | 12  | m09.5         |
+| m09.7 | `nix fmt`; `git status` shows only the workflow files                                                                                                                                     | 10  | m09.6         |
+| m09.8 | First CI run after the next push: record duration and cache hit; if the session may not push, record "job added, first run pending"                                                        | 12  | m09.7         |
+| m09.9 | Decision with numbers: `check-laws` into `#verify`, yes or no; record in section 11                                                                                                       | 6   | m09.8         |
+| m10.1 | Read the four seq-suffixed builders in `v2.go` and the string form; write each as a Lean definition with the same parts in the same order                                                  | 12  | M05           |
+| m10.2 | `formatSeq`: 20-wide zero padding; theorem: the width is 20 below 10^20                                                                                                                   | 12  | m10.1         |
+| m10.3 | Theorem: injective in (segments, seq) under the bound                                                                                                                                     | 12  | m10.2         |
+| m10.4 | Theorem: fixed segments, `seq₁ ≤ seq₂` if and only if `key₁ ≤ key₂`, under the bound                                                                                                       | 12  | m10.3         |
+| m10.5 | Counterexample: a negative counter under `%020d` does not sort numerically; a Go test pins that behaviour                                                                                 | 12  | m10.4         |
+| m10.6 | `#print axioms` on the new theorems: allow-list only; add them to the required list                                                                                                        | 12  | m10.5         |
+| m10.7 | Oracle: vectors for the four families (escape and seq cases; seq 0, 1 and 10^20 minus 1)                                                                                                  | 12  | m10.6         |
+| m10.8 | Go: extend `lean_vectors_test.go` to the seq families; green                                                                                                                              | 12  | m10.7, M08    |
+| m10.9 | `nix run .#check-laws --vectors` green; mutation: change one seq digit, red; restore                                                                                                       | 4   | m10.8         |
+| m11.1 | List the eleven v2 family tags from `v2.go` with source lines; `tags` as a Lean list; a `decide` proof that no tag is a prefix of another                                                   | 12  | M04           |
+| m11.2 | `#print axioms`: allow-list only; note `maxRecDepth` if it had to be raised                                                                                                                | 9   | m11.1         |
+| m11.3 | Go table test: every ordered pair of distinct tags, neither is a prefix of the other; keycodec tests green; `go vet`                                                                      | 12  | m11.2         |
+| m11.4 | README law table row; required list; `nix run .#check-laws` green                                                                                                                         | 12  | m11.3         |
+| m12.1 | `nix run .#check-adr-numbering` (0172 free); read ADR 0171 for the house shape                                                                                                            | 12  | M03, M06, M08 |
+| m12.2 | ADR 0172: context, decision, the honesty line (DD5)                                                                                                                                       | 12  | m12.1         |
+| m12.3 | ADR 0172: toolchain rules (H4), the gate, the kill criterion (H14), out of scope, consequences                                                                                             | 12  | m12.2         |
+| m12.4 | ADR README index row (title equals the H1); `check-adr-numbering` after: green                                                                                                             | 10  | m12.3         |
+| m12.5 | AGENTS.md: one Internal Contracts bullet (proves, does not, gate, kill criterion) and one Quick Reference row                                                                              | 12  | m12.4         |
+| m12.6 | `docs/agents/module-map.md`: one line, `spec/lean/` is not a Go module                                                                                                                     | 8   | m12.5         |
+| m12.7 | FEATURES.md row; CHANGELOG `[Unreleased]` Added row; `bash scripts/check-changelog-symbols.sh`                                                                                             | 12  | m12.6         |
+| m12.8 | `cd cmd/doc-check/v4 && source ../../scripts/go-env.sh && GOWORK=off go run . ../../../AGENTS.md`: zero warnings; `bash scripts/check-doc-links.sh`                                        | 12  | m12.7         |
+
+### W5: the planner, T14 (M13a, M13b, M13c, M14), 360 minutes
+
+| ID      | Task                                                                                                                                                                                   | Min | Dep   |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --- | ----- |
+| m13a.1  | Kill check, time-boxed: find the smallest real `metaengine.Store` configuration whose routing a small model can match; none found: record "documentation-only" in the T14 row and stop M13 and M14 | 12  | M05   |
+| m13a.2  | Read `TODO_LIST.md:2814`; list what T14 asks of a reference model                                                                                                                       | 8   | m13a.1 |
+| m13a.3  | Read `metaengine/v4/engine_health.go:243-270` and `metaengine/v4/runtime_backend.go:302-309`; write each property as an English sentence                                                   | 12  | m13a.2 |
+| m13a.4  | Read `metaengine/v4/roles.go:78` and the capability check in `routableLocked`; list the inputs                                                                                             | 12  | m13a.3 |
+| m13a.5  | Abstraction premise: which planner inputs the model ignores (calibration, hysteresis, folds, vector paths); write it down                                                                 | 8   | m13a.4 |
+| m13a.6  | `spec/lean/Planner/Model.lean`: `Engine`, `Role`, `Cost` (abstract, ordered, DD6), `quarantined`                                                                                           | 12  | m13a.5 |
+| m13a.7  | `eligible`: role fits, not quarantined, supports the ADT                                                                                                                                 | 12  | m13a.6 |
+| m13a.8  | `plan`: the least-cost eligible engine; ties go to the smallest index                                                                                                                      | 12  | m13a.7 |
+| m13a.9  | `#eval` on three engine sets (their outputs are the first expected plans); `lake build` clean; `check-laws` green                                                                         | 12  | m13a.8 |
+| m13b.1  | State L1: the plan never names a quarantined or shadow engine; fix the model where `eligible` leaks                                                                                        | 12  | M13a  |
+| m13b.2  | Prove L1 by induction over the candidate list                                                                                                                                             | 12  | m13b.1 |
+| m13b.3  | Define `reroute`: the plan after one engine is marked quarantined                                                                                                                         | 12  | m13b.2 |
+| m13b.4  | State and prove L2: a reroute target is one the planner could pick (`engine_health.go:243-249`)                                                                                             | 12  | m13b.3 |
+| m13b.5  | State and prove L3: read reroute and fold-write reroute agree (`runtime_backend.go:302-309`)                                                                                                | 12  | m13b.4 |
+| m13b.6  | Helper lemmas: the minimum of a filtered list is in the list; a smaller eligible set shrinks the result set                                                                                 | 12  | m13b.5 |
+| m13b.7  | `#print axioms` for L1 to L3; add them to the required list; `check-laws` green                                                                                                           | 12  | m13b.6 |
+| m13b.8  | README: each law beside its English sentence and its code anchor                                                                                                                          | 12  | m13b.7 |
+| m13b.9  | Every law not provable as stated: record the gap as a finding (model wrong or code wrong) in section 11                                                                                    | 4   | m13b.8 |
+| m13c.1  | Read the tie rule and `WithRoutingHysteresis` and `WithRoutingMinDelta`; write L4 and L5 as English                                                                                          | 12  | M13b  |
+| m13c.2  | State and prove L4: the plan depends on the engine set, not on the list order                                                                                                              | 12  | m13c.1 |
+| m13c.3  | Model the hysteresis switch with `delta : Cost`; state and prove L5a: no switch inside the band                                                                                            | 12  | m13c.2 |
+| m13c.4  | State and prove L5b: the challenger wins beyond the band, if the code says so                                                                                                              | 12  | m13c.3 |
+| m13c.5  | Cost-type note (DD6) with the Float probe result; axioms; required list; `check-laws` green                                                                                                 | 12  | m13c.4 |
+| m14.1   | Go harness: build the `metaengine.Store` from the kill check with test engines and declared costs                                                                                            | 12  | M13c  |
+| m14.2   | Pin one fixed routing case through the public read for "which engine serves this query" (plan or explain API)                                                                               | 12  | m14.1 |
+| m14.3   | Oracle `planner` mode: engine sets and expected plans as JSON                                                                                                                              | 12  | m14.2 |
+| m14.4   | Commit the planner vectors; run twice, `cmp`: identical                                                                                                                                   | 8   | m14.3 |
+| m14.5   | Go table test: the committed planner vectors, real planner equals the model                                                                                                                | 12  | m14.4, M08 |
+| m14.6   | `rapid` generator for engine sets inside the abstraction premise                                                                                                                           | 12  | m14.5 |
+| m14.7   | `rapid` law "plan equals model": a fixed seed first, then the default                                                                                                                      | 12  | m14.6 |
+| m14.8   | Mutation: make the model prefer a quarantined engine, the Go test fails; restore                                                                                                            | 8   | m14.7 |
+| m14.9   | Reword `TODO_LIST.md:2814`; record every mismatch the `rapid` run found as a finding with a reproducer                                                                                        | 12  | m14.8 |
+
+### W6: cheap laws (M15, M16), 180 minutes
+
+| ID    | Task                                                                                                                                                                                   | Min | Dep   |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --- | ----- |
+| m15.1 | `spec/lean/Laws/Snapshot.lean`: `foldl` over events; the snapshot at version v is the fold of the first v events                                                                           | 12  | M05   |
+| m15.2 | Theorem: folding the prefix and then the suffix equals folding the whole list                                                                                                            | 12  | m15.1 |
+| m15.3 | Check the version boundary against the Go `Apply` loop (a snapshot at v carries v events); align the statement                                                                            | 12  | m15.2 |
+| m15.4 | `Laws/Upcaster.lean`: composition; theorem: `u₁₂ ∘ u₂₃ = u₁₃`                                                                                                                               | 12  | m15.3 |
+| m15.5 | Read the Go upcaster chain builder (composition order); align the theorem                                                                                                                 | 12  | m15.4 |
+| m15.6 | `Laws/Envelope.lean`: theorem: `unwrap (wrap payload codec) = (payload, codec)`                                                                                                          | 12  | m15.5 |
+| m15.7 | Read ADR-0044 and the Go `WrapEncode` and `UnwrapDecode`; note where the premise is stronger than the code                                                                                 | 12  | m15.6 |
+| m15.8 | Axioms; required list; `check-laws`; README law rows with anchors                                                                                                                         | 6   | m15.7 |
+| m16.1 | Read `adttest.RunPaginationConformance` (`metaengine/v4/adttest/pagination_conformance.go:133`) and the cursor encoding; write the premise as English                                      | 12  | M05   |
+| m16.2 | `Laws/Pagination.lean`: the dataset as a strictly sorted list (total order, distinct keys)                                                                                                | 12  | m16.1 |
+| m16.3 | `page`: the first n rows strictly after the cursor key                                                                                                                                     | 12  | m16.2 |
+| m16.4 | `stitch`: state the theorem: pages up to the first short page cover the suffix exactly once                                                                                                | 12  | m16.3 |
+| m16.5 | Prove the theorem                                                                                                                                                                         | 12  | m16.4 |
+| m16.6 | Corollary: no duplicates; counterexample: a key that is not total breaks it                                                                                                                | 12  | m16.5 |
+| m16.7 | Relate to the sqlite tiebreak bug (`CHANGELOG.md:666`): which premise failed                                                                                                               | 12  | m16.6 |
+| m16.8 | Axioms; required list; `check-laws`; README row; one-line cross-reference in the Go conformance test's doc comment                                                                          | 6   | m16.7 |
+
+### W7: state machines (M17, M18, M19), 250 minutes
+
+| ID    | Task                                                                                                                                                                                   | Min | Dep   |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --- | ----- |
+| m17.1 | Read the "Idempotent Receiver" contract (`docs/DOMAIN_LANGUAGE.md`) and the shared contract tests; list the operations and their returns                                                   | 12  | M05   |
+| m17.2 | `Laws/Idempotency.lean`: state (key to expiry), `Op`, `step`                                                                                                                               | 12  | m17.1 |
+| m17.3 | Traces and `run`; `#eval` on three traces as a sanity check                                                                                                                                | 12  | m17.2 |
+| m17.4 | I1: at most one success per key before a tick passes; state it                                                                                                                              | 12  | m17.3 |
+| m17.5 | Prove I1 by induction                                                                                                                                                                     | 12  | m17.4 |
+| m17.6 | I2 and I3: `Seen` is true after a record until expiry; `Record` never extends; state both                                                                                                   | 12  | m17.5 |
+| m17.7 | Prove I2                                                                                                                                                                                  | 12  | m17.6 |
+| m17.8 | Prove I3                                                                                                                                                                                  | 12  | m17.7 |
+| m17.9 | Bounded `decide` over traces of length at most 5 as a cross-check (note `maxRecDepth`); axioms; required list; `check-laws`; README row                                                      | 4   | m17.8 |
+| m18.1 | Read ADR-0114 and the `listing.StatusMiddleware` transitions; write the state table                                                                                                         | 12  | M05   |
+| m18.2 | `Laws/Tombstone.lean`: state, events, `step`; theorem: delete is idempotent and rebirth restores; prove                                                                                    | 12  | m18.1 |
+| m18.3 | Bounded `decide` over traces of length at most 6 as a smoke test                                                                                                                            | 12  | m18.2 |
+| m18.4 | Read the `commandlifecycle` rejection partition (`DefaultRejectionFamilies`, `WithRejectionFamilies`); `Laws/CommandLifecycle.lean`: theorem, a rejection is never dead-lettered; prove     | 12  | m18.3 |
+| m18.5 | Axioms; required list; `check-laws`; README rows                                                                                                                                           | 12  | m18.4 |
+| m19.1 | Read ADR-0137 and `engine_health.go`: qualifying families, threshold, reset rule, reactivation inputs                                                                                       | 12  | M05   |
+| m19.2 | `Laws/Quarantine.lean`: streak, state, events (failure family, success, probe ok, reactivate, timeout), `step`                                                                               | 12  | m19.1 |
+| m19.3 | `#eval` the ADR's scenarios                                                                                                                                                               | 8   | m19.2 |
+| m19.4 | Q1: a non-qualifying failure leaves the streak unchanged; state and prove                                                                                                                   | 12  | m19.3 |
+| m19.5 | Q2: quarantine only after N consecutive qualifying failures; state it                                                                                                                       | 12  | m19.4 |
+| m19.6 | Prove Q2 by induction on the trace                                                                                                                                                        | 12  | m19.5 |
+| m19.7 | Q3: a quarantined engine stays quarantined under failures and timeouts; state and prove                                                                                                     | 12  | m19.6 |
+| m19.8 | Axioms; required list; `check-laws`; README row                                                                                                                                            | 10  | m19.7 |
+
+### W8: desk-check and index (M20, M21), 165 minutes
+
+| ID    | Task                                                                                                                                                                                   | Min | Dep   |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --- | ----- |
+| m20.1 | Read the `Record.Payload` and `StreamRef` definitions in core/v5                                                                                                                           | 10  | -     |
+| m20.2 | Enumerate payload states: data empty or not, encoding unknown, json or cbor, wrapped or not; mark the legal ones per ADR-0166                                                              | 12  | m20.1 |
+| m20.3 | Find every constructor and bridge that builds a `Payload`; which illegal states can each produce                                                                                             | 12  | m20.2 |
+| m20.4 | Decide per illegal state: unrepresentable, rejected at the boundary, tolerated; with file and line                                                                                           | 12  | m20.3 |
+| m20.5 | Same for `StreamRef`: the zero value is not a stream member; which fields can disagree                                                                                                       | 12  | m20.4 |
+| m20.6 | Where a state is a finite enum: a `decide` fact; otherwise record why it is skipped                                                                                                         | 12  | m20.5 |
+| m20.7 | Write the table as a dated note in the type-finalization plan's addendum (`docs/planning/2026-11-19_20-52_SUPERB-v5-core-type-finalization-pareto-plan.md`); never rewrite that plan        | 12  | m20.6 |
+| m20.8 | One TODO row per state that needs a guard before T26, with anchors                                                                                                                          | 8   | m20.7 |
+| m21.1 | `spec/lean/README.md` law table: law, status (proved, sampled, unchecked), file, code anchor; fill the keycodec rows                                                                         | 12  | M10, M11 |
+| m21.2 | Planner rows, with the honest status after M13 and M14                                                                                                                                     | 12  | M14   |
+| m21.3 | Law inventory, pagination and state-machine rows                                                                                                                                           | 12  | M15, M16, M17, M18, M19 |
+| m21.4 | The brainstorm's seven laws: map each to a row or to "unchecked"                                                                                                                            | 8   | m21.3 |
+| m21.5 | Dated banner on the 2026-06-29 brainstorm page (`docs/brainstorming/archive/2026-06-29_twenty-year-bet-laws-of-event-sourcing.html`): edit, do not reformat                                | 12  | m21.4 |
+| m21.6 | ROADMAP rows: the planner-law spec as the follow-up to T14; bounded `decide` smoke tests with the `maxRecDepth` cost                                                                        | 12  | m21.5 |
+| m21.7 | `bash scripts/check-doc-links.sh`; `nix fmt` on the touched markdown                                                                                                                        | 7   | m21.6 |
+
+### W9: hygiene, housekeeping, close-out (M22, M23, M24), 255 minutes
+
+| ID    | Task                                                                                                                                                                                   | Min | Dep   |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --- | ----- |
+| m22.1 | List the single-source research claims and where each is cited (upstream 4.36.0, `grind`, `bv_decide`, `leanPackages` with Mathlib, CSLib contents, a Go bridge)                            | 10  | M12   |
+| m22.2 | Probe on 4.35.0 with ten-line files: `grind`, `bv_decide`, `omega`                                                                                                                         | 12  | m22.1 |
+| m22.3 | Probe `leanPackages` and Mathlib in the locked nixpkgs; upstream's stable version from a local source, with date                                                                            | 12  | m22.2 |
+| m22.4 | CSLib and the Go bridge: "not re-verified, not cited", unless a doc cites them                                                                                                             | 8   | m22.3 |
+| m22.5 | Correct or label every sentence that rests on an unverified claim                                                                                                                          | 12  | m22.4 |
+| m22.6 | Tripwire script: search comments under `metaengine/` for absolute prose ("no single", "never", "cannot", "always"); report-only, with a baseline file and `--self-test`                        | 12  | -     |
+| m22.7 | Run once; triage each finding: fix, cite a test or proof, or write "believed" (H13)                                                                                                         | 9   | m22.6 |
+| m23.1 | `git status --short docs/status`: is another session editing the index or the 18:57 report; `dprint check` on both as the baseline                                                            | 12  | M02   |
+| m23.2 | Fix the 18:57 index row's empty cell by content, not only by padding                                                                                                                        | 12  | m23.1 |
+| m23.3 | `nix fmt` on those two files only; `dprint check` green                                                                                                                                     | 12  | m23.2 |
+| m23.4 | `docs-gates freshness . --audit-all` under a quiet window; capture the output                                                                                                               | 12  | m23.3 |
+| m23.5 | Classify what it names: harvested already, stale (done in code), open                                                                                                                        | 12  | m23.4 |
+| m23.6 | Tick stale items with done-at evidence; write TODO rows for open, unrouted ones                                                                                                             | 12  | m23.5 |
+| m23.7 | `--land-parity`; `docs-gates freshness .`: record rc                                                                                                                                        | 12  | m23.6 |
+| m23.8 | Archive verdict: live reports against 190 unarchived and 75 oldest days; record "no archive needed" or run the archive ritual                                                                | 6   | m23.7 |
+| m24.1 | `nix run .#check-laws --vectors` and `--self-test`: green                                                                                                                                   | 12  | all   |
+| m24.2 | `check-nix-hashes`, `check-adr-numbering`, `check-md-go`, `bash scripts/check-doc-links.sh`: green                                                                                          | 12  | m24.1 |
+| m24.3 | `check-test-sleeps`, `check-test-skips`, `check-untested-exports`: no new finding                                                                                                           | 12  | m24.2 |
+| m24.4 | `check-file-size`, `check-duplication`, `check-package-surface`: green                                                                                                                      | 12  | m24.3 |
+| m24.5 | `check-coverage`: floors hold                                                                                                                                                              | 12  | m24.4 |
+| m24.6 | Changed-set module tests with `GOWORK=off`: metaengine/v4 and benchkit/v4                                                                                                                    | 12  | m24.5 |
+| m24.7 | `nix run .#verify`, once, exclusively (H9): rc=0                                                                                                                                            | 12  | m24.6 |
+| m24.8 | Section 11 row per medium task with evidence; TODO ticks; CHANGELOG rows complete (`check-changelog-symbols.sh`); `docs-gates freshness .` rc=0                                             | 6   | m24.7 |
 
 ## 5. Execution graph (mermaid)
 
