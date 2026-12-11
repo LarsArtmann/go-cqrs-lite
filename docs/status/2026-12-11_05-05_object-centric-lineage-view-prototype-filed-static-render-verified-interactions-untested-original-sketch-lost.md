@@ -22,6 +22,8 @@
 | `git ls-tree -r -l HEAD docs/design/object-centric-app` (05:30)                                                                                                                                                                                                      | 11 files, no binary left in the tree                                                                                                                                                                                                                                                               |
 | `git cat-file -s 69a36fa69:docs/design/object-centric-app/sketch/lineage.png`, `git branch -r --contains 69a36fa69` (05:30)                                                                                                                                          | `3584569` bytes; the commit is on `origin/master`                                                                                                                                                                                                                                                  |
 | Search for the original sketch (05:10): `ls` in `~/projects/.Trash-1000/files`, `~/.local/share/Trash/files`, `~/.local/share/Trash/info`, `/tmp`; `rg --files --hidden --no-ignore -g 'lineage.d2' -g 'lineage.png' ~/projects /tmp`; `find /home/lars -maxdepth 7` | only the files this session generated itself; the original `lineage.d2` (624 bytes) and `lineage.png` (167,809 bytes, both dated 12-10 19:04) were listed present at 00:52 and absent at 03:15                                                                                                     |
+| `docs-gates freshness .` (05:35, after this report existed)                                                                                                                                                                                                          | `DRIFT: 19 unharvested open §f item(s)`; expected until section f is harvested                                                                                                                                                                                                                     |
+| `dprint check docs/status/README.md` on the committed version and on my one-row edit (05:40)                                                                                                                                                                         | `1 not formatted file` for both: the index file is not kept formatter-clean, my row does not change that                                                                                                                                                                                           |
 | Read: `scripts/check-file-size.sh:30-33`, `src/core.js:9`, `src/core.js:395`, `src/app.js:28`, `src/app.js:110`                                                                                                                                                      | cited below where a defect rests on reading, not on a run                                                                                                                                                                                                                                          |
 
 **NOT verified here:**
@@ -29,7 +31,8 @@
 - **No interaction was ever executed.** Not one click, hover, key press, filter or theme switch. Only `--screenshot` was used. This was attemptable (Chrome's DevTools protocol over Node's built-in WebSocket, or Playwright) and was not attempted.
 - **Never looked at:** the query page (a screenshot was taken twice and never opened), the four list pages (one screenshot taken, not opened), the not-found page, five of six domain pages (`identity` with 10 commands and 10 events, `projects`, `notifications`, `billing`, `ungrouped`), the object pages of the cross-domain objects (`task_activity`, `audit_trail`), any list or object page at phone width.
 - Firefox and Safari, web fonts offline (fallback metrics against the estimated text widths), the file without JavaScript, print.
-- `nix run .#verify`, `#verify-fast`, CI, `docs-gates freshness` (not run on this report either).
+- `nix run .#verify`, `#verify-fast`, CI.
+- The exit code of `docs-gates freshness .`: its output was read through `tail`, which hides the status. Its verdict is in the scope line.
 - Any catalog other than the hand-authored sample. A catalog with two services was never fed to the build.
 - Why the original sketch vanished. The search above is all that was tried.
 - That the sample catalog passes `catalog.Validate`: remembered from the interrupted session, not re-run.
@@ -76,7 +79,7 @@
 ## c) NOT STARTED
 
 1. **Interaction test in a real browser.** Not attempted (see scope line). Priority: highest, it decides whether the "polished" claim holds.
-2. **Harvest of this report's section f** into `TODO_LIST.md` and `ROADMAP.md` (docs-health HARVEST). Deliberately not done: waiting for instructions. Until then `docs-gates freshness` will count every section f row as unharvested.
+2. **Harvest of this report's section f** into `TODO_LIST.md` and `ROADMAP.md` (docs-health HARVEST). Deliberately not done: waiting for instructions. `docs-gates freshness .` already reports `DRIFT: 19 unharvested open §f item(s)` for this report (scope line).
 3. **The Celonis comparison.** Not started: the page could not be fetched and the agent was not re-dispatched on another provider.
 4. **A real catalog.** The build has only ever seen the sample.
 5. **A shipped home.** Today it is a file under `docs/design/`. A docserver page on live catalog data (external asset files, CSP without inline scripts) is the step that would make it permanent in practice.
@@ -114,7 +117,8 @@
 8. **Re-dispatch a failed background agent** on another provider or model, as the global agent file prescribes, instead of continuing from memory. The Celonis lookup failed at the start of the session and was left failed.
 9. **Make the build reproducible** (a counter instead of `Math.random`), then a one-line gate can prove `index.html` matches its sources.
 10. **Name the thing once.** The folder is `object-centric-app`, the page title is `Lineage`, the parent spike is the `dashboard`. Pick one and rename.
-11. **Say "static render verified, interaction untested" in the first line of a hand-out**, not in a bullet at the end. My closing message led with "Filed and verified".
+11. **Never run a formatter over a shared index file.** `dprint fmt docs/status/README.md` re-padded all 257 existing rows because the committed file is not formatter-clean. I rebuilt it from `HEAD` plus my one row; the diff is one line again. The committed file is still not formatter-clean, as before.
+12. **Say "static render verified, interaction untested" in the first line of a hand-out**, not in a bullet at the end. My closing message led with "Filed and verified".
 
 ## f) Next tasks (42, ranked)
 
@@ -173,7 +177,7 @@ Items 1 to 25 are actionable now. Items 26 to 42 are a brainstorm and belong in 
 
 ## Noticed, not acted on
 
-- `docs/status/` holds 114 live reports; the link check asks for finished ones to be archived.
+- `docs/status/` holds 114 live reports; the link check asks for finished ones to be archived. Its `README.md` index fails `dprint check` at `HEAD`.
 - The toolchain in this shell is `go1.27.4`; AGENTS.md names `go1.27.3`.
 - `nix run .#check-md-go` printed `compliance record failed (non-fatal)` and then passed.
 - `CHANGELOG.md` and an untracked `docs/status/lean-keycodec-laws-spike-2026-12-11.lean` belong to other sessions.
