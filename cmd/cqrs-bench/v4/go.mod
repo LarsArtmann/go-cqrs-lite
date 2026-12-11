@@ -196,3 +196,5 @@ require (
 	modernc.org/sqlite v1.61.1 // indirect
 	turso.tech/database/tursogo v0.8.3 // indirect
 )
+
+replace github.com/larsartmann/go-cqrs-lite/benchkit/v4 => ../../benchkit/v4
