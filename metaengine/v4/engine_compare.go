@@ -39,8 +39,7 @@ type CollectionComparison struct {
 	RightRows int `json:"right_rows"`
 	// Equal is true when both engines hold the same content; meaningful only when Comparable.
 	Equal bool `json:"equal"`
-	// KeysCompared is true when the left engine could enumerate keys; false means only the
-	// VALUES were compared as a multiset.
+	// KeysCompared is true when the left engine could enumerate keys; false: only VALUES were compared as a multiset.
 	KeysCompared bool `json:"keys_compared"`
 	// LeftOnly and RightOnly hold at most [CompareDiffLimit] sorted entries: with keys compared,
 	// the KEYS present only on that side whose keys are known (the right keys are unknown, so
@@ -49,8 +48,7 @@ type CollectionComparison struct {
 	RightOnly []string `json:"right_only,omitempty"`
 	// Changed holds at most [CompareDiffLimit] keys whose canonical value differs (only with keys compared).
 	Changed []string `json:"changed,omitempty"`
-	// RightExtra counts, when keys are compared, the right rows without a left counterpart
-	// whose keys are unknown and therefore not listed; 0 otherwise.
+	// RightExtra counts, with keys compared, right rows without a left counterpart that are not listed; 0 otherwise.
 	RightExtra int `json:"right_extra"`
 	// CounterDiffs lists, for [ADTCounter], the differing keys sorted by key, bounded.
 	CounterDiffs []CounterDiff `json:"counter_differences,omitempty"`
@@ -97,20 +95,20 @@ func (s *Store) CompareEngines(ctx context.Context, left, right string) (EngineC
 	for _, meta := range s.queries {
 		queries = append(queries, compareQuery{name: meta.QueryName(), adt: meta.QueryADT()})
 	}
-	engines := map[string]Engine{left: s.engineByNameLocked(left), right: s.engineByNameLocked(right)}
+	leftEng, rightEng := s.engineByNameLocked(left), s.engineByNameLocked(right)
 	s.mu.RUnlock()
 	slices.SortFunc(queries, func(a, b compareQuery) int { return cmp.Compare(a.name, b.name) })
-
-	for name, eng := range engines {
-		if eng == nil {
-			return EngineComparison{}, fmt.Errorf("metaengine.CompareEngines: %w: %q", ErrUnknownEngine, name)
+	if leftEng == nil || rightEng == nil {
+		unknown := left
+		if leftEng != nil {
+			unknown = right
 		}
+		return EngineComparison{}, fmt.Errorf("metaengine.CompareEngines: %w: %q", ErrUnknownEngine, unknown)
 	}
-
 	result := EngineComparison{Left: left, Right: right, Collections: make([]CollectionComparison, 0, len(queries))}
 	allEqual := true
 	for _, query := range queries {
-		res, err := compareCollection(ctx, engines[left], engines[right], query)
+		res, err := compareCollection(ctx, leftEng, rightEng, query)
 		if err != nil {
 			return EngineComparison{}, err
 		}
@@ -145,8 +143,7 @@ func skippedf(query compareQuery, format string, args ...any) CollectionComparis
 	return CollectionComparison{Query: query.name, ADT: query.adt, Reason: fmt.Sprintf(format, args...)}
 }
 
-// compareMapCollection compares a map or sorted map collection: row by row when the left
-// engine can enumerate its keys, otherwise only by value.
+// compareMapCollection compares a map or sorted map collection: by key when the left engine can, else by value.
 func compareMapCollection(
 	ctx context.Context, left, right Engine, query compareQuery,
 ) (CollectionComparison, error) {
@@ -203,7 +200,8 @@ func compareRowsByKey(
 	for _, key := range slices.Sorted(maps.Keys(rows)) {
 		value, found, getErr := rightGet.MapGet(ctx, query.name, rows[key].key)
 		if getErr != nil {
-			return CollectionComparison{}, fmt.Errorf("metaengine.CompareEngines: collection %s: map get: %w", query.name, getErr)
+			return CollectionComparison{}, fmt.Errorf("metaengine.CompareEngines: collection %s: map get: %w",
+				query.name, getErr)
 		}
 		switch {
 		case !found:
@@ -221,8 +219,7 @@ func compareRowsByKey(
 	}, nil
 }
 
-// scanAllItems reads every row of a collection through MapScan (limit 0 means no limit);
-// side names the engine in errors.
+// scanAllItems reads every row of a collection through MapScan (limit 0 means no limit).
 func scanAllItems(ctx context.Context, scan ScanBackend, collection, side string) ([]any, error) {
 	res, err := scan.MapScan(ctx, collection, nil, nil, nil, 0)
 	if err != nil {
