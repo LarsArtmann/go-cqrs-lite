@@ -1,0 +1,579 @@
+// Command lineage-sample builds the sample catalog of the query-lineage
+// object-centric app prototype with the real catalog API, so the JSON the
+// prototype embeds has exactly the shape a service serves at /docs/catalog.json.
+//
+// Usage (from the repository root, after sourcing scripts/go-env.sh):
+//
+//	go run ./tools/lineage-sample.go.txt <output.json>
+package main
+
+import (
+	"encoding/json/jsontext"
+	"fmt"
+	"os"
+	"reflect"
+	"slices"
+	"strings"
+
+	json "encoding/json/v2"
+
+	"github.com/larsartmann/go-cqrs-lite/catalog/v4"
+)
+
+const (
+	serviceID = catalog.ServiceID("workbase")
+	owner     = "platform team"
+	version   = catalog.Version("1.0.0")
+)
+
+// ─── Object types: the result types R of the read models ───
+
+type UserView struct {
+	ID            string `json:"id"`
+	Email         string `json:"email"`
+	DisplayName   string `json:"displayName"`
+	Status        string `json:"status"`
+	EmailVerified bool   `json:"emailVerified"`
+	CreatedAt     string `json:"createdAt"`
+}
+
+type SessionView struct {
+	ID         string `json:"id"`
+	UserID     string `json:"userId"`
+	Device     string `json:"device"`
+	StartedAt  string `json:"startedAt"`
+	LastSeenAt string `json:"lastSeenAt"`
+	Revoked    bool   `json:"revoked"`
+}
+
+type ProjectView struct {
+	ID         string `json:"id"`
+	Name       string `json:"name"`
+	Key        string `json:"key"`
+	Status     string `json:"status"`
+	OwnerID    string `json:"ownerId"`
+	ArchivedAt string `json:"archivedAt,omitempty"`
+}
+
+type ProjectMemberView struct {
+	ID        string `json:"id"`
+	ProjectID string `json:"projectId"`
+	UserID    string `json:"userId"`
+	Role      string `json:"role"`
+	Since     string `json:"since"`
+}
+
+type TaskView struct {
+	ID         string `json:"id"`
+	ProjectID  string `json:"projectId"`
+	Title      string `json:"title"`
+	Status     string `json:"status"`
+	Priority   int    `json:"priority"`
+	AssigneeID string `json:"assigneeId,omitempty"`
+	UpdatedAt  string `json:"updatedAt"`
+}
+
+type TaskActivityView struct {
+	ID        string `json:"id"`
+	TaskID    string `json:"taskId"`
+	ActorID   string `json:"actorId"`
+	ActorName string `json:"actorName"`
+	Kind      string `json:"kind"`
+	At        string `json:"at"`
+}
+
+type NotificationView struct {
+	ID          string `json:"id"`
+	RecipientID string `json:"recipientId"`
+	Kind        string `json:"kind"`
+	Title       string `json:"title"`
+	Body        string `json:"body"`
+	CreatedAt   string `json:"createdAt"`
+	ReadAt      string `json:"readAt,omitempty"`
+}
+
+type DigestView struct {
+	ID          string `json:"id"`
+	RecipientID string `json:"recipientId"`
+	Day         string `json:"day"`
+	ItemCount   int    `json:"itemCount"`
+	SentAt      string `json:"sentAt"`
+}
+
+type SubscriptionView struct {
+	ID        string `json:"id"`
+	AccountID string `json:"accountId"`
+	Plan      string `json:"plan"`
+	Status    string `json:"status"`
+	StartedAt string `json:"startedAt"`
+	CancelAt  string `json:"cancelAt,omitempty"`
+}
+
+type UsageMeterView struct {
+	ID             string `json:"id"`
+	SubscriptionID string `json:"subscriptionId"`
+	Period         string `json:"period"`
+	TasksCompleted int64  `json:"tasksCompleted"`
+	Seats          int    `json:"seats"`
+}
+
+type AuditEntryView struct {
+	ID         string `json:"id"`
+	StreamType string `json:"streamType"`
+	StreamID   string `json:"streamId"`
+	EventType  string `json:"eventType"`
+	ActorID    string `json:"actorId"`
+	At         string `json:"at"`
+}
+
+type CountResult struct {
+	Key   string `json:"key,omitempty"`
+	Count int64  `json:"count"`
+}
+
+// ─── Declarations ───
+
+type viewDecl struct {
+	id     string
+	access string // lookup, query set or count
+	list   bool   // the result is a list of rows
+	labels []string
+}
+
+type rel struct{ target, kind string }
+
+type object struct {
+	id      string // read model name, e.g. "tasks"
+	typ     reflect.Type
+	summary string
+	inputs  []string // event types folded into it
+	views   []viewDecl
+	rels    map[string]rel // Go field name -> referenced object type
+}
+
+func obj[T any](id, summary string, inputs []string, views []viewDecl, rels map[string]rel) object {
+	return object{id: id, typ: reflect.TypeFor[T](), summary: summary, inputs: inputs, views: views, rels: rels}
+}
+
+type cmdDecl struct {
+	id     string
+	stream string
+	emits  []string
+}
+
+type evtDecl struct {
+	id       string
+	triggers []string // commands this event causes (reactions)
+}
+
+type domainDecl struct {
+	id      string
+	name    string
+	summary string
+	objects []string
+	terms   []catalog.UbiquitousLanguageTerm
+	sends   []string // events other domains consume
+	receive []string // events consumed from other domains
+}
+
+func refs(ids ...string) []catalog.Ref {
+	out := make([]catalog.Ref, 0, len(ids))
+	for _, id := range ids {
+		out = append(out, catalog.Ref{ID: catalog.MessageID(id)})
+	}
+	return out
+}
+
+func command(c cmdDecl) catalog.MessageConfig {
+	return catalog.CommandFromSchema(catalog.MessageID(c.id), nil,
+		catalog.WithTriggers(refs(c.emits...)...),
+		catalog.Labels(map[string]string{"stream": c.stream}),
+	)
+}
+
+func event(e evtDecl) catalog.MessageConfig {
+	opts := make([]catalog.MessageOption, 0, 1)
+	if len(e.triggers) > 0 {
+		opts = append(opts, catalog.WithTriggers(refs(e.triggers...)...))
+	}
+	return catalog.EventFromSchema(catalog.MessageID(e.id), catalog.Sends, nil, opts...)
+}
+
+func view(v viewDecl) catalog.MessageConfig {
+	labels := map[string]string{"access": v.access}
+	if v.list {
+		labels["result"] = "list"
+	}
+	for i := 0; i+1 < len(v.labels); i += 2 {
+		labels[v.labels[i]] = v.labels[i+1]
+	}
+	return catalog.QueryFromSchema(catalog.MessageID(v.id), nil,
+		catalog.WithResponse("200", "Query result"),
+		catalog.Labels(labels),
+	)
+}
+
+func entity(o object) catalog.Entity {
+	sch := catalog.SchemaFromReflect(o.typ)
+	props := make([]catalog.EntityProperty, 0, o.typ.NumField())
+	for i := range o.typ.NumField() {
+		field := o.typ.Field(i)
+		name, _, _ := strings.Cut(field.Tag.Get("json"), ",")
+		if name == "" || name == "-" {
+			continue
+		}
+		prop := catalog.EntityProperty{Name: catalog.Name(name), Type: string(sch.Properties[name].Type)}
+		if slices.Contains(sch.Required, name) {
+			prop.Required = true
+		}
+		if r, ok := o.rels[field.Name]; ok {
+			prop.References = catalog.Name(r.target)
+			prop.ReferencesIdentifier = "ID"
+			prop.RelationType = r.kind
+		}
+		props = append(props, prop)
+	}
+	return catalog.Entity{
+		ID: catalog.EntityID(o.typ.Name()), Name: catalog.Name(o.typ.Name()), Version: version,
+		Summary: catalog.Summary(o.summary), Schema: sch.Clone(), Identifier: "ID",
+		Properties: props, Owners: []string{owner},
+	}
+}
+
+func dataProduct(o object) catalog.DataProduct {
+	outputs := make([]catalog.DataProductOutput, 0, len(o.views))
+	for _, v := range o.views {
+		outputs = append(outputs, catalog.DataProductOutput{Ref: catalog.Ref{ID: catalog.MessageID(v.id)}})
+	}
+	return catalog.DataProduct{
+		ID: catalog.DataProductID(o.id), Name: catalog.Name(o.typ.Name()), Version: version,
+		Summary: catalog.Summary(o.summary), Inputs: refs(o.inputs...), Outputs: outputs,
+		Owners: []string{owner},
+	}
+}
+
+func resultSchema(o object, v viewDecl) *catalog.Schema {
+	if !v.list {
+		return catalog.SchemaFromReflect(o.typ).Clone()
+	}
+	item := catalog.SchemaFromReflect(o.typ)
+	return &catalog.Schema{Type: catalog.TypeArray, Items: &catalog.Property{
+		Type: catalog.TypeObject, Properties: item.Properties, Required: item.Required,
+	}}
+}
+
+func dataset() ([]object, []cmdDecl, []evtDecl, []domainDecl) {
+	objects := []object{
+		obj[UserView]("users", "One row per account: profile, status, verification.",
+			[]string{"user.registered", "user.profile-updated", "user.email-verified", "user.disabled", "user.restored"},
+			[]viewDecl{
+				{"user.get", "lookup", false, nil},
+				{"users.list", "query set", true, []string{"filters", "status", "sort", "createdAt desc"}},
+				{"users.count-by-status", "count", true, []string{"group", "status"}},
+			}, nil),
+		obj[SessionView]("sessions", "Login sessions per device, with last-seen time.",
+			[]string{"session.started", "session.refreshed", "session.ended"},
+			[]viewDecl{
+				{"session.get", "lookup", false, nil},
+				{"sessions.active", "query set", true, []string{"filters", "userId, revoked", "sort", "lastSeenAt desc"}},
+				{"sessions.count", "count", false, nil},
+			}, map[string]rel{"UserID": {"UserView", "many-to-one"}}),
+		obj[ProjectView]("projects", "One row per project: name, key, lifecycle status, owner.",
+			[]string{"project.created", "project.renamed", "project.archived", "project.restored"},
+			[]viewDecl{
+				{"project.get", "lookup", false, nil},
+				{"projects.list", "query set", true, []string{"filters", "status, ownerId", "sort", "name"}},
+				{"projects.count-by-status", "count", true, []string{"group", "status"}},
+			}, map[string]rel{"OwnerID": {"UserView", "many-to-one"}}),
+		obj[ProjectMemberView]("project_members", "One row per membership: who is in which project, with which role.",
+			[]string{"project.member-added", "project.member-removed", "project.member-role-changed"},
+			[]viewDecl{
+				{"my-projects", "query set", true, []string{"filters", "userId", "sort", "since desc"}},
+			}, map[string]rel{"ProjectID": {"ProjectView", "many-to-one"}, "UserID": {"UserView", "many-to-one"}}),
+		obj[TaskView]("tasks", "One row per task: title, status, priority, assignee. The core object of the product.",
+			[]string{"task.created", "task.updated", "task.assigned", "task.completed", "task.reopened", "task.moved", "task.deleted", "task.restored"},
+			[]viewDecl{
+				{"task.get", "lookup", false, nil},
+				{"tasks.list", "query set", true, []string{"filters", "status, priority, projectId, assigneeId", "sort", "priority desc, updatedAt desc"}},
+				{"tasks.open", "query set", true, []string{"filters", "projectId, assigneeId", "sort", "priority desc"}},
+				{"tasks.count-by-status", "count", true, []string{"group", "status, projectId"}},
+			}, map[string]rel{"ProjectID": {"ProjectView", "many-to-one"}, "AssigneeID": {"UserView", "many-to-one"}}),
+		obj[TaskActivityView]("task_activity", "One row per thing that happened to a task, with the actor's display name denormalized.",
+			[]string{"task.created", "task.assigned", "task.completed", "task.reopened", "task.commented", "user.profile-updated"},
+			[]viewDecl{
+				{"task.activity", "query set", true, []string{"filters", "taskId, kind", "sort", "at desc"}},
+			}, map[string]rel{"TaskID": {"TaskView", "many-to-one"}, "ActorID": {"UserView", "many-to-one"}}),
+		obj[NotificationView]("notifications", "One row per notification in a recipient's inbox.",
+			[]string{"notification.created", "notification.read", "task.assigned", "project.member-added", "task.commented"},
+			[]viewDecl{
+				{"notification.get", "lookup", false, nil},
+				{"notifications.inbox", "query set", true, []string{"filters", "recipientId, read", "sort", "createdAt desc"}},
+				{"notifications.unread-count", "count", false, []string{"filter", "recipientId"}},
+			}, map[string]rel{"RecipientID": {"UserView", "many-to-one"}}),
+		obj[DigestView]("digests", "One row per recipient and day: how many items the digest carried.",
+			[]string{"digest.sent"},
+			[]viewDecl{
+				{"digest.get", "lookup", false, nil},
+			}, map[string]rel{"RecipientID": {"UserView", "many-to-one"}}),
+		obj[SubscriptionView]("subscriptions", "One row per account subscription: plan, status, cancellation.",
+			[]string{"subscription.started", "subscription.changed", "subscription.cancelled"},
+			[]viewDecl{
+				{"subscription.get", "lookup", false, nil},
+				{"subscriptions.list", "query set", true, []string{"filters", "status, plan", "sort", "startedAt desc"}},
+			}, nil),
+		obj[UsageMeterView]("usage_meters", "One row per subscription and billing period: metered task completions.",
+			[]string{"usage.recorded"},
+			[]viewDecl{
+				{"usage.get", "lookup", false, nil},
+				{"usage.summary", "count", true, []string{"group", "subscriptionId, period"}},
+			}, map[string]rel{"SubscriptionID": {"SubscriptionView", "many-to-one"}}),
+	}
+
+	// The audit trail has no business domain yet: it folds the deletion-class
+	// events of three domains and is grouped as Ungrouped until an owner names it.
+	audit := obj[AuditEntryView]("audit_trail", "One row per audited fact across domains. No domain has claimed it yet.",
+		[]string{"user.disabled", "project.archived", "task.deleted", "subscription.cancelled"},
+		[]viewDecl{
+			{"audit.search", "query set", true, []string{"filters", "eventType, streamType, actorId", "sort", "at desc"}},
+		}, nil)
+	objects = append(objects, audit)
+
+	commands := []cmdDecl{
+		{"user.register", "User", []string{"user.registered"}},
+		{"user.update-profile", "User", []string{"user.profile-updated"}},
+		{"user.verify-email", "User", []string{"user.email-verified"}},
+		{"user.disable", "User", []string{"user.disabled"}},
+		{"user.restore", "User", []string{"user.restored"}},
+		{"session.start", "Session", []string{"session.started"}},
+		{"session.refresh", "Session", []string{"session.refreshed"}},
+		{"session.end", "Session", []string{"session.ended"}},
+		{"passkey.add", "User", []string{"passkey.added"}},
+		{"passkey.remove", "User", []string{"passkey.removed"}},
+
+		{"project.create", "Project", []string{"project.created"}},
+		{"project.rename", "Project", []string{"project.renamed"}},
+		{"project.archive", "Project", []string{"project.archived"}},
+		{"project.restore", "Project", []string{"project.restored"}},
+		{"project.add-member", "Project", []string{"project.member-added"}},
+		{"project.remove-member", "Project", []string{"project.member-removed"}},
+		{"project.change-member-role", "Project", []string{"project.member-role-changed"}},
+
+		{"task.create", "Task", []string{"task.created"}},
+		{"task.update", "Task", []string{"task.updated"}},
+		{"task.assign", "Task", []string{"task.assigned"}},
+		{"task.complete", "Task", []string{"task.completed"}},
+		{"task.reopen", "Task", []string{"task.reopened"}},
+		{"task.move", "Task", []string{"task.moved"}},
+		{"task.delete", "Task", []string{"task.deleted"}},
+		{"task.restore", "Task", []string{"task.restored"}},
+		{"task.comment", "Task", []string{"task.commented"}},
+
+		{"notification.send", "Notification", []string{"notification.created"}},
+		{"notification.mark-read", "Notification", []string{"notification.read"}},
+		{"digest.generate", "Digest", []string{"digest.sent"}},
+
+		{"subscription.start", "Subscription", []string{"subscription.started"}},
+		{"subscription.change", "Subscription", []string{"subscription.changed"}},
+		{"subscription.cancel", "Subscription", []string{"subscription.cancelled"}},
+		{"usage.record", "UsageMeter", []string{"usage.recorded"}},
+	}
+
+	events := []evtDecl{
+		{"user.registered", nil}, {"user.profile-updated", nil}, {"user.email-verified", nil},
+		{"user.disabled", nil}, {"user.restored", nil},
+		{"session.started", nil}, {"session.refreshed", nil}, {"session.ended", nil},
+		{"passkey.added", nil}, {"passkey.removed", nil},
+
+		{"project.created", nil}, {"project.renamed", nil},
+		{"project.archived", nil}, {"project.restored", nil},
+		{"project.member-added", []string{"notification.send"}},
+		{"project.member-removed", nil}, {"project.member-role-changed", nil},
+
+		{"task.created", nil}, {"task.updated", nil},
+		{"task.assigned", []string{"notification.send"}},
+		{"task.completed", []string{"usage.record"}},
+		{"task.reopened", nil}, {"task.moved", nil}, {"task.deleted", nil}, {"task.restored", nil},
+		{"task.commented", []string{"notification.send"}},
+
+		{"notification.created", nil}, {"notification.read", nil}, {"digest.sent", nil},
+
+		{"subscription.started", nil}, {"subscription.changed", nil},
+		{"subscription.cancelled", nil}, {"usage.recorded", nil},
+	}
+
+	domains := []domainDecl{
+		{"identity", "Identity & access", "Accounts, their profile and status, and the sessions they open.",
+			[]string{"users", "sessions"},
+			[]catalog.UbiquitousLanguageTerm{
+				{Name: "Account", Description: "A person who can sign in; disabled accounts keep their history."},
+				{Name: "Session", Description: "A login on one device; it ends, is revoked, or expires."},
+			},
+			[]string{"user.profile-updated", "user.disabled"},
+			nil},
+		{"projects", "Projects & membership", "The containers for work: who owns a project and who belongs to it.",
+			[]string{"projects", "project_members"},
+			[]catalog.UbiquitousLanguageTerm{
+				{Name: "Project", Description: "A container for tasks with a lifecycle: active, archived, restored."},
+				{Name: "Member", Description: "A user's role in a project."},
+			},
+			[]string{"project.member-added", "project.archived"},
+			nil},
+		{"tasks", "Tasks", "The unit of work: status, priority, assignee, and the activity log around it.",
+			[]string{"tasks", "task_activity"},
+			[]catalog.UbiquitousLanguageTerm{
+				{Name: "Task", Description: "A unit of work inside a project, owned by at most one assignee."},
+				{Name: "Assignment", Description: "Handing a task to an account; it notifies the assignee."},
+			},
+			[]string{"task.assigned", "task.completed", "task.commented", "task.deleted"},
+			[]string{"user.profile-updated"}},
+		{"notifications", "Notifications", "What people hear about: the inbox and the daily digest.",
+			[]string{"notifications", "digests"},
+			[]catalog.UbiquitousLanguageTerm{
+				{Name: "Inbox", Description: "A recipient's notifications, newest first."},
+				{Name: "Digest", Description: "One e-mail per recipient and day summarizing the inbox."},
+			},
+			nil,
+			[]string{"task.assigned", "task.commented", "project.member-added"}},
+		{"billing", "Plans & usage", "What accounts pay for: the subscription and the usage metered per period.",
+			[]string{"subscriptions", "usage_meters"},
+			[]catalog.UbiquitousLanguageTerm{
+				{Name: "Subscription", Description: "An account's plan and its lifecycle."},
+				{Name: "Usage meter", Description: "Completed tasks counted per subscription and period."},
+			},
+			[]string{"subscription.cancelled"},
+			[]string{"task.completed"}},
+	}
+
+	return objects, commands, events, domains
+}
+
+func main() {
+	if len(os.Args) != 2 {
+		fmt.Fprintln(os.Stderr, "usage: lineage-sample <output.json>")
+		os.Exit(2)
+	}
+	objects, commands, events, domains := dataset()
+
+	countViews := map[string]bool{
+		"users.count-by-status": true, "sessions.count": true, "projects.count-by-status": true,
+		"tasks.count-by-status": true, "notifications.unread-count": true, "usage.summary": true,
+	}
+
+	b := catalog.NewBuilder("Workbase", "1.0.0")
+	msgs := make([]catalog.MessageConfig, 0, len(commands)+len(events)+40)
+	for _, c := range commands {
+		msgs = append(msgs, command(c))
+	}
+	for _, e := range events {
+		msgs = append(msgs, event(e))
+	}
+	for _, o := range objects {
+		for _, v := range o.views {
+			msgs = append(msgs, view(v))
+		}
+	}
+
+	entityNames := make([]string, 0, len(objects))
+	for _, o := range objects {
+		entityNames = append(entityNames, o.typ.Name())
+	}
+
+	b.AddService(serviceID, "Workbase", "1.0.0",
+		"Work management: projects, tasks, notifications and the billing behind them.", msgs...)
+	b.ConfigureService(serviceID, catalog.ServiceOwners(owner), catalog.ServiceEntities(entityNames...))
+
+	for _, d := range domains {
+		entityIDs := make([]string, 0, len(d.objects))
+		productIDs := make([]catalog.DataProductID, 0, len(d.objects))
+		for _, oid := range d.objects {
+			productIDs = append(productIDs, catalog.DataProductID(oid))
+			for _, o := range objects {
+				if o.id == oid {
+					entityIDs = append(entityIDs, o.typ.Name())
+				}
+			}
+		}
+		b.AddDomain(catalog.DomainID(d.id), d.name, "1.0.0", d.summary, serviceID)
+		opts := []catalog.DomainOption{
+			catalog.DomainDataProducts(productIDs...),
+			catalog.DomainEntities(entityIDs...),
+			catalog.DomainOwners(owner),
+		}
+		if len(d.terms) > 0 {
+			opts = append(opts, catalog.DomainUbiquitousLanguage(d.terms...))
+		}
+		if len(d.sends) > 0 {
+			opts = append(opts, catalog.DomainSends(refs(d.sends...)...))
+		}
+		if len(d.receive) > 0 {
+			opts = append(opts, catalog.DomainReceives(refs(d.receive...)...))
+		}
+		b.ConfigureDomain(catalog.DomainID(d.id), opts...)
+	}
+
+	for _, o := range objects {
+		b.AddEntity(entity(o))
+		b.AddDataProduct(dataProduct(o))
+	}
+
+	b.MarkDemo()
+	cat := b.Build()
+
+	// Result schemas ride the 200 response, the slot systemcatalog uses.
+	schemas := make(map[catalog.MessageID]*catalog.Schema, 40)
+	for _, o := range objects {
+		for _, v := range o.views {
+			if countViews[v.id] {
+				schemas[catalog.MessageID(v.id)] = oneOrMany[CountResult](v.list)
+				continue
+			}
+			schemas[catalog.MessageID(v.id)] = resultSchema(o, v)
+		}
+	}
+	for si := range cat.Services {
+		queries := cat.Services[si].Queries
+		for qi := range queries {
+			if sch, ok := schemas[queries[qi].ID]; ok && len(queries[qi].Responses) > 0 {
+				queries[qi].Responses[0].Schema = sch
+			}
+		}
+	}
+
+	if violations := cat.Validate(); len(violations) > 0 {
+		fmt.Fprintln(os.Stderr, "catalog does not validate:")
+		for _, v := range violations {
+			fmt.Fprintf(os.Stderr, "  %v\n", v)
+		}
+		os.Exit(1)
+	}
+
+	out, err := json.Marshal(cat, jsontext.WithIndent("  "))
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "marshal:", err)
+		os.Exit(1)
+	}
+	if err := os.WriteFile(os.Args[1], out, 0o644); err != nil {
+		fmt.Fprintln(os.Stderr, "write:", err)
+		os.Exit(1)
+	}
+
+	var back catalog.Catalog
+	if err := json.Unmarshal(out, &back); err != nil {
+		fmt.Fprintln(os.Stderr, "round trip:", err)
+		os.Exit(1)
+	}
+	svc := back.Services[0]
+	fmt.Printf("wrote %s: %d domains, %d commands, %d events, %d queries, %d entities, %d data products\n",
+		os.Args[1], len(back.Domains), len(svc.Commands), len(svc.Events), len(svc.Queries),
+		len(back.Entities), len(back.DataProducts))
+}
+
+func oneOrMany[T any](list bool) *catalog.Schema {
+	item := catalog.SchemaFromType[T]()
+	if !list {
+		return item.Clone()
+	}
+	return &catalog.Schema{Type: catalog.TypeArray, Items: &catalog.Property{
+		Type: catalog.TypeObject, Properties: item.Properties, Required: item.Required,
+	}}
+}

@@ -1,0 +1,4606 @@
+{
+  "title": "Workbase",
+  "version": "1.0.0",
+  "services": [
+    {
+      "id": "workbase",
+      "name": "Workbase",
+      "version": "1.0.0",
+      "summary": "Work management: projects, tasks, notifications and the billing behind them.",
+      "owners": [
+        "platform team"
+      ],
+      "commands": [
+        {
+          "kind": "command",
+          "id": "user.register",
+          "name": "User Register",
+          "version": "1.0.0",
+          "direction": "receives",
+          "labels": {
+            "stream": "User"
+          },
+          "deprecated": false,
+          "triggers": [
+            {
+              "id": "user.registered"
+            }
+          ],
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "command",
+          "id": "user.update-profile",
+          "name": "User Update Profile",
+          "version": "1.0.0",
+          "direction": "receives",
+          "labels": {
+            "stream": "User"
+          },
+          "deprecated": false,
+          "triggers": [
+            {
+              "id": "user.profile-updated"
+            }
+          ],
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "command",
+          "id": "user.verify-email",
+          "name": "User Verify Email",
+          "version": "1.0.0",
+          "direction": "receives",
+          "labels": {
+            "stream": "User"
+          },
+          "deprecated": false,
+          "triggers": [
+            {
+              "id": "user.email-verified"
+            }
+          ],
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "command",
+          "id": "user.disable",
+          "name": "User Disable",
+          "version": "1.0.0",
+          "direction": "receives",
+          "labels": {
+            "stream": "User"
+          },
+          "deprecated": false,
+          "triggers": [
+            {
+              "id": "user.disabled"
+            }
+          ],
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "command",
+          "id": "user.restore",
+          "name": "User Restore",
+          "version": "1.0.0",
+          "direction": "receives",
+          "labels": {
+            "stream": "User"
+          },
+          "deprecated": false,
+          "triggers": [
+            {
+              "id": "user.restored"
+            }
+          ],
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "command",
+          "id": "session.start",
+          "name": "Session Start",
+          "version": "1.0.0",
+          "direction": "receives",
+          "labels": {
+            "stream": "Session"
+          },
+          "deprecated": false,
+          "triggers": [
+            {
+              "id": "session.started"
+            }
+          ],
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "command",
+          "id": "session.refresh",
+          "name": "Session Refresh",
+          "version": "1.0.0",
+          "direction": "receives",
+          "labels": {
+            "stream": "Session"
+          },
+          "deprecated": false,
+          "triggers": [
+            {
+              "id": "session.refreshed"
+            }
+          ],
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "command",
+          "id": "session.end",
+          "name": "Session End",
+          "version": "1.0.0",
+          "direction": "receives",
+          "labels": {
+            "stream": "Session"
+          },
+          "deprecated": false,
+          "triggers": [
+            {
+              "id": "session.ended"
+            }
+          ],
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "command",
+          "id": "passkey.add",
+          "name": "Passkey Add",
+          "version": "1.0.0",
+          "direction": "receives",
+          "labels": {
+            "stream": "User"
+          },
+          "deprecated": false,
+          "triggers": [
+            {
+              "id": "passkey.added"
+            }
+          ],
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "command",
+          "id": "passkey.remove",
+          "name": "Passkey Remove",
+          "version": "1.0.0",
+          "direction": "receives",
+          "labels": {
+            "stream": "User"
+          },
+          "deprecated": false,
+          "triggers": [
+            {
+              "id": "passkey.removed"
+            }
+          ],
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "command",
+          "id": "project.create",
+          "name": "Project Create",
+          "version": "1.0.0",
+          "direction": "receives",
+          "labels": {
+            "stream": "Project"
+          },
+          "deprecated": false,
+          "triggers": [
+            {
+              "id": "project.created"
+            }
+          ],
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "command",
+          "id": "project.rename",
+          "name": "Project Rename",
+          "version": "1.0.0",
+          "direction": "receives",
+          "labels": {
+            "stream": "Project"
+          },
+          "deprecated": false,
+          "triggers": [
+            {
+              "id": "project.renamed"
+            }
+          ],
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "command",
+          "id": "project.archive",
+          "name": "Project Archive",
+          "version": "1.0.0",
+          "direction": "receives",
+          "labels": {
+            "stream": "Project"
+          },
+          "deprecated": false,
+          "triggers": [
+            {
+              "id": "project.archived"
+            }
+          ],
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "command",
+          "id": "project.restore",
+          "name": "Project Restore",
+          "version": "1.0.0",
+          "direction": "receives",
+          "labels": {
+            "stream": "Project"
+          },
+          "deprecated": false,
+          "triggers": [
+            {
+              "id": "project.restored"
+            }
+          ],
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "command",
+          "id": "project.add-member",
+          "name": "Project Add Member",
+          "version": "1.0.0",
+          "direction": "receives",
+          "labels": {
+            "stream": "Project"
+          },
+          "deprecated": false,
+          "triggers": [
+            {
+              "id": "project.member-added"
+            }
+          ],
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "command",
+          "id": "project.remove-member",
+          "name": "Project Remove Member",
+          "version": "1.0.0",
+          "direction": "receives",
+          "labels": {
+            "stream": "Project"
+          },
+          "deprecated": false,
+          "triggers": [
+            {
+              "id": "project.member-removed"
+            }
+          ],
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "command",
+          "id": "project.change-member-role",
+          "name": "Project Change Member Role",
+          "version": "1.0.0",
+          "direction": "receives",
+          "labels": {
+            "stream": "Project"
+          },
+          "deprecated": false,
+          "triggers": [
+            {
+              "id": "project.member-role-changed"
+            }
+          ],
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "command",
+          "id": "task.create",
+          "name": "Task Create",
+          "version": "1.0.0",
+          "direction": "receives",
+          "labels": {
+            "stream": "Task"
+          },
+          "deprecated": false,
+          "triggers": [
+            {
+              "id": "task.created"
+            }
+          ],
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "command",
+          "id": "task.update",
+          "name": "Task Update",
+          "version": "1.0.0",
+          "direction": "receives",
+          "labels": {
+            "stream": "Task"
+          },
+          "deprecated": false,
+          "triggers": [
+            {
+              "id": "task.updated"
+            }
+          ],
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "command",
+          "id": "task.assign",
+          "name": "Task Assign",
+          "version": "1.0.0",
+          "direction": "receives",
+          "labels": {
+            "stream": "Task"
+          },
+          "deprecated": false,
+          "triggers": [
+            {
+              "id": "task.assigned"
+            }
+          ],
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "command",
+          "id": "task.complete",
+          "name": "Task Complete",
+          "version": "1.0.0",
+          "direction": "receives",
+          "labels": {
+            "stream": "Task"
+          },
+          "deprecated": false,
+          "triggers": [
+            {
+              "id": "task.completed"
+            }
+          ],
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "command",
+          "id": "task.reopen",
+          "name": "Task Reopen",
+          "version": "1.0.0",
+          "direction": "receives",
+          "labels": {
+            "stream": "Task"
+          },
+          "deprecated": false,
+          "triggers": [
+            {
+              "id": "task.reopened"
+            }
+          ],
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "command",
+          "id": "task.move",
+          "name": "Task Move",
+          "version": "1.0.0",
+          "direction": "receives",
+          "labels": {
+            "stream": "Task"
+          },
+          "deprecated": false,
+          "triggers": [
+            {
+              "id": "task.moved"
+            }
+          ],
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "command",
+          "id": "task.delete",
+          "name": "Task Delete",
+          "version": "1.0.0",
+          "direction": "receives",
+          "labels": {
+            "stream": "Task"
+          },
+          "deprecated": false,
+          "triggers": [
+            {
+              "id": "task.deleted"
+            }
+          ],
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "command",
+          "id": "task.restore",
+          "name": "Task Restore",
+          "version": "1.0.0",
+          "direction": "receives",
+          "labels": {
+            "stream": "Task"
+          },
+          "deprecated": false,
+          "triggers": [
+            {
+              "id": "task.restored"
+            }
+          ],
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "command",
+          "id": "task.comment",
+          "name": "Task Comment",
+          "version": "1.0.0",
+          "direction": "receives",
+          "labels": {
+            "stream": "Task"
+          },
+          "deprecated": false,
+          "triggers": [
+            {
+              "id": "task.commented"
+            }
+          ],
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "command",
+          "id": "notification.send",
+          "name": "Notification Send",
+          "version": "1.0.0",
+          "direction": "receives",
+          "labels": {
+            "stream": "Notification"
+          },
+          "deprecated": false,
+          "triggers": [
+            {
+              "id": "notification.created"
+            }
+          ],
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "command",
+          "id": "notification.mark-read",
+          "name": "Notification Mark Read",
+          "version": "1.0.0",
+          "direction": "receives",
+          "labels": {
+            "stream": "Notification"
+          },
+          "deprecated": false,
+          "triggers": [
+            {
+              "id": "notification.read"
+            }
+          ],
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "command",
+          "id": "digest.generate",
+          "name": "Digest Generate",
+          "version": "1.0.0",
+          "direction": "receives",
+          "labels": {
+            "stream": "Digest"
+          },
+          "deprecated": false,
+          "triggers": [
+            {
+              "id": "digest.sent"
+            }
+          ],
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "command",
+          "id": "subscription.start",
+          "name": "Subscription Start",
+          "version": "1.0.0",
+          "direction": "receives",
+          "labels": {
+            "stream": "Subscription"
+          },
+          "deprecated": false,
+          "triggers": [
+            {
+              "id": "subscription.started"
+            }
+          ],
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "command",
+          "id": "subscription.change",
+          "name": "Subscription Change",
+          "version": "1.0.0",
+          "direction": "receives",
+          "labels": {
+            "stream": "Subscription"
+          },
+          "deprecated": false,
+          "triggers": [
+            {
+              "id": "subscription.changed"
+            }
+          ],
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "command",
+          "id": "subscription.cancel",
+          "name": "Subscription Cancel",
+          "version": "1.0.0",
+          "direction": "receives",
+          "labels": {
+            "stream": "Subscription"
+          },
+          "deprecated": false,
+          "triggers": [
+            {
+              "id": "subscription.cancelled"
+            }
+          ],
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "command",
+          "id": "usage.record",
+          "name": "Usage Record",
+          "version": "1.0.0",
+          "direction": "receives",
+          "labels": {
+            "stream": "UsageMeter"
+          },
+          "deprecated": false,
+          "triggers": [
+            {
+              "id": "usage.recorded"
+            }
+          ],
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        }
+      ],
+      "events": [
+        {
+          "kind": "event",
+          "id": "user.registered",
+          "name": "User Registered",
+          "version": "1.0.0",
+          "direction": "sends",
+          "deprecated": false,
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "event",
+          "id": "user.profile-updated",
+          "name": "User Profile Updated",
+          "version": "1.0.0",
+          "direction": "sends",
+          "deprecated": false,
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "event",
+          "id": "user.email-verified",
+          "name": "User Email Verified",
+          "version": "1.0.0",
+          "direction": "sends",
+          "deprecated": false,
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "event",
+          "id": "user.disabled",
+          "name": "User Disabled",
+          "version": "1.0.0",
+          "direction": "sends",
+          "deprecated": false,
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "event",
+          "id": "user.restored",
+          "name": "User Restored",
+          "version": "1.0.0",
+          "direction": "sends",
+          "deprecated": false,
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "event",
+          "id": "session.started",
+          "name": "Session Started",
+          "version": "1.0.0",
+          "direction": "sends",
+          "deprecated": false,
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "event",
+          "id": "session.refreshed",
+          "name": "Session Refreshed",
+          "version": "1.0.0",
+          "direction": "sends",
+          "deprecated": false,
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "event",
+          "id": "session.ended",
+          "name": "Session Ended",
+          "version": "1.0.0",
+          "direction": "sends",
+          "deprecated": false,
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "event",
+          "id": "passkey.added",
+          "name": "Passkey Added",
+          "version": "1.0.0",
+          "direction": "sends",
+          "deprecated": false,
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "event",
+          "id": "passkey.removed",
+          "name": "Passkey Removed",
+          "version": "1.0.0",
+          "direction": "sends",
+          "deprecated": false,
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "event",
+          "id": "project.created",
+          "name": "Project Created",
+          "version": "1.0.0",
+          "direction": "sends",
+          "deprecated": false,
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "event",
+          "id": "project.renamed",
+          "name": "Project Renamed",
+          "version": "1.0.0",
+          "direction": "sends",
+          "deprecated": false,
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "event",
+          "id": "project.archived",
+          "name": "Project Archived",
+          "version": "1.0.0",
+          "direction": "sends",
+          "deprecated": false,
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "event",
+          "id": "project.restored",
+          "name": "Project Restored",
+          "version": "1.0.0",
+          "direction": "sends",
+          "deprecated": false,
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "event",
+          "id": "project.member-added",
+          "name": "Project Member Added",
+          "version": "1.0.0",
+          "direction": "sends",
+          "deprecated": false,
+          "triggers": [
+            {
+              "id": "notification.send"
+            }
+          ],
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "event",
+          "id": "project.member-removed",
+          "name": "Project Member Removed",
+          "version": "1.0.0",
+          "direction": "sends",
+          "deprecated": false,
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "event",
+          "id": "project.member-role-changed",
+          "name": "Project Member Role Changed",
+          "version": "1.0.0",
+          "direction": "sends",
+          "deprecated": false,
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "event",
+          "id": "task.created",
+          "name": "Task Created",
+          "version": "1.0.0",
+          "direction": "sends",
+          "deprecated": false,
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "event",
+          "id": "task.updated",
+          "name": "Task Updated",
+          "version": "1.0.0",
+          "direction": "sends",
+          "deprecated": false,
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "event",
+          "id": "task.assigned",
+          "name": "Task Assigned",
+          "version": "1.0.0",
+          "direction": "sends",
+          "deprecated": false,
+          "triggers": [
+            {
+              "id": "notification.send"
+            }
+          ],
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "event",
+          "id": "task.completed",
+          "name": "Task Completed",
+          "version": "1.0.0",
+          "direction": "sends",
+          "deprecated": false,
+          "triggers": [
+            {
+              "id": "usage.record"
+            }
+          ],
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "event",
+          "id": "task.reopened",
+          "name": "Task Reopened",
+          "version": "1.0.0",
+          "direction": "sends",
+          "deprecated": false,
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "event",
+          "id": "task.moved",
+          "name": "Task Moved",
+          "version": "1.0.0",
+          "direction": "sends",
+          "deprecated": false,
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "event",
+          "id": "task.deleted",
+          "name": "Task Deleted",
+          "version": "1.0.0",
+          "direction": "sends",
+          "deprecated": false,
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "event",
+          "id": "task.restored",
+          "name": "Task Restored",
+          "version": "1.0.0",
+          "direction": "sends",
+          "deprecated": false,
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "event",
+          "id": "task.commented",
+          "name": "Task Commented",
+          "version": "1.0.0",
+          "direction": "sends",
+          "deprecated": false,
+          "triggers": [
+            {
+              "id": "notification.send"
+            }
+          ],
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "event",
+          "id": "notification.created",
+          "name": "Notification Created",
+          "version": "1.0.0",
+          "direction": "sends",
+          "deprecated": false,
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "event",
+          "id": "notification.read",
+          "name": "Notification Read",
+          "version": "1.0.0",
+          "direction": "sends",
+          "deprecated": false,
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "event",
+          "id": "digest.sent",
+          "name": "Digest Sent",
+          "version": "1.0.0",
+          "direction": "sends",
+          "deprecated": false,
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "event",
+          "id": "subscription.started",
+          "name": "Subscription Started",
+          "version": "1.0.0",
+          "direction": "sends",
+          "deprecated": false,
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "event",
+          "id": "subscription.changed",
+          "name": "Subscription Changed",
+          "version": "1.0.0",
+          "direction": "sends",
+          "deprecated": false,
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "event",
+          "id": "subscription.cancelled",
+          "name": "Subscription Cancelled",
+          "version": "1.0.0",
+          "direction": "sends",
+          "deprecated": false,
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "event",
+          "id": "usage.recorded",
+          "name": "Usage Recorded",
+          "version": "1.0.0",
+          "direction": "sends",
+          "deprecated": false,
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        }
+      ],
+      "queries": [
+        {
+          "kind": "query",
+          "id": "user.get",
+          "name": "User Get",
+          "version": "1.0.0",
+          "direction": "receives",
+          "labels": {
+            "access": "lookup"
+          },
+          "deprecated": false,
+          "responses": [
+            {
+              "statusCode": "200",
+              "description": "Query result",
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "nullable": false,
+                    "deprecated": false
+                  },
+                  "email": {
+                    "type": "string",
+                    "nullable": false,
+                    "deprecated": false
+                  },
+                  "displayName": {
+                    "type": "string",
+                    "nullable": false,
+                    "deprecated": false
+                  },
+                  "status": {
+                    "type": "string",
+                    "nullable": false,
+                    "deprecated": false
+                  },
+                  "emailVerified": {
+                    "type": "boolean",
+                    "nullable": false,
+                    "deprecated": false
+                  },
+                  "createdAt": {
+                    "type": "string",
+                    "nullable": false,
+                    "deprecated": false
+                  }
+                },
+                "required": [
+                  "id",
+                  "email",
+                  "displayName",
+                  "status",
+                  "emailVerified",
+                  "createdAt"
+                ]
+              }
+            }
+          ],
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "query",
+          "id": "users.list",
+          "name": "Users List",
+          "version": "1.0.0",
+          "direction": "receives",
+          "labels": {
+            "access": "query set",
+            "result": "list",
+            "filters": "status",
+            "sort": "createdAt desc"
+          },
+          "deprecated": false,
+          "responses": [
+            {
+              "statusCode": "200",
+              "description": "Query result",
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "email": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    },
+                    "displayName": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    },
+                    "status": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    },
+                    "emailVerified": {
+                      "type": "boolean",
+                      "nullable": false,
+                      "deprecated": false
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    },
+                    "id": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "email",
+                    "displayName",
+                    "status",
+                    "emailVerified",
+                    "createdAt"
+                  ],
+                  "nullable": false,
+                  "deprecated": false
+                }
+              }
+            }
+          ],
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "query",
+          "id": "users.count-by-status",
+          "name": "Users Count By Status",
+          "version": "1.0.0",
+          "direction": "receives",
+          "labels": {
+            "access": "count",
+            "result": "list",
+            "group": "status"
+          },
+          "deprecated": false,
+          "responses": [
+            {
+              "statusCode": "200",
+              "description": "Query result",
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    },
+                    "count": {
+                      "type": "integer",
+                      "nullable": false,
+                      "deprecated": false
+                    }
+                  },
+                  "required": [
+                    "count"
+                  ],
+                  "nullable": false,
+                  "deprecated": false
+                }
+              }
+            }
+          ],
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "query",
+          "id": "session.get",
+          "name": "Session Get",
+          "version": "1.0.0",
+          "direction": "receives",
+          "labels": {
+            "access": "lookup"
+          },
+          "deprecated": false,
+          "responses": [
+            {
+              "statusCode": "200",
+              "description": "Query result",
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "lastSeenAt": {
+                    "type": "string",
+                    "nullable": false,
+                    "deprecated": false
+                  },
+                  "revoked": {
+                    "type": "boolean",
+                    "nullable": false,
+                    "deprecated": false
+                  },
+                  "id": {
+                    "type": "string",
+                    "nullable": false,
+                    "deprecated": false
+                  },
+                  "userId": {
+                    "type": "string",
+                    "nullable": false,
+                    "deprecated": false
+                  },
+                  "device": {
+                    "type": "string",
+                    "nullable": false,
+                    "deprecated": false
+                  },
+                  "startedAt": {
+                    "type": "string",
+                    "nullable": false,
+                    "deprecated": false
+                  }
+                },
+                "required": [
+                  "id",
+                  "userId",
+                  "device",
+                  "startedAt",
+                  "lastSeenAt",
+                  "revoked"
+                ]
+              }
+            }
+          ],
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "query",
+          "id": "sessions.active",
+          "name": "Sessions Active",
+          "version": "1.0.0",
+          "direction": "receives",
+          "labels": {
+            "sort": "lastSeenAt desc",
+            "access": "query set",
+            "result": "list",
+            "filters": "userId, revoked"
+          },
+          "deprecated": false,
+          "responses": [
+            {
+              "statusCode": "200",
+              "description": "Query result",
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    },
+                    "userId": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    },
+                    "device": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    },
+                    "startedAt": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    },
+                    "lastSeenAt": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    },
+                    "revoked": {
+                      "type": "boolean",
+                      "nullable": false,
+                      "deprecated": false
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "userId",
+                    "device",
+                    "startedAt",
+                    "lastSeenAt",
+                    "revoked"
+                  ],
+                  "nullable": false,
+                  "deprecated": false
+                }
+              }
+            }
+          ],
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "query",
+          "id": "sessions.count",
+          "name": "Sessions Count",
+          "version": "1.0.0",
+          "direction": "receives",
+          "labels": {
+            "access": "count"
+          },
+          "deprecated": false,
+          "responses": [
+            {
+              "statusCode": "200",
+              "description": "Query result",
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "nullable": false,
+                    "deprecated": false
+                  },
+                  "count": {
+                    "type": "integer",
+                    "nullable": false,
+                    "deprecated": false
+                  }
+                },
+                "required": [
+                  "count"
+                ]
+              }
+            }
+          ],
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "query",
+          "id": "project.get",
+          "name": "Project Get",
+          "version": "1.0.0",
+          "direction": "receives",
+          "labels": {
+            "access": "lookup"
+          },
+          "deprecated": false,
+          "responses": [
+            {
+              "statusCode": "200",
+              "description": "Query result",
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "nullable": false,
+                    "deprecated": false
+                  },
+                  "name": {
+                    "type": "string",
+                    "nullable": false,
+                    "deprecated": false
+                  },
+                  "key": {
+                    "type": "string",
+                    "nullable": false,
+                    "deprecated": false
+                  },
+                  "status": {
+                    "type": "string",
+                    "nullable": false,
+                    "deprecated": false
+                  },
+                  "ownerId": {
+                    "type": "string",
+                    "nullable": false,
+                    "deprecated": false
+                  },
+                  "archivedAt": {
+                    "type": "string",
+                    "nullable": false,
+                    "deprecated": false
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "key",
+                  "status",
+                  "ownerId"
+                ]
+              }
+            }
+          ],
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "query",
+          "id": "projects.list",
+          "name": "Projects List",
+          "version": "1.0.0",
+          "direction": "receives",
+          "labels": {
+            "access": "query set",
+            "result": "list",
+            "filters": "status, ownerId",
+            "sort": "name"
+          },
+          "deprecated": false,
+          "responses": [
+            {
+              "statusCode": "200",
+              "description": "Query result",
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    },
+                    "key": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    },
+                    "status": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    },
+                    "ownerId": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    },
+                    "archivedAt": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    },
+                    "id": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "key",
+                    "status",
+                    "ownerId"
+                  ],
+                  "nullable": false,
+                  "deprecated": false
+                }
+              }
+            }
+          ],
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "query",
+          "id": "projects.count-by-status",
+          "name": "Projects Count By Status",
+          "version": "1.0.0",
+          "direction": "receives",
+          "labels": {
+            "access": "count",
+            "result": "list",
+            "group": "status"
+          },
+          "deprecated": false,
+          "responses": [
+            {
+              "statusCode": "200",
+              "description": "Query result",
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    },
+                    "count": {
+                      "type": "integer",
+                      "nullable": false,
+                      "deprecated": false
+                    }
+                  },
+                  "required": [
+                    "count"
+                  ],
+                  "nullable": false,
+                  "deprecated": false
+                }
+              }
+            }
+          ],
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "query",
+          "id": "my-projects",
+          "name": "My Projects",
+          "version": "1.0.0",
+          "direction": "receives",
+          "labels": {
+            "access": "query set",
+            "result": "list",
+            "filters": "userId",
+            "sort": "since desc"
+          },
+          "deprecated": false,
+          "responses": [
+            {
+              "statusCode": "200",
+              "description": "Query result",
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    },
+                    "projectId": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    },
+                    "userId": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    },
+                    "role": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    },
+                    "since": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "projectId",
+                    "userId",
+                    "role",
+                    "since"
+                  ],
+                  "nullable": false,
+                  "deprecated": false
+                }
+              }
+            }
+          ],
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "query",
+          "id": "task.get",
+          "name": "Task Get",
+          "version": "1.0.0",
+          "direction": "receives",
+          "labels": {
+            "access": "lookup"
+          },
+          "deprecated": false,
+          "responses": [
+            {
+              "statusCode": "200",
+              "description": "Query result",
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "priority": {
+                    "type": "integer",
+                    "nullable": false,
+                    "deprecated": false
+                  },
+                  "assigneeId": {
+                    "type": "string",
+                    "nullable": false,
+                    "deprecated": false
+                  },
+                  "updatedAt": {
+                    "type": "string",
+                    "nullable": false,
+                    "deprecated": false
+                  },
+                  "id": {
+                    "type": "string",
+                    "nullable": false,
+                    "deprecated": false
+                  },
+                  "projectId": {
+                    "type": "string",
+                    "nullable": false,
+                    "deprecated": false
+                  },
+                  "title": {
+                    "type": "string",
+                    "nullable": false,
+                    "deprecated": false
+                  },
+                  "status": {
+                    "type": "string",
+                    "nullable": false,
+                    "deprecated": false
+                  }
+                },
+                "required": [
+                  "id",
+                  "projectId",
+                  "title",
+                  "status",
+                  "priority",
+                  "updatedAt"
+                ]
+              }
+            }
+          ],
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "query",
+          "id": "tasks.list",
+          "name": "Tasks List",
+          "version": "1.0.0",
+          "direction": "receives",
+          "labels": {
+            "access": "query set",
+            "result": "list",
+            "filters": "status, priority, projectId, assigneeId",
+            "sort": "priority desc, updatedAt desc"
+          },
+          "deprecated": false,
+          "responses": [
+            {
+              "statusCode": "200",
+              "description": "Query result",
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "assigneeId": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    },
+                    "id": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    },
+                    "projectId": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    },
+                    "title": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    },
+                    "status": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    },
+                    "priority": {
+                      "type": "integer",
+                      "nullable": false,
+                      "deprecated": false
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "projectId",
+                    "title",
+                    "status",
+                    "priority",
+                    "updatedAt"
+                  ],
+                  "nullable": false,
+                  "deprecated": false
+                }
+              }
+            }
+          ],
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "query",
+          "id": "tasks.open",
+          "name": "Tasks Open",
+          "version": "1.0.0",
+          "direction": "receives",
+          "labels": {
+            "access": "query set",
+            "result": "list",
+            "filters": "projectId, assigneeId",
+            "sort": "priority desc"
+          },
+          "deprecated": false,
+          "responses": [
+            {
+              "statusCode": "200",
+              "description": "Query result",
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    },
+                    "projectId": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    },
+                    "title": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    },
+                    "status": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    },
+                    "priority": {
+                      "type": "integer",
+                      "nullable": false,
+                      "deprecated": false
+                    },
+                    "assigneeId": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "projectId",
+                    "title",
+                    "status",
+                    "priority",
+                    "updatedAt"
+                  ],
+                  "nullable": false,
+                  "deprecated": false
+                }
+              }
+            }
+          ],
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "query",
+          "id": "tasks.count-by-status",
+          "name": "Tasks Count By Status",
+          "version": "1.0.0",
+          "direction": "receives",
+          "labels": {
+            "access": "count",
+            "result": "list",
+            "group": "status, projectId"
+          },
+          "deprecated": false,
+          "responses": [
+            {
+              "statusCode": "200",
+              "description": "Query result",
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "count": {
+                      "type": "integer",
+                      "nullable": false,
+                      "deprecated": false
+                    },
+                    "key": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    }
+                  },
+                  "required": [
+                    "count"
+                  ],
+                  "nullable": false,
+                  "deprecated": false
+                }
+              }
+            }
+          ],
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "query",
+          "id": "task.activity",
+          "name": "Task Activity",
+          "version": "1.0.0",
+          "direction": "receives",
+          "labels": {
+            "result": "list",
+            "filters": "taskId, kind",
+            "sort": "at desc",
+            "access": "query set"
+          },
+          "deprecated": false,
+          "responses": [
+            {
+              "statusCode": "200",
+              "description": "Query result",
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    },
+                    "at": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    },
+                    "id": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    },
+                    "taskId": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    },
+                    "actorId": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    },
+                    "actorName": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "taskId",
+                    "actorId",
+                    "actorName",
+                    "kind",
+                    "at"
+                  ],
+                  "nullable": false,
+                  "deprecated": false
+                }
+              }
+            }
+          ],
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "query",
+          "id": "notification.get",
+          "name": "Notification Get",
+          "version": "1.0.0",
+          "direction": "receives",
+          "labels": {
+            "access": "lookup"
+          },
+          "deprecated": false,
+          "responses": [
+            {
+              "statusCode": "200",
+              "description": "Query result",
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "recipientId": {
+                    "type": "string",
+                    "nullable": false,
+                    "deprecated": false
+                  },
+                  "kind": {
+                    "type": "string",
+                    "nullable": false,
+                    "deprecated": false
+                  },
+                  "title": {
+                    "type": "string",
+                    "nullable": false,
+                    "deprecated": false
+                  },
+                  "body": {
+                    "type": "string",
+                    "nullable": false,
+                    "deprecated": false
+                  },
+                  "createdAt": {
+                    "type": "string",
+                    "nullable": false,
+                    "deprecated": false
+                  },
+                  "readAt": {
+                    "type": "string",
+                    "nullable": false,
+                    "deprecated": false
+                  },
+                  "id": {
+                    "type": "string",
+                    "nullable": false,
+                    "deprecated": false
+                  }
+                },
+                "required": [
+                  "id",
+                  "recipientId",
+                  "kind",
+                  "title",
+                  "body",
+                  "createdAt"
+                ]
+              }
+            }
+          ],
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "query",
+          "id": "notifications.inbox",
+          "name": "Notifications Inbox",
+          "version": "1.0.0",
+          "direction": "receives",
+          "labels": {
+            "filters": "recipientId, read",
+            "sort": "createdAt desc",
+            "access": "query set",
+            "result": "list"
+          },
+          "deprecated": false,
+          "responses": [
+            {
+              "statusCode": "200",
+              "description": "Query result",
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    },
+                    "recipientId": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    },
+                    "kind": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    },
+                    "title": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    },
+                    "body": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    },
+                    "readAt": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "recipientId",
+                    "kind",
+                    "title",
+                    "body",
+                    "createdAt"
+                  ],
+                  "nullable": false,
+                  "deprecated": false
+                }
+              }
+            }
+          ],
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "query",
+          "id": "notifications.unread-count",
+          "name": "Notifications Unread Count",
+          "version": "1.0.0",
+          "direction": "receives",
+          "labels": {
+            "access": "count",
+            "filter": "recipientId"
+          },
+          "deprecated": false,
+          "responses": [
+            {
+              "statusCode": "200",
+              "description": "Query result",
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "nullable": false,
+                    "deprecated": false
+                  },
+                  "count": {
+                    "type": "integer",
+                    "nullable": false,
+                    "deprecated": false
+                  }
+                },
+                "required": [
+                  "count"
+                ]
+              }
+            }
+          ],
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "query",
+          "id": "digest.get",
+          "name": "Digest Get",
+          "version": "1.0.0",
+          "direction": "receives",
+          "labels": {
+            "access": "lookup"
+          },
+          "deprecated": false,
+          "responses": [
+            {
+              "statusCode": "200",
+              "description": "Query result",
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "day": {
+                    "type": "string",
+                    "nullable": false,
+                    "deprecated": false
+                  },
+                  "itemCount": {
+                    "type": "integer",
+                    "nullable": false,
+                    "deprecated": false
+                  },
+                  "sentAt": {
+                    "type": "string",
+                    "nullable": false,
+                    "deprecated": false
+                  },
+                  "id": {
+                    "type": "string",
+                    "nullable": false,
+                    "deprecated": false
+                  },
+                  "recipientId": {
+                    "type": "string",
+                    "nullable": false,
+                    "deprecated": false
+                  }
+                },
+                "required": [
+                  "id",
+                  "recipientId",
+                  "day",
+                  "itemCount",
+                  "sentAt"
+                ]
+              }
+            }
+          ],
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "query",
+          "id": "subscription.get",
+          "name": "Subscription Get",
+          "version": "1.0.0",
+          "direction": "receives",
+          "labels": {
+            "access": "lookup"
+          },
+          "deprecated": false,
+          "responses": [
+            {
+              "statusCode": "200",
+              "description": "Query result",
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "nullable": false,
+                    "deprecated": false
+                  },
+                  "startedAt": {
+                    "type": "string",
+                    "nullable": false,
+                    "deprecated": false
+                  },
+                  "cancelAt": {
+                    "type": "string",
+                    "nullable": false,
+                    "deprecated": false
+                  },
+                  "id": {
+                    "type": "string",
+                    "nullable": false,
+                    "deprecated": false
+                  },
+                  "accountId": {
+                    "type": "string",
+                    "nullable": false,
+                    "deprecated": false
+                  },
+                  "plan": {
+                    "type": "string",
+                    "nullable": false,
+                    "deprecated": false
+                  }
+                },
+                "required": [
+                  "id",
+                  "accountId",
+                  "plan",
+                  "status",
+                  "startedAt"
+                ]
+              }
+            }
+          ],
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "query",
+          "id": "subscriptions.list",
+          "name": "Subscriptions List",
+          "version": "1.0.0",
+          "direction": "receives",
+          "labels": {
+            "access": "query set",
+            "result": "list",
+            "filters": "status, plan",
+            "sort": "startedAt desc"
+          },
+          "deprecated": false,
+          "responses": [
+            {
+              "statusCode": "200",
+              "description": "Query result",
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "cancelAt": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    },
+                    "id": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    },
+                    "accountId": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    },
+                    "plan": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    },
+                    "status": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    },
+                    "startedAt": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "accountId",
+                    "plan",
+                    "status",
+                    "startedAt"
+                  ],
+                  "nullable": false,
+                  "deprecated": false
+                }
+              }
+            }
+          ],
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "query",
+          "id": "usage.get",
+          "name": "Usage Get",
+          "version": "1.0.0",
+          "direction": "receives",
+          "labels": {
+            "access": "lookup"
+          },
+          "deprecated": false,
+          "responses": [
+            {
+              "statusCode": "200",
+              "description": "Query result",
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "period": {
+                    "type": "string",
+                    "nullable": false,
+                    "deprecated": false
+                  },
+                  "tasksCompleted": {
+                    "type": "integer",
+                    "nullable": false,
+                    "deprecated": false
+                  },
+                  "seats": {
+                    "type": "integer",
+                    "nullable": false,
+                    "deprecated": false
+                  },
+                  "id": {
+                    "type": "string",
+                    "nullable": false,
+                    "deprecated": false
+                  },
+                  "subscriptionId": {
+                    "type": "string",
+                    "nullable": false,
+                    "deprecated": false
+                  }
+                },
+                "required": [
+                  "id",
+                  "subscriptionId",
+                  "period",
+                  "tasksCompleted",
+                  "seats"
+                ]
+              }
+            }
+          ],
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "query",
+          "id": "usage.summary",
+          "name": "Usage Summary",
+          "version": "1.0.0",
+          "direction": "receives",
+          "labels": {
+            "access": "count",
+            "result": "list",
+            "group": "subscriptionId, period"
+          },
+          "deprecated": false,
+          "responses": [
+            {
+              "statusCode": "200",
+              "description": "Query result",
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "count": {
+                      "type": "integer",
+                      "nullable": false,
+                      "deprecated": false
+                    },
+                    "key": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    }
+                  },
+                  "required": [
+                    "count"
+                  ],
+                  "nullable": false,
+                  "deprecated": false
+                }
+              }
+            }
+          ],
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        },
+        {
+          "kind": "query",
+          "id": "audit.search",
+          "name": "Audit Search",
+          "version": "1.0.0",
+          "direction": "receives",
+          "labels": {
+            "access": "query set",
+            "result": "list",
+            "filters": "eventType, streamType, actorId",
+            "sort": "at desc"
+          },
+          "deprecated": false,
+          "responses": [
+            {
+              "statusCode": "200",
+              "description": "Query result",
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "eventType": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    },
+                    "actorId": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    },
+                    "at": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    },
+                    "id": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    },
+                    "streamType": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    },
+                    "streamId": {
+                      "type": "string",
+                      "nullable": false,
+                      "deprecated": false
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "streamType",
+                    "streamId",
+                    "eventType",
+                    "actorId",
+                    "at"
+                  ],
+                  "nullable": false,
+                  "deprecated": false
+                }
+              }
+            }
+          ],
+          "badges": [
+            {
+              "content": "Demo",
+              "backgroundColor": "#f59e0b",
+              "textColor": "#1f2937"
+            }
+          ]
+        }
+      ],
+      "entities": [
+        "UserView",
+        "SessionView",
+        "ProjectView",
+        "ProjectMemberView",
+        "TaskView",
+        "TaskActivityView",
+        "NotificationView",
+        "DigestView",
+        "SubscriptionView",
+        "UsageMeterView",
+        "AuditEntryView"
+      ],
+      "badges": [
+        {
+          "content": "Demo",
+          "backgroundColor": "#f59e0b",
+          "textColor": "#1f2937"
+        }
+      ],
+      "externalSystem": false
+    }
+  ],
+  "domains": [
+    {
+      "id": "billing",
+      "name": "Plans & usage",
+      "version": "1.0.0",
+      "summary": "What accounts pay for: the subscription and the usage metered per period.",
+      "owners": [
+        "platform team"
+      ],
+      "services": [
+        "workbase"
+      ],
+      "sends": [
+        {
+          "id": "subscription.cancelled"
+        }
+      ],
+      "receives": [
+        {
+          "id": "task.completed"
+        }
+      ],
+      "entities": [
+        "SubscriptionView",
+        "UsageMeterView"
+      ],
+      "badges": [
+        {
+          "content": "Demo",
+          "backgroundColor": "#f59e0b",
+          "textColor": "#1f2937"
+        }
+      ],
+      "ubiquitousLanguage": [
+        {
+          "name": "Subscription",
+          "description": "An account's plan and its lifecycle."
+        },
+        {
+          "name": "Usage meter",
+          "description": "Completed tasks counted per subscription and period."
+        }
+      ],
+      "dataProducts": [
+        "subscriptions",
+        "usage_meters"
+      ]
+    },
+    {
+      "id": "identity",
+      "name": "Identity & access",
+      "version": "1.0.0",
+      "summary": "Accounts, their profile and status, and the sessions they open.",
+      "owners": [
+        "platform team"
+      ],
+      "services": [
+        "workbase"
+      ],
+      "sends": [
+        {
+          "id": "user.profile-updated"
+        },
+        {
+          "id": "user.disabled"
+        }
+      ],
+      "entities": [
+        "UserView",
+        "SessionView"
+      ],
+      "badges": [
+        {
+          "content": "Demo",
+          "backgroundColor": "#f59e0b",
+          "textColor": "#1f2937"
+        }
+      ],
+      "ubiquitousLanguage": [
+        {
+          "name": "Account",
+          "description": "A person who can sign in; disabled accounts keep their history."
+        },
+        {
+          "name": "Session",
+          "description": "A login on one device; it ends, is revoked, or expires."
+        }
+      ],
+      "dataProducts": [
+        "users",
+        "sessions"
+      ]
+    },
+    {
+      "id": "notifications",
+      "name": "Notifications",
+      "version": "1.0.0",
+      "summary": "What people hear about: the inbox and the daily digest.",
+      "owners": [
+        "platform team"
+      ],
+      "services": [
+        "workbase"
+      ],
+      "receives": [
+        {
+          "id": "task.assigned"
+        },
+        {
+          "id": "task.commented"
+        },
+        {
+          "id": "project.member-added"
+        }
+      ],
+      "entities": [
+        "NotificationView",
+        "DigestView"
+      ],
+      "badges": [
+        {
+          "content": "Demo",
+          "backgroundColor": "#f59e0b",
+          "textColor": "#1f2937"
+        }
+      ],
+      "ubiquitousLanguage": [
+        {
+          "name": "Inbox",
+          "description": "A recipient's notifications, newest first."
+        },
+        {
+          "name": "Digest",
+          "description": "One e-mail per recipient and day summarizing the inbox."
+        }
+      ],
+      "dataProducts": [
+        "notifications",
+        "digests"
+      ]
+    },
+    {
+      "id": "projects",
+      "name": "Projects & membership",
+      "version": "1.0.0",
+      "summary": "The containers for work: who owns a project and who belongs to it.",
+      "owners": [
+        "platform team"
+      ],
+      "services": [
+        "workbase"
+      ],
+      "sends": [
+        {
+          "id": "project.member-added"
+        },
+        {
+          "id": "project.archived"
+        }
+      ],
+      "entities": [
+        "ProjectView",
+        "ProjectMemberView"
+      ],
+      "badges": [
+        {
+          "content": "Demo",
+          "backgroundColor": "#f59e0b",
+          "textColor": "#1f2937"
+        }
+      ],
+      "ubiquitousLanguage": [
+        {
+          "name": "Project",
+          "description": "A container for tasks with a lifecycle: active, archived, restored."
+        },
+        {
+          "name": "Member",
+          "description": "A user's role in a project."
+        }
+      ],
+      "dataProducts": [
+        "projects",
+        "project_members"
+      ]
+    },
+    {
+      "id": "tasks",
+      "name": "Tasks",
+      "version": "1.0.0",
+      "summary": "The unit of work: status, priority, assignee, and the activity log around it.",
+      "owners": [
+        "platform team"
+      ],
+      "services": [
+        "workbase"
+      ],
+      "sends": [
+        {
+          "id": "task.assigned"
+        },
+        {
+          "id": "task.completed"
+        },
+        {
+          "id": "task.commented"
+        },
+        {
+          "id": "task.deleted"
+        }
+      ],
+      "receives": [
+        {
+          "id": "user.profile-updated"
+        }
+      ],
+      "entities": [
+        "TaskView",
+        "TaskActivityView"
+      ],
+      "badges": [
+        {
+          "content": "Demo",
+          "backgroundColor": "#f59e0b",
+          "textColor": "#1f2937"
+        }
+      ],
+      "ubiquitousLanguage": [
+        {
+          "name": "Task",
+          "description": "A unit of work inside a project, owned by at most one assignee."
+        },
+        {
+          "name": "Assignment",
+          "description": "Handing a task to an account; it notifies the assignee."
+        }
+      ],
+      "dataProducts": [
+        "tasks",
+        "task_activity"
+      ]
+    }
+  ],
+  "entities": [
+    {
+      "id": "AuditEntryView",
+      "name": "AuditEntryView",
+      "version": "1.0.0",
+      "summary": "One row per audited fact across domains. No domain has claimed it yet.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "nullable": false,
+            "deprecated": false
+          },
+          "streamType": {
+            "type": "string",
+            "nullable": false,
+            "deprecated": false
+          },
+          "streamId": {
+            "type": "string",
+            "nullable": false,
+            "deprecated": false
+          },
+          "eventType": {
+            "type": "string",
+            "nullable": false,
+            "deprecated": false
+          },
+          "actorId": {
+            "type": "string",
+            "nullable": false,
+            "deprecated": false
+          },
+          "at": {
+            "type": "string",
+            "nullable": false,
+            "deprecated": false
+          }
+        },
+        "required": [
+          "id",
+          "streamType",
+          "streamId",
+          "eventType",
+          "actorId",
+          "at"
+        ]
+      },
+      "aggregateRoot": false,
+      "identifier": "ID",
+      "properties": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "streamType",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "streamId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "eventType",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "actorId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "at",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "owners": [
+        "platform team"
+      ],
+      "badges": [
+        {
+          "content": "Demo",
+          "backgroundColor": "#f59e0b",
+          "textColor": "#1f2937"
+        }
+      ]
+    },
+    {
+      "id": "DigestView",
+      "name": "DigestView",
+      "version": "1.0.0",
+      "summary": "One row per recipient and day: how many items the digest carried.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "itemCount": {
+            "type": "integer",
+            "nullable": false,
+            "deprecated": false
+          },
+          "sentAt": {
+            "type": "string",
+            "nullable": false,
+            "deprecated": false
+          },
+          "id": {
+            "type": "string",
+            "nullable": false,
+            "deprecated": false
+          },
+          "recipientId": {
+            "type": "string",
+            "nullable": false,
+            "deprecated": false
+          },
+          "day": {
+            "type": "string",
+            "nullable": false,
+            "deprecated": false
+          }
+        },
+        "required": [
+          "id",
+          "recipientId",
+          "day",
+          "itemCount",
+          "sentAt"
+        ]
+      },
+      "aggregateRoot": false,
+      "identifier": "ID",
+      "properties": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "recipientId",
+          "type": "string",
+          "required": true,
+          "references": "UserView",
+          "referencesIdentifier": "ID",
+          "relationType": "many-to-one"
+        },
+        {
+          "name": "day",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "itemCount",
+          "type": "integer",
+          "required": true
+        },
+        {
+          "name": "sentAt",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "owners": [
+        "platform team"
+      ],
+      "badges": [
+        {
+          "content": "Demo",
+          "backgroundColor": "#f59e0b",
+          "textColor": "#1f2937"
+        }
+      ]
+    },
+    {
+      "id": "NotificationView",
+      "name": "NotificationView",
+      "version": "1.0.0",
+      "summary": "One row per notification in a recipient's inbox.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "recipientId": {
+            "type": "string",
+            "nullable": false,
+            "deprecated": false
+          },
+          "kind": {
+            "type": "string",
+            "nullable": false,
+            "deprecated": false
+          },
+          "title": {
+            "type": "string",
+            "nullable": false,
+            "deprecated": false
+          },
+          "body": {
+            "type": "string",
+            "nullable": false,
+            "deprecated": false
+          },
+          "createdAt": {
+            "type": "string",
+            "nullable": false,
+            "deprecated": false
+          },
+          "readAt": {
+            "type": "string",
+            "nullable": false,
+            "deprecated": false
+          },
+          "id": {
+            "type": "string",
+            "nullable": false,
+            "deprecated": false
+          }
+        },
+        "required": [
+          "id",
+          "recipientId",
+          "kind",
+          "title",
+          "body",
+          "createdAt"
+        ]
+      },
+      "aggregateRoot": false,
+      "identifier": "ID",
+      "properties": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "recipientId",
+          "type": "string",
+          "required": true,
+          "references": "UserView",
+          "referencesIdentifier": "ID",
+          "relationType": "many-to-one"
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "body",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "createdAt",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "readAt",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "owners": [
+        "platform team"
+      ],
+      "badges": [
+        {
+          "content": "Demo",
+          "backgroundColor": "#f59e0b",
+          "textColor": "#1f2937"
+        }
+      ]
+    },
+    {
+      "id": "ProjectMemberView",
+      "name": "ProjectMemberView",
+      "version": "1.0.0",
+      "summary": "One row per membership: who is in which project, with which role.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "nullable": false,
+            "deprecated": false
+          },
+          "projectId": {
+            "type": "string",
+            "nullable": false,
+            "deprecated": false
+          },
+          "userId": {
+            "type": "string",
+            "nullable": false,
+            "deprecated": false
+          },
+          "role": {
+            "type": "string",
+            "nullable": false,
+            "deprecated": false
+          },
+          "since": {
+            "type": "string",
+            "nullable": false,
+            "deprecated": false
+          }
+        },
+        "required": [
+          "id",
+          "projectId",
+          "userId",
+          "role",
+          "since"
+        ]
+      },
+      "aggregateRoot": false,
+      "identifier": "ID",
+      "properties": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "projectId",
+          "type": "string",
+          "required": true,
+          "references": "ProjectView",
+          "referencesIdentifier": "ID",
+          "relationType": "many-to-one"
+        },
+        {
+          "name": "userId",
+          "type": "string",
+          "required": true,
+          "references": "UserView",
+          "referencesIdentifier": "ID",
+          "relationType": "many-to-one"
+        },
+        {
+          "name": "role",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "since",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "owners": [
+        "platform team"
+      ],
+      "badges": [
+        {
+          "content": "Demo",
+          "backgroundColor": "#f59e0b",
+          "textColor": "#1f2937"
+        }
+      ]
+    },
+    {
+      "id": "ProjectView",
+      "name": "ProjectView",
+      "version": "1.0.0",
+      "summary": "One row per project: name, key, lifecycle status, owner.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "ownerId": {
+            "type": "string",
+            "nullable": false,
+            "deprecated": false
+          },
+          "archivedAt": {
+            "type": "string",
+            "nullable": false,
+            "deprecated": false
+          },
+          "id": {
+            "type": "string",
+            "nullable": false,
+            "deprecated": false
+          },
+          "name": {
+            "type": "string",
+            "nullable": false,
+            "deprecated": false
+          },
+          "key": {
+            "type": "string",
+            "nullable": false,
+            "deprecated": false
+          },
+          "status": {
+            "type": "string",
+            "nullable": false,
+            "deprecated": false
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "key",
+          "status",
+          "ownerId"
+        ]
+      },
+      "aggregateRoot": false,
+      "identifier": "ID",
+      "properties": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "key",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "status",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "ownerId",
+          "type": "string",
+          "required": true,
+          "references": "UserView",
+          "referencesIdentifier": "ID",
+          "relationType": "many-to-one"
+        },
+        {
+          "name": "archivedAt",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "owners": [
+        "platform team"
+      ],
+      "badges": [
+        {
+          "content": "Demo",
+          "backgroundColor": "#f59e0b",
+          "textColor": "#1f2937"
+        }
+      ]
+    },
+    {
+      "id": "SessionView",
+      "name": "SessionView",
+      "version": "1.0.0",
+      "summary": "Login sessions per device, with last-seen time.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "startedAt": {
+            "type": "string",
+            "nullable": false,
+            "deprecated": false
+          },
+          "lastSeenAt": {
+            "type": "string",
+            "nullable": false,
+            "deprecated": false
+          },
+          "revoked": {
+            "type": "boolean",
+            "nullable": false,
+            "deprecated": false
+          },
+          "id": {
+            "type": "string",
+            "nullable": false,
+            "deprecated": false
+          },
+          "userId": {
+            "type": "string",
+            "nullable": false,
+            "deprecated": false
+          },
+          "device": {
+            "type": "string",
+            "nullable": false,
+            "deprecated": false
+          }
+        },
+        "required": [
+          "id",
+          "userId",
+          "device",
+          "startedAt",
+          "lastSeenAt",
+          "revoked"
+        ]
+      },
+      "aggregateRoot": false,
+      "identifier": "ID",
+      "properties": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "userId",
+          "type": "string",
+          "required": true,
+          "references": "UserView",
+          "referencesIdentifier": "ID",
+          "relationType": "many-to-one"
+        },
+        {
+          "name": "device",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "startedAt",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "lastSeenAt",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "revoked",
+          "type": "boolean",
+          "required": true
+        }
+      ],
+      "owners": [
+        "platform team"
+      ],
+      "badges": [
+        {
+          "content": "Demo",
+          "backgroundColor": "#f59e0b",
+          "textColor": "#1f2937"
+        }
+      ]
+    },
+    {
+      "id": "SubscriptionView",
+      "name": "SubscriptionView",
+      "version": "1.0.0",
+      "summary": "One row per account subscription: plan, status, cancellation.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "startedAt": {
+            "type": "string",
+            "nullable": false,
+            "deprecated": false
+          },
+          "cancelAt": {
+            "type": "string",
+            "nullable": false,
+            "deprecated": false
+          },
+          "id": {
+            "type": "string",
+            "nullable": false,
+            "deprecated": false
+          },
+          "accountId": {
+            "type": "string",
+            "nullable": false,
+            "deprecated": false
+          },
+          "plan": {
+            "type": "string",
+            "nullable": false,
+            "deprecated": false
+          },
+          "status": {
+            "type": "string",
+            "nullable": false,
+            "deprecated": false
+          }
+        },
+        "required": [
+          "id",
+          "accountId",
+          "plan",
+          "status",
+          "startedAt"
+        ]
+      },
+      "aggregateRoot": false,
+      "identifier": "ID",
+      "properties": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "accountId",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "plan",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "status",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "startedAt",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "cancelAt",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "owners": [
+        "platform team"
+      ],
+      "badges": [
+        {
+          "content": "Demo",
+          "backgroundColor": "#f59e0b",
+          "textColor": "#1f2937"
+        }
+      ]
+    },
+    {
+      "id": "TaskActivityView",
+      "name": "TaskActivityView",
+      "version": "1.0.0",
+      "summary": "One row per thing that happened to a task, with the actor's display name denormalized.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "actorName": {
+            "type": "string",
+            "nullable": false,
+            "deprecated": false
+          },
+          "kind": {
+            "type": "string",
+            "nullable": false,
+            "deprecated": false
+          },
+          "at": {
+            "type": "string",
+            "nullable": false,
+            "deprecated": false
+          },
+          "id": {
+            "type": "string",
+            "nullable": false,
+            "deprecated": false
+          },
+          "taskId": {
+            "type": "string",
+            "nullable": false,
+            "deprecated": false
+          },
+          "actorId": {
+            "type": "string",
+            "nullable": false,
+            "deprecated": false
+          }
+        },
+        "required": [
+          "id",
+          "taskId",
+          "actorId",
+          "actorName",
+          "kind",
+          "at"
+        ]
+      },
+      "aggregateRoot": false,
+      "identifier": "ID",
+      "properties": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "taskId",
+          "type": "string",
+          "required": true,
+          "references": "TaskView",
+          "referencesIdentifier": "ID",
+          "relationType": "many-to-one"
+        },
+        {
+          "name": "actorId",
+          "type": "string",
+          "required": true,
+          "references": "UserView",
+          "referencesIdentifier": "ID",
+          "relationType": "many-to-one"
+        },
+        {
+          "name": "actorName",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "at",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "owners": [
+        "platform team"
+      ],
+      "badges": [
+        {
+          "content": "Demo",
+          "backgroundColor": "#f59e0b",
+          "textColor": "#1f2937"
+        }
+      ]
+    },
+    {
+      "id": "TaskView",
+      "name": "TaskView",
+      "version": "1.0.0",
+      "summary": "One row per task: title, status, priority, assignee. The core object of the product.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "priority": {
+            "type": "integer",
+            "nullable": false,
+            "deprecated": false
+          },
+          "assigneeId": {
+            "type": "string",
+            "nullable": false,
+            "deprecated": false
+          },
+          "updatedAt": {
+            "type": "string",
+            "nullable": false,
+            "deprecated": false
+          },
+          "id": {
+            "type": "string",
+            "nullable": false,
+            "deprecated": false
+          },
+          "projectId": {
+            "type": "string",
+            "nullable": false,
+            "deprecated": false
+          },
+          "title": {
+            "type": "string",
+            "nullable": false,
+            "deprecated": false
+          },
+          "status": {
+            "type": "string",
+            "nullable": false,
+            "deprecated": false
+          }
+        },
+        "required": [
+          "id",
+          "projectId",
+          "title",
+          "status",
+          "priority",
+          "updatedAt"
+        ]
+      },
+      "aggregateRoot": false,
+      "identifier": "ID",
+      "properties": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "projectId",
+          "type": "string",
+          "required": true,
+          "references": "ProjectView",
+          "referencesIdentifier": "ID",
+          "relationType": "many-to-one"
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "status",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "priority",
+          "type": "integer",
+          "required": true
+        },
+        {
+          "name": "assigneeId",
+          "type": "string",
+          "required": false,
+          "references": "UserView",
+          "referencesIdentifier": "ID",
+          "relationType": "many-to-one"
+        },
+        {
+          "name": "updatedAt",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "owners": [
+        "platform team"
+      ],
+      "badges": [
+        {
+          "content": "Demo",
+          "backgroundColor": "#f59e0b",
+          "textColor": "#1f2937"
+        }
+      ]
+    },
+    {
+      "id": "UsageMeterView",
+      "name": "UsageMeterView",
+      "version": "1.0.0",
+      "summary": "One row per subscription and billing period: metered task completions.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "subscriptionId": {
+            "type": "string",
+            "nullable": false,
+            "deprecated": false
+          },
+          "period": {
+            "type": "string",
+            "nullable": false,
+            "deprecated": false
+          },
+          "tasksCompleted": {
+            "type": "integer",
+            "nullable": false,
+            "deprecated": false
+          },
+          "seats": {
+            "type": "integer",
+            "nullable": false,
+            "deprecated": false
+          },
+          "id": {
+            "type": "string",
+            "nullable": false,
+            "deprecated": false
+          }
+        },
+        "required": [
+          "id",
+          "subscriptionId",
+          "period",
+          "tasksCompleted",
+          "seats"
+        ]
+      },
+      "aggregateRoot": false,
+      "identifier": "ID",
+      "properties": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "subscriptionId",
+          "type": "string",
+          "required": true,
+          "references": "SubscriptionView",
+          "referencesIdentifier": "ID",
+          "relationType": "many-to-one"
+        },
+        {
+          "name": "period",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tasksCompleted",
+          "type": "integer",
+          "required": true
+        },
+        {
+          "name": "seats",
+          "type": "integer",
+          "required": true
+        }
+      ],
+      "owners": [
+        "platform team"
+      ],
+      "badges": [
+        {
+          "content": "Demo",
+          "backgroundColor": "#f59e0b",
+          "textColor": "#1f2937"
+        }
+      ]
+    },
+    {
+      "id": "UserView",
+      "name": "UserView",
+      "version": "1.0.0",
+      "summary": "One row per account: profile, status, verification.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "nullable": false,
+            "deprecated": false
+          },
+          "email": {
+            "type": "string",
+            "nullable": false,
+            "deprecated": false
+          },
+          "displayName": {
+            "type": "string",
+            "nullable": false,
+            "deprecated": false
+          },
+          "status": {
+            "type": "string",
+            "nullable": false,
+            "deprecated": false
+          },
+          "emailVerified": {
+            "type": "boolean",
+            "nullable": false,
+            "deprecated": false
+          },
+          "createdAt": {
+            "type": "string",
+            "nullable": false,
+            "deprecated": false
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "displayName",
+          "status",
+          "emailVerified",
+          "createdAt"
+        ]
+      },
+      "aggregateRoot": false,
+      "identifier": "ID",
+      "properties": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "email",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "displayName",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "status",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "emailVerified",
+          "type": "boolean",
+          "required": true
+        },
+        {
+          "name": "createdAt",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "owners": [
+        "platform team"
+      ],
+      "badges": [
+        {
+          "content": "Demo",
+          "backgroundColor": "#f59e0b",
+          "textColor": "#1f2937"
+        }
+      ]
+    }
+  ],
+  "dataProducts": [
+    {
+      "id": "audit_trail",
+      "name": "AuditEntryView",
+      "version": "1.0.0",
+      "summary": "One row per audited fact across domains. No domain has claimed it yet.",
+      "inputs": [
+        {
+          "id": "user.disabled"
+        },
+        {
+          "id": "project.archived"
+        },
+        {
+          "id": "task.deleted"
+        },
+        {
+          "id": "subscription.cancelled"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "audit.search"
+        }
+      ],
+      "hidden": false,
+      "owners": [
+        "platform team"
+      ],
+      "badges": [
+        {
+          "content": "Demo",
+          "backgroundColor": "#f59e0b",
+          "textColor": "#1f2937"
+        }
+      ]
+    },
+    {
+      "id": "digests",
+      "name": "DigestView",
+      "version": "1.0.0",
+      "summary": "One row per recipient and day: how many items the digest carried.",
+      "inputs": [
+        {
+          "id": "digest.sent"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "digest.get"
+        }
+      ],
+      "hidden": false,
+      "owners": [
+        "platform team"
+      ],
+      "badges": [
+        {
+          "content": "Demo",
+          "backgroundColor": "#f59e0b",
+          "textColor": "#1f2937"
+        }
+      ]
+    },
+    {
+      "id": "notifications",
+      "name": "NotificationView",
+      "version": "1.0.0",
+      "summary": "One row per notification in a recipient's inbox.",
+      "inputs": [
+        {
+          "id": "notification.created"
+        },
+        {
+          "id": "notification.read"
+        },
+        {
+          "id": "task.assigned"
+        },
+        {
+          "id": "project.member-added"
+        },
+        {
+          "id": "task.commented"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "notification.get"
+        },
+        {
+          "id": "notifications.inbox"
+        },
+        {
+          "id": "notifications.unread-count"
+        }
+      ],
+      "hidden": false,
+      "owners": [
+        "platform team"
+      ],
+      "badges": [
+        {
+          "content": "Demo",
+          "backgroundColor": "#f59e0b",
+          "textColor": "#1f2937"
+        }
+      ]
+    },
+    {
+      "id": "project_members",
+      "name": "ProjectMemberView",
+      "version": "1.0.0",
+      "summary": "One row per membership: who is in which project, with which role.",
+      "inputs": [
+        {
+          "id": "project.member-added"
+        },
+        {
+          "id": "project.member-removed"
+        },
+        {
+          "id": "project.member-role-changed"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "my-projects"
+        }
+      ],
+      "hidden": false,
+      "owners": [
+        "platform team"
+      ],
+      "badges": [
+        {
+          "content": "Demo",
+          "backgroundColor": "#f59e0b",
+          "textColor": "#1f2937"
+        }
+      ]
+    },
+    {
+      "id": "projects",
+      "name": "ProjectView",
+      "version": "1.0.0",
+      "summary": "One row per project: name, key, lifecycle status, owner.",
+      "inputs": [
+        {
+          "id": "project.created"
+        },
+        {
+          "id": "project.renamed"
+        },
+        {
+          "id": "project.archived"
+        },
+        {
+          "id": "project.restored"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "project.get"
+        },
+        {
+          "id": "projects.list"
+        },
+        {
+          "id": "projects.count-by-status"
+        }
+      ],
+      "hidden": false,
+      "owners": [
+        "platform team"
+      ],
+      "badges": [
+        {
+          "content": "Demo",
+          "backgroundColor": "#f59e0b",
+          "textColor": "#1f2937"
+        }
+      ]
+    },
+    {
+      "id": "sessions",
+      "name": "SessionView",
+      "version": "1.0.0",
+      "summary": "Login sessions per device, with last-seen time.",
+      "inputs": [
+        {
+          "id": "session.started"
+        },
+        {
+          "id": "session.refreshed"
+        },
+        {
+          "id": "session.ended"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "session.get"
+        },
+        {
+          "id": "sessions.active"
+        },
+        {
+          "id": "sessions.count"
+        }
+      ],
+      "hidden": false,
+      "owners": [
+        "platform team"
+      ],
+      "badges": [
+        {
+          "content": "Demo",
+          "backgroundColor": "#f59e0b",
+          "textColor": "#1f2937"
+        }
+      ]
+    },
+    {
+      "id": "subscriptions",
+      "name": "SubscriptionView",
+      "version": "1.0.0",
+      "summary": "One row per account subscription: plan, status, cancellation.",
+      "inputs": [
+        {
+          "id": "subscription.started"
+        },
+        {
+          "id": "subscription.changed"
+        },
+        {
+          "id": "subscription.cancelled"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "subscription.get"
+        },
+        {
+          "id": "subscriptions.list"
+        }
+      ],
+      "hidden": false,
+      "owners": [
+        "platform team"
+      ],
+      "badges": [
+        {
+          "content": "Demo",
+          "backgroundColor": "#f59e0b",
+          "textColor": "#1f2937"
+        }
+      ]
+    },
+    {
+      "id": "task_activity",
+      "name": "TaskActivityView",
+      "version": "1.0.0",
+      "summary": "One row per thing that happened to a task, with the actor's display name denormalized.",
+      "inputs": [
+        {
+          "id": "task.created"
+        },
+        {
+          "id": "task.assigned"
+        },
+        {
+          "id": "task.completed"
+        },
+        {
+          "id": "task.reopened"
+        },
+        {
+          "id": "task.commented"
+        },
+        {
+          "id": "user.profile-updated"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "task.activity"
+        }
+      ],
+      "hidden": false,
+      "owners": [
+        "platform team"
+      ],
+      "badges": [
+        {
+          "content": "Demo",
+          "backgroundColor": "#f59e0b",
+          "textColor": "#1f2937"
+        }
+      ]
+    },
+    {
+      "id": "tasks",
+      "name": "TaskView",
+      "version": "1.0.0",
+      "summary": "One row per task: title, status, priority, assignee. The core object of the product.",
+      "inputs": [
+        {
+          "id": "task.created"
+        },
+        {
+          "id": "task.updated"
+        },
+        {
+          "id": "task.assigned"
+        },
+        {
+          "id": "task.completed"
+        },
+        {
+          "id": "task.reopened"
+        },
+        {
+          "id": "task.moved"
+        },
+        {
+          "id": "task.deleted"
+        },
+        {
+          "id": "task.restored"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "task.get"
+        },
+        {
+          "id": "tasks.list"
+        },
+        {
+          "id": "tasks.open"
+        },
+        {
+          "id": "tasks.count-by-status"
+        }
+      ],
+      "hidden": false,
+      "owners": [
+        "platform team"
+      ],
+      "badges": [
+        {
+          "content": "Demo",
+          "backgroundColor": "#f59e0b",
+          "textColor": "#1f2937"
+        }
+      ]
+    },
+    {
+      "id": "usage_meters",
+      "name": "UsageMeterView",
+      "version": "1.0.0",
+      "summary": "One row per subscription and billing period: metered task completions.",
+      "inputs": [
+        {
+          "id": "usage.recorded"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "usage.get"
+        },
+        {
+          "id": "usage.summary"
+        }
+      ],
+      "hidden": false,
+      "owners": [
+        "platform team"
+      ],
+      "badges": [
+        {
+          "content": "Demo",
+          "backgroundColor": "#f59e0b",
+          "textColor": "#1f2937"
+        }
+      ]
+    },
+    {
+      "id": "users",
+      "name": "UserView",
+      "version": "1.0.0",
+      "summary": "One row per account: profile, status, verification.",
+      "inputs": [
+        {
+          "id": "user.registered"
+        },
+        {
+          "id": "user.profile-updated"
+        },
+        {
+          "id": "user.email-verified"
+        },
+        {
+          "id": "user.disabled"
+        },
+        {
+          "id": "user.restored"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "user.get"
+        },
+        {
+          "id": "users.list"
+        },
+        {
+          "id": "users.count-by-status"
+        }
+      ],
+      "hidden": false,
+      "owners": [
+        "platform team"
+      ],
+      "badges": [
+        {
+          "content": "Demo",
+          "backgroundColor": "#f59e0b",
+          "textColor": "#1f2937"
+        }
+      ]
+    }
+  ]
+}
