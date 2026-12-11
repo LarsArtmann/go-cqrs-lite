@@ -117,10 +117,10 @@ func burnCPU(d time.Duration) {
 func mustVmHWMKB(t *testing.T, status string) int64 {
 	t.Helper()
 
-	bytes, ok := parseVmHWM(status)
+	hwmBytes, ok := parseVmHWM(status)
 	if !ok {
 		t.Fatal("/proc/self/status has no readable VmHWM line")
 	}
 
-	return int64(bytes / 1024)
+	return int64(hwmBytes / 1024)
 }
