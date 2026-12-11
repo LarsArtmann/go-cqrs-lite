@@ -92,3 +92,5 @@ replace github.com/larsartmann/go-cqrs-lite/catalog/v4 => ../../catalog/v4
 // metaengine v4.23.0 and the replaced local system/v4 fails to compile.
 // Drop this replace in the wave's replace-strip sweep.
 replace github.com/larsartmann/go-cqrs-lite/metaengine/v4 => ../../metaengine/v4
+
+replace github.com/larsartmann/go-cqrs-lite/projectionhost/v4 => ../../projectionhost/v4
