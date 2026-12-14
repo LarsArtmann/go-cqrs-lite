@@ -3,7 +3,6 @@ package metaengine
 import (
 	"context"
 	"errors"
-	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -40,7 +39,7 @@ func runShadowCatchUp(t *testing.T, opts []ShadowCatchUpOption, ghostSurvives bo
 
 	shadowBegin(t, store, "mirror", opts...)
 
-	rowsAfterBegin := 1
+	rowsAfterBegin := 0
 	if ghostSurvives {
 		rowsAfterBegin = 2
 	}
@@ -50,14 +49,23 @@ func runShadowCatchUp(t *testing.T, opts []ShadowCatchUpOption, ghostSurvives bo
 	assertShadowMirrorRowsEqual(t, store, shadowItemIDs(5)...)
 
 	if ghostSurvives {
-		if names := scanItemNames(t, shadowMirrorScan(t, store)); !slices.Contains(names, "only-on-mirror") {
-			t.Fatalf("scan = %v, want the row of unknown origin to survive a catch-up without reset", names)
-		}
+		assertUnknownRowSurvived(t, store)
 
 		return
 	}
 
 	assertShadowMirrorMatchesPrimary(t, store)
+	assertShadowMirrorRowsEqual(t, store, append(shadowItemIDs(5), "ghost")...)
+}
+
+// assertUnknownRowSurvived checks that the mirror still answers with its row of unknown origin.
+func assertUnknownRowSurvived(t *testing.T, store *Store) {
+	t.Helper()
+
+	answer, err := store.ExecuteQueryOn(context.Background(), "mirror", roleFindItem{ID: "ghost"})
+	if err != nil || answer != any(roleItem{Name: "only-on-mirror"}) {
+		t.Fatalf("mirror answer = %v, %v; without a reset the row of unknown origin survives", answer, err)
+	}
 }
 
 // arrangeMissedMirror returns a store whose mirror was re-added empty behind a primary that holds records.
