@@ -305,9 +305,7 @@ func arrangeMissedMirror(t *testing.T) (*Store, Engine) {
 func assertSuspendedShadowDropsLiveJobs(t *testing.T, store *Store, mirror Engine, wantRows int) {
 	t.Helper()
 
-	if got := shadowStateOf(store, "mirror"); got != ShadowCatchingUp {
-		t.Fatalf("state = %s, want %s", got, ShadowCatchingUp)
-	}
+	assertShadowState(t, store, ShadowCatchingUp)
 
 	if got := mirrorRows(t, mirror, "role_items"); got != wantRows {
 		t.Fatalf("shadow holds %d rows, want %d", got, wantRows)
@@ -335,9 +333,7 @@ func finishShadowCatchUp(t *testing.T, store *Store) {
 		t.Fatalf("resume at head = %v, %v; want true, nil", resumed, err)
 	}
 
-	if got := shadowStateOf(store, "mirror"); got != ShadowReplicating {
-		t.Fatalf("state = %s, want %s", got, ShadowReplicating)
-	}
+	assertShadowState(t, store, ShadowReplicating)
 }
 
 func TestBeginShadowCatchUp_ReturnsOnlyAfterTheOldApplierExited(t *testing.T) {
@@ -454,9 +450,7 @@ func TestBeginShadowCatchUp_UnknownShadow_ErrShadowUnknown(t *testing.T) {
 		})
 	}
 
-	if got := shadowStateOf(store, "mirror"); got != ShadowReplicating {
-		t.Fatalf("a refused catch-up changed the shadow: state = %s", got)
-	}
+	assertShadowState(t, store, ShadowReplicating)
 }
 
 func TestBeginShadowCatchUp_ResetOnAnEngineWithoutResetter_ErrShadowCatchUpUnsupported(t *testing.T) {
@@ -472,9 +466,7 @@ func TestBeginShadowCatchUp_ResetOnAnEngineWithoutResetter_ErrShadowCatchUpUnsup
 	_, err = store.ReplayShadow(ctx, "mirror", shadowJournal(1, 1))
 	assertShadowError(t, err, ErrShadowNotSuspended, "metaengine.shadow_not_suspended", errorfamily.Conflict)
 
-	if got := shadowStateOf(store, "mirror"); got != ShadowReplicating {
-		t.Fatalf("state = %s, a refused reset must leave the shadow live", got)
-	}
+	assertShadowState(t, store, ShadowReplicating)
 
 	shadowBegin(t, store, "mirror")
 
