@@ -133,24 +133,32 @@ func (a *Adapter) Handle(ctx context.Context, evt event.Event) error {
 		)
 	}
 
-	in, err := a.inputFor(evt)
+	input, err := a.inputFor(evt)
 	if err != nil {
 		return err
 	}
 
 	if a.eventDecoder == nil && a.decoder == nil {
 		// No decoder configured: the store decodes the raw bytes itself.
+		rawPayload, ok := input.Payload.([]byte)
+		if !ok {
+			return errorfamily.NewCorruption(
+				"metaengine.projectionadapter.raw_payload_not_bytes",
+				"projectionadapter: raw payload for "+eventType+" is not []byte",
+			)
+		}
+
 		if applyErr := a.store.ApplyEncodedRecord(
-			ctx, in.Record, in.Payload.([]byte),
+			ctx, input.Record, rawPayload,
 		); applyErr != nil {
-			return fmt.Errorf("projectionadapter: apply %s: %w", in.Type, applyErr)
+			return fmt.Errorf("projectionadapter: apply %s: %w", input.Type, applyErr)
 		}
 
 		return nil
 	}
 
-	if err := a.store.ApplyRecord(ctx, in.Record, in.Payload); err != nil {
-		return fmt.Errorf("projectionadapter: apply %s: %w", in.Type, err)
+	if err := a.store.ApplyRecord(ctx, input.Record, input.Payload); err != nil {
+		return fmt.Errorf("projectionadapter: apply %s: %w", input.Type, err)
 	}
 
 	return nil
