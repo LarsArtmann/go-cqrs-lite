@@ -2,7 +2,6 @@ package watermill_test
 
 import (
 	"context"
-	"errors"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -260,7 +259,8 @@ func TestCommandBusCustomTopic(t *testing.T) {
 // every publish either succeeds or fails with the typed event.ErrBusClosed
 // the dispatch tolerance in consumers matches on. Note this single-shot shape
 // cannot deterministically reproduce the guard straddle; it pins the
-// contract, the consumer repro proves the leak.func TestCommandBusPublishRacingCloseNeverLeaksRawTransportError(t *testing.T) {
+// contract, the consumer repro proves the leak.
+func TestCommandBusPublishRacingCloseNeverLeaksRawTransportError(t *testing.T) {
 	t.Parallel()
 
 	expired := time.After(raceTestDeadline)

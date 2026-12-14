@@ -2,7 +2,6 @@ package watermill_test
 
 import (
 	"context"
-	"errors"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -179,7 +178,8 @@ func waitFor(t *testing.T, cond func() bool, timeout time.Duration) {
 // backend's RAW closed error (watermill's "Pub/Sub closed") — every publish
 // either succeeds or fails with the typed event.ErrBusClosed the dispatch
 // tolerance in consumers matches on. This single-shot shape pins the
-// contract; it cannot deterministically reproduce the guard straddle.func TestEventBusPublishRacingCloseNeverLeaksRawTransportError(t *testing.T) {
+// contract; it cannot deterministically reproduce the guard straddle.
+func TestEventBusPublishRacingCloseNeverLeaksRawTransportError(t *testing.T) {
 	t.Parallel()
 
 	expired := time.After(raceTestDeadline)
