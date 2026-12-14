@@ -172,6 +172,16 @@ func (s *Store) ResumeShadowWhenCaughtUp(
 		return false, fmt.Errorf("metaengine.ResumeShadowWhenCaughtUp: %w", err)
 	}
 
+	return s.resumeShadowWithGate(name, atHead)
+}
+
+// resumeShadowWithGate ends the catch-up of the shadow engine name under the
+// store write lock and reports whether the shadow is replicating; gate is the
+// at-head decision of [Store.ResumeShadowWhenCaughtUp] and names the watermark.
+func (s *Store) resumeShadowWithGate(
+	name string,
+	gate func() (watermark string, ok bool, err error),
+) (bool, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -184,7 +194,7 @@ func (s *Store) ResumeShadowWhenCaughtUp(
 		return true, nil
 	}
 
-	watermark, atHeadNow, err := atHead()
+	watermark, atHeadNow, err := gate()
 	if err != nil {
 		return false, fmt.Errorf("metaengine.ResumeShadowWhenCaughtUp(%s): %w", name, err)
 	}
@@ -208,21 +218,9 @@ func (s *Store) ResumeShadow(ctx context.Context, name, watermark string) error 
 		return fmt.Errorf("metaengine.ResumeShadow: %w", err)
 	}
 
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	_, err := s.resumeShadowWithGate(name, func() (string, bool, error) { return watermark, true, nil })
 
-	rep, ok := s.replicas[name]
-	if !ok {
-		return fmt.Errorf("%w: %q", ErrShadowUnknown, name)
-	}
-
-	if !rep.isSuspended() {
-		return nil
-	}
-
-	rep.resume(watermark)
-
-	return nil
+	return err
 }
 
 // DrainShadows stops every shadow replicator and waits until each accepted
