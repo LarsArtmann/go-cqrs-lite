@@ -8,7 +8,6 @@ import (
 	"slices"
 )
 
-
 // CompareDiffLimit bounds every difference list so that a huge drift still yields a readable report.
 const CompareDiffLimit = 20
 
