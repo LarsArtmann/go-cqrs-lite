@@ -48,7 +48,7 @@ func TestDrainShadows_ReturnsAfterInFlightWorkSettled(t *testing.T) {
 func assertNoShadowTakesLiveJobsAfterDrain(t *testing.T, store *Store, mirror Engine) {
 	t.Helper()
 
-	shadowApply(t, store, shadowEvent(shadowDrainJobs + 1))
+	shadowApply(t, store, shadowEvent(shadowDrainJobs+1))
 
 	if err := store.DrainShadows(context.Background()); err != nil {
 		t.Fatalf("second DrainShadows: %v", err)
