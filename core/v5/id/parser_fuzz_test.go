@@ -107,6 +107,13 @@ func FuzzDeriveAggregateID_DifferentInputs(f *testing.F) {
 	f.Add("a", "x", "b", "x")
 	f.Add("a", "x", "a", "y")
 
+	// NUL aliasing pairs (nightly fuzzer, 2026-12-11): the legacy NUL-separated
+	// encoding hashed both sides of each pair to the same bytes.
+	f.Add("a", "b\x00c", "a\x00b", "c")
+	f.Add("", "\x00a", "\x00", "a")
+	f.Add("ns", "a\x00b", "ns\x00a", "b")
+	f.Add("a\x00", "b", "a", "\x00b")
+
 	f.Fuzz(func(t *testing.T, ns1, k1, ns2, k2 string) {
 		derived := id.DeriveStreamID(ns1, k1)
 		derived2 := id.DeriveStreamID(ns2, k2)
