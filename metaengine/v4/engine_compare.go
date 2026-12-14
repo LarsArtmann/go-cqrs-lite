@@ -284,11 +284,19 @@ func compareCounters(
 	}
 	leftValues, err := leftCounter.CounterGet(ctx, query.name)
 	if err != nil {
-		return CollectionComparison{}, fmt.Errorf("metaengine.CompareEngines: %s: counter get (left): %w", query.name, err)
+		return CollectionComparison{}, fmt.Errorf(
+			"metaengine.CompareEngines: %s: counter get (left): %w",
+			query.name,
+			err,
+		)
 	}
 	rightValues, err := rightCounter.CounterGet(ctx, query.name)
 	if err != nil {
-		return CollectionComparison{}, fmt.Errorf("metaengine.CompareEngines: %s: counter get (right): %w", query.name, err)
+		return CollectionComparison{}, fmt.Errorf(
+			"metaengine.CompareEngines: %s: counter get (right): %w",
+			query.name,
+			err,
+		)
 	}
 	keys := make(map[string]int64, len(leftValues)+len(rightValues))
 	maps.Copy(keys, leftValues)
