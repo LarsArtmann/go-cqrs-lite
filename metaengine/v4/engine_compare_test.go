@@ -251,7 +251,8 @@ func TestCompareEngines_DiffListsStopAtCompareDiffLimit(t *testing.T) {
 
 	items, counters := collectionNamed(t, got, "role_items"), collectionNamed(t, got, "role_counts")
 	if items.LeftRows != CompareDiffLimit+5 || len(items.Changed) != CompareDiffLimit {
-		t.Fatalf("changed list = %d of %d rows, want exactly CompareDiffLimit entries", len(items.Changed), items.LeftRows)
+		t.Fatalf("changed list = %d of %d rows, want exactly CompareDiffLimit entries",
+			len(items.Changed), items.LeftRows)
 	}
 
 	if last := items.Changed[len(items.Changed)-1]; last != fmt.Sprintf("key-%02d", CompareDiffLimit-1) {
