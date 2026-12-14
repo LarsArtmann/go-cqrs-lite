@@ -138,8 +138,7 @@ func assertShadowState(t *testing.T, store *Store, want ShadowState) {
 	}
 }
 
-// arrangeGatedShadow returns a store whose gated shadow has one write in flight and four queued; the gate is
-// registered to open before the store closes on cleanup.
+// arrangeGatedShadow returns a store whose gated shadow has one live write in flight and four jobs queued behind it.
 func arrangeGatedShadow(t *testing.T) (*Store, *shadowGateEngine, *replicator) {
 	t.Helper()
 
@@ -148,7 +147,7 @@ func arrangeGatedShadow(t *testing.T) (*Store, *shadowGateEngine, *replicator) {
 	shadowAdd(t, store, gated, RoleBackup)
 	t.Cleanup(gated.release)
 
-	shadowApply(t, store, shadowJournal(1, 5)...)
+	shadowApply(t, store, shadowEvent(1))
 
 	select {
 	case <-gated.entered:
@@ -156,7 +155,13 @@ func arrangeGatedShadow(t *testing.T) (*Store, *shadowGateEngine, *replicator) {
 		t.Fatal("the shadow applier never reached its write")
 	}
 
-	return store, gated, shadowApplierOf(store, "gated")
+	applier := shadowApplierOf(store, "gated")
+
+	for _, evt := range shadowJournal(2, 4) {
+		applier.tryEnqueue(repJobFor(evt))
+	}
+
+	return store, gated, applier
 }
 
 // shadowWaitStale fails the test unless the named shadow goes stale within the deadline.
