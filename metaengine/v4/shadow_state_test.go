@@ -215,7 +215,7 @@ func TestShadowState_FollowsTheCatchUpLifecycle(t *testing.T) {
 
 	assertShadowState(t, store, ShadowReplicating)
 
-	_, err := store.ReplayShadow(ctx, "mirror", shadowEvent(2))
+	_, err := store.ReplayShadow(ctx, "mirror", []EventInput{shadowEvent(2)})
 	if !errors.Is(err, ErrShadowNotSuspended) || !strings.Contains(err.Error(), string(ShadowReplicating)) {
 		t.Fatalf("replay on a live shadow = %v, want a refusal that names the %s state", err, ShadowReplicating)
 	}
