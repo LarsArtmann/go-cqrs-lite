@@ -76,7 +76,7 @@ produced three mid-flight commits with red gates). Correct order:
    "free" deletes on 2026-10-17 — the rg is NOT optional.
 3. **Rewire in-repo consumers** (tests, fixtures, catalogs) onto surviving modules.
 4. **De-register everywhere** (checklist in §4, delete column).
-5. **Derive counts by measurement** — `find . -name go.mod -not -path './vendor/*' | wc -l` —
+5. **Derive counts by measurement** — `find . -name go.mod -not -path './vendor/*' -not -path './build/*' | wc -l` —
    before writing any module count into AGENTS.md/module-map. The canonical-facts gate strips
    backticks before matching (2026-11-04), so backticked prose counts are checked too — but the
    gate only sees the five DOC_SET files; counts elsewhere still need hand-verification. Never
