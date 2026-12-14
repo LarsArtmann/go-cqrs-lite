@@ -224,13 +224,15 @@ func (input deriveInput) String() string {
 // under: the namespace, then a NUL byte before every key.
 func legacyHashMessage(input deriveInput) string {
 	//art-dupl:accept ADR-0152 v5 copy-forward twin of the v4 train; removed with v4 in T26
-	message := input.namespace
+	var message strings.Builder
+	message.WriteString(input.namespace)
 
 	for _, key := range input.keys {
-		message += "\x00" + key
+		message.WriteString("\x00")
+		message.WriteString(key)
 	}
 
-	return message
+	return message.String()
 }
 
 // lengthPrefixedHashMessage rebuilds the byte string that NUL-containing
@@ -238,13 +240,16 @@ func legacyHashMessage(input deriveInput) string {
 // the field bytes, namespace first, then each key.
 func lengthPrefixedHashMessage(input deriveInput) string {
 	//art-dupl:accept ADR-0152 v5 copy-forward twin of the v4 train; removed with v4 in T26
-	message := string(binary.AppendUvarint(nil, uint64(len(input.namespace)))) + input.namespace
+	var message strings.Builder
+	message.Write(binary.AppendUvarint(nil, uint64(len(input.namespace))))
+	message.WriteString(input.namespace)
 
 	for _, key := range input.keys {
-		message += string(binary.AppendUvarint(nil, uint64(len(key)))) + key
+		message.Write(binary.AppendUvarint(nil, uint64(len(key))))
+		message.WriteString(key)
 	}
 
-	return message
+	return message.String()
 }
 
 // assertDistinctDerivations fails the test when both inputs derive the same
