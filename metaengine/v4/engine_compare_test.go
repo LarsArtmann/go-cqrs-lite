@@ -149,7 +149,7 @@ func TestCompareEngines_IdenticalEnginesAreEqual(t *testing.T) {
 
 	got := compareEngines(t, store, "memory", "mirror")
 	if !got.Equal || got.Compared != 2 || got.Skipped != 0 || got.Left == got.Right {
-			t.Fatalf("identical engines: %+v, want both collections equal", got)
+		t.Fatalf("identical engines: %+v, want both collections equal", got)
 	}
 
 	for _, collection := range got.Collections {
