@@ -70,6 +70,6 @@ while IFS= read -r -d '' gomod; do
 		echo "ADDED: ${rel_dir}/go.mod: $full_path => $rel_path"
 		count=$((count + 1))
 	done
-done < <(find "$REPO_ROOT" -name go.mod -not -path '*/vendor/*' -not -path '*/.git/*' -not -path "$REPO_ROOT/go.mod" -print0)
+done < <(find "$REPO_ROOT" -name go.mod -not -path '*/vendor/*' -not -path './build/*' -not -path '*/.git/*' -not -path "$REPO_ROOT/go.mod" -print0)
 
 echo "Added $count replace directive(s)."

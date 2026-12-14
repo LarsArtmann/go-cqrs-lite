@@ -52,7 +52,7 @@ while IFS= read -r modfile; do
 			fi
 		fi
 	done < <(grep '=>' "$modfile" 2>/dev/null || true)
-done < <(find . -name go.mod -not -path './vendor/*' | sort)
+done < <(find . -name go.mod -not -path './vendor/*' -not -path './build/*' | sort)
 
 if [[ $errors -gt 0 ]]; then
 	echo ""

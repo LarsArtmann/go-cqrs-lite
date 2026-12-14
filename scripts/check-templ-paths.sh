@@ -18,7 +18,7 @@ while IFS= read -r -d '' gen; do
 		echo "       Regenerate with: (cd catalog/v4/docserver && templ generate)" >&2
 		status=1
 	fi
-done < <(find "$repo_root" -name '*_templ.go' -not -path '*/vendor/*' -print0)
+done < <(find "$repo_root" -name '*_templ.go' -not -path '*/vendor/*' -not -path './build/*' -print0)
 
 if [ "$status" -eq 0 ]; then
 	echo "✓ all _templ.go FileName values are cwd-clean (bare filenames)"

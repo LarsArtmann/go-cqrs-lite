@@ -87,7 +87,7 @@ echo ""
 REQUIRES_FILE=$(mktemp)
 trap 'rm -f "$ALLOW_FILE" "$REQUIRES_FILE"' EXIT
 
-find . -name go.mod -not -path './vendor/*' -print0 |
+find . -name go.mod -not -path './vendor/*' -not -path './build/*' -print0 |
 	while IFS= read -r -d '' modfile; do
 		# Extract require block entries (not indirect).
 		awk '

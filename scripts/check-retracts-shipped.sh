@@ -109,7 +109,7 @@ while IFS= read -r gomod; do
 		printf '%s\n' "$missing" | sed 's/^/        /'
 		violations=$((violations + 1))
 	fi
-done < <(find . -name go.mod -not -path './vendor/*' -not -path './.git/*')
+done < <(find . -name go.mod -not -path './vendor/*' -not -path './build/*' -not -path './.git/*')
 
 echo ""
 echo "check-retracts: ${checked} module(s) with retracts checked."

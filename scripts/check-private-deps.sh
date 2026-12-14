@@ -133,7 +133,7 @@ while IFS= read -r gomod; do
 			;;
 		esac
 	done < <(grep -o 'github.com/larsartmann/[a-zA-Z0-9._-]*' "$gomod" | sort -u)
-done < <(find . -name go.mod -not -path './vendor/*' -not -path './.git/*')
+done < <(find . -name go.mod -not -path './vendor/*' -not -path './build/*' -not -path './.git/*')
 
 echo ""
 echo "check-private-deps: ${checked} larsartmann require(s) across the workspace."

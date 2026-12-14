@@ -73,7 +73,7 @@ run_probe() { # <slug> <display-name> <import-paths...>
 				local modpath
 				modpath=$(grep -m1 '^module ' "$moddir/go.mod" | sed 's/^module //')
 				go mod edit -replace "$modpath=$(realpath "$REPO_ROOT/$moddir")"
-			done < <(cd "$REPO_ROOT" && find . -name go.mod -not -path './vendor/*' -printf '%h\n')
+			done < <(cd "$REPO_ROOT" && find . -name go.mod -not -path './vendor/*' -not -path './build/*' -printf '%h\n')
 		fi
 		go mod tidy >/dev/null 2>&1
 		go build -o probe .

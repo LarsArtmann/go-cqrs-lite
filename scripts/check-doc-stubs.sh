@@ -15,7 +15,7 @@ cd "$ROOT"
 
 echo "=== Doc Stub Check ==="
 
-stubs=$(find . -name doc.go -not -path './vendor/*' -print0 |
+stubs=$(find . -name doc.go -not -path './vendor/*' -not -path './build/*' -print0 |
 	xargs -0 grep -l '// Package .* provides \.\.\.' 2>/dev/null || true)
 
 if [ -n "$stubs" ]; then

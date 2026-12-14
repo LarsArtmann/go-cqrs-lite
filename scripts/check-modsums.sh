@@ -27,7 +27,7 @@ while IFS= read -r gomod; do
 		echo "$out" | head -20 || true
 		echo ""
 	}
-done < <(find . -name go.mod -not -path './vendor/*' | sort)
+done < <(find . -name go.mod -not -path './vendor/*' -not -path './build/*' | sort)
 
 if [ "$failed" -ne 0 ]; then
 	echo "❌ check-modsums: $checked modules checked, some not tidy — run 'GOWORK=off go mod tidy' in each failing module and commit both files"

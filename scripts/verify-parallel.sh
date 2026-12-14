@@ -19,7 +19,7 @@ BATCHES="${BATCHES:-$(nproc 2>/dev/null || echo 4)}"
 EXTRA_ARGS="$*"
 
 # Read module list from flake.nix (same list as #test).
-mapfile -t MODULES < <(find . -maxdepth 3 -name go.mod -not -path './vendor/*' \
+mapfile -t MODULES < <(find . -maxdepth 3 -name go.mod -not -path './vendor/*' -not -path './build/*' \
 	-not -path './.git/*' -not -path './example/*' -not -name 'go.work' \
 	-exec dirname {} \; | sed 's|^\./||' | sort -u)
 

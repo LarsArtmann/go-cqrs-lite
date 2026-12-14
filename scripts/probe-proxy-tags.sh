@@ -178,7 +178,7 @@ cd "$ROOT" || exit 2
 echo "━━━ proxy tag probe ($(date -u +%FT%TZ)) ━━━"
 while IFS= read -r mod_dir; do
 	probe_module "$mod_dir"
-done < <(find . -name go.mod -not -path './vendor/*' -not -path './.git/*' -exec dirname {} \; | sed 's|^\./||' | sort)
+done < <(find . -name go.mod -not -path './vendor/*' -not -path './build/*' -not -path './.git/*' -exec dirname {} \; | sed 's|^\./||' | sort)
 
 if [ "$failures" -gt 0 ]; then
 	echo "::error::$failures module tag(s) failed the proxy probe — retraction/re-cut decision needed (see TODO data-mesh tail)"

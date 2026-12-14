@@ -646,7 +646,7 @@ fi
 # ── Coverage check: every go.mod must be in LAYER and DEP_BUDGET ──
 # Prevents drift when new modules are added without updating this script.
 coverage_gaps=0
-for gomod in $(find . -name go.mod -not -path './vendor/*' -not -path './go.mod' | sort); do
+for gomod in $(find . -name go.mod -not -path './vendor/*' -not -path './build/*' -not -path './go.mod' | sort); do
 	mod=$(dirname "$gomod" | sed 's|^\./||')
 	[ -z "$mod" ] && continue
 

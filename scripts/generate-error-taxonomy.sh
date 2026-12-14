@@ -122,7 +122,7 @@ run_args_for_dir() {
 modules_under_dir() {
 	local dir="$1"
 	printf '%s\n' "$dir"
-	find "$repo_root/$dir" -mindepth 2 -name go.mod -not -path '*/vendor/*' -printf '%h\n' |
+	find "$repo_root/$dir" -mindepth 2 -name go.mod -not -path '*/vendor/*' -not -path './build/*' -printf '%h\n' |
 		sed "s|^$repo_root/||"
 }
 

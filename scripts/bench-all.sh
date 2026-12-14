@@ -67,7 +67,7 @@ fi
 # Modules that have benchmark files (auto-discovered).
 # We search for func Benchmark in _test.go files.
 mapfile -t MODULES < <(
-	find . -name '*_test.go' -not -path './vendor/*' -not -path './.git/*' -print0 |
+	find . -name '*_test.go' -not -path './vendor/*' -not -path './build/*' -not -path './.git/*' -print0 |
 		xargs -0 -r grep -l -- 'func Benchmark' |
 		xargs -r -n1 dirname |
 		sort -u

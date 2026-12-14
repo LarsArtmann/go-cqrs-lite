@@ -28,7 +28,7 @@ failed_modules=""
 
 echo "=== Module Isolation Check ($MODE) ==="
 
-for mod in $(find . -name go.mod -not -path './vendor/*' | sed 's|/go.mod||' | sort); do
+for mod in $(find . -name go.mod -not -path './vendor/*' -not -path './build/*' | sed 's|/go.mod||' | sort); do
 	total=$((total + 1))
 	mod_name="${mod#./}"
 

@@ -101,7 +101,7 @@ modules="$(
 )"
 
 if echo "$staged" | grep -qxE 'go\.work(\.sum)?'; then
-	modules="$(cd "$ROOT" && find . -name go.mod -not -path '*/vendor/*' | sed -E 's#/go\.mod$##' | sort -u)"
+	modules="$(cd "$ROOT" && find . -name go.mod -not -path '*/vendor/*' -not -path './build/*' | sed -E 's#/go\.mod$##' | sort -u)"
 fi
 
 if [[ -z "$modules" ]]; then

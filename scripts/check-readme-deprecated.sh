@@ -56,7 +56,7 @@ banner_lines="${DEPRECATED_BANNER_LINES:-12}"
 # deprecate the symbol itself.
 discover_symbols() {
 	find "$src_root" -name '*.go' -not -path '*/.git/*' \
-		-not -path '*/vendor/*' -not -name '*_test.go' | while read -r f; do
+		-not -path '*/vendor/*' -not -path './build/*' -not -name '*_test.go' | while read -r f; do
 			awk -v abs="$f" '
 			/^package / { pkg = $2 }
 			/^\/\// { doc = doc "\n" $0; next }
@@ -84,7 +84,7 @@ scan_readmes() {
 	}
 
 	find "$readme_root" -name README.md -not -path '*/.git/*' \
-		-not -path '*/vendor/*' -not -path '*/docs/*' 2>/dev/null | sort | while read -r f; do
+		-not -path '*/vendor/*' -not -path './build/*' -not -path '*/docs/*' 2>/dev/null | sort | while read -r f; do
 			# Bannered READMEs already warn the reader at the top.
 			if head -n "$banner_lines" "$f" | grep -qE '^> ?\*\*Deprecated|Deprecated: removed in'; then
 				continue

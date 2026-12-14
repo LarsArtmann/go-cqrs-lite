@@ -68,7 +68,7 @@ done
 # build_corpus writes every identifier that appears in any test file.
 build_corpus() { # $1=out
 	find . -name '*_test.go' \
-		-not -path './vendor/*' \
+		-not -path './vendor/*' -not -path './build/*' \
 		-not -path '*/testdata/*' \
 		-not -path './node_modules/*' \
 		-print0 |

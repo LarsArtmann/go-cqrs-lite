@@ -94,7 +94,7 @@ latest_tag() {
 # collect_stale emits "<dir>\t<dep>\t<ver>\t<latest>" for every sibling pin
 # older than the latest tag (local refs, or origin with --remote).
 collect_stale() {
-	find . -name go.mod -not -path './vendor/*' -not -path './.git/*' | while read -r gomod; do
+	find . -name go.mod -not -path './vendor/*' -not -path './build/*' -not -path './.git/*' | while read -r gomod; do
 		dir="${gomod#./}"
 		dir="${dir%/go.mod}"
 

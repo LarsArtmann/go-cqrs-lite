@@ -329,7 +329,7 @@ audit_all_tags() {
 			violations=$((violations + 1))
 			violation_tags+=("${tag}")
 		done < <(git tag -l "$tag_glob")
-	done < <(find . -name go.mod -not -path './vendor/*' -not -path './.git/*')
+	done < <(find . -name go.mod -not -path './vendor/*' -not -path './build/*' -not -path './.git/*')
 
 	echo ""
 	echo "Audit: ${checked} tag(s) checked, ${violations} violation(s), ${skipped} skipped."

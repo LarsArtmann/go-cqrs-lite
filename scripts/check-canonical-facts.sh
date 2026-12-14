@@ -9,7 +9,7 @@
 #   1. go.mod count — every "<N> go.mod" citation in the canonical doc
 #      set (AGENTS.md, README.md, ROADMAP.md, FEATURES.md,
 #      docs/agents/module-map.md) must equal
-#      `find . -name go.mod -not -path './vendor/*' | wc -l`.
+#      `find . -name go.mod -not -path './vendor/*' -not -path './build/*' | wc -l`.
 #   2. module-map census — every non-wildcard module dir with a go.mod
 #      must appear as a row/token in docs/agents/module-map.md (the
 #      example/* and metaengine/v4/*engine wildcards are accepted only
@@ -64,7 +64,7 @@ failures=0
 check_gomod_count() {
 	local dir="$1" docs=("${DOC_SET[@]}")
 	local derived
-	derived=$(find "$dir" -name go.mod -not -path '*/vendor/*' | wc -l | tr -d ' ')
+	derived=$(find "$dir" -name go.mod -not -path '*/vendor/*' -not -path "$dir/build/*" | wc -l | tr -d ' ')
 
 	local cited
 	for doc in "${docs[@]}"; do
@@ -254,7 +254,7 @@ check_go_directives() {
 		[[ -n "${val:-}" ]] || continue
 		seen["$val"]+="${path#"$dir"/} "
 	done < <(
-		find "$dir" -name go.mod -not -path '*/vendor/*'
+		find "$dir" -name go.mod -not -path '*/vendor/*' -not -path "$dir/build/*"
 		echo "$dir/go.work"
 	)
 

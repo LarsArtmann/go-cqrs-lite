@@ -173,7 +173,7 @@ measure() {
 			echo "erraudit could not measure $name (rc=$rc, see $out_file.log)" >&2
 		fi
 		printf '%s\t%s\n' "$count" "$name" >>"$measured_tsv"
-	done < <(find "$repo_root" -name go.mod -not -path '*/vendor/*' -not -path '*/.git/*' -exec dirname {} \; | sort)
+	done < <(find "$repo_root" -name go.mod -not -path '*/vendor/*' -not -path './build/*' -not -path '*/.git/*' -exec dirname {} \; | sort)
 }
 
 # write_baseline: re-pins the baseline from the last measurement. Rows that

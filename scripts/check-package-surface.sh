@@ -64,7 +64,7 @@ find_go_files() {
 		-not -name '*.pb.go' \
 		-not -name '*.gen.go' \
 		-not -name '*_templ.go' \
-		-not -path './vendor/*' \
+		-not -path './vendor/*' -not -path './build/*' \
 		-not -path './.git/*' \
 		-not -path '*/testdata/*' \
 		-not -path '*/node_modules/*' \

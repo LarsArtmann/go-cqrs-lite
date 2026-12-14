@@ -107,7 +107,7 @@ else
 	while IFS= read -r f; do files+=("$f"); done < <(
 		find "$root" -name README.md \
 			-not -path '*/.git/*' \
-			-not -path '*/vendor/*' 2>/dev/null | sort
+			-not -path '*/vendor/*' -not -path './build/*' 2>/dev/null | sort
 	)
 fi
 

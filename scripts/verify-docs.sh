@@ -41,7 +41,7 @@ fi
 
 # ── P6-31: Module count in docs matches actual ─────────────────────────────
 echo "=== Module count check ==="
-actual_count=$(find . -name go.mod -not -path './vendor/*' | wc -l | tr -d ' ')
+actual_count=$(find . -name go.mod -not -path './vendor/*' -not -path './build/*' | wc -l | tr -d ' ')
 echo "actual module count: $actual_count"
 # Stale literals alone (28|48|49|52) cannot catch a NEW wrong number — the
 # 2026-11-08 audit found this gate echoed the actual count without using it.
