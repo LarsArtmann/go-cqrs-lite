@@ -45,7 +45,7 @@ var ErrShadowReplayUnsupported error = errorfamily.NewRejection(
 // replay into a shadow engine; the decode error unchanged (Corruption
 // classified) when an event cannot be decoded; a store error wrapped as
 // "projectionadapter: replay into shadow %q: ...".
-func (a *Adapter) ReplayShadow(ctx context.Context, engineName string, evts []event.Event) (applied int, err error) {
+func (a *Adapter) ReplayShadow(ctx context.Context, engineName string, evts []event.Event) (int, error) {
 	// The conversion to any is REQUIRED: a.store is the concrete
 	// *metaengine.Store, and a direct assertion to shadowReplayer would be a
 	// compile time error against the published metaengine, whose Store has
@@ -69,9 +69,9 @@ func (a *Adapter) ReplayShadow(ctx context.Context, engineName string, evts []ev
 		inputs = append(inputs, in)
 	}
 
-	applied, err = replayer.ReplayShadow(ctx, engineName, inputs)
-	if err != nil {
-		return applied, fmt.Errorf("projectionadapter: replay into shadow %q: %w", engineName, err)
+	applied, replayErr := replayer.ReplayShadow(ctx, engineName, inputs)
+	if replayErr != nil {
+		return applied, fmt.Errorf("projectionadapter: replay into shadow %q: %w", engineName, replayErr)
 	}
 
 	return applied, nil
