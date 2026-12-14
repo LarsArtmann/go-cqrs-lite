@@ -30,6 +30,14 @@ type shadowUnreadableEngine struct {
 	name string
 }
 
+// decodeProgressCase is one stored shape of a progress row and the decode it must produce.
+type decodeProgressCase struct {
+	name    string
+	stored  any
+	want    ShadowProgress
+	errText string
+}
+
 func newShadowUnreadableEngine(name string) *shadowUnreadableEngine {
 	return &shadowUnreadableEngine{memoryEngine: NewMemoryEngine().(*memoryEngine), name: name}
 }
@@ -233,49 +241,43 @@ func TestShadowProgress_CorruptRow_IsAnErrorNotAPosition(t *testing.T) {
 	}
 }
 
-func TestDecodeShadowProgress_RoundTripsEveryStoredShape(t *testing.T) {
-	t.Parallel()
-
+// decodeShadowProgressCases lists every shape an engine may return for a stored progress row.
+func decodeShadowProgressCases() []decodeProgressCase {
 	recorded := ShadowProgress{RecordID: shadowRecordID(1), Applied: 3}
 
-	cases := []struct {
-		name        string
-		stored      any
-		want        ShadowProgress
-		wantErrText string
-	}{
+	return []decodeProgressCase{
 		{name: "json text", stored: `{"record_id":"rec-0001","applied":3}`, want: recorded},
 		{name: "json bytes", stored: []byte(`{"record_id":"rec-0001","applied":3}`), want: recorded},
 		{name: "parsed map", stored: map[string]any{"record_id": shadowRecordID(1), "applied": 3}, want: recorded},
 		{name: "struct", stored: recorded, want: recorded},
 		{name: "nil row", stored: nil, want: ShadowProgress{}},
-		{name: "undecodable text", stored: "{not json", wantErrText: "decode stored progress row"},
-		{
-			name:        "wrong field type",
-			stored:      map[string]any{"applied": "many"},
-			wantErrText: "decode stored progress row",
-		},
-		{name: "unencodable value", stored: make(chan int), wantErrText: "re-encode stored progress row"},
+		{name: "undecodable text", stored: "{not json", errText: "decode stored progress row"},
+		{name: "wrong field type", stored: map[string]any{"applied": "many"}, errText: "decode stored progress row"},
+		{name: "unencodable value", stored: make(chan int), errText: "re-encode stored progress row"},
 	}
+}
 
-	for _, testCase := range cases {
+func TestDecodeShadowProgress_RoundTripsEveryStoredShape(t *testing.T) {
+	t.Parallel()
+
+	for _, testCase := range decodeShadowProgressCases() {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			assertDecodeShadowProgress(t, testCase.stored, testCase.want, testCase.wantErrText)
+			assertDecodeShadowProgress(t, testCase.stored, testCase.want, testCase.errText)
 		})
 	}
 }
 
 // assertDecodeShadowProgress checks the decode of a stored row directly and through its JSON bytes.
-func assertDecodeShadowProgress(t *testing.T, stored any, want ShadowProgress, wantErrText string) {
+func assertDecodeShadowProgress(t *testing.T, stored any, want ShadowProgress, errText string) {
 	t.Helper()
 
 	got, err := decodeShadowProgress(stored)
 
-	if wantErrText != "" {
-		if err == nil || !strings.Contains(err.Error(), wantErrText) {
-			t.Fatalf("decode error = %v, want one that says %q", err, wantErrText)
+	if errText != "" {
+		if err == nil || !strings.Contains(err.Error(), errText) {
+			t.Fatalf("decode error = %v, want one that says %q", err, errText)
 		}
 
 		return

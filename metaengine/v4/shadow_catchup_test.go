@@ -254,18 +254,20 @@ func TestBeginShadowCatchUp_ResetOnAnEngineWithoutResetter_ErrShadowCatchUpUnsup
 	ctx := context.Background()
 
 	err := store.BeginShadowCatchUp(ctx, "mirror", WithShadowReset())
-	assertShadowError(
-		t,
-		err,
-		ErrShadowCatchUpUnsupported,
-		"metaengine.shadow_catch_up_unsupported",
-		errorfamily.Rejection,
-	)
+	assertShadowError(t, err, ErrShadowCatchUpUnsupported, "metaengine.shadow_catch_up_unsupported", errorfamily.Rejection)
 
 	_, err = store.ReplayShadow(ctx, "mirror", shadowJournal(1, 1))
 	assertShadowError(t, err, ErrShadowNotSuspended, "metaengine.shadow_not_suspended", errorfamily.Conflict)
 
 	assertShadowState(t, store, ShadowReplicating)
+}
+
+func TestBeginShadowCatchUp_CatchesUpWithoutResetWhenTheEngineCannotReset(t *testing.T) {
+	t.Parallel()
+
+	store := shadowStore(t)
+	shadowAdd(t, store, newShadowUnresettableEngine("mirror"), RoleBackup)
+	ctx := context.Background()
 
 	shadowBegin(t, store, "mirror")
 
