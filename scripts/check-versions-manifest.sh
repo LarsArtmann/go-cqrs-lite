@@ -132,9 +132,9 @@ WANT
 	grep -q '| alpha | `alpha/v4.10.0` |' "$TMP/repo/README.md" &&
 		grep -qF '| . | `v2.0.0` |' "$TMP/repo/README.md" &&
 		echo "  ✓ PASS: README table rendered between sentinels" || {
-		echo "  ✗ FAIL: README table render"
-		fails=$((fails + 1))
-	}
+			echo "  ✗ FAIL: README table render"
+			fails=$((fails + 1))
+		}
 
 	rc=0
 	(cd "$TMP/repo" && bash "$SELF" --check) >/dev/null 2>&1 || rc=$?
@@ -157,9 +157,9 @@ WANT
 	check "update heals after new tag" 0 "$rc"
 	grep -q 'alpha/v4.11.0' "$TMP/repo/versions.json" &&
 		echo "  ✓ PASS: healed manifest carries new tag" || {
-		echo "  ✗ FAIL: healed manifest missing new tag"
-		fails=$((fails + 1))
-	}
+			echo "  ✗ FAIL: healed manifest missing new tag"
+			fails=$((fails + 1))
+		}
 
 	# UNTAG MARKING (ADR-0152): untagged trains stay in versions.json (pure
 	# tag truth) but their README rows carry the policy note. Mutation legs
@@ -170,14 +170,14 @@ WANT
 	check "update green with untag list present" 0 "$rc"
 	grep -qF '| alpha | `alpha/v4.11.0` *(untagged per ADR-0152)* |' "$TMP/repo/README.md" &&
 		echo "  ✓ PASS: README row carries the untag note" || {
-		echo "  ✗ FAIL: README row missing the untag note"
-		fails=$((fails + 1))
-	}
+			echo "  ✗ FAIL: README row missing the untag note"
+			fails=$((fails + 1))
+		}
 	grep -qF '"alpha": "alpha/v4.11.0"' "$TMP/repo/versions.json" &&
 		echo "  ✓ PASS: versions.json stays pure tag truth (no policy text)" || {
-		echo "  ✗ FAIL: versions.json drifted from pure tag truth"
-		fails=$((fails + 1))
-	}
+			echo "  ✗ FAIL: versions.json drifted from pure tag truth"
+			fails=$((fails + 1))
+		}
 	rc=0
 	(cd "$TMP/repo" && UNTAGGED_TRAINS_FILE="$TMP/untagged.txt" bash "$SELF" --check) >/dev/null 2>&1 || rc=$?
 	check "check green with marker in place" 0 "$rc"
@@ -194,9 +194,9 @@ WANT
 		"$TMP/repo/README.md"
 	grep -qE '[|] alpha +[|] `alpha/v4.11.0` _\(untagged per ADR-0152\)_ +[|]' "$TMP/repo/README.md" &&
 		echo "  ✓ PASS: fixture README carries the formatter shape" || {
-		echo "  ✗ FAIL: fixture README formatter shape not applied"
-		fails=$((fails + 1))
-	}
+			echo "  ✗ FAIL: fixture README formatter shape not applied"
+			fails=$((fails + 1))
+		}
 	rc=0
 	(cd "$TMP/repo" && UNTAGGED_TRAINS_FILE="$TMP/untagged.txt" bash "$SELF" --check) >/dev/null 2>&1 || rc=$?
 	check "check stays green after a formatter pass" 0 "$rc"
