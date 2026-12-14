@@ -185,6 +185,18 @@ func arrangeStaleMirror(t *testing.T) (*Store, *shadowKeyFailingEngine) {
 	return store, mirror
 }
 
+// beginStaleCatchUp begins the catch-up of the stale mirror and checks that the halt is lifted.
+func beginStaleCatchUp(t *testing.T, store *Store) {
+	t.Helper()
+
+	shadowBegin(t, store, "mirror")
+	assertShadowState(t, store, ShadowCatchingUp)
+
+	if status, _ := store.ReplicationStatus("mirror"); status.Stale {
+		t.Fatalf("status = %+v, the begun catch-up must replace the halted replicator", status)
+	}
+}
+
 func TestShadowState_FollowsTheCatchUpLifecycle(t *testing.T) {
 	t.Parallel()
 
@@ -235,28 +247,19 @@ func TestShadowState_StaleShadowRecoversThroughCatchUp(t *testing.T) {
 	t.Parallel()
 
 	store, mirror := arrangeStaleMirror(t)
-	ctx := context.Background()
 
-	shadowBegin(t, store, "mirror")
-	assertShadowState(t, store, ShadowCatchingUp)
-
-	if status, _ := store.ReplicationStatus("mirror"); status.Stale {
-		t.Fatalf("status = %+v, the begun catch-up must replace the halted replicator", status)
-	}
+	beginStaleCatchUp(t, store)
 
 	shadowApply(t, store, shadowJournal(2, 2)...)
 	mirror.heal()
 	shadowReplay(t, store, "mirror", shadowJournal(1, 3)...)
-
-	if err := store.ResumeShadow(ctx, "mirror", shadowRecordID(3)); err != nil {
-		t.Fatalf("ResumeShadow: %v", err)
-	}
+	shadowResume(t, store, "mirror", shadowRecordID(3))
 
 	assertShadowState(t, store, ShadowReplicating)
 	assertShadowMirrorMatchesPrimary(t, store)
 	assertShadowMirrorRowsEqual(t, store, shadowItemIDs(3)...)
 
-	if err := store.PromoteEngine(ctx, "mirror"); err != nil {
+	if err := store.PromoteEngine(context.Background(), "mirror"); err != nil {
 		t.Fatalf("promote the caught-up shadow: %v", err)
 	}
 
