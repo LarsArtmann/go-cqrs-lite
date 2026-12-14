@@ -100,7 +100,8 @@ for line in open(f"{root}/docs/agents/module-map.md"):
         if '*' not in tok:
             rows.add(tok)
 real = set()
-out = subprocess.run(['find', root, '-name', 'go.mod', '-not', '-path', f'{root}/vendor/*'],
+out = subprocess.run(['find', root, '-name', 'go.mod', '-not', '-path', f'{root}/vendor/*',
+                     '-not', '-path', f'{root}/build/*'],
                      capture_output=True, text=True).stdout
 for line in out.split('\n'):
     if not line or line == f'{root}/go.mod' or '/testdata/' in line:
