@@ -250,7 +250,14 @@ func assertShadowGateAnswer(t *testing.T, resumed bool, err error, gate *shadowG
 	t.Helper()
 
 	if err != nil || resumed != wantResumed || gate.calls != wantCalls {
-		t.Fatalf("resume = %v, %v after %d gate calls; want %v after %d", resumed, err, gate.calls, wantResumed, wantCalls)
+		t.Fatalf(
+			"resume = %v, %v after %d gate calls; want %v after %d",
+			resumed,
+			err,
+			gate.calls,
+			wantResumed,
+			wantCalls,
+		)
 	}
 }
 

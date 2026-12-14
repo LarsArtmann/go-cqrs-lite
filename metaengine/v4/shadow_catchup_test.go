@@ -254,7 +254,13 @@ func TestBeginShadowCatchUp_ResetOnAnEngineWithoutResetter_ErrShadowCatchUpUnsup
 	ctx := context.Background()
 
 	err := store.BeginShadowCatchUp(ctx, "mirror", WithShadowReset())
-	assertShadowError(t, err, ErrShadowCatchUpUnsupported, "metaengine.shadow_catch_up_unsupported", errorfamily.Rejection)
+	assertShadowError(
+		t,
+		err,
+		ErrShadowCatchUpUnsupported,
+		"metaengine.shadow_catch_up_unsupported",
+		errorfamily.Rejection,
+	)
 
 	_, err = store.ReplayShadow(ctx, "mirror", shadowJournal(1, 1))
 	assertShadowError(t, err, ErrShadowNotSuspended, "metaengine.shadow_not_suspended", errorfamily.Conflict)

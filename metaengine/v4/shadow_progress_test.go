@@ -250,7 +250,11 @@ func TestDecodeShadowProgress_RoundTripsEveryStoredShape(t *testing.T) {
 		{name: "struct", stored: recorded, want: recorded},
 		{name: "nil row", stored: nil, want: ShadowProgress{}},
 		{name: "undecodable text", stored: "{not json", wantErrText: "decode stored progress row"},
-		{name: "wrong field type", stored: map[string]any{"applied": "many"}, wantErrText: "decode stored progress row"},
+		{
+			name:        "wrong field type",
+			stored:      map[string]any{"applied": "many"},
+			wantErrText: "decode stored progress row",
+		},
 		{name: "unencodable value", stored: make(chan int), wantErrText: "re-encode stored progress row"},
 	}
 
