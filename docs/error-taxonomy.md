@@ -619,6 +619,7 @@ errorfamily.Classify(err) // => Conflict
 | ErrDepthExceeded | Orchestration | `deriver.depth_exceeded` |
 | ErrNilDispatcher | Rejection     | `deriver.nil_dispatcher` |
 
+
 ### storage/v4 (SQL facade)
 
 | Error                    | Family         | Code                                       |
@@ -783,11 +784,15 @@ errorfamily.Classify(err) // => Conflict
 | ErrNoQueryDecls              | Rejection     | `metaengine.no_query_decls`                      |
 | -                            | Rejection     | `metaengine.or_groups_need_go_scan`              |
 | ErrPlannedColumnTypeMismatch | Rejection     | `metaengine.planned_column_type_mismatch`        |
+| ErrShadowCatchUpUnsupported  | Rejection     | `metaengine.shadow_catch_up_unsupported`         |
+| ErrShadowNotSuspended        | Conflict      | `metaengine.shadow_not_suspended`                |
+| ErrShadowUnknown             | Rejection     | `metaengine.shadow_unknown`                      |
+| ErrUnknownEngine             | Rejection     | `metaengine.unknown_engine`                      |
 | ErrVectorDimensionMismatch   | Rejection     | `metaengine.vector_dimension_mismatch`           |
 | ErrVerifyDrift               | Corruption    | `metaengine.verify_drift`                        |
 
 - Unreferenced named errors (dead-sentinel candidates): `ErrDuplicateEvent`, `ErrPlannedColumnTypeMismatch`
-- 16 of 24 codes are inline mints (no named sentinel)
+- 16 of 28 codes are inline mints (no named sentinel)
 
 <!-- generate-error-taxonomy:end -->
 
