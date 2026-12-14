@@ -268,20 +268,24 @@ jobs:
   shfmt-drift:
     name: Shell Format Drift (shfmt)
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
 
-      # The pre-commit hook only formats staged .sh files, so drift can creep
-      # in from unstaged edits and other tools (root cause of the 4x map-key
-      # mangling). This checks the whole scripts/ tree every push.
-      # ALWAYS format scripts/ with `nix shell nixpkgs#shfmt` (3.14.1), NEVER
-      # ~/.local/bin/shfmt (3.13.1): the two disagree on heredoc-then
-      # placement and red'd this job twice (2026-10-14).
-      - name: shfmt diff check on scripts/
-        run: nix shell nixpkgs#shfmt --command shfmt -d scripts/
+      # Drift can creep in from unstaged edits and other tools (root cause of
+      # the 4x map-key mangling), so this checks the whole scripts/ tree on
+      # every push.
+      # The arbiter is the flake.lock-pinned shfmt of the dev shell, the same
+      # binary developers format with (`nix develop -c shfmt -w scripts/`).
+      # It is NOT the rolling `nixpkgs#shfmt`: CI's registry resolved that to
+      # 3.14.1 while the lock and the developer shells moved to 3.15.0, which
+      # indents pipeline continuations differently, so no tree could pass both
+      # sides (2026-12-11). NEVER ~/.local/bin/shfmt (3.13.1): it disagrees on
+      # heredoc-then placement and red'd this job twice (2026-10-14).
+      - name: shfmt diff check on scripts/ (flake.lock-pinned)
+        run: nix develop -c shfmt -d scripts/
 
   cgo:
     name: CGo Build (DuckDB + Iroh QUIC)
