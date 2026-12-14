@@ -80,40 +80,36 @@ func (b *EventBus) ensureSubscriptionLocked() {
 
 func (b *EventBus) runEventLoop(ctx context.Context, msgs <-chan *message.Message) {
 	for {
-		select {
-		case msg, ok := <-msgs:
-			if !ok {
-				return
-			}
-
-			evt, decodeErr := MessageToEvent(b.topic, msg)
-			//art-dupl:accept deliberate asymmetric twin of command_bus_internals.go runCommandLoop (load-bearing Ack/Nack rationale comments differ)
-			if decodeErr != nil {
-				// Decode failure is non-transient (same bytes → same error).
-				// Ack to prevent infinite retry loops, especially under
-				// BlockPublishUntilSubscriberAck which would deadlock.
-				b.logger.ErrorContext(ctx, "watermill: decode message failed",
-					"error", decodeErr)
-				msg.Ack()
-
-				continue
-			}
-
-			if dispatchErr := b.dispatchLocal(ctx, evt); dispatchErr != nil {
-				// Handler error is logged and Acked. Nack would cause GoChannel
-				// to retry the same message indefinitely (handler is deterministic),
-				// deadlocking under BlockPublishUntilSubscriberAck. Consumers who
-				// want retry semantics should wrap their handler with retry logic.
-				b.logger.ErrorContext(ctx, "watermill: dispatch failed",
-					"event_type", evt.Type(), "error", dispatchErr)
-				msg.Ack()
-
-				continue
-			}
-
-			msg.Ack()
-		case <-ctx.Done():
+		msg, ok := <-msgs
+		if !ok {
 			return
 		}
+
+		evt, decodeErr := MessageToEvent(b.topic, msg)
+		//art-dupl:accept deliberate asymmetric twin of command_bus_internals.go runCommandLoop (load-bearing Ack/Nack rationale comments differ)
+		if decodeErr != nil {
+			// Decode failure is non-transient (same bytes → same error).
+			// Ack to prevent infinite retry loops, especially under
+			// BlockPublishUntilSubscriberAck which would deadlock.
+			b.logger.ErrorContext(ctx, "watermill: decode message failed",
+				"error", decodeErr)
+			msg.Ack()
+
+			continue
+		}
+
+		if dispatchErr := b.dispatchLocal(ctx, evt); dispatchErr != nil {
+			// Handler error is logged and Acked. Nack would cause GoChannel
+			// to retry the same message indefinitely (handler is deterministic),
+			// deadlocking under BlockPublishUntilSubscriberAck. Consumers who
+			// want retry semantics should wrap their handler with retry logic.
+			b.logger.ErrorContext(ctx, "watermill: dispatch failed",
+				"event_type", evt.Type(), "error", dispatchErr)
+			msg.Ack()
+
+			continue
+		}
+
+		msg.Ack()
 	}
 }

@@ -264,15 +264,17 @@ func TestCommandBusCustomTopic(t *testing.T) {
 func TestCommandBusPublishRacingCloseNeverLeaksRawTransportError(t *testing.T) {
 	t.Parallel()
 
-	// Per-iteration watchdog (D9, 2026-11-15): the nightly repeat leg hung
-	// 20m on a shared runner (the whole per-package budget) with this test
-	// wedged — Close() under -race -cpu=1 can stall indefinitely while the
-	// hammering publishers keep the drain busy. Green locally twice, so the
-	// honest fix is a budget, not a scheduler diagnosis: each iteration must
-	// finish in 5s (the whole 300-iteration contract normally runs in
-	// single-digit seconds), and a wedge fails FAST naming the iteration
-	// instead of burning the package timeout. The wedged goroutine dies with
-	// the process at test exit.
+	// Per-iteration watchdog (D9, 2026-11-15): the watchdog stays as the
+	// detector. The 2026-12-07 scheduler trace of the nightly wedge showed
+	// the cancellation of the subscription context readied the GoChannel
+	// unsubscriber and the bus's own consumer loop (a second waiter on
+	// ctx.Done) back to back into one P's run queue, where the publish
+	// drain then starved. Since 2026-12-07 both consumer loops
+	// (command_bus_internals.go runCommandLoop, event_bus_internals.go
+	// runEventLoop) have a single exit path, the output channel closing,
+	// which the Watermill Subscriber contract guarantees on cancellation.
+	// The 5s per-iteration budget stays; a wedge fails FAST naming the
+	// iteration instead of burning the package timeout.
 	for i := range 300 {
 		done := make(chan struct{})
 		go func() {
