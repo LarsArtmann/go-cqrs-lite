@@ -54,10 +54,8 @@ func TestEveryGoModDirIsInModulesList(t *testing.T) {
 		if !info.IsDir() {
 			return nil
 		}
-		// Skip hidden dirs and vendor.
-		name := info.Name()
-		if name == ".git" || name == "vendor" || name == "scratch" ||
-			(len(name) > 0 && name[0] == '.' && path != projectRoot) {
+		// Skip hidden dirs, vendor, and the gitignored build/ scratch tree.
+		if isSkippedModuleDir(projectRoot, path, info) {
 			return filepath.SkipDir
 		}
 		// Check for go.mod in this directory.
@@ -87,9 +85,21 @@ func TestEveryGoModDirIsInModulesList(t *testing.T) {
 	}
 }
 
+// isSkippedModuleDir reports whether a directory is outside the module
+// universe: .git, vendor, scratch, any dot-directory, or the repo-root
+// build/ tree (gitignored scratch; a probe go.mod left there must not count).
+func isSkippedModuleDir(projectRoot, path string, info os.FileInfo) bool {
+	name := info.Name()
+
+	return name == ".git" || name == "vendor" || name == "scratch" ||
+		path == filepath.Join(projectRoot, "build") ||
+		(len(name) > 0 && name[0] == '.' && path != projectRoot)
+}
+
 // walkGoModDirs visits every project directory containing a go.mod, applying
-// the standard skip set (.git, vendor, dot-directories) and rel-path
-// normalization. Shared by the flake/layers/arch-lint consistency tests.
+// the standard skip set (.git, vendor, dot-directories, the build/ scratch
+// tree) and rel-path normalization. Shared by the flake/layers/arch-lint
+// consistency tests.
 func walkGoModDirs(t *testing.T, projectRoot string, visit func(rel string)) {
 	t.Helper()
 
@@ -100,9 +110,7 @@ func walkGoModDirs(t *testing.T, projectRoot string, visit func(rel string)) {
 		if !info.IsDir() {
 			return nil
 		}
-		name := info.Name()
-		if name == ".git" || name == "vendor" || name == "scratch" ||
-			(len(name) > 0 && name[0] == '.' && path != projectRoot) {
+		if isSkippedModuleDir(projectRoot, path, info) {
 			return filepath.SkipDir
 		}
 		if _, statErr := os.Stat(filepath.Join(path, "go.mod")); os.IsNotExist(statErr) {
