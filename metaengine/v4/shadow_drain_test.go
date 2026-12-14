@@ -21,6 +21,35 @@ func TestDrainShadows_WithoutShadows_ReturnsAtOnce(t *testing.T) {
 func TestDrainShadows_ReturnsAfterInFlightWorkSettled(t *testing.T) {
 	t.Parallel()
 
+	store, gated, applier := arrangeGatedShadow(t)
+	done := startShadowDrain(store, context.Background())
+
+	assertDrainStillWaiting(t, done)
+
+	gated.release()
+
+	if err := shadowAwait(t, done); err != nil {
+		t.Fatalf("DrainShadows: %v", err)
+	}
+
+	assertShadowApplierExited(t, applier)
+	assertMirrorRows(t, gated, 5)
+}
+
+// assertDrainStillWaiting fails when DrainShadows returned while the gated write was still in flight.
+func assertDrainStillWaiting(t *testing.T, done <-chan error) {
+	t.Helper()
+
+	select {
+	case err := <-done:
+		t.Fatalf("DrainShadows returned while a write was in flight: %v", err)
+	case <-time.After(200 * time.Millisecond):
+	}
+}
+
+func TestDrainShadows_SettlesEveryRoleAndEndsLiveReplication(t *testing.T) {
+	t.Parallel()
+
 	store := shadowStore(t)
 	ctx := context.Background()
 
@@ -66,11 +95,7 @@ func TestDrainShadows_HonorsTheContextWhileAWriteIsInFlight(t *testing.T) {
 
 	done := startShadowDrain(store, drainCtx)
 
-	select {
-	case err := <-done:
-		t.Fatalf("DrainShadows returned while a write was in flight: %v", err)
-	case <-time.After(200 * time.Millisecond):
-	}
+	assertDrainStillWaiting(t, done)
 
 	cancel()
 

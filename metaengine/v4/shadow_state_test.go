@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-// shadowGateEngine is a shadow engine whose writes wait for its gate and ignore ctx like a stuck driver.
+// shadowGateEngine is a shadow engine whose write transactions wait for its gate and ignore ctx like a stuck driver.
 type shadowGateEngine struct {
 	*memoryEngine
 
@@ -36,11 +36,11 @@ func (engine *shadowGateEngine) Profile() EngineProfile {
 	return profile
 }
 
-func (engine *shadowGateEngine) MapSet(_ context.Context, collection string, key any, value any) error {
+func (engine *shadowGateEngine) RunInTx(ctx context.Context, fn func(context.Context) error) error {
 	engine.enteredOnce.Do(func() { close(engine.entered) })
 	<-engine.gate
 
-	return engine.memoryEngine.MapSet(context.Background(), collection, key, value)
+	return engine.memoryEngine.RunInTx(ctx, fn)
 }
 
 // release opens the gate once, letting every blocked and later write through.
@@ -138,7 +138,7 @@ func assertShadowState(t *testing.T, store *Store, want ShadowState) {
 	}
 }
 
-// arrangeGatedShadow returns a store whose gated shadow has one live write in flight and four jobs queued behind it.
+// arrangeGatedShadow returns a store whose gated shadow has its first write in flight and four jobs queued behind it.
 func arrangeGatedShadow(t *testing.T) (*Store, *shadowGateEngine, *replicator) {
 	t.Helper()
 
@@ -147,7 +147,7 @@ func arrangeGatedShadow(t *testing.T) (*Store, *shadowGateEngine, *replicator) {
 	shadowAdd(t, store, gated, RoleBackup)
 	t.Cleanup(gated.release)
 
-	shadowApply(t, store, shadowEvent(1))
+	shadowApply(t, store, shadowJournal(1, 5)...)
 
 	select {
 	case <-gated.entered:
@@ -155,13 +155,7 @@ func arrangeGatedShadow(t *testing.T) (*Store, *shadowGateEngine, *replicator) {
 		t.Fatal("the shadow applier never reached its write")
 	}
 
-	applier := shadowApplierOf(store, "gated")
-
-	for _, evt := range shadowJournal(2, 4) {
-		applier.tryEnqueue(repJobFor(evt))
-	}
-
-	return store, gated, applier
+	return store, gated, shadowApplierOf(store, "gated")
 }
 
 // shadowWaitStale fails the test unless the named shadow goes stale within the deadline.
