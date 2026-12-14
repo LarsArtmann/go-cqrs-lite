@@ -2,6 +2,8 @@
 
 > Audited 2026-11-22 · Library `github.com/larsartmann/go-etag` @ 39f9f37 (latest local tags: root v0.7.1, server v0.6.2, entitytag v0.6.2) · Consumer go-cqrs-lite @ feec9bc74 · Group G2
 
+> **Citation re-point 2026-12-14:** go-etag moved the precondition helpers out of `entitytag/entity_tag.go` into `entitytag/precondition.go`; the one citation into the old file was re-pointed, nothing else was re-audited.
+
 **Verdict:** UNDERUSED-MODERATE
 **Score:** 2.5/6 capabilities fully leveraged = 42% (low)
 
@@ -80,7 +82,7 @@ No library production module requires go-etag (doctrine + dep budgets).
 | 2  | Conditional GET: `MatchesIfNoneMatch` → 304                | **Full**    | httpx.go:57-61; 304-no-body asserted query_http_test.go:118-130                                                                                                                                                                                                                              |
 | 3  | Validator generation (`HashFunc`/FNV-64a middleware shape) | **Partial** | the hash job is hand-rolled as SHA-256 (httpx.go:88) — defensible (the bytes are already in hand; `etag.New` would re-buffer), but the "generate a tag from bytes" capability is re-implemented, and the recipe pins consumers to SHA-256+hex rather than the library's pluggable `HashFunc` |
 | 4  | Auto-ETag middleware (`etag.New`)                          | Missed      | zero call sites; the obvious home is docserver — `catalog/v4/docserver` serves `openapi.json`, `openapi.yaml`, `catalog.json`, eventcatalog pages, and a rewritten `scalar.js` with no `ETag`/`Cache-Control` anywhere in the package (verified: `rg 'ETag                                   |
-| 5  | `MatchesIfMatch` lost-update prevention (RFC 7232 § 3.1)   | Missed      | `PATCH /api/tasks/{id}` (example/taskmanager/http.go:42) applies commands with no `If-Match` precondition; a CQRS library teaching optimistic concurrency ships no If-Match recipe even though the library exports exactly this helper (go-etag/entitytag/entity_tag.go:187)                 |
+| 5  | `MatchesIfMatch` lost-update prevention (RFC 7232 § 3.1)   | Missed      | `PATCH /api/tasks/{id}` (example/taskmanager/http.go:42) applies commands with no `If-Match` precondition; a CQRS library teaching optimistic concurrency ships no If-Match recipe even though the library exports exactly this helper (go-etag/entitytag/precondition.go:173)                 |
 | 6  | `SkipIfPresent` handler-tag respect                        | N/A         | single-source tags in the one adopted pattern — flip trigger: mixing handler-set revision tags with computed tags                                                                                                                                                                            |
 | 7  | Observability hooks + `metrics` module                     | N/A         | example-grade app has no cache telemetry consumer — flip trigger: first production fleet app on recipe §2.47 (then `metrics.Attach` is one line for hit-ratio)                                                                                                                               |
 | 8  | HEAD-compliant conditional responses                       | N/A         | no HEAD-specific routes; behavior would arrive free with row 4's middleware                                                                                                                                                                                                                  |
