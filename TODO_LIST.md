@@ -1810,10 +1810,12 @@ release-train tail row below. — source: archived 06-47 §f6-8, 12-02 §f9/11/1
       units. Remaining owner action (systemctl is session-banned):
       `cp scripts/nightly/go-cqrs-lint-config-guard.{service,timer} ~/.config/systemd/user/ && systemctl --user daemon-reload && systemctl --user enable --now go-cqrs-lint-config-guard.timer`
       — source: 17-19 report §f1 + 2026-10-14 evening session _(Effort: XS, owner)_
-- [ ] **shfmt authority unification (owner decision)** — CI checks scripts/
-      with ROLLING `nix shell nixpkgs#shfmt` (3.14.1), treefmt has NO shfmt
-      program, local `~/.local/bin/shfmt` is 3.13.1 (forbidden for scripts/;
-      gotcha rowed 2026-10-14). Clean unification = add `shfmt.enable` to
+- [ ] **shfmt authority unification (owner decision)** — since 2026-12-11 both
+      CI and developers use the flake.lock-pinned dev-shell shfmt
+      (`nix develop -c shfmt -d scripts/`, 3.15.0), so the rolling-version
+      drift is closed. Still open: treefmt has NO shfmt program, and local
+      `~/.local/bin/shfmt` is 3.13.1 (forbidden for scripts; gotcha rowed
+      2026-10-14). Clean unification = add `shfmt.enable` to
       treefmt programs WITH an options pin that matches the CLI style — the
       bare enable churned 99/101 scripts with simplifications (quote removal,
       re-indent) and was reverted same-day; the drift job then pins to

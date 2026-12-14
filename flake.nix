@@ -954,7 +954,7 @@
               pkgs.mariadb.client
               pkgs.tailwindcss_4
               pkgs.actionlint
-              pkgs.shfmt # 3.14.1, shadows ~/.local/bin/shfmt 3.13.1 (CI-form arbiter)
+              pkgs.shfmt # flake.lock-pinned; the drift job runs this same binary (CI-form arbiter), shadows ~/.local/bin/shfmt 3.13.1
               templPkg
             ];
 
