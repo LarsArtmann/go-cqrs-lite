@@ -337,7 +337,7 @@ func TestExecuteQueryOn_RecursiveReadLockSafe(t *testing.T) {
 			for range rounds {
 				_, err := store.ExecuteQueryByNameOn(ctx, "no-such-engine", "role_items", roleFindItem{ID: "x"})
 				if !errors.Is(err, ErrUnknownEngine) {
-					errs <- fmt.Errorf("got %v, want ErrUnknownEngine", err)
+					errs <- fmt.Errorf("got %w, want ErrUnknownEngine", err)
 
 					return
 				}
