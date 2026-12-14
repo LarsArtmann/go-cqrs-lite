@@ -325,13 +325,19 @@ Two micro-disciplines that each cost a failed edit this stream:
   reliable recipe: `nix develop -c bash -c 'unset GOWORK; export
   GOEXPERIMENT=jsonv2; <binary> ...'` in the target repo, validated by
   matching the gate's own lint-stage output (file/suppression counts) FIRST.
-- **shfmt has THREE potential authorities on this box; only ONE is CI's
-  (2026-10-14)** — CI's drift job runs ROLLING `nix shell nixpkgs#shfmt`
-  (3.14.1 today), `~/.local/bin/shfmt` is 3.13.1, and treefmt carries NO
-  shfmt program at all. Formatting scripts with the local binary reds CI on
-  heredoc-then placement (probe-proxy-tags.sh, twice). RULE: format and
-  check scripts/ ONLY via `nix shell nixpkgs#shfmt --command shfmt -w|-d
-  scripts/`. DO NOT "unify" by adding `shfmt.enable = true` to treefmt
+- **shfmt has SEVERAL potential authorities on this box; only ONE is CI's
+  (2026-10-14, authority re-pinned 2026-12-11)** — the authority is the
+  flake.lock-pinned shfmt of the dev shell (3.15.0 since the 2026-12-10 lock
+  move), which the CI drift job runs as `nix develop -c shfmt -d scripts/`.
+  It was the ROLLING `nix shell nixpkgs#shfmt` until 2026-12-11: the registry
+  resolved that to 3.14.1 on CI runners and to 3.15.0 locally, and the two
+  versions indent pipeline continuations differently, so four scripts were red
+  on one side and one on the other. `~/.local/bin/shfmt` is 3.13.1, and
+  treefmt carries NO shfmt program at all. Formatting scripts with any other
+  binary reds CI on heredoc-then placement (probe-proxy-tags.sh, twice).
+  RULE: format and check scripts/ ONLY via `nix develop -c shfmt -w|-d
+  scripts/` (inside an active dev shell a bare `shfmt` is the same binary).
+  DO NOT "unify" by adding `shfmt.enable = true` to treefmt
   programs without an options pin: treefmt's shfmt preset includes
   simplifications (quote-removal in `[[ ]]`, double→single echo strings) and
   re-indents — a 2026-10-14 trial churned 99 of 101 scripts (7693 lines) and
