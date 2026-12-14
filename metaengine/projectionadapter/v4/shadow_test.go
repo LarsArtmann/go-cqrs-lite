@@ -24,15 +24,6 @@ type shadowMirrorEngine struct {
 	rows map[string]map[any]any
 }
 
-// shadowReplayFixture holds a store whose empty mirror catches up behind a primary that ate the history.
-type shadowReplayFixture struct {
-	adapter *projectionadapter.Adapter
-	store   *metaengine.Store
-	mirror  *shadowMirrorEngine
-	history []event.Event
-	items   []benchItem
-}
-
 func newShadowMirrorEngine(name string) *shadowMirrorEngine {
 	return &shadowMirrorEngine{name: name, rows: make(map[string]map[any]any)}
 }
@@ -123,6 +114,21 @@ func shadowHistory(t *testing.T, count int) ([]event.Event, []benchItem) {
 	return events, items
 }
 
+// handleHistory feeds the recorded events to the primary through the adapter and returns them with their items.
+func handleHistory(t *testing.T, adapter *projectionadapter.Adapter) ([]event.Event, []benchItem) {
+	t.Helper()
+
+	history, items := shadowHistory(t, shadowReplayedEvents)
+
+	for _, evt := range history {
+		if err := adapter.Handle(context.Background(), evt); err != nil {
+			t.Fatalf("Handle: %v", err)
+		}
+	}
+
+	return history, items
+}
+
 // addShadowMirror registers the mirror engine as a RoleBackup shadow on the store.
 func addShadowMirror(t *testing.T, store *metaengine.Store, mirror *shadowMirrorEngine) {
 	t.Helper()
@@ -134,44 +140,44 @@ func addShadowMirror(t *testing.T, store *metaengine.Store, mirror *shadowMirror
 	}
 }
 
-// arrangeMirrorBehindPrimary feeds the history to the primary, then re-adds an empty mirror and suspends it.
-func arrangeMirrorBehindPrimary(t *testing.T, decoder projectionadapter.PayloadDecoder) shadowReplayFixture {
+// beginShadowCatchUp suspends the mirror for a catch-up.
+func beginShadowCatchUp(t *testing.T, store *metaengine.Store) {
 	t.Helper()
-
-	adapter, store := shadowAdapterStore(t, decoder)
-	history, items := shadowHistory(t, shadowReplayedEvents)
-
-	for _, evt := range history {
-		if err := adapter.Handle(context.Background(), evt); err != nil {
-			t.Fatalf("Handle: %v", err)
-		}
-	}
-
-	mirror := newShadowMirrorEngine("mirror")
-	addShadowMirror(t, store, mirror)
 
 	if err := store.BeginShadowCatchUp(context.Background(), "mirror"); err != nil {
 		t.Fatalf("BeginShadowCatchUp: %v", err)
 	}
+}
 
-	return shadowReplayFixture{
-		adapter: adapter, store: store, mirror: mirror, history: history, items: items,
-	}
+// catchingUpMirror returns an adapter and a store whose empty RoleBackup mirror is suspended for a catch-up.
+func catchingUpMirror(t *testing.T, decoder projectionadapter.PayloadDecoder) (
+	*projectionadapter.Adapter,
+	*metaengine.Store,
+	*shadowMirrorEngine,
+) {
+	t.Helper()
+
+	adapter, store := shadowAdapterStore(t, decoder)
+	mirror := newShadowMirrorEngine("mirror")
+	addShadowMirror(t, store, mirror)
+	beginShadowCatchUp(t, store)
+
+	return adapter, store, mirror
 }
 
 // assertMirrorAnswersPrimary fails when the mirror's answer differs from the primary's.
-func assertMirrorAnswersPrimary(t *testing.T, fixture shadowReplayFixture) {
+func assertMirrorAnswersPrimary(t *testing.T, store *metaengine.Store, items []benchItem) {
 	t.Helper()
 
 	ctx := context.Background()
 
-	for _, item := range fixture.items {
-		primary, err := fixture.store.Execute(findItem{ID: item.ID})
+	for _, item := range items {
+		primary, err := store.Execute(findItem{ID: item.ID})
 		if err != nil {
 			t.Fatalf("primary read %s: %v", item.ID, err)
 		}
 
-		mirror, err := fixture.store.ExecuteQueryOn(ctx, "mirror", findItem{ID: item.ID})
+		mirror, err := store.ExecuteQueryOn(ctx, "mirror", findItem{ID: item.ID})
 		if err != nil {
 			t.Fatalf("mirror read %s: %v", item.ID, err)
 		}
@@ -210,43 +216,52 @@ func assertLiveShadowRefusal(t *testing.T, applied int, err error, mirror *shado
 func TestReplayShadow_AppliesEventsIntoTheShadowAndReturnsTheCount(t *testing.T) {
 	t.Parallel()
 
-	fixture := arrangeMirrorBehindPrimary(t, decodeBenchItem)
+	adapter, store := shadowAdapterStore(t, decodeBenchItem)
+	history, items := handleHistory(t, adapter)
 
-	applied, err := fixture.adapter.ReplayShadow(context.Background(), "mirror", fixture.history)
+	mirror := newShadowMirrorEngine("mirror")
+	addShadowMirror(t, store, mirror)
+	beginShadowCatchUp(t, store)
+
+	applied, err := adapter.ReplayShadow(context.Background(), "mirror", history)
 	if err != nil {
 		t.Fatalf("ReplayShadow: %v", err)
 	}
 
-	if applied != len(fixture.history) {
-		t.Fatalf("applied = %d, want %d", applied, len(fixture.history))
+	if applied != len(history) {
+		t.Fatalf("applied = %d, want %d", applied, len(history))
 	}
 
-	if got := fixture.mirror.count("find-item"); got != len(fixture.history) {
-		t.Fatalf("mirror holds %d rows, want %d", got, len(fixture.history))
+	if got := mirror.count("find-item"); got != len(history) {
+		t.Fatalf("mirror holds %d rows, want %d", got, len(history))
 	}
 
-	assertMirrorAnswersPrimary(t, fixture)
+	assertMirrorAnswersPrimary(t, store, items)
 }
 
 func TestReplayShadow_BypassesThePrimary(t *testing.T) {
 	t.Parallel()
 
-	fixture := arrangeMirrorBehindPrimary(t, decodeBenchItem)
+	adapter, store, mirror := catchingUpMirror(t, decodeBenchItem)
 	ctx := context.Background()
 
 	replayed := benchItem{ID: "replay-only", Name: "replayed"}
 
-	applied, err := fixture.adapter.ReplayShadow(ctx, "mirror", []event.Event{makeEvent(t, "benchItem", replayed)})
+	applied, err := adapter.ReplayShadow(ctx, "mirror", []event.Event{makeEvent(t, "benchItem", replayed)})
 	if err != nil || applied != 1 {
 		t.Fatalf("ReplayShadow = %d, %v; want 1, nil", applied, err)
 	}
 
-	mirror, err := fixture.store.ExecuteQueryOn(ctx, "mirror", findItem{ID: replayed.ID})
-	if err != nil || mirror != any(replayed) {
-		t.Fatalf("mirror answer = %v, %v; want the replayed row", mirror, err)
+	if got := mirror.count("find-item"); got != 1 {
+		t.Fatalf("mirror holds %d rows, want the single replayed row", got)
 	}
 
-	primary, err := fixture.store.Execute(findItem{ID: replayed.ID})
+	answer, err := store.ExecuteQueryOn(ctx, "mirror", findItem{ID: replayed.ID})
+	if err != nil || answer != any(replayed) {
+		t.Fatalf("mirror answer = %v, %v; want the replayed row", answer, err)
+	}
+
+	primary, err := store.Execute(findItem{ID: replayed.ID})
 	if err != nil || primary != nil {
 		t.Fatalf("primary answer = %v, %v; the replay must bypass the primary", primary, err)
 	}
@@ -290,10 +305,10 @@ func TestReplayShadow_DecodeFailureSurfacesUnchanged(t *testing.T) {
 	decoderErr := errors.New("simulated decode failure")
 	decoder := func(string, []byte) (any, error) { return nil, decoderErr }
 
-	fixture := arrangeMirrorBehindPrimary(t, decoder)
+	adapter, _, mirror := catchingUpMirror(t, decoder)
 	history, _ := shadowHistory(t, 2)
 
-	applied, err := fixture.adapter.ReplayShadow(context.Background(), "mirror", history)
+	applied, err := adapter.ReplayShadow(context.Background(), "mirror", history)
 	if applied != 0 || !errors.Is(err, decoderErr) {
 		t.Fatalf("ReplayShadow = %d, %v; want 0 and the decoder error", applied, err)
 	}
@@ -306,7 +321,7 @@ func TestReplayShadow_DecodeFailureSurfacesUnchanged(t *testing.T) {
 		t.Fatalf("family = %v, want the decoded-payload corruption family", got)
 	}
 
-	if got := fixture.mirror.count("find-item"); got != 0 {
+	if got := mirror.count("find-item"); got != 0 {
 		t.Fatalf("the failed replay wrote %d rows", got)
 	}
 }
