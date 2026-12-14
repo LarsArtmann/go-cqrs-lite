@@ -88,9 +88,9 @@ The testing plan (T10.1) asked for a tool evaluation on `id` and `record` and ne
 | ------ | ----- | --------- | ----------- | ---------- | -------- | --------------- |
 | 26     | 4     | 1         | 14          | 4          | 86.67 %  | 68.18 %         |
 
-All four survivors and the timeout sit in `entropy.go:newULID`, in and around the suffix-exhaustion branch (`s-epoch.firstSeq > seqSuffixMask`), which its own comment marks as unreachable in practice. So the first score is high and says little: the survivors are in code no test can reach without a seam, and the honest reading is "unreachable by design, 4 mutants", not "86.67 %". That is §2.4 applied to our own number.
+Two runs gave the same counts and the same five sites, so the number is stable. All of them sit in `entropy.go:newULID`: two on the epoch-advance condition at line 98 (`epoch == nil`, `now > epoch.ms`) and three in and around the suffix-exhaustion branch at line 104, which its own comment marks as unreachable in practice. So the first score is high and says little: the survivors are in code no test can reach without a seam (a nil epoch, a later millisecond, 2^32 IDs in one millisecond), and the honest reading is "5 unreachable without a seam", not "86.67 %". That is §2.4 applied to our own number.
 
-What this run did not measure: `record`, any other module, the non-default mutators (`--invert-logical`, `--invert-loopctrl` and the rest), `--test-selection`, load sensitivity on a busy box, and behavior inside the workspace (`GOWORK=on`). It was one run, not repeated.
+What this run did not measure: `record`, any other module, the non-default mutators (`--invert-logical`, `--invert-loopctrl` and the rest), `--test-selection`, load sensitivity on a busy box, and behavior inside the workspace (`GOWORK=on`). Two runs, identical counts and sites.
 
 ## 4. What this changes
 
