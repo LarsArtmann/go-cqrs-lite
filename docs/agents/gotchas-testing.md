@@ -67,6 +67,13 @@
 - **Two-tick convention for verify-before-filing rows** — an upstream-filing TODO row carries TWO unchecked items: (1) rebuild the repro against latest upstream main, (2) file the issue/PR upstream. If the rebuild shows the bug is already fixed or not reproducible, tick item (1) ONLY — never collapse both into a fused "RESOLVED-WITHOUT-FILING" row, because a fused row erases the evidence trail of what was checked and hides that the filing step never happened. Never tick (2) on the strength of the local workaround alone.
 - **"Engine named or row not filed"** — a cross-engine repro report that does not name the engine/backend it failed on is not filable: add the engine to the row BEFORE filing (or re-run the harness across engines, e.g. the `scratch/counterkey` composite-key shape, so the report names its backend). An unnamed-engine upstream issue wastes a maintainer round-trip re-asking the first question.
 
+## Review findings need evidence on both sides (100x-lessons 2026-12-14)
+
+- **A rejected finding cites its own evidence** — a commit, a file path, a command or a number. "I disagree" is not a rejection; the review prompt for a subagent states this. Accept when the finding holds on your own run; defer only with the cost named; a finding with no severity word is a blocker.
+- **More than half rejected means read them again** — two models share priors, and the usual mistake is defending one's own work.
+- **Mark each claim measured, inferred or guess** in the evidence column of a status row; a row with no evidence says `guess`.
+- Source and limits: `docs/research/2026-12-14_100x-engineer-skill-lessons.md` §2.5, §2.6.
+
 ## Subdir tool runs, `:memory:` pools, and citation replay (2026-11-11/13 waves, rowed M37/F235)
 
 - **Running cqrs-lint (or doctor) from a subdirectory silently degrades verdicts if the tool walks DOWN only** — the #126 class: `findGoModDirs` descended, so a subdir run built a subtree-scoped feature profile, skipped profile-gated rules (B029/B030/B014), and doctor then reported suppressions as "stale" that were live (3 false-stale on InboxClean `internal/emailcqrs`). The fixed contract: profile from the ENCLOSING module (walk up to `go.mod`), findings stay subtree-scoped. When a tool's verdicts change depending on CWD/--path depth, suspect the profile walk first.
