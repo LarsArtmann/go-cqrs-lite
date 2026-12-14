@@ -167,6 +167,9 @@ func StreamTimestamp(streamID StreamID) (time.Time, error) {
 // one or more key strings using SHA-256. Same inputs always produce the same ID.
 // Useful for stable IDs in idempotent workflows (e.g., "lock:" + userID + ":" + resourceID).
 //
+// Inputs containing a NUL byte are hashed under an unambiguous
+// length-prefixed encoding with SHA-512/256; every other input is unchanged.
+//
 // The resulting ID is NOT a ULID — IsStreamIDULID returns false, and
 // StreamTimestamp returns an error.
 func DeriveStreamID(namespace string, keys ...string) StreamID {
