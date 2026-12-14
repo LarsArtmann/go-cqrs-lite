@@ -251,3 +251,12 @@ func assertShadowMarkers(t *testing.T, store *Store, position, watermark string)
 		t.Fatalf("position, watermark = %q, %q; want %q, %q", gotPosition, gotWatermark, position, watermark)
 	}
 }
+
+// assertMirrorRows fails when the engine's item rows differ from want.
+func assertMirrorRows(t *testing.T, engine Engine, want int) {
+	t.Helper()
+
+	if got := mirrorRows(t, engine, "role_items"); got != want {
+		t.Fatalf("shadow holds %d rows, want %d", got, want)
+	}
+}
