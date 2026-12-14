@@ -96,7 +96,9 @@ type shadowUnresettableEngine struct {
 }
 
 func newShadowUnresettableEngine(name string) *shadowUnresettableEngine {
-	return &shadowUnresettableEngine{Engine: NewMemoryEngine(), backend: NewMemoryEngine(), name: name}
+	inner := NewMemoryEngine()
+
+	return &shadowUnresettableEngine{Engine: inner, backend: inner.(MapBackend), name: name}
 }
 
 func (engine *shadowUnresettableEngine) Profile() EngineProfile {
@@ -136,15 +138,14 @@ func assertShadowState(t *testing.T, store *Store, want ShadowState) {
 	}
 }
 
-// arrangeGatedShadow returns a store whose gated shadow has one write in flight and four queued.
+// arrangeGatedShadow returns a store whose gated shadow has one write in flight and four queued; the gate is
+// registered to open before the store closes on cleanup.
 func arrangeGatedShadow(t *testing.T) (*Store, *shadowGateEngine, *replicator) {
 	t.Helper()
 
 	store := shadowStore(t)
 	gated := newShadowGateEngine("gated")
 	shadowAdd(t, store, gated, RoleBackup)
-
-	// Cleanup runs last in, first out: the gate opens before the store closes.
 	t.Cleanup(gated.release)
 
 	shadowApply(t, store, shadowJournal(1, 5)...)

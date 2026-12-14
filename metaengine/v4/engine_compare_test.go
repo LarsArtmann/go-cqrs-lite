@@ -19,16 +19,16 @@ type keyScanEngine struct {
 	*renamedEngine
 }
 
-func (k *keyScanEngine) MapScanKeyValues(
+func (scanner *keyScanEngine) MapScanKeyValues(
 	_ context.Context,
 	collection string,
 	_ any,
 	_ int,
 ) ([]any, []any, bool, error) {
-	k.mu.RLock()
-	defer k.mu.RUnlock()
+	scanner.mu.RLock()
+	defer scanner.mu.RUnlock()
 
-	rows := k.data.maps[collection]
+	rows := scanner.data.maps[collection]
 	keys := slices.SortedFunc(maps.Keys(rows), func(left, right any) int {
 		return cmp.Compare(fmt.Sprint(left), fmt.Sprint(right))
 	})
@@ -73,7 +73,7 @@ func roleTagQuery() any {
 		"role_tags",
 		OnRecord(
 			roleItemCreated{},
-			func(_ record.Record, e roleItemCreated) string { return e.Name },
+			func(_ record.Record, event roleItemCreated) string { return event.Name },
 		),
 	)
 }
@@ -174,19 +174,11 @@ func TestCompareEngines_IdenticalEnginesAreEqual(t *testing.T) {
 	}
 
 	for _, collection := range got.Collections {
-		want := collection.Query == "role_items"
+		wantKeys := collection.Query == "role_items"
 		if !collection.Equal || !collection.Comparable || collection.Reason != "" ||
-			collection.KeysCompared != want {
-			t.Fatalf(
-				"identical %s: %+v, want equal, comparable, keys compared %v",
-				collection.Query,
-				collection,
-				want,
-			)
-		}
-
-		if collection.LeftRows != 1 || collection.RightRows != 1 {
-			t.Fatalf("identical %s: %+v, want one row on each side", collection.Query, collection)
+			collection.KeysCompared != wantKeys || collection.LeftRows != 1 || collection.RightRows != 1 {
+			t.Fatalf("identical %s: %+v, want equal, keys compared %v, one row per side",
+				collection.Query, collection, wantKeys)
 		}
 	}
 }
@@ -232,18 +224,12 @@ func TestCompareEngines_RowsOnOneSideOnly(t *testing.T) {
 	}
 
 	byValue := compareOnly(t, store, "mirror", "memory")
-	if byValue.Equal || byValue.KeysCompared || len(byValue.LeftOnly) != 1 ||
-		len(byValue.RightOnly) != 1 {
+	if byValue.Equal || byValue.KeysCompared || len(byValue.LeftOnly) != 1 || len(byValue.RightOnly) != 1 {
 		t.Fatalf("rows on one side by value = %+v, want one value on each side only", byValue)
 	}
 
-	if !strings.Contains(byValue.LeftOnly[0], "n2") ||
-		!strings.Contains(byValue.RightOnly[0], "n1") {
-		t.Fatalf(
-			"value-only lists = %v / %v, want the rows' canonical values",
-			byValue.LeftOnly,
-			byValue.RightOnly,
-		)
+	if !strings.Contains(byValue.LeftOnly[0], "n2") || !strings.Contains(byValue.RightOnly[0], "n1") {
+		t.Fatalf("value lists = %v / %v, want the canonical values", byValue.LeftOnly, byValue.RightOnly)
 	}
 }
 
@@ -279,28 +265,19 @@ func TestCompareEngines_DiffListsStopAtCompareDiffLimit(t *testing.T) {
 	}
 
 	got := compareEngines(t, store, "memory", "mirror")
-	if got.Equal || len(got.Collections) != 2 {
-		t.Fatalf("drifted engines: %+v, want two unequal collections", got)
-	}
-
 	items, counters := collectionNamed(t, got, "role_items"), collectionNamed(t, got, "role_counts")
-	if items.LeftRows != CompareDiffLimit+5 || len(items.Changed) != CompareDiffLimit {
-		t.Fatalf("changed list = %d of %d rows, want exactly CompareDiffLimit entries",
-			len(items.Changed), items.LeftRows)
+	if got.Equal || items.LeftRows != CompareDiffLimit+5 || len(items.Changed) != CompareDiffLimit {
+		t.Fatalf("drifted engines %+v: changed list = %d of %d rows, want exactly CompareDiffLimit entries",
+			got, len(items.Changed), items.LeftRows)
 	}
 
-	if last := items.Changed[len(items.Changed)-1]; last != fmt.Sprintf(
-		"key-%02d",
-		CompareDiffLimit-1,
-	) {
-		t.Fatalf("changed list stops at %q, want the smallest CompareDiffLimit keys", last)
+	if first, last := items.Changed[0], items.Changed[CompareDiffLimit-1]; first != "key-00" ||
+		last != "key-19" {
+		t.Fatalf("changed list = %v, want the smallest CompareDiffLimit keys key-00..key-19", items.Changed)
 	}
 
 	if len(counters.CounterDiffs) != CompareDiffLimit || counters.CounterDiffs[0].Key != "key-00" {
-		t.Fatalf(
-			"counter differences = %d, want the first CompareDiffLimit keys sorted",
-			len(counters.CounterDiffs),
-		)
+		t.Fatalf("counter differences = %d, want the first CompareDiffLimit keys", len(counters.CounterDiffs))
 	}
 }
 
