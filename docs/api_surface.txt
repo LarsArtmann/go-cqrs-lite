@@ -3325,6 +3325,7 @@ metaengine/projectionadapter/v4/method Decode
 metaengine/projectionadapter/v4/method EventTypes
 metaengine/projectionadapter/v4/method Handle
 metaengine/projectionadapter/v4/method Name
+metaengine/projectionadapter/v4/method ReplayShadow
 metaengine/projectionadapter/v4/method Reset
 metaengine/projectionadapter/v4/struct Adapter
 metaengine/projectionadapter/v4/struct EventRegistration
@@ -3334,6 +3335,7 @@ metaengine/projectionadapter/v4/type AdapterOption
 metaengine/projectionadapter/v4/type EventDecoder
 metaengine/projectionadapter/v4/type PayloadDecoder
 metaengine/projectionadapter/v4/var ErrNoFoldForEventType
+metaengine/projectionadapter/v4/var ErrShadowReplayUnsupported
 metaengine/sqliteengine/v4/func DBStats
 metaengine/sqliteengine/v4/func NewFromDSN
 metaengine/sqliteengine/v4/func NewPlannedSQLiteEngine
@@ -3519,6 +3521,7 @@ metaengine/v4/const AggregateCount
 metaengine/v4/const AggregateMax
 metaengine/v4/const AggregateMin
 metaengine/v4/const AggregateSum
+metaengine/v4/const CompareDiffLimit
 metaengine/v4/const ComplexityO1
 metaengine/v4/const ComplexityODegree
 metaengine/v4/const ComplexityOLogN
@@ -3604,6 +3607,7 @@ metaengine/v4/const SQLiteNsPerOp
 metaengine/v4/const SampleRTT
 metaengine/v4/const SampleRead
 metaengine/v4/const ShadowCatchingUp
+metaengine/v4/const ShadowProgressCollection
 metaengine/v4/const ShadowReplicating
 metaengine/v4/const ShadowStale
 metaengine/v4/const TraceOpApply
@@ -4045,6 +4049,7 @@ metaengine/v4/method Clear
 metaengine/v4/method Close
 metaengine/v4/method Collections
 metaengine/v4/method ColumnNames
+metaengine/v4/method CompareEngines
 metaengine/v4/method ConfirmRebuild
 metaengine/v4/method Count
 metaengine/v4/method CounterGet
@@ -4080,6 +4085,8 @@ metaengine/v4/method Execute
 metaengine/v4/method ExecuteAsOf
 metaengine/v4/method ExecuteCtx
 metaengine/v4/method ExecuteQueryByName
+metaengine/v4/method ExecuteQueryByNameOn
+metaengine/v4/method ExecuteQueryOn
 metaengine/v4/method Exists
 metaengine/v4/method Explain
 metaengine/v4/method ExplainAggregate
@@ -4227,6 +4234,7 @@ metaengine/v4/method SetEngineFailureThreshold
 metaengine/v4/method SetPriority
 metaengine/v4/method SetRTTTracker
 metaengine/v4/method SetReadTracker
+metaengine/v4/method ShadowProgress
 metaengine/v4/method Snapshot
 metaengine/v4/method SnapshotDelete
 metaengine/v4/method SnapshotLoad
@@ -4290,11 +4298,13 @@ metaengine/v4/struct CatchUpState
 metaengine/v4/struct CellVersion
 metaengine/v4/struct ClaimDueRequest
 metaengine/v4/struct ClaimFact
+metaengine/v4/struct CollectionComparison
 metaengine/v4/struct CollectionInfo
 metaengine/v4/struct CollectionStats
 metaengine/v4/struct CostAccuracyReporter
 metaengine/v4/struct CostEstimate
 metaengine/v4/struct CostReport
+metaengine/v4/struct CounterDiff
 metaengine/v4/struct Cursor
 metaengine/v4/struct Diagnostic
 metaengine/v4/struct DriverConfig
@@ -4302,6 +4312,7 @@ metaengine/v4/struct DueClaim
 metaengine/v4/struct Edge
 metaengine/v4/struct EdgeRemoval
 metaengine/v4/struct Embedding
+metaengine/v4/struct EngineComparison
 metaengine/v4/struct EngineHealth
 metaengine/v4/struct EngineProfile
 metaengine/v4/struct EngineStats
@@ -4375,6 +4386,7 @@ metaengine/v4/struct SerializablePlan
 metaengine/v4/struct SerializableQuery
 metaengine/v4/struct SerializableReadCosts
 metaengine/v4/struct SerializableRule
+metaengine/v4/struct ShadowProgress
 metaengine/v4/struct Skip
 metaengine/v4/struct SortKeyCursor
 metaengine/v4/struct SortSpec
