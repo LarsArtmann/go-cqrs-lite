@@ -56,7 +56,11 @@ func compareStore(t *testing.T, queries ...any) (*Store, Engine, Engine) {
 	t.Cleanup(func() { _ = store.Close() })
 
 	mirror := renamed("mirror")
-	if err := store.AddEngine(context.Background(), mirror, WithEngineRole(RoleBackup)); err != nil {
+	if err := store.AddEngine(
+		context.Background(),
+		mirror,
+		WithEngineRole(RoleBackup),
+	); err != nil {
 		t.Fatal(err)
 	}
 
@@ -67,7 +71,10 @@ func compareStore(t *testing.T, queries ...any) (*Store, Engine, Engine) {
 func roleTagQuery() any {
 	return Query[struct{}, bool](
 		"role_tags",
-		OnRecord(roleItemCreated{}, func(_ record.Record, e roleItemCreated) string { return e.Name }),
+		OnRecord(
+			roleItemCreated{},
+			func(_ record.Record, e roleItemCreated) string { return e.Name },
+		),
 	)
 }
 
@@ -80,7 +87,12 @@ func writeRoleItem(t *testing.T, eng Engine, key, name string) {
 		t.Fatalf("engine %s is not a MapBackend", eng.Profile().Name)
 	}
 
-	if err := writer.MapSet(context.Background(), "role_items", key, roleItem{Name: name}); err != nil {
+	if err := writer.MapSet(
+		context.Background(),
+		"role_items",
+		key,
+		roleItem{Name: name},
+	); err != nil {
 		t.Fatalf("MapSet(%s): %v", key, err)
 	}
 }
@@ -94,7 +106,11 @@ func countRoleCreated(t *testing.T, eng Engine, key string, value int64) {
 		t.Fatalf("engine %s is not a CounterBackend", eng.Profile().Name)
 	}
 
-	if err := counter.CounterIncrement(context.Background(), "role_counts", Delta{key: value}); err != nil {
+	if err := counter.CounterIncrement(
+		context.Background(),
+		"role_counts",
+		Delta{key: value},
+	); err != nil {
 		t.Fatalf("CounterIncrement(%s): %v", key, err)
 	}
 }
@@ -117,7 +133,12 @@ func compareOnly(t *testing.T, store *Store, left, right string) CollectionCompa
 
 	got := compareEngines(t, store, left, right)
 	if len(got.Collections) != 1 {
-		t.Fatalf("CompareEngines(%s, %s) compared %d collections, want 1", left, right, len(got.Collections))
+		t.Fatalf(
+			"CompareEngines(%s, %s) compared %d collections, want 1",
+			left,
+			right,
+			len(got.Collections),
+		)
 	}
 
 	return got.Collections[0]
@@ -154,8 +175,14 @@ func TestCompareEngines_IdenticalEnginesAreEqual(t *testing.T) {
 
 	for _, collection := range got.Collections {
 		want := collection.Query == "role_items"
-		if !collection.Equal || !collection.Comparable || collection.Reason != "" || collection.KeysCompared != want {
-			t.Fatalf("identical %s: %+v, want equal, comparable, keys compared %v", collection.Query, collection, want)
+		if !collection.Equal || !collection.Comparable || collection.Reason != "" ||
+			collection.KeysCompared != want {
+			t.Fatalf(
+				"identical %s: %+v, want equal, comparable, keys compared %v",
+				collection.Query,
+				collection,
+				want,
+			)
 		}
 
 		if collection.LeftRows != 1 || collection.RightRows != 1 {
@@ -174,7 +201,8 @@ func TestCompareEngines_MapDriftIsReportedByKey(t *testing.T) {
 	writeRoleItem(t, mirror, "item-b", "drifted")
 
 	items := compareOnly(t, store, "memory", "mirror")
-	if items.Query != "role_items" || items.ADT != ADTMap || !items.Comparable || !items.KeysCompared {
+	if items.Query != "role_items" || items.ADT != ADTMap || !items.Comparable ||
+		!items.KeysCompared {
 		t.Fatalf("map comparison header = %+v", items)
 	}
 
@@ -204,12 +232,18 @@ func TestCompareEngines_RowsOnOneSideOnly(t *testing.T) {
 	}
 
 	byValue := compareOnly(t, store, "mirror", "memory")
-	if byValue.Equal || byValue.KeysCompared || len(byValue.LeftOnly) != 1 || len(byValue.RightOnly) != 1 {
+	if byValue.Equal || byValue.KeysCompared || len(byValue.LeftOnly) != 1 ||
+		len(byValue.RightOnly) != 1 {
 		t.Fatalf("rows on one side by value = %+v, want one value on each side only", byValue)
 	}
 
-	if !strings.Contains(byValue.LeftOnly[0], "n2") || !strings.Contains(byValue.RightOnly[0], "n1") {
-		t.Fatalf("value-only lists = %v / %v, want the rows' canonical values", byValue.LeftOnly, byValue.RightOnly)
+	if !strings.Contains(byValue.LeftOnly[0], "n2") ||
+		!strings.Contains(byValue.RightOnly[0], "n1") {
+		t.Fatalf(
+			"value-only lists = %v / %v, want the rows' canonical values",
+			byValue.LeftOnly,
+			byValue.RightOnly,
+		)
 	}
 }
 
@@ -255,12 +289,18 @@ func TestCompareEngines_DiffListsStopAtCompareDiffLimit(t *testing.T) {
 			len(items.Changed), items.LeftRows)
 	}
 
-	if last := items.Changed[len(items.Changed)-1]; last != fmt.Sprintf("key-%02d", CompareDiffLimit-1) {
+	if last := items.Changed[len(items.Changed)-1]; last != fmt.Sprintf(
+		"key-%02d",
+		CompareDiffLimit-1,
+	) {
 		t.Fatalf("changed list stops at %q, want the smallest CompareDiffLimit keys", last)
 	}
 
 	if len(counters.CounterDiffs) != CompareDiffLimit || counters.CounterDiffs[0].Key != "key-00" {
-		t.Fatalf("counter differences = %d, want the first CompareDiffLimit keys sorted", len(counters.CounterDiffs))
+		t.Fatalf(
+			"counter differences = %d, want the first CompareDiffLimit keys sorted",
+			len(counters.CounterDiffs),
+		)
 	}
 }
 
@@ -272,7 +312,12 @@ func TestCompareEngines_UnknownEngineWrapsSentinel(t *testing.T) {
 	for _, names := range [][2]string{{"memory", "no-such-engine"}, {"no-such-engine", "memory"}} {
 		got, err := store.CompareEngines(context.Background(), names[0], names[1])
 		if !errors.Is(err, ErrUnknownEngine) || !strings.Contains(err.Error(), `"no-such-engine"`) {
-			t.Fatalf("CompareEngines(%s, %s) error = %v, want ErrUnknownEngine naming the engine", names[0], names[1], err)
+			t.Fatalf(
+				"CompareEngines(%s, %s) error = %v, want ErrUnknownEngine naming the engine",
+				names[0],
+				names[1],
+				err,
+			)
 		}
 
 		if got.Equal || len(got.Collections) != 0 {
@@ -293,7 +338,8 @@ func TestCompareEngines_UnhandledCollectionIsSkipped(t *testing.T) {
 
 	tags := got.Collections[0]
 	want := "adt set: content comparison is not implemented"
-	if tags.Query != "role_tags" || tags.ADT != ADTSet || tags.Comparable || tags.Equal || tags.Reason != want {
+	if tags.Query != "role_tags" || tags.ADT != ADTSet || tags.Comparable || tags.Equal ||
+		tags.Reason != want {
 		t.Fatalf("set collection = %+v, want it skipped with reason %q", tags, want)
 	}
 }
