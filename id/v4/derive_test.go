@@ -414,7 +414,7 @@ func TestDerive_NULAliasingPairs_Differ(t *testing.T) {
 			t.Parallel()
 
 			if !tt.a.hasNUL() && !tt.b.hasNUL() {
-				t.Fatalf("stale table row: %s and %s must at least one contain a NUL byte", tt.a, tt.b)
+				t.Fatalf("stale table row: at least one of %s and %s must contain a NUL byte", tt.a, tt.b)
 			}
 
 			if legacyHashMessage(tt.a) != legacyHashMessage(tt.b) {
