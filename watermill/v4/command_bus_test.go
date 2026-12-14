@@ -260,113 +260,34 @@ func TestCommandBusCustomTopic(t *testing.T) {
 // every publish either succeeds or fails with the typed event.ErrBusClosed
 // the dispatch tolerance in consumers matches on. Note this single-shot shape
 // cannot deterministically reproduce the guard straddle; it pins the
-// contract, the consumer repro proves the leak.
-func TestCommandBusPublishRacingCloseNeverLeaksRawTransportError(t *testing.T) {
+// contract, the consumer repro proves the leak.func TestCommandBusPublishRacingCloseNeverLeaksRawTransportError(t *testing.T) {
 	t.Parallel()
 
-	// Per-iteration watchdog (D9, 2026-11-15): the watchdog stays as the
-	// detector. The 2026-12-07 scheduler trace of the nightly wedge showed
-	// the cancellation of the subscription context readied the GoChannel
-	// unsubscriber and the bus's own consumer loop (a second waiter on
-	// ctx.Done) back to back into one P's run queue, where the publish
-	// drain then starved. Since 2026-12-07 both consumer loops
-	// (command_bus_internals.go runCommandLoop, event_bus_internals.go
-	// runEventLoop) have a single exit path, the output channel closing,
-	// which the Watermill Subscriber contract guarantees on cancellation.
-	// The 5s per-iteration budget stays; a wedge fails FAST naming the
-	// iteration instead of burning the package timeout.
+	expired := time.After(raceTestDeadline)
+
 	for i := range 300 {
-		done := make(chan struct{})
-		go func() {
-			defer close(done)
-			commandBusPublishRacingCloseIteration(t, i)
-		}()
+		var delivered atomic.Int64
 
-		select {
-		case <-done:
-		case <-time.After(5 * time.Second):
-			t.Fatalf("iteration %d wedged >5s in the publish-vs-close drain (the D9 repeat-leg hang)", i)
-		}
-	}
-}
+		bus := cqrswatermill.NewCommandBus()
 
-// commandBusPublishRacingCloseIteration runs ONE publish-vs-close race
-// iteration: subscribe, hammer Publish from 6 goroutines, Close mid-flight,
-// then assert no raw transport error leaked past the typed ErrBusClosed.
-func commandBusPublishRacingCloseIteration(t *testing.T, i int) {
-	t.Helper()
+		err := bus.Subscribe("race.cmd", func(_ context.Context, _ command.Command) error {
+			delivered.Add(1)
 
-	bus := cqrswatermill.NewCommandBus()
-
-	err := bus.Subscribe("race.cmd", func(_ context.Context, _ command.Command) error {
-		return nil
-	})
-	if err != nil {
-		t.Fatalf("iteration %d: subscribe: %v", i, err)
-	}
-
-	var wg sync.WaitGroup
-	rawErr := make(chan error, 1)
-	stop := make(chan struct{})
-
-	for range 6 {
-		wg.Go(func() {
-			racePublishCommands(t, i, bus, stop, rawErr)
+			return nil
 		})
-	}
-
-	time.Sleep(200 * time.Microsecond)
-	closeErr := bus.Close()
-	close(stop)
-	wg.Wait()
-
-	if closeErr != nil {
-		t.Fatalf("iteration %d: close: %v", i, closeErr)
-	}
-
-	select {
-	case err := <-rawErr:
-		t.Fatalf(
-			"iteration %d: publish leaked a raw transport error (want nil or typed ErrBusClosed): %v",
-			i,
-			err,
-		)
-	default:
-	}
-}
-
-// racePublishCommands publishes freshly minted commands until the bus errors
-// or stop closes, reporting any NON-typed publish error on rawErr (once).
-func racePublishCommands(
-	t *testing.T,
-	i int,
-	bus *cqrswatermill.CommandBus,
-	stop <-chan struct{},
-	rawErr chan<- error,
-) {
-	for {
-		select {
-		case <-stop:
-			return
-		default:
-		}
-
-		cmd, err := command.New("race.cmd", id.NewStreamID())
 		if err != nil {
-			t.Errorf("iteration %d: create command: %v", i, err)
-
-			return
+			t.Fatalf("iteration %d: subscribe: %v", i, err)
 		}
 
-		if pubErr := bus.Publish(context.Background(), cmd); pubErr != nil {
-			if !errors.Is(pubErr, event.ErrBusClosed) {
-				select {
-				case rawErr <- pubErr:
-				default:
-				}
+		publish := func() error {
+			cmd, err := command.New("race.cmd", id.NewStreamID())
+			if err != nil {
+				return err
 			}
 
-			return
+			return bus.Publish(context.Background(), cmd)
 		}
+
+		runPublishVsCloseRace(t, i, expired, publish, bus.Close, &delivered)
 	}
 }
