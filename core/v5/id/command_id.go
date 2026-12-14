@@ -33,6 +33,9 @@ const (
 // DeriveCommandID creates a deterministic CommandID from a namespace and one or
 // more key strings using SHA-256. Same inputs always produce the same ID.
 //
+// Inputs containing a NUL byte are hashed under an unambiguous
+// length-prefixed encoding with SHA-512/256; every other input is unchanged.
+//
 // This is the idempotency primitive for command derivation: re-deriving a
 // command from the same source inputs yields the same CommandID, so an
 // idempotency store keyed on the command ID (see
