@@ -190,6 +190,10 @@ func (r *replicator) applyJobFilter(
 			}
 		}
 
+		if err := r.recordProgress(tctx, job); err != nil {
+			return err
+		}
+
 		return nil
 	}
 
@@ -201,7 +205,11 @@ func (r *replicator) applyJobFilter(
 		return nil
 	}
 
-	return apply(ctx)
+	if err := apply(ctx); err != nil {
+		return err
+	}
+
+	return r.recordProgress(ctx, job)
 }
 
 // tryEnqueue offers a job without blocking. Called under the store read lock,
@@ -302,13 +310,6 @@ func (r *replicator) isStale() bool {
 	defer r.mu.Unlock()
 
 	return r.stale
-}
-
-func (r *replicator) isSuspended() bool {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-
-	return r.suspended
 }
 
 func (r *replicator) lastError() string {
