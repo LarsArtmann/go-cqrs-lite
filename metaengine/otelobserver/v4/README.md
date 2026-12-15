@@ -1,8 +1,9 @@
 # metaengine/otelobserver
 
-OpenTelemetry counters for [metaengine](.) health transitions (ADR-0137):
-engine quarantine, reactivation, health probes, and catch-up rebuilds become
-dashboard metrics instead of log lines you grep after the incident.
+OpenTelemetry instruments for [metaengine](.) — health-transition counters
+(ADR-0137: engine quarantine, reactivation, health probes, catch-up rebuilds)
+plus fold and execute latency histograms. Dashboard metrics instead of log
+lines you grep after the incident.
 
 ```go
 import (
@@ -23,9 +24,12 @@ obs, err := otelobserver.Attach(store, cqrsotel.NewMeter("cqrs"))
 | `cqrs.metaengine.probe.total`      | `engine`, `outcome` | Health probe result: `ok` / `fail`                         |
 | `cqrs.metaengine.catchup.total`    | `engine`, `outcome` | Catch-up rebuild attempt: `ok` / `fail`                    |
 | `cqrs.metaengine.catchup.replayed` | `engine`            | Events replayed into a rebuilding engine                   |
+| `cqrs.metaengine.fold`             | `collection`, `event_type`, `kind`, `outcome` | Fold latency in ms; `outcome` is `ok` / `fail`   |
+| `cqrs.metaengine.execute`          | `collection`, `pattern`, `outcome`            | Execute latency in ms; `outcome` is `ok` / `fail` |
 
 All instruments are prefixed `cqrs.` so `cqrsotel.NewCQRSViews()` applies
-where relevant.
+where relevant. The histograms use unit `ms`, matching the bus tier's
+`cqrs.operation.duration`.
 
 ## Wiring
 

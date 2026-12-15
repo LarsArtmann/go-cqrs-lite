@@ -120,6 +120,11 @@ type MetricsRecorder interface {
 }
 
 // WithMetrics wraps the Store's hooks to forward events to a MetricsRecorder.
+// It merges with the store's existing hooks (Hooks.Merge) instead of
+// replacing them: previously configured callbacks keep firing (the previous
+// OnFold/OnExecute run before the recorder's), so a health observer
+// (otelobserver.Attach) and this recorder compose in either order. The
+// previous Logger and SlowQueryThreshold are preserved.
 func WithMetrics(store *Store, rec MetricsRecorder) {
 	hooks := Hooks{
 		OnFold: rec.RecordApply,
@@ -128,8 +133,7 @@ func WithMetrics(store *Store, rec MetricsRecorder) {
 		},
 	}
 	if prev := store.hooks.Load(); prev != nil {
-		hooks.Logger = prev.Logger
-		hooks.SlowQueryThreshold = prev.SlowQueryThreshold
+		hooks = prev.Merge(hooks)
 	}
 
 	store.hooks.Store(&hooks)

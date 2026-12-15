@@ -1,4 +1,6 @@
-// Package otelobserver engine observation hooks exporting spans and metrics through OpenTelemetry.
+// Package otelobserver engine observation hooks exporting spans and metrics
+// through OpenTelemetry: health-transition counters (ADR-0137) plus fold and
+// execute latency histograms for bus-free consumers.
 //
 // # Stable
 //
