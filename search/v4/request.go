@@ -153,8 +153,8 @@ func splitWords(query string) []string {
 			quoted = !quoted
 			active = true
 		case unicode.IsSpace(r) && !quoted:
-			if active {
-				words = append(words, current.String())
+			if word := current.String(); active && word != "" {
+				words = append(words, word)
 			}
 
 			current.Reset()
@@ -167,8 +167,8 @@ func splitWords(query string) []string {
 		}
 	}
 
-	if active {
-		words = append(words, current.String())
+	if word := current.String(); active && word != "" {
+		words = append(words, word)
 	}
 
 	return words

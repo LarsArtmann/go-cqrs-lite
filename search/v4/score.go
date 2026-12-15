@@ -78,7 +78,7 @@ func matchTerm[T any](spec Spec[T], item T, foldedTerm string) (float64, string)
 	)
 
 	for _, field := range spec.Fields {
-		weighted := fieldScore(Fold(field.Value(item)), foldedTerm) * field.Weight
+		weighted := fieldScore(Fold(field.Value(item)), foldedTerm) * field.resolvedWeight()
 		if weighted > best {
 			best = weighted
 			bestField = field.Name
