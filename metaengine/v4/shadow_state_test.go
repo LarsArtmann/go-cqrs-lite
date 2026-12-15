@@ -242,6 +242,22 @@ func TestShadowState_FailedShadowIsStaleAndNotPromotable(t *testing.T) {
 	}
 }
 
+func TestShadowState_CatchingUpShadowIsNotPromotable(t *testing.T) {
+	t.Parallel()
+
+	store, _ := arrangeStaleMirror(t)
+	beginStaleCatchUp(t, store)
+
+	err := store.PromoteEngine(context.Background(), "mirror")
+	if err == nil || !strings.Contains(err.Error(), "catching up") {
+		t.Fatalf("PromoteEngine on a catching-up shadow = %v, want a refusal that names the catching-up state", err)
+	}
+
+	if role, _ := store.EngineRole("mirror"); role != RoleBackup {
+		t.Fatalf("role = %s, a refused promotion must leave the shadow in its role", role)
+	}
+}
+
 func TestShadowState_StaleShadowRecoversThroughCatchUp(t *testing.T) {
 	t.Parallel()
 

@@ -252,6 +252,23 @@ func TestCompareEngines_CounterDriftIsReportedPerKey(t *testing.T) {
 	}
 }
 
+func TestCompareEngines_IdenticalValueRowsAreEqual(t *testing.T) {
+	t.Parallel()
+
+	store, primary, mirror := compareStore(t, roleItemQuery())
+	writeRoleItem(t, primary, "item-a", "n1")
+	writeRoleItem(t, mirror, "item-a", "n1")
+
+	byValue := compareOnly(t, store, "mirror", "memory")
+	if !byValue.Equal || byValue.KeysCompared || len(byValue.LeftOnly) != 0 || len(byValue.RightOnly) != 0 {
+		t.Fatalf("identical rows by value = %+v, want equal with empty diff lists", byValue)
+	}
+
+	if byValue.LeftRows != 1 || byValue.RightRows != 1 {
+		t.Fatalf("row counts = %+v, want one row per side", byValue)
+	}
+}
+
 func TestCompareEngines_DiffListsStopAtCompareDiffLimit(t *testing.T) {
 	t.Parallel()
 
