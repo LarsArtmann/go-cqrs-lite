@@ -182,6 +182,15 @@ func TestBeginShadowCatchUp_HonorsContextCancellation(t *testing.T) {
 	case <-time.After(10 * time.Second):
 		t.Fatal("the halted old applier never exited once its write could proceed")
 	}
+
+	if got := shadowStateOf(store, "gated"); got != ShadowStale {
+		t.Fatalf("shadow is %s, want the cancelled begin to leave the shadow loudly stale", got)
+	}
+
+	status, ok := store.ReplicationStatus("gated")
+	if !ok || !status.Stale || status.LastError == "" {
+		t.Fatalf("status = %+v, want the cancelled begin reported stale with its error", status)
+	}
 }
 
 // shadowStartCatchUp runs BeginShadowCatchUp on the gated shadow in the background.

@@ -86,6 +86,15 @@ func TestShadowProgress_ReplayAdvancesTheAppliedCounterAndThePosition(t *testing
 
 	assertShadowMarkers(t, store, shadowRecordID(3), "")
 
+	progress, err := store.ShadowProgress(context.Background(), "mirror")
+	if err != nil {
+		t.Fatalf("ShadowProgress: %v", err)
+	}
+
+	if want := (ShadowProgress{RecordID: shadowRecordID(3), Applied: 3}); progress != want {
+		t.Fatalf("progress = %+v, want the replay's final record with all 3 jobs counted", progress)
+	}
+
 	status, ok := store.ReplicationStatus("mirror")
 	if !ok || status.Applied != 3 {
 		t.Fatalf("applied = %d, want the 3 replayed events (ok = %v)", status.Applied, ok)
