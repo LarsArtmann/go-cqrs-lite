@@ -1,7 +1,11 @@
 // Package otelobserver records metaengine health transitions — engine
 // quarantine, reactivation, health probes, and catch-up rebuilds (ADR-0137)
 // — as OpenTelemetry counters, so operators can watch failover on a
-// dashboard instead of grepping logs or polling Doctor.
+// dashboard instead of grepping logs or polling Doctor. The same attach
+// call also records fold and execute latency histograms
+// (cqrs.metaengine.fold, cqrs.metaengine.execute), so bus-free consumers
+// get read-model latency series from one module instead of hand-rolled
+// hooks adapters.
 //
 // The metaengine core stays dependency-free by design; this module is the
 // bridge between its typed hooks and an OTel meter:
@@ -30,6 +34,8 @@ type Observer struct {
 	probes        cqrsotel.Int64Counter
 	catchups      cqrsotel.Int64Counter
 	catchupEvents cqrsotel.Int64Counter
+	folds         cqrsotel.Float64Histogram
+	executes      cqrsotel.Float64Histogram
 }
 
 // New creates an Observer recording health transitions on the given meter.
@@ -40,6 +46,8 @@ type Observer struct {
 //	cqrs.metaengine.probe.total       {engine, outcome}           — health probe (ok|fail)
 //	cqrs.metaengine.catchup.total     {engine, outcome}           — catch-up rebuild attempt (ok|fail)
 //	cqrs.metaengine.catchup.replayed  {engine}                    — events replayed into a rebuilding engine
+//	cqrs.metaengine.fold              {collection, event_type, kind, outcome} — fold latency in ms (outcome ok|fail)
+//	cqrs.metaengine.execute           {collection, pattern, outcome}          — execute latency in ms (outcome ok|fail)
 func New(meter cqrsotel.Meter) (*Observer, error) {
 	o := &Observer{}
 
@@ -79,16 +87,21 @@ func New(meter cqrsotel.Meter) (*Observer, error) {
 		*inst.dest = c
 	}
 
+	if err := o.initHistograms(meter); err != nil {
+		return nil, err
+	}
+
 	return o, nil
 }
 
-// Hooks returns the metaengine.Hooks that feed the observer. Wire them with
+// Hooks returns the metaengine.Hooks that feed the observer: the health
+// counters plus the fold/execute latency histograms. Wire them with
 // metaengine.WithHooks — or use Attach, which merges these into any hooks
 // the store already has.
 func (o *Observer) Hooks() metaengine.Hooks {
 	ctx := context.Background()
 
-	return metaengine.Hooks{
+	health := metaengine.Hooks{
 		OnQuarantined: func(engine string, _ int, _ string) {
 			o.quarantines.Add(ctx, 1, cqrsotel.CounterAddWithAttributes(
 				cqrsotel.AttrString("engine", engine),
@@ -129,6 +142,8 @@ func (o *Observer) Hooks() metaengine.Hooks {
 			}
 		},
 	}
+
+	return health.Merge(o.foldExecuteHooks())
 }
 
 // Attach creates an Observer for the meter and wires it into the store,
