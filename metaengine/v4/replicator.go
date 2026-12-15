@@ -296,10 +296,16 @@ func (r *replicator) stopAndDrain(ctx context.Context) error {
 
 func (r *replicator) failHalt(err error) {
 	r.mu.Lock()
+	first := r.accepting
 	r.accepting = false
 	r.stale = true
 	r.lastErr = err.Error()
 	r.mu.Unlock()
+
+	if first {
+		r.cancel()
+		close(r.stopCh)
+	}
 
 	slog.Warn("metaengine: replication halted — engine marked stale",
 		"engine", r.name, "error", err.Error())
