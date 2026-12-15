@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/larsartmann/go-cqrs-lite/cmd/cqrs-lint/v4/pkg/analyzer"
+	"github.com/larsartmann/go-cqrs-lite/cmd/cqrs-lint/v4/pkg/policy"
 )
 
 const (
@@ -150,6 +151,78 @@ func loadPolicyConfig(t *testing.T, dir string) *AppConfig {
 	}
 
 	return cfg
+}
+
+// TestCheckOwnerPolicy_SubdirectoryTargetDoesNotDoubleMergeRootWaivers is
+// the issue 206 regression: linting a monorepo subdirectory, the root config
+// is both the effective config (bound from the cwd) and an ancestor of the
+// target, so its owner waivers reached the check twice and every one was
+// reported as a duplicate. The shared waiver must count once, while a
+// genuine duplicate inside one config stays a violation.
+func TestCheckOwnerPolicy_SubdirectoryTargetDoesNotDoubleMergeRootWaivers(t *testing.T) {
+	t.Parallel()
+
+	root := policyWaiverTree(t)
+
+	// A subdirectory target linted from the root carries the root config's
+	// owner waivers in the effective config, and the ancestor walk finds the
+	// same config again; the shared waiver must count once.
+	target := loadPolicyConfig(t, root)
+	target.Path = filepath.Join(root, "internal", "journal", "cqrs")
+	if n := waiverDuplicateCount(t, target); n != 0 {
+		t.Errorf("subdirectory target reported %d duplicate waivers, want 0", n)
+	}
+
+	// The root target, whose config is not its own ancestor, stays clean.
+	if err := checkOwnerPolicy(loadPolicyConfig(t, root)); err != nil {
+		t.Fatalf("the root target must stay clean, got %v", err)
+	}
+
+	// A genuine duplicate, two entries for one rule inside ONE config, is
+	// still reported; the ancestor-merge deduplication must not hide it.
+	writeFile(t, filepath.Join(root, analyzer.ConfigFileName),
+		`{"policy": {"owner-waivers": [{"rule": "F004", "reason": "metrics ship with every process"}, {"rule": "F004", "reason": "a second waiver for the same rule"}]}}`)
+	if n := waiverDuplicateCount(t, loadPolicyConfig(t, root)); n == 0 {
+		t.Error("two owner waivers for F004 in one config must be reported as a duplicate")
+	}
+}
+
+// policyWaiverTree builds the scratch tree of the issue's repro: a root
+// config waiving two locked rules and a subdirectory package beneath it,
+// and returns the root.
+func policyWaiverTree(t *testing.T) string {
+	t.Helper()
+
+	root := t.TempDir()
+	writeFile(t, filepath.Join(root, analyzer.ConfigFileName), `{"policy": {"owner-waivers": [{"rule": "F004", "reason": "metrics ship with every process"}, {"rule": "F032", "reason": "catalog docs are generated"}]}}`)
+	sub := filepath.Join(root, "internal", "journal", "cqrs")
+	if err := os.MkdirAll(sub, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, filepath.Join(sub, "go.mod"), "module journalsample/internal/journal/cqrs\n\ngo 1.27\n")
+	writeFile(t, filepath.Join(sub, "journal.go"), "package cqrs\n")
+
+	return root
+}
+
+// waiverDuplicateCount lists the target's owner-policy violations and counts
+// its waiver duplicates, failing the test when the ancestor walk errors.
+func waiverDuplicateCount(t *testing.T, cfg *AppConfig) int {
+	t.Helper()
+
+	violations, err := policyViolations(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	duplicates := 0
+	for _, v := range violations {
+		if v.Kind == policy.KindWaiverDuplicate {
+			duplicates++
+		}
+	}
+
+	return duplicates
 }
 
 func writeFile(t *testing.T, path, content string) {
