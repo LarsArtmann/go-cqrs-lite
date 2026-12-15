@@ -109,6 +109,7 @@ func TestTokenize(t *testing.T) {
 			map[string][]string{"due-by_y": {"1"}},
 		},
 		{"empty query", "", []string{"from"}, nil, nil},
+		{"empty quoted phrase", "\"\"", []string{"from"}, nil, nil},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

@@ -6,7 +6,7 @@ import (
 )
 
 // DefaultSnippetRadius is the number of characters kept on each side of the
-// first match when Snippet is called with radius 0.
+// first match when Snippet is called with a radius of 0 or less.
 const DefaultSnippetRadius = 60
 
 // snippetSnap is how far a cut may move to land on a word boundary.
