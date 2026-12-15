@@ -491,6 +491,22 @@ Routed, not minted (docs-health routing rule): native `[]Edge` fan-out (multi-va
 - [ ] **T-1214d** The `ErrShadowReplayUnsupported` branch in `projectionadapter/v4/shadow.go` is unreachable in this checkout (the local replace always has `ReplayShadow`); only the sentinel is pinned.
 - [ ] **T-1214e** After the next push: confirm CI, then Nightly Gates and Gates Rollup green; read the nightly repeat leg for the rewritten racing tests.
 
+## Harvest — 2026-12-15 gate-green session (docs-health HARVEST)
+
+- [ ] **N-1215a** Read the composed fast-verify verdict from chain5 (quiet window) or re-run it; record the first composed green on the fully fixed tree (its 12:45 attempt died on an in-flight compile error, its 16:00+ attempt waits at load 214).
+- [ ] **N-1215h** Close the daemon tidy-gate blind spot: either the auto-commit daemon runs `scripts/check-staged-modsums.sh` on its staged set before committing, or a post-commit sweeper re-tidies and repairs; today the wired pre-commit gate protects hand commits only (the 2026-12-15 01:14 wave landed through daemon commits).
+- [ ] **N-1215n** Re-pin the 6 coverage STALE improvements from a certified-quiet run, or first widen the +tolerance policy so run-to-run noise (observed 0.4 on system/v4) cannot flip a verdict.
+- [ ] **N-1215o** Fix `scripts/quiet-window-run.sh` FAIL wording to name the wrapped command instead of the literal `command/v4` (line 127; it caused a false module-broken detour).
+- [ ] **N-1215p** Archive status-report debt: 120 live reports in `docs/status/` against a cadence limit of 15 (MANIFEST rows + README table + inline verdicts).
+- [ ] **N-1215q** Add a visible skip annotation (or status check) to `ci.yml` for paths-ignore doc-only pushes, so sessions stop re-deriving why a push has no CI run.
+- [ ] **N-1215r** Make gate-chain scripts re-source `scripts/go-env.sh` per leg, so a mid-run scratch-dir vanishing (the 2026-12-15 mount drop) cannot poison later legs through inherited TMPDIR/GOTMPDIR.
+- [ ] **N-1215z** Document in the docserver workflow that `.templ` source edits must run the pinned generator in the same session (the 2026-12-15 drift was a foreign edit without regen).
+- [ ] **N-1215aa** Teach `check-templ` to name the stale files' `.templ` sources, not only the generated outputs (today's error listed only generated files).
+- [ ] **N-1215ab** Probe scratch-disk health in `scripts/go-env.sh` (warn loudly when the buildcache mount is missing or freshly remounted, like the golangci LSP's permission-denied cache today).
+- [ ] **N-1215ac** Extend the Weight-0 pin to `Index.Search` (the new test covers `Score` directly; the tier routing deserves the same contract pin).
+- [ ] **N-1215ad** Exercise the shadow progress write on a transactional engine (today only the memory engine covers the new in-transaction wiring).
+- [ ] **N-1215ae** Pin the `BeginShadowCatchUp` reset-failure path (only the ctx-cancel path is asserted today; both paths share the new loud-halt code).
+
 ## Section index
 
 [Legend](#legend) ·
