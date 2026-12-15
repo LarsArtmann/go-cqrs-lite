@@ -105,7 +105,7 @@ func compareRowsByValue(
 	}
 	return CollectionComparison{
 		Query: query.name, ADT: query.adt, Comparable: true,
-		Equal: len(leftOnly) == 0 && len(rightOnly) == 0,
+		Equal:    len(leftOnly) == 0 && len(rightOnly) == 0,
 		LeftRows: len(leftItems), RightRows: len(rightItems), LeftOnly: leftOnly, RightOnly: rightOnly,
 	}, nil
 }
