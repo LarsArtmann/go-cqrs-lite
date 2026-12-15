@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"path/filepath"
+	"strings"
 
 	errorfamily "github.com/larsartmann/go-error-family"
 
@@ -80,10 +81,12 @@ func (v policyViolation) err() error {
 
 // checkOwnerPolicy holds the merged lint configuration against the owner
 // policy (ADR-0170): every ancestor config on its own, then the effective
-// config (preset, local and ancestor disables plus the merged owner waivers).
-// A violation is a hard error, like an invalid waiver: a config that turns
-// off a locked rule must fail the gate in the CLI and the embedded path
-// alike. Every violation is reported, so one run names everything to repair.
+// config (preset, local and ancestor disables plus the owner waivers,
+// deduplicated by rule ID so a waiver an ancestor shares with the target
+// counts once). A violation is a hard error, like an invalid waiver: a
+// config that turns off a locked rule must fail the gate in the CLI and the
+// embedded path alike. Every violation is reported, so one run names
+// everything to repair.
 func checkOwnerPolicy(cfg *AppConfig) error {
 	violations, err := policyViolations(cfg)
 	if err != nil {
@@ -108,8 +111,9 @@ func checkOwnerPolicy(cfg *AppConfig) error {
 
 // policyViolations lists every owner-policy violation of the lint target:
 // each ancestor config judged with its own waivers, nearest first, then the
-// effective configuration with the waivers of the clean ancestors merged
-// in. An ancestor config that cannot be read is an error.
+// effective configuration with the waivers of the clean ancestors merged in,
+// deduplicated by rule ID so a waiver the effective config already carries
+// counts once. An ancestor config that cannot be read is an error.
 func policyViolations(cfg *AppConfig) ([]policyViolation, error) {
 	var out []policyViolation
 	var waivers []analyzer.OwnerWaiver
@@ -136,13 +140,48 @@ func policyViolations(cfg *AppConfig) ([]policyViolation, error) {
 	}
 
 	merged := cfg.Policy
-	merged.OwnerWaivers = append(append([]analyzer.OwnerWaiver{}, merged.OwnerWaivers...), waivers...)
+	merged.OwnerWaivers = mergedOwnerWaivers(merged.OwnerWaivers, waivers)
 	effective := analyzer.ProjectConfig{Rules: cfg.Rules, Scorecard: cfg.ScorecardSettings, Policy: merged}
 	for _, v := range effective.PolicyViolations() {
 		out = append(out, newPolicyViolation(scopeEffective, cfg.Path, v))
 	}
 
 	return out, nil
+}
+
+// mergedOwnerWaivers joins the effective config's own owner waivers with the
+// clean ancestors': a rule an earlier waiver already covers counts once,
+// first occurrence wins, the same shape the policy package applies to a
+// single config. An ancestor's waiver that the effective config carries
+// again (the root config of a subdirectory lint target) must not surface as
+// a duplicate. Two waivers for one rule inside a single config stay real:
+// each config is judged on its own, and the effective config's own list is
+// kept verbatim.
+func mergedOwnerWaivers(own, ancestors []analyzer.OwnerWaiver) []analyzer.OwnerWaiver {
+	seen := make(map[string]bool, len(own)+len(ancestors))
+	merged := make([]analyzer.OwnerWaiver, 0, len(own)+len(ancestors))
+	for _, w := range own {
+		seen[waiverRuleID(w)] = true
+		merged = append(merged, w)
+	}
+
+	for _, w := range ancestors {
+		id := waiverRuleID(w)
+		if seen[id] {
+			continue
+		}
+
+		seen[id] = true
+		merged = append(merged, w)
+	}
+
+	return merged
+}
+
+// waiverRuleID is the rule ID a waiver is keyed by, normalized the way the
+// policy package normalizes rule IDs.
+func waiverRuleID(w analyzer.OwnerWaiver) string {
+	return strings.ToUpper(strings.TrimSpace(w.Rule))
 }
 
 // forEachAncestorConfig walks from the lint directory's parent up to the
