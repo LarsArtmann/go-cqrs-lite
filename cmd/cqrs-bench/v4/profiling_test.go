@@ -124,9 +124,7 @@ func TestProfiling_WritesBlockMutexAndTrace(t *testing.T) {
 	)
 
 	for range 64 {
-
 		wg.Go(func() {
-
 			mu.Lock()
 			defer mu.Unlock()
 
