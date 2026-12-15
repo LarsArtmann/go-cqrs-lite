@@ -106,14 +106,20 @@ func (s *Store) BeginShadowCatchUp(
 	select {
 	case <-old.doneCh:
 	case <-ctx.Done():
-		return fmt.Errorf("metaengine.BeginShadowCatchUp(%s): wait for the old applier: %w", name, ctx.Err())
+		err := fmt.Errorf("metaengine.BeginShadowCatchUp(%s): wait for the old applier: %w", name, ctx.Err())
+		fresh.failHalt(err)
+
+		return err
 	}
 
 	if cfg.reset {
 		if err := eng.(EngineResetter).ResetEngine(
 			ctx,
 		); err != nil { //nolint:forcetypeassert // capability checked under the lock above
-			return fmt.Errorf("metaengine.BeginShadowCatchUp(%s): reset: %w", name, err)
+			err := fmt.Errorf("metaengine.BeginShadowCatchUp(%s): reset: %w", name, err)
+			fresh.failHalt(err)
+
+			return err
 		}
 	}
 
