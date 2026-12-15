@@ -461,6 +461,36 @@ Routed, not minted (docs-health routing rule): native `[]Edge` fan-out (multi-va
 > bottom). The adopt-if-needed posture stands, but the trigger HAS fired for
 > the recipe-polish row below it.
 
+## Harvest — 2026-12-14 CI-red manager session (docs-health HARVEST)
+
+> Source: [the 21:50 status report](docs/status/2026-12-14_21-50_ci-red-triage-cleared-locally-watermill-wedge-root-caused-in-test-shape-nul-derive-fix-landed-five-exports-one-code-untested.md).
+> Items marked "reported" come from subagent reports and were not verified by the manager.
+
+### Owner decisions (also on the decision sheet)
+
+- [ ] **D-1214a** Close #163, #170 and #174 to #182: all fixed in code and covered by tests, none closed.
+- [ ] **D-1214b** Merge or close Dependabot PR #189.
+- [ ] **D-1214c** #204 (boundedness decision) and #187 (Dgraph Alpha healthy before writable).
+- [ ] **D-1214d** Review the package-surface re-pin of `metaengine/v4` to 186 production files (engine compare split, one file more).
+
+### Defects to verify, then file as issues
+
+- [ ] **F-1214a** `compareRowsByValue` (reported): the value-only path sets `Equal` from an empty balance list, so two identical memory engines compare unequal without keys; no test pins it.
+- [ ] **F-1214b** Shadow replication (reported, `metaengine/v4`): the per-query fold lock is held across the shadow engine's write, so a stuck shadow write blocks the primary's `ApplyRecord` for that query.
+- [ ] **F-1214c** Shadow promotion (reported): `PromoteEngine` refuses only a stale shadow; a catching-up (suspended, empty) shadow is promoted.
+- [ ] **F-1214d** Shadow re-add (reported): `AddEngine` gives a re-added empty shadow a fresh replicator without marking it stale or incomplete (#188's first ask).
+- [ ] **F-1214e** `ShadowProgress` (reported): `recordProgress` has no production caller, so the progress stays at the zero value after replay and live replication.
+- [ ] **F-1214f** `BeginShadowCatchUp` (reported): on context cancellation it returns an error but leaves the fresh suspended replicator installed.
+- [ ] **F-1214g** `search/v4` (reported): a field with `Weight: 0` never matches server-side, contradicting the `spec.go` doc comment; `Tokenize` yields an empty term that scores as a word prefix; a negative radius also means the default while the doc says 0.
+
+### Follow-ups
+
+- [ ] **T-1214a** Minimal reproducer for the Go 1.27.4 scheduler skipping a timer-woken runnable goroutine for up to 108 s at GOMAXPROCS=1 (see the watermill entry in `docs/agents/gotchas-testing.md`); file upstream only after `verify-before-filing`.
+- [ ] **T-1214b** Decide whether the pressure-stall reading removed from `benchkit/v4/environment.go` (dead since 2026-12-10, recoverable from `2f32edda1`) gets wired into the bound verdict, or stays removed.
+- [ ] **T-1214c** Note the production risk in the watermill skill: a process pinned to one CPU with a hot publisher can starve unrelated goroutines.
+- [ ] **T-1214d** The `ErrShadowReplayUnsupported` branch in `projectionadapter/v4/shadow.go` is unreachable in this checkout (the local replace always has `ReplayShadow`); only the sentinel is pinned.
+- [ ] **T-1214e** After the next push: confirm CI, then Nightly Gates and Gates Rollup green; read the nightly repeat leg for the rewritten racing tests.
+
 ## Section index
 
 [Legend](#legend) ·
