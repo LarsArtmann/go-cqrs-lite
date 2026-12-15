@@ -306,6 +306,7 @@ func printResourcesSection(w io.Writer, r *Result) {
 		"  RAM:   %s resident (post-GC data footprint)\n",
 		formatBytes(r.Memory.Resident),
 	)
+
 	cpuLine := formatCPUDuration(r.CPU.Delta)
 	if r.PeakRSSBytes > 0 {
 		cpuLine += fmt.Sprintf(" (%.0f%% on-CPU, %.0f%% sys)", r.CPUShare*100, r.SysShare*100)
