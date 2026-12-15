@@ -7,6 +7,10 @@ import (
 	"github.com/larsartmann/go-cqrs-lite/cmd/cqrs-lint/v4/pkg/analyzer"
 )
 
+// firstUnboundedTimeAfterPosIn returns the position of the first counted
+// time.After call in the given files. The timeout arm of a select,
+// case <-time.After(d):, only bounds a concurrent wait, so it is not counted;
+// every other use of time.After is.
 func firstUnboundedTimeAfterPosIn(
 	fset *token.FileSet,
 	files []*analyzer.GoFile,
@@ -27,9 +31,11 @@ func firstUnboundedTimeAfterPosIn(
 	return token.Position{}, false
 }
 
+// timeAfterScan records the first counted time.After call as ast.Walk
+// descends. Selects are walked clause by clause so the timeout arm of a case
+// can be skipped without skipping the rest of the select.
 type timeAfterScan struct {
-	inFor bool
-	hit   *ast.CallExpr
+	hit *ast.CallExpr
 }
 
 func (w *timeAfterScan) Visit(n ast.Node) ast.Visitor {
@@ -38,16 +44,6 @@ func (w *timeAfterScan) Visit(n ast.Node) ast.Visitor {
 	}
 
 	switch node := n.(type) {
-	case *ast.FuncLit:
-		w.walk(node.Body, false)
-		return nil
-	case *ast.ForStmt:
-		w.walkFor(node)
-		return nil
-	case *ast.RangeStmt:
-		w.walk(node.X, false)
-		w.walk(node.Body, true)
-		return nil
 	case *ast.SelectStmt:
 		w.walkSelect(node)
 		return nil
@@ -60,24 +56,6 @@ func (w *timeAfterScan) Visit(n ast.Node) ast.Visitor {
 	return w
 }
 
-func (w *timeAfterScan) walk(n ast.Node, inFor bool) {
-	if n == nil || w.hit != nil {
-		return
-	}
-
-	sub := &timeAfterScan{inFor: inFor}
-	ast.Walk(sub, n)
-	w.hit = sub.hit
-}
-
-func (w *timeAfterScan) walkFor(node *ast.ForStmt) {
-	for _, part := range []ast.Node{node.Init, node.Cond, node.Post} {
-		w.walk(part, false)
-	}
-
-	w.walk(node.Body, true)
-}
-
 func (w *timeAfterScan) walkSelect(node *ast.SelectStmt) {
 	for _, stmt := range node.Body.List {
 		clause, ok := stmt.(*ast.CommClause)
@@ -85,7 +63,13 @@ func (w *timeAfterScan) walkSelect(node *ast.SelectStmt) {
 			continue
 		}
 
-		w.walkClause(clause)
+		if !timeoutArm(clause.Comm) {
+			w.walk(clause.Comm)
+		}
+
+		for _, s := range clause.Body {
+			w.walk(s)
+		}
 
 		if w.hit != nil {
 			return
@@ -93,37 +77,29 @@ func (w *timeAfterScan) walkSelect(node *ast.SelectStmt) {
 	}
 }
 
-func (w *timeAfterScan) walkClause(clause *ast.CommClause) {
-	if !w.timeoutArm(clause.Comm) {
-		w.walk(clause.Comm, false)
+func (w *timeAfterScan) walk(n ast.Node) {
+	if n == nil || w.hit != nil {
+		return
 	}
 
-	for _, stmt := range clause.Body {
-		w.walk(stmt, w.inFor)
-	}
+	ast.Walk(w, n)
 }
 
-func (w *timeAfterScan) timeoutArm(comm ast.Stmt) bool {
-	if !w.inFor {
+// timeoutArm reports whether comm is the idiomatic bounded wait,
+// case <-time.After(d):. An assigned receive such as
+// case v := <-time.After(d): still counts as a hand-rolled timer.
+func timeoutArm(comm ast.Stmt) bool {
+	exprStmt, ok := comm.(*ast.ExprStmt)
+	if !ok {
 		return false
 	}
 
-	unary, ok := commExpr(comm).(*ast.UnaryExpr)
-
-	return ok && unary.Op == token.ARROW && isTimePkgFnCall(unary.X)
-}
-
-func commExpr(comm ast.Stmt) ast.Expr {
-	switch s := comm.(type) {
-	case *ast.ExprStmt:
-		return s.X
-	case *ast.AssignStmt:
-		if len(s.Rhs) == 1 {
-			return s.Rhs[0]
-		}
+	unary, ok := exprStmt.X.(*ast.UnaryExpr)
+	if !ok || unary.Op != token.ARROW {
+		return false
 	}
 
-	return nil
+	return isTimePkgFnCall(unary.X)
 }
 
 func isTimePkgFn(call *ast.CallExpr, fnName string) bool {
