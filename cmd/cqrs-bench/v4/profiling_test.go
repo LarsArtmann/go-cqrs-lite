@@ -124,16 +124,14 @@ func TestProfiling_WritesBlockMutexAndTrace(t *testing.T) {
 	)
 
 	for range 64 {
-		wg.Add(1)
 
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 
 			mu.Lock()
 			defer mu.Unlock()
 
 			kept = append(kept, make([]byte, 64))
-		}()
+		})
 	}
 
 	wg.Wait()
