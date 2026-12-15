@@ -68,39 +68,39 @@
 
 1. **N-1215a:** Read chain5's verdict when it completes (or re-run verify-fast in the next quiet window) and record the composed green for HEAD.
 2. **N-1215b:** After the daemon pushes the 15-commit stack, confirm CI green (it touches code files), then `gh workflow run nightly-gates.yml --ref master` and `gates-rollup.yml`, confirming the `#test-repeat` leg for the rewritten watermill racing tests.
-3. **N-1215c:** Merge or close Dependabot PR #208 (minor-and-patch, 34 bumps) once CI is green; note its branch still conflicts with the tidied go.sum state and will need a Dependabot rebase.
-4. **N-1215d:** Close fixed issues #163/#170/#174-#182 with evidence links (owner).
-5. **N-1215e:** Accept or revert the package-surface ratchet increase (`metaengine/v4` 185 to 186) (owner).
-6. **N-1215f:** Decide stallTotals: keep the removal (recoverable from `2f32edda1`) or restore and wire it into the bound verdict (owner, T-1214b).
-7. **N-1215g:** Approve adding `strip-iroh-lto.sh` to `scripts/go-env.sh` (shared script, owner).
+3. **N-1215c:** Merge or close Dependabot PR #208 (minor-and-patch, 34 bumps) once CI is green; note its branch still conflicts with the tidied go.sum state and will need a Dependabot rebase. <!-- fresh:skip: routed to T-1214e (CI confirm step) and the owner question in this report's §g -->
+4. **N-1215d:** Close fixed issues #163/#170/#174-#182 with evidence links (owner). <!-- fresh:skip: owner action, asked in this report's §g -->
+5. **N-1215e:** Accept or revert the package-surface ratchet increase (`metaengine/v4` 185 to 186) (owner). <!-- fresh:skip: owner action, asked in this report's §g -->
+6. **N-1215f:** Decide stallTotals: keep the removal (recoverable from `2f32edda1`) or restore and wire it into the bound verdict (owner, T-1214b). <!-- fresh:skip: routed to T-1214b -->
+7. **N-1215g:** Approve adding `strip-iroh-lto.sh` to `scripts/go-env.sh` (shared script, owner). <!-- fresh:skip: owner action, asked in this report's §g -->
 8. **N-1215h:** Approve (or design) the daemon-side staged-tidy gate so go.sum waves cannot land again (N-1215h depends on nothing; owner plus fleet infra).
-9. **N-1215i:** F-1214d fix: born-incomplete completeness flag on the replicator, surfaced in `ReplicationStatus`, enforced by `PromoteEngine` (#188 ask #1).
-10. **N-1215j:** F-1214b hardening: decouple the shadow applier from the primary's fold lock (per-replicator fold clones, or TryLock bounded by the remaining opCtx budget).
-11. **N-1215k:** T-1214a: build the Go 1.27.4 scheduler reproducer for the 108 s timer-woken starvation, then run `verify-before-filing` and file upstream only if it reproduces against latest.
-12. **N-1215l:** T-1214c: add the single-CPU starvation note to the watermill skill.
-13. **N-1215m:** Verify the `ErrShadowReplayUnsupported` unreachable-branch claim in `projectionadapter/v4/shadow.go` and fix or annotate.
+9. **N-1215i:** F-1214d fix: born-incomplete completeness flag on the replicator, surfaced in `ReplicationStatus`, enforced by `PromoteEngine` (#188 ask #1). <!-- fresh:skip: routed to the F-1214d row -->
+10. **N-1215j:** F-1214b hardening: decouple the shadow applier from the primary's fold lock (per-replicator fold clones, or TryLock bounded by the remaining opCtx budget). <!-- fresh:skip: routed to the F-1214b row -->
+11. **N-1215k:** T-1214a: build the Go 1.27.4 scheduler reproducer for the 108 s timer-woken starvation, then run `verify-before-filing` and file upstream only if it reproduces against latest. <!-- fresh:skip: routed to T-1214a -->
+12. **N-1215l:** T-1214c: add the single-CPU starvation note to the watermill skill. <!-- fresh:skip: routed to T-1214c -->
+13. **N-1215m:** Verify the `ErrShadowReplayUnsupported` unreachable-branch claim in `projectionadapter/v4/shadow.go` and fix or annotate. <!-- fresh:skip: routed to T-1214d -->
 14. **N-1215n:** Re-pin the 6 coverage STALE rows from a certified-quiet run (or adopt e5's tolerance change first).
 15. **N-1215o:** Fix `quiet-window-run`'s FAIL message to name the wrapped command.
 16. **N-1215p:** Archive status-report debt (120 live down to the 15 cadence, MANIFEST rows + README table).
 17. **N-1215q:** Add the paths-ignore CI-skip annotation to `ci.yml` (or a skipped-run status check).
 18. **N-1215r:** Make chain scripts re-source go-env.sh per leg (mount-drop resilience).
-19. **N-1215s:** Diagnose #208's 07:37 CI failure when the jobs API answers again (it 502'd twice today).
-20. **N-1215t:** Re-run the fuzz rotation shard that covers `id.DeriveStreamID` and `search` corpora after the next tag wave.
-21. **N-1215u:** Re-run the load sweep before the next `#verify` after any timing-path change (standing rule; the watermill and trim work qualify).
-22. **N-1215v:** Cut the next release wave (tag-release/batch-release) only after CI + Nightly Gates are green and the tree is clean; remember both twin-tag mechanics for `/v4`-suffixed dirs.
-23. **N-1215w:** Sweep the fleet census (`census-fleet.sh --zero-consumers`) for the next delete-at-zero verdicts before the v5 cut.
-24. **N-1215x:** Decide the kv demotion question (ADR-0022/0032 lineage, still OPEN in the ADR-0142 ledger) (owner).
-25. **N-1215y:** Land the `check-readme-links` note: move finished snapshots to `docs/status/archived/` (same work as N-1215p, tracked twice on purpose).
+19. **N-1215s:** Diagnose #208's 07:37 CI failure when the jobs API answers again (it 502'd twice today). <!-- fresh:skip: routed to T-1214e -->
+20. **N-1215t:** Re-run the fuzz rotation shard that covers `id.DeriveStreamID` and `search` corpora after the next tag wave. <!-- fresh:skip: standing fleet procedure (fuzz-rotation app) -->
+21. **N-1215u:** Re-run the load sweep before the next `#verify` after any timing-path change (standing rule; the watermill and trim work qualify). <!-- fresh:skip: standing fleet procedure (load-sweep app) -->
+22. **N-1215v:** Cut the next release wave (tag-release/batch-release) only after CI + Nightly Gates are green and the tree is clean; remember both twin-tag mechanics for `/v4`-suffixed dirs. <!-- fresh:skip: standing release procedure (AGENTS.md ground rule 7) -->
+23. **N-1215w:** Sweep the fleet census (`census-fleet.sh --zero-consumers`) for the next delete-at-zero verdicts before the v5 cut. <!-- fresh:skip: standing fleet procedure (census-fleet app) -->
+24. **N-1215x:** Decide the kv demotion question (ADR-0022/0032 lineage, still OPEN in the ADR-0142 ledger) (owner). <!-- fresh:skip: standing owner ledger item (ADR-0142 amendment) -->
+25. **N-1215y:** Land the `check-readme-links` note: move finished snapshots to `docs/status/archived/` (same work as N-1215p, tracked twice on purpose). <!-- fresh:skip: routed to N-1215p -->
 26. **N-1215z:** Add a regression note to the docserver skill/workflow: `.templ` edits must run the pinned `templ generate` in the same session (today's templ drift was a foreign-session edit without regen).
 27. **N-1215aa:** Consider a `check-templ` companion that fails with the names of the stale files' `.templ` sources (today's error listed only generated files).
 28. **N-1215ab:** Revisit `/mnt/buildcache` mount monitoring (a drop today cost a coverage run; a health probe in go-env.sh could at least warn).
 29. **N-1215ac:** Verify the search tier disagreement is fully closed: the static publishing path and scan tier now both use resolved weights; add a contract test that scores a Weight-0 spec through `Index.Search` (the new pin covers `Score` directly).
 30. **N-1215ad:** Extend the shadow test matrix to the transactional engine path (the new progress write commits inside `RunInTx` there; only the memory engine is exercised today).
 31. **N-1215ae:** Add an integration test for `BeginShadowCatchUp` reset-failure path (today only the ctx-cancel path is pinned; the reset error path shares the failHalt code).
-32. **N-1215af:** Re-check `ReplicationStatus` consumers after N-1215i adds a completeness field (projectionadapter reads it).
-33. **N-1215ag:** Re-run `check-untested-exports` after the next wave; the shadow progress row wiring added no exports, but the next feature will.
-34. **N-1215ah:** Keep the metaengine quarantine rule in mind for N-1215j: lock-order changes touch ADR-0137's `s.mu` to `healthMu` invariant.
-35. **N-1215ai:** File the upstream iroh/turso issues still parked behind `verify-before-filing` rows from earlier windows (two-tick convention).
+32. **N-1215af:** Re-check `ReplicationStatus` consumers after N-1215i adds a completeness field (projectionadapter reads it). <!-- fresh:skip: routed to the F-1214d row -->
+33. **N-1215ag:** Re-run `check-untested-exports` after the next wave; the shadow progress row wiring added no exports, but the next feature will. <!-- fresh:skip: standing gate procedure -->
+34. **N-1215ah:** Keep the metaengine quarantine rule in mind for N-1215j: lock-order changes touch ADR-0137's `s.mu` to `healthMu` invariant. <!-- fresh:skip: routed to the F-1214b row -->
+35. **N-1215ai:** File the upstream iroh/turso issues still parked behind `verify-before-filing` rows from earlier windows (two-tick convention). <!-- fresh:skip: standing parked-filings procedure -->
 
 (Items above are ordered by dependency, not by priority; 1-4 are this week, 5-9 owner gates, 10+ planning debt.)
 
