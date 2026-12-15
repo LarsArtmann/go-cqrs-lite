@@ -188,6 +188,13 @@ func (s *Store) PromoteEngine(ctx context.Context, name string) error {
 		)
 	}
 
+	if hasRep && rep.isSuspended() {
+		return fmt.Errorf(
+			"metaengine.PromoteEngine(%s): engine is catching up (suspended), recover via ResumeShadow or ResumeShadowWhenCaughtUp first",
+			name,
+		)
+	}
+
 	err := s.replanWithTransition(ctx, triggerEnginePromote, func() error {
 		role, known := s.roleByNameLocked(name)
 		if !known || !role.IsShadow() {
@@ -196,6 +203,9 @@ func (s *Store) PromoteEngine(ctx context.Context, name string) error {
 
 		rep, ok := s.replicas[name]
 		if ok {
+			if rep.isSuspended() {
+				return fmt.Errorf("engine %q began catching up concurrently, resume it before promoting", name)
+			}
 			if err := rep.stopAndDrain(ctx); err != nil {
 				return err
 			}

@@ -304,6 +304,13 @@ func (r *replicator) isStale() bool {
 	return r.stale
 }
 
+func (r *replicator) isSuspended() bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	return r.suspended
+}
+
 func (r *replicator) lastError() string {
 	r.mu.Lock()
 	defer r.mu.Unlock()
