@@ -76,3 +76,25 @@ func wait(d time.Duration) {
 	findings := ruletest.RunDetector(t, adoption.NewF009Detector(ctx))
 	ruletest.AssertRule(t, findings, "F009", 1)
 }
+
+// A time.After assigned to a variable outside a select keeps the timer in
+// play, so F009 still recommends the scheduling module for it.
+func TestF009_AssignedTimeAfterStillFires(t *testing.T) {
+	t.Parallel()
+
+	ctx := analyzer.BuildContextFromSource(t, map[string]string{
+		"main.go": `package main
+
+import "time"
+
+func wait(d time.Duration) {
+	timer := time.After(d)
+	<-timer
+}
+`,
+	})
+	ctx.FeatureProfile.HasServer = true
+
+	findings := ruletest.RunDetector(t, adoption.NewF009Detector(ctx))
+	ruletest.AssertRule(t, findings, "F009", 1)
+}

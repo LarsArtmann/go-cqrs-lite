@@ -34,12 +34,53 @@ func callCalleeName(t *testing.T, call *ast.CallExpr) string {
 	return pkg.Name + "." + sel.Sel.Name
 }
 
+func firstSelectStmt(t *testing.T, file *ast.File) *ast.SelectStmt {
+	t.Helper()
+
+	var sel *ast.SelectStmt
+	ast.Inspect(file, func(n ast.Node) bool {
+		if s, ok := n.(*ast.SelectStmt); ok && sel == nil {
+			sel = s
+		}
+
+		return true
+	})
+	if sel == nil {
+		t.Fatalf("parsed test source contains no select statement")
+	}
+
+	return sel
+}
+
 // TestVisitWalkFromProductionScan pins what a fresh timeAfterScan built like
 // firstUnboundedTimeAfterPosIn records when driven through ast.Walk: the
-// sanctioned timeout arm of a for-select is deliberately skipped, while any
-// other time.After call lands in hit.
+// timeout arm of a select is deliberately skipped, while any other time.After
+// call lands in hit.
 func TestVisitWalkFromProductionScan(t *testing.T) {
 	t.Parallel()
+
+	t.Run("select timeout arm is not recorded", func(t *testing.T) {
+		t.Parallel()
+
+		file := parseVisitSource(t, `package p
+
+func f() {
+	select {
+	case <-time.After(time.Second):
+	}
+}
+`)
+
+		w := &timeAfterScan{}
+		ast.Walk(w, file)
+
+		if w.hit != nil {
+			t.Fatalf(
+				"Visit recorded %v, want no hit: the timeout arm of a select is skipped",
+				callCalleeName(t, w.hit),
+			)
+		}
+	})
 
 	t.Run("for select timeout arm is not recorded", func(t *testing.T) {
 		t.Parallel()
@@ -149,66 +190,62 @@ func TestVisitNilNodeReturnsReceiver(t *testing.T) {
 	}
 }
 
-// TestVisitInForControlsSelectCommRecording pins the only place inFor changes
-// the outcome: walking a bare select records the comm time.After when the
-// scanner is not in a for loop and skips that same arm when it is.
-func TestVisitInForControlsSelectCommRecording(t *testing.T) {
+// TestVisitSelectCommRecording pins the select comm handling of the scanner:
+// only the bare receive of time.After is skipped as a timeout arm, while an
+// assigned receive of the same call and a time.After inside the arm body are
+// still recorded.
+func TestVisitSelectCommRecording(t *testing.T) {
 	t.Parallel()
 
-	file := parseVisitSource(t, `package p
+	t.Run("assigned receive comm is recorded", func(t *testing.T) {
+		t.Parallel()
+
+		sel := firstSelectStmt(t, parseVisitSource(t, `package p
+
+func f() {
+	select {
+	case v := <-time.After(time.Second):
+		_ = v
+	}
+}
+`))
+
+		w := &timeAfterScan{}
+		ast.Walk(w, sel)
+
+		if w.hit == nil {
+			t.Fatalf("recorded no hit, want the time.After call of the assigned comm")
+		}
+
+		if got := callCalleeName(t, w.hit); got != "time.After" {
+			t.Fatalf("recorded callee = %q, want time.After", got)
+		}
+	})
+
+	t.Run("time.After in the timeout arm body is recorded", func(t *testing.T) {
+		t.Parallel()
+
+		sel := firstSelectStmt(t, parseVisitSource(t, `package p
 
 func f() {
 	select {
 	case <-time.After(time.Second):
+		time.After(time.Minute)
 	}
 }
-`)
+`))
 
-	var sel *ast.SelectStmt
-	ast.Inspect(file, func(n ast.Node) bool {
-		if s, ok := n.(*ast.SelectStmt); ok {
-			sel = s
+		w := &timeAfterScan{}
+		ast.Walk(w, sel)
+
+		if w.hit == nil {
+			t.Fatalf("recorded no hit, want the time.After call in the arm body")
 		}
 
-		return true
+		if got := callCalleeName(t, w.hit); got != "time.After" {
+			t.Fatalf("recorded callee = %q, want time.After", got)
+		}
 	})
-	if sel == nil {
-		t.Fatalf("parsed test source contains no select statement")
-	}
-
-	tests := []struct {
-		name    string
-		inFor   bool
-		wantHit bool
-	}{
-		{"inFor false records the comm call", false, true},
-		{"inFor true skips the timeout arm", true, false},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			w := &timeAfterScan{inFor: tt.inFor}
-			ast.Walk(w, sel)
-
-			if tt.wantHit {
-				if w.hit == nil {
-					t.Fatalf("inFor=%v recorded no hit, want the time.After call", tt.inFor)
-				}
-
-				if got := callCalleeName(t, w.hit); got != "time.After" {
-					t.Fatalf("inFor=%v recorded callee = %q, want time.After", tt.inFor, got)
-				}
-
-				return
-			}
-
-			if w.hit != nil {
-				t.Fatalf("inFor=%v recorded %v, want no hit", tt.inFor, callCalleeName(t, w.hit))
-			}
-		})
-	}
 }
 
 // TestVisitReturnsNilOnceHitIsSet pins the early-out branch of Visit: once
