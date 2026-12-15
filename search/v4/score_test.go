@@ -72,6 +72,21 @@ func TestScoreEmptyTermsIsNoMatch(t *testing.T) {
 	}
 }
 
+func TestScoreWeightZeroFieldUsesTheDefaultWeight(t *testing.T) {
+	t.Parallel()
+
+	spec := search.Spec[Note]{
+		Fields: []search.Field[Note]{
+			{Name: "title", Weight: 0, Value: func(n Note) string { return n.Title }},
+		},
+	}
+
+	got, ok := search.Score(spec, search.Request{Query: "invoice"}, Note{Title: "Invoice"})
+	if !ok || math.Abs(got-3) > 1e-9 {
+		t.Fatalf("Score = %v, %v; want the exact match 3 at the default weight 1", got, ok)
+	}
+}
+
 func TestFoldKeepsRuneIndices(t *testing.T) {
 	t.Parallel()
 
