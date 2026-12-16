@@ -37,6 +37,10 @@ const graphNeighborsRecurseQuery = `query root($col: string, $node: string) {
 // from_node -> to_node. GraphAddEdge sets it and GraphRemoveEdge deletes it.
 const graphEdgeQuad = "uid(from_node) <%s> uid(to_node) ."
 
+// graphEdgeSchema declares an edge predicate as a uid list with @reverse. The
+// reverse index is what GraphNeighborsUndirected walks (~pred).
+const graphEdgeSchema = "%s: [uid] @reverse ."
+
 // --- Graph Operations ---
 //
 // Dgraph's native strength: O(degree^depth) graph traversal with zero
