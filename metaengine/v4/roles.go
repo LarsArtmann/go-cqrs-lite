@@ -115,6 +115,17 @@ type ReplicationStatus struct {
 
 	// LastError describes why replication halted, if it did.
 	LastError string
+
+	// Complete is true when the shadow is known to hold every record the
+	// store applied: it was a shadow before the first record, or a catch-up,
+	// replay or backfill has reached the journal's head since it was added. A
+	// shadow added after the store already held records starts incomplete and
+	// stays so until one of those does. Only an attached EventLog can show
+	// that the journal was empty, so in a store without one every shadow
+	// starts incomplete until a catch-up ended by [Store.ResumeShadowWhenCaughtUp]
+	// or a [Store.Backfill] (which needs the EventLog) proves it. PromoteEngine
+	// refuses while it is false.
+	Complete bool
 }
 
 // ReplicationStatus returns the replication health of a shadow engine. The
@@ -134,6 +145,7 @@ func (s *Store) ReplicationStatus(name string) (ReplicationStatus, bool) {
 		Applied:   rep.appliedCount(),
 		Stale:     rep.isStale(),
 		LastError: rep.lastError(),
+		Complete:  rep.isComplete(),
 	}, true
 }
 
@@ -155,7 +167,10 @@ func (s *Store) roleOfNameLocked(name string) ProjectionRole {
 // "engine-promoted" so queries can be routed to the promoted engine.
 //
 // Promoting a stale engine fails: recover it first (remove, fix, re-add,
-// backfill). The context bounds the drain wait.
+// backfill). Promoting an incomplete one fails as well, a shadow added after
+// the store held records ([ReplicationStatus.Complete]): catch it up
+// ([Store.BeginShadowCatchUp]) or [Store.Backfill] first. The context bounds
+// the drain wait.
 func (s *Store) PromoteEngine(ctx context.Context, name string) error {
 	if err := ctx.Err(); err != nil {
 		return fmt.Errorf("metaengine.PromoteEngine: %w", err)
@@ -195,6 +210,14 @@ func (s *Store) PromoteEngine(ctx context.Context, name string) error {
 		)
 	}
 
+	if hasRep && !rep.isComplete() {
+		return fmt.Errorf(
+			"metaengine.PromoteEngine(%s): engine is incomplete (it was added after the store held records), "+
+				"catch up via BeginShadowCatchUp or Backfill first",
+			name,
+		)
+	}
+
 	err := s.replanWithTransition(ctx, triggerEnginePromote, func() error {
 		role, known := s.roleByNameLocked(name)
 		if !known || !role.IsShadow() {
@@ -205,6 +228,9 @@ func (s *Store) PromoteEngine(ctx context.Context, name string) error {
 		if ok {
 			if rep.isSuspended() {
 				return fmt.Errorf("engine %q began catching up concurrently, resume it before promoting", name)
+			}
+			if !rep.isComplete() {
+				return fmt.Errorf("engine %q was reset for a catch-up concurrently, catch up or backfill before promoting", name)
 			}
 			if err := rep.stopAndDrain(ctx); err != nil {
 				return err

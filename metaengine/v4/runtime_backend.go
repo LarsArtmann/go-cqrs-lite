@@ -51,7 +51,10 @@ type AddedEngine struct {
 // engine are re-routed to it.
 //
 // If an EventLog is attached (via WithEventLog), call Backfill(ctx) afterward
-// to replay events into the new engine's projections.
+// to replay events into the new engine's projections. A shadow added after
+// the store already held records starts incomplete
+// ([ReplicationStatus.Complete]): PromoteEngine refuses it until a Backfill or
+// a catch-up reaches the journal's head.
 func (s *Store) AddEngine(
 	ctx context.Context,
 	engine Engine,
@@ -153,6 +156,8 @@ func (s *Store) RemoveEngine(ctx context.Context, name string) error {
 // returns [ErrNoEventLog] instead of reporting success for work it never did.
 // An attached but still-empty log IS a genuine no-op and returns nil. Use
 // [Store.EventLogAttached] when "no log" is an expected deployment shape.
+// A Backfill that replays events marks every shadow engine it replayed into
+// complete ([ReplicationStatus.Complete]).
 func (s *Store) Backfill(ctx context.Context, opts ...BackfillOption) error {
 	// Same prologue contract as Verify: no attached log is ErrNoEventLog, an
 	// attached-but-still-empty log is nothing to replay.
@@ -219,7 +224,9 @@ func (s *Store) replayEvents(
 
 // replayShadows synchronously replays events into every shadow engine — the
 // initial population path for Backup/Migration roles (Backfill). Same
-// failure semantics as the replicator: an error here fails the backfill.
+// failure semantics as the replicator: an error here fails the backfill. A
+// mirror that received the whole replay is complete
+// ([ReplicationStatus.Complete]).
 func (s *Store) replayShadows(ctx context.Context, events []EventInput) error {
 	if len(events) == 0 {
 		return nil
@@ -242,6 +249,8 @@ func (s *Store) replayShadows(ctx context.Context, events []EventInput) error {
 
 			rep.applied.Add(1)
 		}
+
+		rep.markComplete()
 	}
 
 	return nil

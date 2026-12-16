@@ -168,6 +168,8 @@ func (s *Store) DemoteEngine(ctx context.Context, name string, opts ...DemoteOpt
 		)
 	}
 
+	s.noteDemotion(rep, name)
+
 	if len(served) > 0 && len(events) > 0 {
 		for _, evt := range events {
 			if err := s.applyReplay(ctx, evt, served); err != nil {

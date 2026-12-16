@@ -37,7 +37,8 @@ type shadowCatchUpConfig struct {
 // catch-up (via [EngineResetter]; an engine without it fails the call with
 // [ErrShadowCatchUpUnsupported]). Use it whenever the engine's content is
 // unknown: from zero, non-idempotent folds (counters, edges, logs) replay
-// correctly.
+// correctly. The emptied shadow is incomplete ([ReplicationStatus.Complete])
+// until the catch-up reaches the journal's head.
 func WithShadowReset() ShadowCatchUpOption {
 	return func(c *shadowCatchUpConfig) { c.reset = true }
 }
@@ -95,6 +96,7 @@ func (s *Store) BeginShadowCatchUp(
 	fresh := s.newReplicatorLocked(eng)
 	fresh.suspended = true
 	fresh.watermark = old.watermark
+	fresh.inheritCompletenessFrom(old, cfg.reset)
 	s.replicas[name] = fresh
 
 	go fresh.run()
@@ -134,6 +136,8 @@ func (s *Store) BeginShadowCatchUp(
 // It returns how many events were applied before an error, so a caller that
 // resumes after a failure advances its journal cursor by exactly that count.
 // Events no query listens to settle without an engine write and still count.
+// A replay whose last event is the journal's newest record marks the shadow
+// complete ([ReplicationStatus.Complete]).
 func (s *Store) ReplayShadow(ctx context.Context, name string, events []EventInput) (int, error) {
 	s.mu.RLock()
 	rep, ok := s.replicas[name]
@@ -156,6 +160,8 @@ func (s *Store) ReplayShadow(ctx context.Context, name string, events []EventInp
 		rep.settled(job)
 	}
 
+	s.noteReplayAtHead(rep, events)
+
 	return len(events), nil
 }
 
@@ -168,7 +174,8 @@ func (s *Store) ReplayShadow(ctx context.Context, name string, events []EventInp
 // reports whether the replay source holds nothing after the replayed history
 // and returns the watermark to install — the record ID of the last replayed
 // event. When the source is not at head the call returns (false, nil) without
-// resuming: replay the tail and call again.
+// resuming: replay the tail and call again. Resuming at head marks the shadow
+// complete ([ReplicationStatus.Complete]); [Store.ResumeShadow] does not.
 func (s *Store) ResumeShadowWhenCaughtUp(
 	ctx context.Context,
 	name string,
@@ -178,15 +185,19 @@ func (s *Store) ResumeShadowWhenCaughtUp(
 		return false, fmt.Errorf("metaengine.ResumeShadowWhenCaughtUp: %w", err)
 	}
 
-	return s.resumeShadowWithGate(name, atHead)
+	return s.resumeShadowWithGate(name, atHead, true)
 }
 
 // resumeShadowWithGate ends the catch-up of the shadow engine name under the
 // store write lock and reports whether the shadow is replicating; gate is the
 // at-head decision of [Store.ResumeShadowWhenCaughtUp] and names the watermark.
+// provesHead marks the shadow complete once the gate answered at head: only
+// [Store.ResumeShadowWhenCaughtUp] proves it, [Store.ResumeShadow] takes the
+// caller's word.
 func (s *Store) resumeShadowWithGate(
 	name string,
 	gate func() (watermark string, ok bool, err error),
+	provesHead bool,
 ) (bool, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -210,6 +221,9 @@ func (s *Store) resumeShadowWithGate(
 	}
 
 	rep.resume(watermark)
+	if provesHead {
+		rep.markComplete()
+	}
 
 	return true, nil
 }
@@ -224,7 +238,7 @@ func (s *Store) ResumeShadow(ctx context.Context, name, watermark string) error 
 		return fmt.Errorf("metaengine.ResumeShadow: %w", err)
 	}
 
-	_, err := s.resumeShadowWithGate(name, func() (string, bool, error) { return watermark, true, nil })
+	_, err := s.resumeShadowWithGate(name, func() (string, bool, error) { return watermark, true, nil }, false)
 
 	return err
 }
