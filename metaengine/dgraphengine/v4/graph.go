@@ -33,30 +33,61 @@ const graphNeighborsRecurseQuery = `query root($col: string, $node: string) {
 			}
 		}`
 
+// graphEdgeQuad is the ONE quad an edge occupies, in the stored direction
+// from_node -> to_node. GraphAddEdge sets it and GraphRemoveEdge deletes it.
+const graphEdgeQuad = "uid(from_node) <%s> uid(to_node) ."
+
 // --- Graph Operations ---
 //
 // Dgraph's native strength: O(degree^depth) graph traversal with zero
-// degradation. Edges are stored as uid→uid predicates with @reverse for
-// bidirectional traversal. GraphAddEdge adds both directions (matching the
-// memory engine's symmetric adjacency semantics).
+// degradation. An edge is ONE uid→uid quad in the stored direction
+// (Edge.From -> Edge.To), and GraphNeighbors follows that direction on every
+// engine. The edge predicate is declared @reverse; GraphNeighborsUndirected
+// (graph_walk.go) walks that reverse edge to answer both ways.
+//
+// Databases written before issue #184 hold both directions of every edge in
+// the forward predicate. For those edges GraphNeighbors keeps answering both
+// ways until the collection is rebuilt (reset and replayed, or re-created).
+//
 // Writes route through doWrite, whose retryOnContention covers the
 // read-then-write upsert aborts this engine used to special-case.
 
+// GraphAddEdge stores the edge as ONE quad, Edge.From -> Edge.To, in two
+// requests: the first upserts both nodes, the second writes the edge quad.
+// The upsert resolves uid(from_node) and uid(to_node) before its own
+// mutations run, so a node it created is not addressable until the next
+// request.
 func (e *dgraphEngine) GraphAddEdge(
 	ctx context.Context,
 	collection string,
 	edge metaengine.Edge,
 ) error {
-	fromStr := fmt.Sprint(edge.From)
-	toStr := fmt.Sprint(edge.To)
-
 	if err := e.ensureEdgeSchema(ctx, collection); err != nil {
 		return err
 	}
 
-	pred := graphEdgePredicate(collection)
+	upsert := graphNodeUpsert(collection, fmt.Sprint(edge.From), fmt.Sprint(edge.To))
 
-	// Step 1: Upsert both nodes (create if they don't exist).
+	if _, err := e.doWrite(ctx, upsert); err != nil {
+		return fmt.Errorf("dgraphengine.GraphAddEdge: upsert nodes: %w", err)
+	}
+
+	req := &api.Request{}
+	req.Query = upsert.GetQuery()
+	req.Vars = upsert.GetVars()
+	req.Mutations = []*api.Mutation{graphEdgeSet(collection)}
+
+	if _, err := e.doWrite(ctx, req); err != nil {
+		return fmt.Errorf("dgraphengine.GraphAddEdge: add edge: %w", err)
+	}
+
+	return nil
+}
+
+// graphNodeUpsert builds step 1 of GraphAddEdge: the request that resolves
+// both endpoints (creating a node for whichever does not exist yet) and binds
+// them to the from_node and to_node variables.
+func graphNodeUpsert(collection, fromStr, toStr string) *api.Request {
 	req := &api.Request{}
 	req.Query = graphAddEdgeUpsertQuery
 	req.Vars = map[string]string{dqlColVar: collection, "$from": fromStr, "$to": toStr}
@@ -64,14 +95,14 @@ func (e *dgraphEngine) GraphAddEdge(
 	fromJSON, _ := json.Marshal(map[string]any{
 		"uid":                  "_:from_new",
 		"cqrs.node_collection": collection,
-		"cqrs.node_id":         fromStr,
-		dqlTypePred:            []string{"GraphNode"},
+		dqlNodeIDPred:           fromStr,
+		dqlTypePred:             []string{"GraphNode"},
 	})
 	toJSON, _ := json.Marshal(map[string]any{
 		"uid":                  "_:to_new",
 		"cqrs.node_collection": collection,
-		"cqrs.node_id":         toStr,
-		dqlTypePred:            []string{"GraphNode"},
+		dqlNodeIDPred:           toStr,
+		dqlTypePred:             []string{"GraphNode"},
 	})
 
 	req.Mutations = []*api.Mutation{
@@ -79,49 +110,41 @@ func (e *dgraphEngine) GraphAddEdge(
 		{SetJson: toJSON, Cond: "@if(eq(len(to_node), 0))"},
 	}
 
-	if _, err := e.doWrite(ctx, req); err != nil {
-		return fmt.Errorf("dgraphengine.GraphAddEdge: upsert nodes: %w", err)
-	}
-
-	// Step 2: Add bidirectional edges (matches memory engine semantics).
-	req2 := &api.Request{}
-	req2.Query = req.GetQuery()
-	req2.Vars = req.GetVars()
-
-	req2.Mutations = []*api.Mutation{
-		{SetNquads: fmt.Appendf(nil, "uid(from_node) <%s> uid(to_node) .", pred)},
-		{SetNquads: fmt.Appendf(nil, "uid(to_node) <%s> uid(from_node) .", pred)},
-	}
-
-	if _, err := e.doWrite(ctx, req2); err != nil {
-		return fmt.Errorf("dgraphengine.GraphAddEdge: add edges: %w", err)
-	}
-
-	return nil
+	return req
 }
 
-// GraphRemoveEdge deletes both stored directions of the edge (ADR-0114
-// style tombstone dispatch; GraphAddEdge writes both). Idempotent: when
-// either node does not exist the upsert resolves no uids and the delete
-// quads expand to nothing.
+// graphEdgeSet returns the mutation that writes the edge's one quad.
+func graphEdgeSet(collection string) *api.Mutation {
+	pred := graphEdgePredicate(collection)
+
+	return &api.Mutation{SetNquads: fmt.Appendf(nil, graphEdgeQuad, pred)}
+}
+
+// graphEdgeDelete returns the mutation that deletes the edge's one quad.
+func graphEdgeDelete(collection string) *api.Mutation {
+	pred := graphEdgePredicate(collection)
+
+	return &api.Mutation{DelNquads: fmt.Appendf(nil, graphEdgeQuad, pred)}
+}
+
+// GraphRemoveEdge deletes the edge's ONE stored quad (ADR-0114 style
+// tombstone dispatch; the quad GraphAddEdge wrote). A separately added edge
+// in the other direction (To -> From) is a different quad and stays.
+// Idempotent: when either node does not exist the upsert resolves no uids
+// and the delete quad expands to nothing.
 func (e *dgraphEngine) GraphRemoveEdge(
 	ctx context.Context,
 	collection string,
 	edge metaengine.Edge,
 ) error {
-	fromStr := fmt.Sprint(edge.From)
-	toStr := fmt.Sprint(edge.To)
-
-	pred := graphEdgePredicate(collection)
-
 	req := &api.Request{}
 	req.Query = graphRemoveEdgeUpsertQuery
-	req.Vars = map[string]string{dqlColVar: collection, "$from": fromStr, "$to": toStr}
-
-	req.Mutations = []*api.Mutation{
-		{DelNquads: fmt.Appendf(nil, "uid(from_node) <%s> uid(to_node) .", pred)},
-		{DelNquads: fmt.Appendf(nil, "uid(to_node) <%s> uid(from_node) .", pred)},
+	req.Vars = map[string]string{
+		dqlColVar: collection,
+		"$from":   fmt.Sprint(edge.From),
+		"$to":     fmt.Sprint(edge.To),
 	}
+	req.Mutations = []*api.Mutation{graphEdgeDelete(collection)}
 
 	if _, err := e.doWrite(ctx, req); err != nil {
 		return fmt.Errorf("dgraphengine.GraphRemoveEdge: %w", err)
@@ -130,18 +153,11 @@ func (e *dgraphEngine) GraphRemoveEdge(
 	return nil
 }
 
-// GraphNeighborsUndirected is an alias of GraphNeighbors: Dgraph stores
-// edges bidirectionally (GraphAddEdge writes both directions), so directed
-// traversal already sees incoming edges too.
-func (e *dgraphEngine) GraphNeighborsUndirected(
-	ctx context.Context,
-	collection string,
-	node any,
-	depth int,
-) ([]any, error) {
-	return e.GraphNeighbors(ctx, collection, node, depth)
-}
-
+// GraphNeighbors returns the nodes reachable from node within depth hops,
+// following the stored direction of every edge (Edge.From -> Edge.To), as
+// node ids. Depth counts hops like on every other engine, the start node is
+// excluded, and each node is reported once. Only GraphNeighborsUndirected
+// follows edges both ways.
 func (e *dgraphEngine) GraphNeighbors(
 	ctx context.Context,
 	collection string,
@@ -166,7 +182,7 @@ func (e *dgraphEngine) GraphNeighbors(
 	}
 
 	resp, err := e.readTx().
-		QueryWithVars(ctx, query, map[string]string{dqlColVar: collection, "$node": nodeStr})
+		QueryWithVars(ctx, query, map[string]string{dqlColVar: collection, dqlNodeVar: nodeStr})
 	if err != nil {
 		return nil, fmt.Errorf("dgraphengine.GraphNeighbors: %w", err)
 	}
@@ -217,7 +233,7 @@ func extractNeighborIDs(v any, pred string, depth int) []any {
 			continue
 		}
 
-		if idStr, ok := node["cqrs.node_id"].(string); ok {
+		if idStr, ok := node[dqlNodeIDPred].(string); ok {
 			result = append(result, idStr)
 		}
 
