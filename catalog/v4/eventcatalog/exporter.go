@@ -66,6 +66,7 @@ func (e *Exporter) Export(cat *catalog.Catalog) error { //nolint:cyclop,gocyclo 
 		return err
 	}
 
+	membership := domainMessagesByDomainID(enriched)
 	for _, domain := range enriched.Domains {
 		if err := rejectUnsupportedBaseConfig(
 			"domain",
@@ -75,7 +76,7 @@ func (e *Exporter) Export(cat *catalog.Catalog) error { //nolint:cyclop,gocyclo 
 			return err
 		}
 
-		err := e.writeDomain(domain)
+		err := e.writeDomain(domain, membership[domain.ID])
 		if err != nil {
 			return errorfamily.Newf(
 				errorfamily.Infrastructure,
@@ -341,52 +342,4 @@ func (e *Exporter) writeService(svc catalog.Service) error {
 	}
 
 	return e.writeMDXFile(filepath.Join(dir, indexFile), content)
-}
-
-func (e *Exporter) writeDomain(domain catalog.Domain) error {
-	dir := filepath.Join(e.outputDir, "domains", string(domain.ID))
-
-	if err := os.MkdirAll(dir, dirPerm); err != nil {
-		return errorfamily.Newf(errorfamily.Infrastructure, "catalog.exporter.13",
-			"create domain dir: %v", err)
-	}
-
-	domainIDs := toPointers(domain.SubDomains)
-	dpDataIDs := toPointers(domain.DataProducts)
-
-	fm := domainFM{
-		ID:           string(domain.ID),
-		Name:         string(domain.Name),
-		Version:      string(domain.Version),
-		Summary:      string(domain.Summary),
-		Owners:       domain.Owners,
-		Services:     toPointers(domain.Services),
-		Sends:        toRefs(domain.Sends),
-		Receives:     toRefs(domain.Receives),
-		Entities:     toPointers(domain.Entities),
-		Flows:        toPointers(domain.Flows),
-		Domains:      domainIDs,
-		DataProducts: dpDataIDs,
-		Badges:       toBadges(domain.Badges),
-		Attachments:  toAttachments(domain.Attachments),
-		baseConfigFM: toBaseConfig(domain.BaseConfig),
-	}
-
-	content, err := renderMDX(fm, string(domain.Name), string(domain.Summary), true)
-	if err != nil {
-		return errorfamily.Newf(errorfamily.Infrastructure, "catalog.exporter.13b",
-			"render domain %s: %v", domain.ID, err)
-	}
-
-	if err := e.writeMDXFile(filepath.Join(dir, indexFile), content); err != nil {
-		return errorfamily.Newf(errorfamily.Infrastructure, "catalog.exporter.13c",
-			"write domain %s: %v", domain.ID, err)
-	}
-
-	if err := e.writeUbiquitousLanguageFile(dir, domain.UbiquitousLanguage); err != nil {
-		return errorfamily.Newf(errorfamily.Infrastructure, "catalog.exporter.13d",
-			"write ubiquitous language for %s: %v", domain.ID, err)
-	}
-
-	return nil
 }

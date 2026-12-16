@@ -38,7 +38,7 @@ type eventCatalogMessageGroup struct {
 // domainsStatLabel names the index-page stat of declared domains; the label
 // fallback appends the grouping label key to domainsGroupsStatSuffix instead.
 const (
-	domainsStatLabel       = "Domains"
+	domainsStatLabel        = "Domains"
 	domainsGroupsStatSuffix = " groups"
 )
 

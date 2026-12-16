@@ -286,8 +286,10 @@ func TestIndexPage_DataStoresTile(t *testing.T) {
 	if !strings.Contains(body, ">Data stores</dt>") || !strings.Contains(body, "Data stores") {
 		t.Errorf("expected the count when stores are declared")
 	}
-	if strings.Contains(body, "None") {
-		t.Errorf("'None' must not render when stores are declared")
+	// "None" alone is no longer specific: the domain stat (TestIndexPage_DomainsTile)
+	// says "None" too, so pin the data-stores wording.
+	if strings.Contains(body, "Data stores declared") {
+		t.Errorf("'None / Data stores declared' must not render when stores are declared")
 	}
 }
 

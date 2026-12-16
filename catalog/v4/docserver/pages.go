@@ -21,6 +21,11 @@ type catalogStats struct {
 	Queries    int
 	Channels   int
 	DataStores int
+	// Groups is how many groups the Event Catalog page divides its messages
+	// into (declared domains, else Config.GroupByLabel groups); zero means
+	// nothing is declared. GroupLabel names that axis on the stat.
+	Groups     int
+	GroupLabel string
 }
 
 // serviceCard is the index-page summary of one catalog service.
@@ -68,15 +73,11 @@ type indexPageData struct {
 // newIndexPageData derives the index-page view model from server config and
 // the current catalog snapshot.
 func newIndexPageData(cfg Config, cat *catalog.Catalog) indexPageData {
-	seenCommands := map[catalog.MessageID]bool{}
-	seenEvents := map[catalog.MessageID]bool{}
-	seenQueries := map[catalog.MessageID]bool{}
-
 	services := make([]serviceCard, 0, len(cat.Services))
 	for _, svc := range cat.Services {
 		// Per-service counts use local sets so messages shared across
-		// services still appear on every service card; the global sets
-		// below drive the deduplicated catalog totals.
+		// services still appear on every service card; newCatalogStats
+		// derives the deduplicated catalog totals from its own sets.
 		localCommands := map[catalog.MessageID]bool{}
 		localEvents := map[catalog.MessageID]bool{}
 		localQueries := map[catalog.MessageID]bool{}
@@ -90,10 +91,6 @@ func newIndexPageData(cfg Config, cat *catalog.Catalog) indexPageData {
 			Events:   countUniqueMessages(localEvents, svc.Events),
 			Queries:  countUniqueMessages(localQueries, svc.Queries),
 		})
-
-		countUniqueMessages(seenCommands, svc.Commands)
-		countUniqueMessages(seenEvents, svc.Events)
-		countUniqueMessages(seenQueries, svc.Queries)
 	}
 
 	return indexPageData{
@@ -102,17 +99,10 @@ func newIndexPageData(cfg Config, cat *catalog.Catalog) indexPageData {
 		Version:      cmp.Or(string(cat.Version), cfg.Version),
 		Description:  cfg.Description,
 		DocsPath:     cfg.DocsPath,
-		Stats: catalogStats{
-			Services:   len(cat.Services),
-			Commands:   len(seenCommands),
-			Events:     len(seenEvents),
-			Queries:    len(seenQueries),
-			Channels:   len(cat.Channels),
-			DataStores: len(cat.DataStores),
-		},
-		Specs:    indexSpecLinks(cfg.DocsPath),
-		Services: services,
-		theme:    newPageTheme(cfg),
+		Stats:        newCatalogStats(cfg, cat),
+		Specs:        indexSpecLinks(cfg.DocsPath),
+		Services:     services,
+		theme:        newPageTheme(cfg),
 	}
 }
 

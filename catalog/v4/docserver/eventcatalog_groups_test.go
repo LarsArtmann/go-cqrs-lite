@@ -151,18 +151,21 @@ func TestDocsServer_EventCatalog_GroupsByDomain(t *testing.T) {
 		t.Errorf("expected groups in declaration order %v, got %v", want, groupTitles(page))
 	}
 
-	// header <tr> plus one <tr> per message
+	// header <tr> plus one <tr> per message. "empty" sits in alpha although
+	// nothing declares a producer or consumer for it: alpha-svc lists it, and
+	// a service's own message list is the edge (a registry-built catalog
+	// carries no explicit producers or consumers).
 	assertGroupRows(t, page, map[string]int{
 		"Catalog messages":                    5,
 		"Catalog messages: zeta":              3,
-		"Catalog messages: alpha":             2,
-		"Catalog messages: " + ungroupedTitle: 3,
+		"Catalog messages: alpha":             3,
+		"Catalog messages: " + ungroupedTitle: 2,
 	})
 	assertPageContains(t, page, []string{
 		`>All messages</h2>`,
 		"Zeta summary",
 		"No message is produced or consumed by this group.",
-		"No producing or consuming service belongs to a declared domain.",
+		"no service of a declared domain produces or consumes it.",
 	})
 
 	if strings.Contains(page, "No grouping declared") {
@@ -251,7 +254,7 @@ func TestMessageGroups_Membership(t *testing.T) {
 		t.Fatalf("expected 4 message rows, got %d", len(rows))
 	}
 
-	groups := domainGroups(cat.Domains, rows)
+	groups := domainGroups(cat, rows)
 
 	member := func(group, id string) bool {
 		for _, g := range groups {
@@ -269,5 +272,9 @@ func TestMessageGroups_Membership(t *testing.T) {
 
 	if member("zeta", "loose-event") || member("alpha", "loose-event") {
 		t.Error("a message without a domain service must stay out of every domain group")
+	}
+
+	if !member("alpha", "empty") {
+		t.Error("a message a domain service lists belongs to the domain without declared producers or consumers")
 	}
 }

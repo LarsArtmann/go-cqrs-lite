@@ -43,9 +43,16 @@ templ IndexPage(data indexPageData) {
 }
 
 // statGrid renders the deduplicated catalog counters with semantic icons.
+// The domain stat counts the groups the Event Catalog page shows (declared
+// domains, else the grouping label) and says "None" when nothing is declared.
 templ statGrid(data indexPageData) {
 	@display.Grid(display.GridProps{Cols: display.GridCols3}) {
 		@display.StatCard(display.StatCardProps{Value: strconv.Itoa(data.Stats.Services), Label: "Services", Icon: icons.Server, Tone: display.StatTonePurple})
+		if data.Stats.Groups == 0 {
+			@display.StatCard(display.StatCardProps{Value: "None", Label: "Domains declared", Icon: icons.Squares2X2, Tone: display.StatTonePurple})
+		} else {
+			@display.StatCard(display.StatCardProps{Value: strconv.Itoa(data.Stats.Groups), Label: data.Stats.GroupLabel, Icon: icons.Squares2X2, Tone: display.StatTonePurple})
+		}
 		@display.StatCard(display.StatCardProps{Value: strconv.Itoa(data.Stats.Commands), Label: "Commands", Icon: icons.ArrowUpOnSquare, Tone: display.StatToneBlue})
 		@display.StatCard(display.StatCardProps{Value: strconv.Itoa(data.Stats.Events), Label: "Events", Icon: icons.Bolt, Tone: display.StatToneGreen})
 		@display.StatCard(display.StatCardProps{Value: strconv.Itoa(data.Stats.Queries), Label: "Queries", Icon: icons.Search, Tone: display.StatToneYellow})
