@@ -2,8 +2,9 @@ package architecture
 
 import "github.com/larsartmann/go-cqrs-lite/catalog/v4"
 
-// domainSection builds the section for one domain.
-func domainSection(domain catalog.Domain, idx *refIndex) section {
+// domainSection builds the section for one domain and its message
+// membership (catalog.Catalog.MessagesByDomain).
+func domainSection(domain catalog.Domain, messages catalog.DomainMessages, idx *refIndex) section {
 	sec := newSection(
 		kindDomain,
 		string(domain.ID),
@@ -23,7 +24,7 @@ func domainSection(domain catalog.Domain, idx *refIndex) section {
 	)
 
 	sec.left = domainBlocks(domain)
-	sec.right = domainRefs(domain, idx)
+	sec.right = domainRefs(domain, messages, idx)
 
 	return sec
 }
@@ -43,12 +44,15 @@ func domainBlocks(domain catalog.Domain) []block {
 	return blocks
 }
 
-// domainRefs builds the relationship boxes of a domain section.
-func domainRefs(domain catalog.Domain, idx *refIndex) []block {
+// domainRefs builds the relationship boxes of a domain section. Sends and
+// Receives are the domain's message membership: the messages its services
+// produce or consume plus its declared Sends/Receives, the same lists the
+// docs page and the EventCatalog exporter show.
+func domainRefs(domain catalog.Domain, messages catalog.DomainMessages, idx *refIndex) []block {
 	refs := make([]block, 0)
 	refs = appendRefs(refs, "Services", idx.messagesOf(kindService, idStrings(domain.Services)))
-	refs = appendRefs(refs, "Sends", idx.anyOf(refIDs(domain.Sends)))
-	refs = appendRefs(refs, "Receives", idx.anyOf(refIDs(domain.Receives)))
+	refs = appendRefs(refs, "Sends", idx.anyOf(refIDs(messages.Sends)))
+	refs = appendRefs(refs, "Receives", idx.anyOf(refIDs(messages.Receives)))
 	refs = appendRefs(refs, "Sub-domains", idx.messagesOf(kindDomain, idStrings(domain.SubDomains)))
 	refs = appendRefs(refs, "Entities", idx.messagesOf(kindEntity, domain.Entities))
 	refs = appendRefs(refs, "Flows", idx.messagesOf(kindFlow, idStrings(domain.Flows)))

@@ -99,10 +99,13 @@ func addResource(b *docBuilder, sec section, domain string) {
 	})
 }
 
-// collectDomains adds one section per domain.
+// collectDomains adds one section per domain, with the message membership
+// of each (result i of MessagesByDomain describes Domains[i]).
 func collectDomains(b *docBuilder, cat *catalog.Catalog, idx *refIndex) {
-	for _, domain := range cat.Domains {
-		addResource(b, domainSection(domain, idx), "")
+	membership := cat.MessagesByDomain()
+
+	for i, domain := range cat.Domains {
+		addResource(b, domainSection(domain, membership[i], idx), "")
 	}
 }
 

@@ -25,8 +25,8 @@ func domainMessagesByDomainID(cat *catalog.Catalog) map[catalog.DomainID]catalog
 
 // writeDomain writes one domain page (domains/<id>/index.mdx) and its
 // ubiquitous-language sidecar. The page's sends and receives are the
-// domain's message membership: its declared Sends/Receives, or, when it
-// declares neither, the messages its services produce and consume.
+// domain's message membership: every message its services produce and
+// consume, united with its own declared Sends/Receives.
 func (e *Exporter) writeDomain(domain catalog.Domain, messages catalog.DomainMessages) error {
 	dir := filepath.Join(e.outputDir, "domains", string(domain.ID))
 

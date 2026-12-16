@@ -8,9 +8,9 @@ import (
 )
 
 // This file decides how the Event Catalog landing page groups messages:
-// by declared domain (its declared sends/receives, else derived from its
-// services), or, when no domain is declared, by one message label
-// (Config.GroupByLabel).
+// by declared domain (the messages its services produce or consume, plus its
+// own declared sends/receives), or, when no domain is declared, by one
+// message label (Config.GroupByLabel).
 
 // defaultGroupByLabel is the label key the landing page groups by when the
 // catalog declares no domains (Config.GroupByLabel, empty means this).
@@ -76,10 +76,10 @@ func hasGroupingLabel(labelKey string, rows []eventCatalogMessageRow) bool {
 // domainGroups puts a message in every domain it belongs to, in
 // catalog.Domains order (the declaration order; note that Registry.Build
 // sorts domains by ID). Membership is catalog.Catalog.MessagesByDomain, the
-// definition the EventCatalog exporter shares: a domain's declared
-// Sends/Receives, else derived from the services that produce or consume the
-// message. A message can sit in two domains. A declared domain without
-// messages still gets a (visible) empty group.
+// definition the docs pages and the EventCatalog exporter share: every
+// message a service of the domain produces or consumes, plus the domain's
+// own declared Sends/Receives. A message can sit in two domains. A declared
+// domain without messages still gets a (visible) empty group.
 func domainGroups(cat *catalog.Catalog, rows []eventCatalogMessageRow) []eventCatalogMessageGroup {
 	membership := cat.MessagesByDomain()
 	groups := make([]eventCatalogMessageGroup, 0, len(cat.Domains)+1)
