@@ -1,7 +1,6 @@
 package docserver
 
 import (
-	"slices"
 	"sort"
 	"strings"
 
@@ -23,10 +22,7 @@ type eventCatalogMessageRow struct {
 	Summary   string
 	Producer  string
 	Consumers string
-	// ServiceIDs are the message's producers plus consumers: the edge the
-	// landing page derives domain membership from.
-	ServiceIDs []catalog.ServiceID
-	Labels     map[string]string
+	Labels    map[string]string
 }
 
 // eventCatalogProperty is one row of the schema property table on the
@@ -202,20 +198,7 @@ func newEventCatalogOverview(cfg Config, cat *catalog.Catalog) eventCatalogOverv
 		serviceNamesByID[svc.ID] = cmpOr(string(svc.Name), string(svc.ID))
 	}
 
-	rows := make([]eventCatalogMessageRow, 0, expectedMessageCount)
-	for _, msg := range collectMessages(cat) {
-		rows = append(rows, eventCatalogMessageRow{
-			Kind:       string(msg.Kind),
-			Name:       cmpOr(string(msg.Name), string(msg.ID)),
-			ID:         string(catalog.Key(msg)),
-			Href:       eventCatalogMessageHref(cfg.DocsPath, catalog.Key(msg)),
-			Summary:    string(msg.Summary),
-			Producer:   strings.Join(serviceNames(cat, msg.Producers), ", "),
-			Consumers:  strings.Join(serviceNames(cat, msg.Consumers), ", "),
-			ServiceIDs: append(slices.Clone(msg.Producers), msg.Consumers...),
-			Labels:     msg.Labels,
-		})
-	}
+	rows := eventCatalogMessageRows(cfg, cat)
 
 	channels := make([]eventCatalogChannelRow, 0, len(cat.Channels))
 	for _, ch := range cat.Channels {
@@ -256,11 +239,31 @@ func newEventCatalogOverview(cfg Config, cat *catalog.Catalog) eventCatalogOverv
 	}
 	overview.Groups, overview.GroupHeading, overview.GroupingNote = messageGroups(
 		groupingLabelKey(cfg.GroupByLabel),
-		cat.Domains,
+		cat,
 		rows,
 	)
 
 	return overview
+}
+
+// eventCatalogMessageRows builds one row per message of the catalog,
+// deduplicated and in the stable kind-then-name order of collectMessages.
+func eventCatalogMessageRows(cfg Config, cat *catalog.Catalog) []eventCatalogMessageRow {
+	rows := make([]eventCatalogMessageRow, 0, expectedMessageCount)
+	for _, msg := range collectMessages(cat) {
+		rows = append(rows, eventCatalogMessageRow{
+			Kind:       string(msg.Kind),
+			Name:       cmpOr(string(msg.Name), string(msg.ID)),
+			ID:         string(catalog.Key(msg)),
+			Href:       eventCatalogMessageHref(cfg.DocsPath, catalog.Key(msg)),
+			Summary:    string(msg.Summary),
+			Producer:   strings.Join(serviceNames(cat, msg.Producers), ", "),
+			Consumers:  strings.Join(serviceNames(cat, msg.Consumers), ", "),
+			Labels:     msg.Labels,
+		})
+	}
+
+	return rows
 }
 
 // channelLinks resolves channel IDs to labeled links toward the channel

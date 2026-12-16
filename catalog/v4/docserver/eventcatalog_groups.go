@@ -8,8 +8,9 @@ import (
 )
 
 // This file decides how the Event Catalog landing page groups messages:
-// by declared domain, derived from the producer/consumer services, or, when
-// no domain is declared, by one message label (Config.GroupByLabel).
+// by declared domain (its declared sends/receives, else derived from its
+// services), or, when no domain is declared, by one message label
+// (Config.GroupByLabel).
 
 // defaultGroupByLabel is the label key the landing page groups by when the
 // catalog declares no domains (Config.GroupByLabel, empty means this).
@@ -19,12 +20,27 @@ const defaultGroupByLabel = "aggregate"
 // label claims, so that grouping never hides a message.
 const ungroupedTitle = "Ungrouped"
 
+// ungroupedDomainSummary explains the trailing group when domains are
+// declared.
+const ungroupedDomainSummary = "No declared domain lists this message, and no " +
+	"service of a declared domain produces or consumes it."
+
 // eventCatalogMessageGroup is one grouped table of the landing page.
 type eventCatalogMessageGroup struct {
 	Title    string
 	Summary  string
 	Messages []eventCatalogMessageRow
+	// Ungrouped marks the trailing group of messages that no domain or label
+	// claims. The page shows it, but it is not a declared group.
+	Ungrouped bool
 }
+
+// domainsStatLabel names the index-page stat of declared domains; the label
+// fallback appends the grouping label key to domainsGroupsStatSuffix instead.
+const (
+	domainsStatLabel       = "Domains"
+	domainsGroupsStatSuffix = " groups"
+)
 
 func groupingLabelKey(configured string) string {
 	return cmpOr(configured, defaultGroupByLabel)
@@ -36,12 +52,12 @@ func groupingLabelKey(configured string) string {
 // grouping label, in which case the groups are nil and the page is flat.
 func messageGroups(
 	labelKey string,
-	domains []catalog.Domain,
+	cat *catalog.Catalog,
 	rows []eventCatalogMessageRow,
 ) ([]eventCatalogMessageGroup, string, string) {
 	switch {
-	case len(domains) > 0:
-		return domainGroups(domains, rows), "domain", ""
+	case len(cat.Domains) > 0:
+		return domainGroups(cat, rows), "domain", ""
 	case hasGroupingLabel(labelKey, rows):
 		return labelGroups(labelKey, rows), labelKey + " label", ""
 	}
@@ -57,31 +73,92 @@ func hasGroupingLabel(labelKey string, rows []eventCatalogMessageRow) bool {
 	})
 }
 
-// domainGroups puts a message in every domain whose Services produce or
-// consume it, in catalog.Domains order (the declaration order; note that
-// Registry.Build sorts domains by ID). A message can sit in two domains.
-// A declared domain without messages still gets a (visible) empty group.
-func domainGroups(domains []catalog.Domain, rows []eventCatalogMessageRow) []eventCatalogMessageGroup {
-	groups := make([]eventCatalogMessageGroup, 0, len(domains)+1)
+// domainGroups puts a message in every domain it belongs to, in
+// catalog.Domains order (the declaration order; note that Registry.Build
+// sorts domains by ID). Membership is catalog.Catalog.MessagesByDomain, the
+// definition the EventCatalog exporter shares: a domain's declared
+// Sends/Receives, else derived from the services that produce or consume the
+// message. A message can sit in two domains. A declared domain without
+// messages still gets a (visible) empty group.
+func domainGroups(cat *catalog.Catalog, rows []eventCatalogMessageRow) []eventCatalogMessageGroup {
+	membership := cat.MessagesByDomain()
+	groups := make([]eventCatalogMessageGroup, 0, len(cat.Domains)+1)
 	claimed := make([]bool, len(rows))
 
-	for _, domain := range domains {
+	for i, domain := range cat.Domains {
 		group := eventCatalogMessageGroup{
 			Title:   cmpOr(string(domain.Name), string(domain.ID)),
 			Summary: string(domain.Summary),
 		}
+		members := messageKeySet(membership[i])
 
-		for i, row := range rows {
-			if touchesDomain(domain.Services, row.ServiceIDs) {
+		for j, row := range rows {
+			if members[row.ID] {
 				group.Messages = append(group.Messages, row)
-				claimed[i] = true
+				claimed[j] = true
 			}
 		}
 
 		groups = append(groups, group)
 	}
 
-	return appendUngrouped(groups, rows, claimed, "No producing or consuming service belongs to a declared domain.")
+	return appendUngrouped(groups, rows, claimed, ungroupedDomainSummary)
+}
+
+// messageKeySet returns the keys of every message the domain membership
+// lists, for matching against message row IDs.
+func messageKeySet(membership catalog.DomainMessages) map[string]bool {
+	keys := make(map[string]bool, len(membership.Sends)+len(membership.Receives))
+	for _, ref := range membership.Sends {
+		keys[string(ref.ID)] = true
+	}
+
+	for _, ref := range membership.Receives {
+		keys[string(ref.ID)] = true
+	}
+
+	return keys
+}
+
+// eventCatalogGrouping is the docs index stat of the Event Catalog
+// grouping: how many groups the landing page divides its messages into, and
+// the label naming that axis.
+type eventCatalogGrouping struct {
+	Count int
+	Label string
+}
+
+// newEventCatalogGrouping summarizes how the Event Catalog page groups its
+// messages: declared domains, else the Config.GroupByLabel groups. The
+// trailing ungrouped group does not count, so a zero Count means nothing is
+// declared and the index says so instead of staying silent.
+func newEventCatalogGrouping(cfg Config, cat *catalog.Catalog) eventCatalogGrouping {
+	labelKey := groupingLabelKey(cfg.GroupByLabel)
+	groups, _, _ := messageGroups(labelKey, cat, eventCatalogMessageRows(cfg, cat))
+
+	count := declaredGroupCount(groups)
+	if count == 0 {
+		return eventCatalogGrouping{}
+	}
+
+	if len(cat.Domains) > 0 {
+		return eventCatalogGrouping{Count: count, Label: domainsStatLabel}
+	}
+
+	return eventCatalogGrouping{Count: count, Label: labelKey + domainsGroupsStatSuffix}
+}
+
+// declaredGroupCount counts the groups a domain or label declared, leaving
+// out the trailing ungrouped group.
+func declaredGroupCount(groups []eventCatalogMessageGroup) int {
+	count := 0
+	for _, group := range groups {
+		if !group.Ungrouped {
+			count++
+		}
+	}
+
+	return count
 }
 
 // appendUngrouped closes every grouping with the trailing group of messages
@@ -94,23 +171,14 @@ func appendUngrouped(
 ) []eventCatalogMessageGroup {
 	if rest := unclaimedRows(rows, claimed); len(rest) > 0 {
 		return append(groups, eventCatalogMessageGroup{
-			Title:    ungroupedTitle,
-			Summary:  summary,
-			Messages: rest,
+			Title:     ungroupedTitle,
+			Summary:   summary,
+			Messages:  rest,
+			Ungrouped: true,
 		})
 	}
 
 	return groups
-}
-
-func touchesDomain(domainServices, messageServices []catalog.ServiceID) bool {
-	for _, id := range messageServices {
-		if slices.Contains(domainServices, id) {
-			return true
-		}
-	}
-
-	return false
 }
 
 // labelGroups puts a message under the value of the grouping label, one
