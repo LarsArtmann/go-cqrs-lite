@@ -134,17 +134,42 @@ func TestShadowCompleteness_MirrorAddedBeforeTheFirstRecordIsComplete(t *testing
 	}
 }
 
-// TestShadowCompleteness_WithoutAnEventLogNotEvenAnEarlyMirrorIsProven pins
-// the conservative default: without an EventLog the store cannot show that
-// the journal was empty, so a mirror added before the first record starts
-// incomplete as well.
-func TestShadowCompleteness_WithoutAnEventLogNotEvenAnEarlyMirrorIsProven(t *testing.T) {
+// TestShadowCompleteness_StoreWithoutAppliedRecordsProvesAMirrorComplete
+// checks the in-memory leg with and without an EventLog: over engines that
+// hold nothing, a store that applied nothing proves an early mirror complete,
+// and the EventLog plays no part in it.
+func TestShadowCompleteness_StoreWithoutAppliedRecordsProvesAMirrorComplete(t *testing.T) {
 	t.Parallel()
 
-	store, mirror := liveShadowStore(t)
+	for _, tc := range []struct {
+		name    string
+		arrange func(t *testing.T) *Store
+	}{
+		{name: "with an empty EventLog", arrange: completeStore},
+		{name: "without an EventLog", arrange: shadowStore},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	repApply(t, store, 3)
-	shadowWaitRows(t, mirror, 3)
+			store := tc.arrange(t)
+			shadowAddMirror(t, store)
+
+			assertShadowCompleteness(t, store, "mirror", true)
+		})
+	}
+}
+
+// TestShadowCompleteness_AppliedRecordMakesALaterMirrorIncompleteWithoutAnEventLog
+// checks the in-memory leg alone: one record applied through ApplyRecord
+// makes a mirror added afterwards incomplete, with no EventLog attached that
+// would record it.
+func TestShadowCompleteness_AppliedRecordMakesALaterMirrorIncompleteWithoutAnEventLog(t *testing.T) {
+	t.Parallel()
+
+	store := shadowStore(t)
+
+	shadowApply(t, store, shadowEvent(1))
+	shadowAddMirror(t, store)
 
 	assertShadowCompleteness(t, store, "mirror", false)
 	assertPromotionRefusedAsIncomplete(t, store, "mirror")
