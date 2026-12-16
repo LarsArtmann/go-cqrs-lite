@@ -136,8 +136,8 @@ func (s *Store) BeginShadowCatchUp(
 // It returns how many events were applied before an error, so a caller that
 // resumes after a failure advances its journal cursor by exactly that count.
 // Events no query listens to settle without an engine write and still count.
-// A replay whose last event is the journal's newest record marks the shadow
-// complete ([ReplicationStatus.Complete]).
+// A replay whose last event is the newest record of the attached EventLog
+// marks the shadow complete ([ReplicationStatus.Complete]).
 func (s *Store) ReplayShadow(ctx context.Context, name string, events []EventInput) (int, error) {
 	s.mu.RLock()
 	rep, ok := s.replicas[name]

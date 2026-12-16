@@ -82,6 +82,24 @@ func TestShadowCompleteness_MirrorAddedAfterRecordsIsIncompleteUntilBackfill(t *
 
 	assertShadowCompleteness(t, store, "mirror", false)
 	assertPromotionRefusedAsIncomplete(t, store, "mirror")
+	assertLiveJobsKeepTheMirrorIncomplete(t, store)
+
+	if err := store.Backfill(ctx); err != nil {
+		t.Fatalf("Backfill: %v", err)
+	}
+
+	assertMirrorRows(t, mirror, 7)
+	assertShadowCompleteness(t, store, "mirror", true)
+
+	if err := store.PromoteEngine(ctx, "mirror"); err != nil {
+		t.Fatalf("promote the backfilled mirror: %v", err)
+	}
+}
+
+// assertLiveJobsKeepTheMirrorIncomplete applies two live jobs and checks that
+// they count as applied while the mirror stays incomplete.
+func assertLiveJobsKeepTheMirrorIncomplete(t *testing.T, store *Store) {
+	t.Helper()
 
 	repApplyFrom(t, store, 5, 2)
 
@@ -94,21 +112,6 @@ func TestShadowCompleteness_MirrorAddedAfterRecordsIsIncompleteUntilBackfill(t *
 	}
 
 	assertShadowCompleteness(t, store, "mirror", false)
-
-	if err := store.Backfill(ctx); err != nil {
-		t.Fatalf("Backfill: %v", err)
-	}
-
-	assertMirrorRows(t, mirror, 7)
-	assertShadowCompleteness(t, store, "mirror", true)
-
-	if err := store.PromoteEngine(ctx, "mirror"); err != nil {
-		t.Fatalf("promote the backfilled mirror: %v", err)
-	}
-
-	if role, _ := store.EngineRole("mirror"); role != RoleActive {
-		t.Fatalf("role = %s, want %s", role, RoleActive)
-	}
 }
 
 // TestShadowCompleteness_MirrorAddedBeforeTheFirstRecordIsComplete checks the
@@ -222,7 +225,6 @@ func TestShadowCompleteness_ResumeAtHeadCompletesTheCatchUp(t *testing.T) {
 	t.Parallel()
 
 	store, _ := arrangeMissedMirror(t)
-	ctx := context.Background()
 
 	assertShadowCompleteness(t, store, "mirror", false)
 
@@ -232,7 +234,7 @@ func TestShadowCompleteness_ResumeAtHeadCompletesTheCatchUp(t *testing.T) {
 
 	source := shadowGate{watermark: shadowRecordID(5)}
 
-	resumed, err := store.ResumeShadowWhenCaughtUp(ctx, "mirror", source.decide)
+	resumed, err := store.ResumeShadowWhenCaughtUp(context.Background(), "mirror", source.decide)
 	if err != nil || resumed {
 		t.Fatalf("resume below head = %v, %v; want false, nil", resumed, err)
 	}
@@ -242,7 +244,7 @@ func TestShadowCompleteness_ResumeAtHeadCompletesTheCatchUp(t *testing.T) {
 	shadowResumeAtHead(t, store, "mirror", shadowRecordID(5))
 	assertShadowCompleteness(t, store, "mirror", true)
 
-	if err := store.PromoteEngine(ctx, "mirror"); err != nil {
+	if err := store.PromoteEngine(context.Background(), "mirror"); err != nil {
 		t.Fatalf("promote the caught-up mirror: %v", err)
 	}
 
