@@ -30,6 +30,11 @@ import (
 // hand-registered catalog still builds and exports: the finding is advice
 // to stop copying, not a broken build.
 //
+// When the registry can read the scope's events, the message also names the
+// drift: domain events the hand catalog does not declare, and catalog events
+// the domain does not know. f033_drift.go states what the check can know and
+// where it stays silent.
+//
 // Baseline for existing consumers (18 hand-registering repos as of
 // 2026-12-03): check in a findings baseline (cqrs-lint --baseline
 // .cqrs-lint-baseline.json, regenerate with --update-baseline) so only NEW
@@ -48,7 +53,7 @@ func NewF033Detector(ctx *analyzer.AnalysisContext) finding.Detector {
 			out := make([]finding.Finding, 0, len(scopes))
 
 			for _, sc := range scopes {
-				out = append(out, f033FindingsInScope(ctx, sc)...)
+				out = append(out, f033FindingsInScope(ctx, sc, len(scopes) == 1)...)
 			}
 
 			return out, nil
@@ -58,7 +63,12 @@ func NewF033Detector(ctx *analyzer.AnalysisContext) finding.Detector {
 
 // f033FindingsInScope returns the rule's finding for one module scope, or
 // nothing when the scope does not hand-register a catalog beside a System.
-func f033FindingsInScope(ctx *analyzer.AnalysisContext, sc moduleScope) []finding.Finding {
+// soleScope reports whether the scope is the context's only module.
+func f033FindingsInScope(
+	ctx *analyzer.AnalysisContext,
+	sc moduleScope,
+	soleScope bool,
+) []finding.Finding {
 	if !importsPathIn(sc.files, systemModuleFragment) ||
 		importsPathIn(sc.files, "go-cqrs-lite/systemcatalog") {
 		return nil
