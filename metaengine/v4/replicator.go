@@ -74,6 +74,9 @@ type replicator struct {
 	position  string
 
 	applied atomic.Int64
+
+	// complete backs [ReplicationStatus.Complete]; see shadow_completeness.go.
+	complete atomic.Bool
 }
 
 // newReplicator creates a shadow replicator. The caller must hold the store
@@ -81,12 +84,15 @@ type replicator struct {
 func (s *Store) newReplicatorLocked(engine Engine) *replicator {
 	ctx, cancel := context.WithCancel(context.Background())
 
-	return &replicator{
+	rep := &replicator{
 		store: s, name: engine.Profile().Name, engine: engine,
 		ch:     make(chan repJob, replicationBufferJobs),
 		stopCh: make(chan struct{}), doneCh: make(chan struct{}),
 		baseCtx: ctx, cancel: cancel, accepting: true,
 	}
+	rep.complete.Store(s.journalEmptyLocked())
+
+	return rep
 }
 
 // run is the applier goroutine. It consumes accepted jobs in order; on stop it
