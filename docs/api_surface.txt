@@ -445,6 +445,7 @@ catalog/v4/method Error
 catalog/v4/method IsSend
 catalog/v4/method IsZero
 catalog/v4/method MarkDemo
+catalog/v4/method MessagesByDomain
 catalog/v4/method Registry
 catalog/v4/method SetChannelOptions
 catalog/v4/method SetDomainOptions
@@ -543,6 +544,7 @@ catalog/v4/struct DeprecationInfo
 catalog/v4/struct DetailsPanelConfig
 catalog/v4/struct DocumentInfo
 catalog/v4/struct Domain
+catalog/v4/struct DomainMessages
 catalog/v4/struct DraftConfig
 catalog/v4/struct Entity
 catalog/v4/struct EntityProperty
