@@ -84,15 +84,12 @@ type replicator struct {
 func (s *Store) newReplicatorLocked(engine Engine) *replicator {
 	ctx, cancel := context.WithCancel(context.Background())
 
-	rep := &replicator{
+	return &replicator{
 		store: s, name: engine.Profile().Name, engine: engine,
 		ch:     make(chan repJob, replicationBufferJobs),
 		stopCh: make(chan struct{}), doneCh: make(chan struct{}),
 		baseCtx: ctx, cancel: cancel, accepting: true,
 	}
-	rep.complete.Store(s.journalEmptyLocked())
-
-	return rep
 }
 
 // run is the applier goroutine. It consumes accepted jobs in order; on stop it

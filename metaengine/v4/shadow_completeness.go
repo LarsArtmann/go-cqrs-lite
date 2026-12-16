@@ -6,19 +6,10 @@ package metaengine
 // replication to it runs healthy: Applied counts up from zero, Stale stays
 // false, and nothing else in the status says that its read models miss
 // history (GitHub issue #188). The flag is therefore conservative. A
-// replicator starts incomplete unless the store can prove the opposite, and
-// only a catch-up, replay or backfill that reached the journal's head flips
-// it. [Store.PromoteEngine] refuses an incomplete shadow.
-
-// journalEmptyLocked reports whether the store's journal holds no record yet,
-// the one case in which a shadow added right now misses nothing: every later
-// record reaches it as a live job. A store without an attached EventLog keeps
-// no journal and cannot prove it. The caller must hold s.mu; the log's own
-// lock nests inside it, the order the apply path records under (s.mu, then
-// the log's lock).
-func (s *Store) journalEmptyLocked() bool {
-	return s.eventLog != nil && s.eventLog.Len() == 0
-}
+// replicator starts incomplete unless the store can prove the opposite at add
+// time (shadow_completeness_proof.go), and only a catch-up, replay or
+// backfill that reached the journal's head flips it. [Store.PromoteEngine]
+// refuses an incomplete shadow.
 
 // headRecordID returns the record ID of the journal's newest record. It is
 // empty when the journal holds nothing and when its newest record carries no
