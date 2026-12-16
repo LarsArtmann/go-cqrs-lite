@@ -119,12 +119,17 @@ type ReplicationStatus struct {
 	// Complete is true when the shadow is known to hold every record the
 	// store applied: it was a shadow before the first record, or a catch-up,
 	// replay or backfill has reached the journal's head since it was added. A
-	// shadow added after the store already held records starts incomplete and
-	// stays so until one of those does. Only an attached EventLog can show
-	// that the journal was empty, so in a store without one every shadow
-	// starts incomplete until a catch-up ended by [Store.ResumeShadowWhenCaughtUp]
-	// or a [Store.Backfill] (which needs the EventLog) proves it. PromoteEngine
-	// refuses while it is false.
+	// shadow added afterwards starts incomplete and stays so until one of
+	// those does.
+	//
+	// "Before the first record" is proven when the shadow is added, never
+	// read off the EventLog: no record was applied through this store since
+	// it was planned, and no active engine held a record of the collections
+	// the store planned on it (one bounded read each; an engine without a
+	// read for a collection counts as empty only when no engine can answer).
+	// A mirror re-added after a restart, against a primary that kept its
+	// data, therefore starts incomplete. PromoteEngine refuses while it is
+	// false.
 	Complete bool
 }
 

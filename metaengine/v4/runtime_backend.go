@@ -52,9 +52,11 @@ type AddedEngine struct {
 //
 // If an EventLog is attached (via WithEventLog), call Backfill(ctx) afterward
 // to replay events into the new engine's projections. A shadow added after
-// the store already held records starts incomplete
-// ([ReplicationStatus.Complete]): PromoteEngine refuses it until a Backfill or
-// a catch-up reaches the journal's head.
+// records exist, applied through this store or still held by an engine from
+// an earlier run, starts incomplete ([ReplicationStatus.Complete]):
+// PromoteEngine refuses it until a Backfill or a catch-up reaches the
+// journal's head. Finding out reads the active engines, so a shadow role
+// costs one bounded read per collection.
 func (s *Store) AddEngine(
 	ctx context.Context,
 	engine Engine,
@@ -78,6 +80,8 @@ func (s *Store) AddEngine(
 		return fmt.Errorf("metaengine.Store.AddEngine: invalid role %q", cfg.role)
 	}
 
+	missesNothing := !cfg.role.IsShadow() || s.activeSideHoldsNoRecord(ctx)
+
 	s.mu.Lock()
 	for _, e := range s.engines {
 		if e.Profile().Name == name {
@@ -100,6 +104,7 @@ func (s *Store) AddEngine(
 
 	if cfg.role.IsShadow() {
 		rep := s.newReplicatorLocked(engine)
+		rep.complete.Store(s.provenCompleteAtAdd(missesNothing))
 		s.replicas[name] = rep
 		go rep.run()
 	}
