@@ -150,7 +150,7 @@ func BenchmarkDgraph_SetAdd(b *testing.B) {
 
 // BenchmarkDgraph_GraphAddEdge measures the per-op cost of GraphAddEdge.
 // Each call is a 2-step upsert: (1) create/ensure both nodes exist,
-// (2) add bidirectional edges. Write-dominated by RAFT consensus.
+// (2) add the edge's one quad. Write-dominated by RAFT consensus.
 func BenchmarkDgraph_GraphAddEdge(b *testing.B) {
 	eng := mustNewDgraphEngine(b)
 
@@ -173,7 +173,7 @@ func BenchmarkDgraph_GraphAddEdge(b *testing.B) {
 }
 
 // populateGraph builds a 100-node graph where each node connects to its next
-// 3 neighbors (mod N). This creates a dense ring with ~300 bidirectional edges.
+// 3 neighbors (mod N). This creates a dense ring with ~300 directed edges.
 // At depth 3, most of the graph is reachable (3+9+27 = 39+ nodes).
 func populateGraph(b *testing.B, gb graphBackend, collection string, numNodes int) {
 	ctx := context.Background()

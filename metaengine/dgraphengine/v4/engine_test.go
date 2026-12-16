@@ -135,7 +135,7 @@ func TestGraphOperations(t *testing.T) {
 	ctx := context.Background()
 	gb := eng.(graphBackend)
 
-	// Build: A→B, A→C, B→D (bidirectional).
+	// Build: A→B, A→C, B→D (directed edges).
 	edges := []metaengine.Edge{
 		{From: "X", To: "Y"},
 		{From: "X", To: "Z"},
