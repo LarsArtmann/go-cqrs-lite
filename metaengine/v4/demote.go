@@ -44,7 +44,9 @@ func WithDemoteForce() DemoteOption {
 // store has queries):
 //
 //   - the demoted engine receives the history of the collections it never
-//     served, completing the mirror so a later PromoteEngine is safe;
+//     served, completing the mirror so a later PromoteEngine is safe (the
+//     mirror is complete, [ReplicationStatus.Complete], unless the engine
+//     was quarantined);
 //   - the queries it DID serve receive their history on their new engines,
 //     which never folded those collections before.
 //
