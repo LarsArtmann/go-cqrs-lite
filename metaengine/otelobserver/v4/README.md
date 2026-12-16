@@ -29,7 +29,9 @@ obs, err := otelobserver.Attach(store, cqrsotel.NewMeter("cqrs"))
 
 All instruments are prefixed `cqrs.` so `cqrsotel.NewCQRSViews()` applies
 where relevant. The histograms use unit `ms`, matching the bus tier's
-`cqrs.operation.duration`.
+`cqrs.operation.duration`. The Prometheus exporter appends the unit to the
+series name, so they scrape as `cqrs_metaengine_fold_milliseconds_bucket` /
+`cqrs_metaengine_execute_milliseconds_bucket`.
 
 ## Wiring
 
