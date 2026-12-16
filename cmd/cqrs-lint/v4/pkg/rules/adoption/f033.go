@@ -64,26 +64,20 @@ func NewF033Detector(ctx *analyzer.AnalysisContext) finding.Detector {
 // f033FindingsInScope returns the rule's finding for one module scope, or
 // nothing when the scope does not hand-register a catalog beside a System.
 // soleScope reports whether the scope is the context's only module.
-func f033FindingsInScope(
-	ctx *analyzer.AnalysisContext,
-	sc moduleScope,
-	soleScope bool,
-) []finding.Finding {
-	if !importsPathIn(sc.files, systemModuleFragment) ||
-		importsPathIn(sc.files, "go-cqrs-lite/systemcatalog") {
-		return nil
-	}
-
-	pos, ok := firstHandCatalogSiteIn(ctx.Fset, sc.files)
+func f033FindingsInScope(ctx *analyzer.AnalysisContext, sc moduleScope, soleScope bool) []finding.Finding {
+	pos, ok := f033HandCatalogSiteInScope(ctx, sc)
 	if !ok {
 		return nil
 	}
 
+	message := "Hand-registered catalog beside a System — the inventory is a copy " +
+		"of the DomainConfig that nothing keeps in sync"
+	message += f033DriftSuffix(ctx, sc, soleScope)
+
 	return singleWarningFinding(
 		ctx,
 		"F033",
-		"Hand-registered catalog beside a System — the inventory is a copy "+
-			"of the DomainConfig that nothing keeps in sync",
+		message,
 		"Derive the catalog instead: systemcatalog.DeriveInto(builder, sys, domain) "+
 			"registers the commands, queries, and declared event universe of a booted "+
 			"System on your catalog.Builder (systemcatalog.FromDomainConfig boots an "+
@@ -99,6 +93,22 @@ func f033FindingsInScope(
 }
 
 const systemModuleFragment = "go-cqrs-lite/system/v"
+
+// f033HandCatalogSiteInScope returns the position of the scope's first
+// hand-registered catalog site: the scope imports the system module, never
+// systemcatalog, and holds a catalog/simple import or a catalog.NewBuilder
+// call. ok is false when the scope is out of the rule's scope.
+func f033HandCatalogSiteInScope(
+	ctx *analyzer.AnalysisContext,
+	sc moduleScope,
+) (token.Position, bool) {
+	if !importsPathIn(sc.files, systemModuleFragment) ||
+		importsPathIn(sc.files, "go-cqrs-lite/systemcatalog") {
+		return token.Position{}, false
+	}
+
+	return firstHandCatalogSiteIn(ctx.Fset, sc.files)
+}
 
 // firstHandCatalogSiteIn returns the position of the first hand-registered
 // catalog site in files: a catalog/simple import, else a catalog.NewBuilder
