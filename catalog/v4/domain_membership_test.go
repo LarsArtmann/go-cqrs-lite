@@ -45,16 +45,21 @@ func refs(ids ...string) []catalog.Ref {
 	return out
 }
 
-func TestCatalog_MessagesByDomain(t *testing.T) {
-	t.Parallel()
+// membershipCase is one MessagesByDomain scenario over membershipRegistry.
+type membershipCase struct {
+	name  string
+	setup func(reg *catalog.Registry)
+	want  []catalog.DomainMessages
+}
 
-	loose := []catalog.Ref{{ID: "LooseEvent", Version: "1.0.0"}}
+// messagesByDomainCases lists the membership rules: derived, declared added
+// to derived, a declared ref standing for a message a service derives too,
+// and explicit producers and consumers counting like a listing.
+func messagesByDomainCases() []membershipCase {
+	loose := catalog.Ref{ID: "LooseEvent", Version: "1.0.0"}
+	pinned := catalog.Ref{ID: "OrderCreated", Version: "0.9.0"}
 
-	tests := []struct {
-		name  string
-		setup func(reg *catalog.Registry)
-		want  []catalog.DomainMessages
-	}{
+	return []membershipCase{
 		{
 			name: "derived from the services when nothing is declared",
 			want: []catalog.DomainMessages{
@@ -63,13 +68,27 @@ func TestCatalog_MessagesByDomain(t *testing.T) {
 			},
 		},
 		{
-			name: "declared sends win over the services",
+			name: "declared sends add to what the services derive",
 			setup: func(reg *catalog.Registry) {
-				reg.SetDomainOptions("ordering", catalog.DomainSends(loose[0]))
+				reg.SetDomainOptions("ordering", catalog.DomainSends(loose))
 			},
 			want: []catalog.DomainMessages{
 				{Domain: "invoicing", Sends: refs("InvoiceIssued"), Receives: refs("OrderCreated")},
-				{Domain: "ordering", Sends: loose, Declared: true},
+				{
+					Domain:   "ordering",
+					Sends:    []catalog.Ref{loose, {ID: "OrderCreated", Version: "1.0.0"}},
+					Receives: refs("CreateOrder", "GetOrder"),
+				},
+			},
+		},
+		{
+			name: "a declared ref stands for a message a service derives too",
+			setup: func(reg *catalog.Registry) {
+				reg.SetDomainOptions("ordering", catalog.DomainSends(pinned))
+			},
+			want: []catalog.DomainMessages{
+				{Domain: "invoicing", Sends: refs("InvoiceIssued"), Receives: refs("OrderCreated")},
+				{Domain: "ordering", Sends: []catalog.Ref{pinned}, Receives: refs("CreateOrder", "GetOrder")},
 			},
 		},
 		{
@@ -96,8 +115,12 @@ func TestCatalog_MessagesByDomain(t *testing.T) {
 			},
 		},
 	}
+}
 
-	for _, tc := range tests {
+func TestCatalog_MessagesByDomain(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range messagesByDomainCases() {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
@@ -144,7 +167,7 @@ func TestCatalog_MessagesByDomain_NoDomainsAndNoAliasing(t *testing.T) {
 // equalMembership reports whether two memberships list the same messages in
 // the same order (DomainMessages carries slices, so == does not apply).
 func equalMembership(got, want catalog.DomainMessages) bool {
-	return got.Domain == want.Domain && got.Declared == want.Declared &&
+	return got.Domain == want.Domain &&
 		slices.Equal(got.Sends, want.Sends) && slices.Equal(got.Receives, want.Receives)
 }
 
