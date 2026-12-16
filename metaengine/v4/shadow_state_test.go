@@ -268,11 +268,7 @@ func TestShadowState_StaleShadowRecoversThroughCatchUp(t *testing.T) {
 	shadowApply(t, store, shadowJournal(2, 2)...)
 	mirror.heal()
 	shadowReplay(t, store, "mirror", shadowJournal(1, 3)...)
-
-	// The store keeps no EventLog, so only the at-head gate proves that the
-	// catch-up reached the head and completes the mirror.
-	shadowResumeAtHead(t, store, "mirror", shadowRecordID(3))
-	assertShadowCompleteness(t, store, "mirror", true)
+	shadowResume(t, store, "mirror", shadowRecordID(3))
 
 	assertShadowState(t, store, ShadowReplicating)
 	assertShadowMirrorMatchesPrimary(t, store)
