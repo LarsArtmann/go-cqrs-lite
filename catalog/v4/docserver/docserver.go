@@ -116,7 +116,8 @@ type Config struct {
 	// messages by when the catalog declares no domains. Empty means
 	// "aggregate". A message carrying that label is listed under a heading
 	// per label value; when neither domains nor that label exist, the page
-	// lists messages flat and says that no grouping is declared.
+	// lists messages flat and says that no grouping is declared. The docs
+	// index page counts the groups in its Domains stat.
 	GroupByLabel string
 
 	// SkipIndexRoute leaves `GET <DocsPath>` (and the `/<DocsPath>/{$}`

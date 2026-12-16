@@ -48,11 +48,13 @@ func TestIndexPage_DomainsTile(t *testing.T) {
 	t.Run("label groups are counted and named", func(t *testing.T) {
 		t.Parallel()
 
+		company := map[string]string{"aggregate": "company"}
+		contact := map[string]string{"aggregate": "contact"}
 		cat := &catalog.Catalog{
 			Title: "Labelled",
 			Services: []catalog.Service{
-				svc("a", msg("company-created", []catalog.ServiceID{"a"}, nil, map[string]string{"aggregate": "company"})),
-				svc("b", msg("contact-created", []catalog.ServiceID{"b"}, nil, map[string]string{"aggregate": "contact"})),
+				svc("a", msg("company-created", []catalog.ServiceID{"a"}, nil, company)),
+				svc("b", msg("contact-created", []catalog.ServiceID{"b"}, nil, contact)),
 				svc("c", msg("loose", []catalog.ServiceID{"c"}, nil, nil)),
 			},
 		}

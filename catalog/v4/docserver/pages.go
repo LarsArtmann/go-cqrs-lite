@@ -73,11 +73,25 @@ type indexPageData struct {
 // newIndexPageData derives the index-page view model from server config and
 // the current catalog snapshot.
 func newIndexPageData(cfg Config, cat *catalog.Catalog) indexPageData {
+	return indexPageData{
+		Brand:        cmp.Or(cfg.ServiceName, string(cat.Title)),
+		CatalogTitle: cmp.Or(string(cat.Title), cfg.ServiceName),
+		Version:      cmp.Or(string(cat.Version), cfg.Version),
+		Description:  cfg.Description,
+		DocsPath:     cfg.DocsPath,
+		Stats:        newCatalogStats(cfg, cat),
+		Specs:        indexSpecLinks(cfg.DocsPath),
+		Services:     indexServiceCards(cat),
+		theme:        newPageTheme(cfg),
+	}
+}
+
+// indexServiceCards builds the per-service summary cards. Their counts use
+// local sets so a message shared across services still appears on every
+// card; the deduplicated catalog totals live in newCatalogStats.
+func indexServiceCards(cat *catalog.Catalog) []serviceCard {
 	services := make([]serviceCard, 0, len(cat.Services))
 	for _, svc := range cat.Services {
-		// Per-service counts use local sets so messages shared across
-		// services still appear on every service card; newCatalogStats
-		// derives the deduplicated catalog totals from its own sets.
 		localCommands := map[catalog.MessageID]bool{}
 		localEvents := map[catalog.MessageID]bool{}
 		localQueries := map[catalog.MessageID]bool{}
@@ -93,17 +107,7 @@ func newIndexPageData(cfg Config, cat *catalog.Catalog) indexPageData {
 		})
 	}
 
-	return indexPageData{
-		Brand:        cmp.Or(cfg.ServiceName, string(cat.Title)),
-		CatalogTitle: cmp.Or(string(cat.Title), cfg.ServiceName),
-		Version:      cmp.Or(string(cat.Version), cfg.Version),
-		Description:  cfg.Description,
-		DocsPath:     cfg.DocsPath,
-		Stats:        newCatalogStats(cfg, cat),
-		Specs:        indexSpecLinks(cfg.DocsPath),
-		Services:     services,
-		theme:        newPageTheme(cfg),
-	}
+	return services
 }
 
 // indexSpecLinks builds the documentation artifact cards for the index page.

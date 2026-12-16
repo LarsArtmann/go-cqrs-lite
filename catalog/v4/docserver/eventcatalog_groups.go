@@ -109,6 +109,7 @@ func domainGroups(cat *catalog.Catalog, rows []eventCatalogMessageRow) []eventCa
 // lists, for matching against message row IDs.
 func messageKeySet(membership catalog.DomainMessages) map[string]bool {
 	keys := make(map[string]bool, len(membership.Sends)+len(membership.Receives))
+
 	for _, ref := range membership.Sends {
 		keys[string(ref.ID)] = true
 	}
@@ -152,6 +153,7 @@ func newEventCatalogGrouping(cfg Config, cat *catalog.Catalog) eventCatalogGroup
 // out the trailing ungrouped group.
 func declaredGroupCount(groups []eventCatalogMessageGroup) int {
 	count := 0
+
 	for _, group := range groups {
 		if !group.Ungrouped {
 			count++
