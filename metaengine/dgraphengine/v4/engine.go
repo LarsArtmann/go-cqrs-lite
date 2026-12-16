@@ -282,7 +282,9 @@ func graphEdgePredicate(collection string) string {
 	return sanitizePredicate("cqrs", "edge", collection)
 }
 
-// ensureEdgeSchema lazily creates the edge predicate schema with @reverse.
+// ensureEdgeSchema lazily creates the edge predicate schema as a uid list
+// with @reverse. The reverse index is what GraphNeighborsUndirected walks
+// (~pred), so it must be declared before the first edge is written.
 func (e *dgraphEngine) ensureEdgeSchema(ctx context.Context, collection string) error {
 	e.schemaMu.Lock()
 	defer e.schemaMu.Unlock()
@@ -296,7 +298,7 @@ func (e *dgraphEngine) ensureEdgeSchema(ctx context.Context, collection string) 
 		return nil
 	}
 
-	schema := pred + ": [uid] @reverse ."
+	schema := fmt.Sprintf(graphEdgeSchema, pred)
 
 	if err := e.retryOnContention(ctx, false, func() error {
 		return e.client.Alter(ctx, &api.Operation{Schema: schema})
