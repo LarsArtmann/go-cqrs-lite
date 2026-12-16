@@ -80,7 +80,8 @@ func f033DriftFor(ctx *analyzer.AnalysisContext, scope moduleScope, soleScope bo
 	var drift f033Drift
 	drift.missing = f033Unmatched(domain, reg.EventTypesInCatalog)
 	if soleScope {
-		drift.extra = f033Unmatched(reg.EventTypesInCatalog, f033HandledEvents(reg, inScope, domain))
+		known := f033HandledEvents(reg, inScope, domain)
+		drift.extra = f033Unmatched(reg.EventTypesInCatalog, known)
 	}
 
 	return drift
@@ -124,11 +125,7 @@ func f033DomainEvents(reg *analyzer.CQRSRegistry, inScope map[string]bool) map[s
 // in domain plus what a fold case or a projection subscription in the scope
 // handles. A consumed-only event (imported from another service) is known to
 // the domain without being emitted here.
-func f033HandledEvents(
-	reg *analyzer.CQRSRegistry,
-	inScope map[string]bool,
-	domain map[string]bool,
-) map[string]bool {
+func f033HandledEvents(reg *analyzer.CQRSRegistry, inScope, domain map[string]bool) map[string]bool {
 	known := make(map[string]bool, len(domain)+len(reg.Folds))
 	for eventType := range domain {
 		known[eventType] = true
@@ -233,11 +230,15 @@ func f033Unmatched(left, right map[string]bool) []string {
 func (d f033Drift) sentence() string {
 	clauses := make([]string, 0, 2)
 	if len(d.missing) > 0 {
-		clauses = append(clauses, f033Clause(len(d.missing), "domain event", "not in the hand catalog", d.missing))
+		clauses = append(clauses, f033Clause(
+			len(d.missing), "domain event", "not in the hand catalog", d.missing,
+		))
 	}
 
 	if len(d.extra) > 0 {
-		clauses = append(clauses, f033Clause(len(d.extra), "catalog event", "unknown to the domain", d.extra))
+		clauses = append(clauses, f033Clause(
+			len(d.extra), "catalog event", "unknown to the domain", d.extra,
+		))
 	}
 
 	return "Drift: " + strings.Join(clauses, "; ") + "."
