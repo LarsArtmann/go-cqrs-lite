@@ -35,12 +35,7 @@ func (e *Exporter) writeDomain(domain catalog.Domain, messages catalog.DomainMes
 			"create domain dir: %v", err)
 	}
 
-	content, err := renderMDX(
-		domainFrontmatter(domain, messages),
-		string(domain.Name),
-		string(domain.Summary),
-		true,
-	)
+	content, err := renderMDX(domainFrontmatter(domain, messages), string(domain.Name), string(domain.Summary), true)
 	if err != nil {
 		return errorfamily.Newf(errorfamily.Infrastructure, "catalog.exporter.13b",
 			"render domain %s: %v", domain.ID, err)

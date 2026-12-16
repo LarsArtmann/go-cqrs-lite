@@ -31,6 +31,7 @@ type DomainMessages struct {
 func (c *Catalog) MessagesByDomain() []DomainMessages {
 	edges := c.messageEdges()
 	membership := make([]DomainMessages, 0, len(c.Domains))
+
 	for _, domain := range c.Domains {
 		membership = append(membership, messagesOfDomain(domain, edges))
 	}
@@ -49,18 +50,19 @@ func messagesOfDomain(domain Domain, edges []messageEdge) DomainMessages {
 		}
 	}
 
-	membership := DomainMessages{Domain: domain.ID}
+	var sends, receives []Ref
+
 	for _, edge := range edges {
 		if sharesService(edge.producers, domain.Services) {
-			membership.Sends = append(membership.Sends, refOf(edge.message))
+			sends = append(sends, refOf(edge.message))
 		}
 
 		if sharesService(edge.consumers, domain.Services) {
-			membership.Receives = append(membership.Receives, refOf(edge.message))
+			receives = append(receives, refOf(edge.message))
 		}
 	}
 
-	return membership
+	return DomainMessages{Domain: domain.ID, Sends: sends, Receives: receives, Declared: false}
 }
 
 // messageEdge is one message of the catalog with every service that produces
@@ -75,7 +77,7 @@ type messageEdge struct {
 // (the first occurrence wins), with the services that produce or consume it:
 // those listing it, plus the message's own Producers and Consumers.
 func (c *Catalog) messageEdges() []messageEdge {
-	index := &messageEdgeIndex{byKey: map[MessageID]int{}}
+	index := &messageEdgeIndex{byKey: map[MessageID]int{}, list: []messageEdge{}}
 
 	for _, svc := range c.Services {
 		for _, evt := range svc.Events {
@@ -129,7 +131,7 @@ func (x *messageEdgeIndex) edge(msg Message) *messageEdge {
 	}
 
 	x.byKey[key] = len(x.list)
-	x.list = append(x.list, messageEdge{message: msg})
+	x.list = append(x.list, messageEdge{message: msg, producers: nil, consumers: nil})
 
 	return &x.list[len(x.list)-1]
 }
