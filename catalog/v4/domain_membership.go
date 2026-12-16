@@ -4,30 +4,29 @@ import "slices"
 
 // DomainMessages is the message membership of one declared domain: the
 // messages the domain sends and receives. It is the one definition of the
-// message-to-domain edge, shared by the docs Event Catalog page and the
-// EventCatalog exporter through Catalog.MessagesByDomain.
+// message-to-domain edge, shared by the docs pages and the EventCatalog
+// exporter through Catalog.MessagesByDomain.
 type DomainMessages struct {
 	// Domain is the ID of the declared domain.
 	Domain DomainID
-	// Sends and Receives are the messages the domain sends and receives.
+	// Sends and Receives list the messages the domain sends and receives: its
+	// own DomainSends and DomainReceives declaration first, then every further
+	// message one of its Services produces or consumes. A declared ref stands
+	// for its message even when a service derives it too, so no message is
+	// listed twice and the declared version pin is kept.
 	Sends    []Ref
 	Receives []Ref
-	// Declared reports that Sends and Receives are the domain's own
-	// DomainSends and DomainReceives declaration. False means the domain
-	// declared neither and the lists were derived from its Services.
-	Declared bool
 }
 
 // MessagesByDomain returns the message membership of every declared domain,
-// in Domains order: result i describes Domains[i]. A domain that declares
-// Sends or Receives (DomainSends, DomainReceives) is taken at its word: the
-// declaration is its membership, whatever its services do. A domain that
-// declares neither derives it: it sends every message one of its Services
-// produces and receives every message one of its Services consumes. A service
-// produces a message when it lists the message as a sent event or the message
-// names it as a producer; it consumes a message when it lists it as a
-// received event, a command or a query, or the message names it as a
-// consumer. A message can sit in two domains. The catalog is not modified.
+// in Domains order: result i describes Domains[i]. A message belongs to a
+// domain when the domain declares it (DomainSends, DomainReceives) or one of
+// the domain's Services produces or consumes it; the two sets are united,
+// the same union EventCatalog renders for a domain page. A service produces a
+// message when it lists the message as a sent event or the message names it
+// as a producer; it consumes a message when it lists it as a received event,
+// a command or a query, or the message names it as a consumer. A message can
+// sit in two domains. The catalog is not modified.
 func (c *Catalog) MessagesByDomain() []DomainMessages {
 	edges := c.messageEdges()
 	membership := make([]DomainMessages, 0, len(c.Domains))
@@ -39,30 +38,27 @@ func (c *Catalog) MessagesByDomain() []DomainMessages {
 	return membership
 }
 
-// messagesOfDomain applies the declared-first rule to one domain.
+// messagesOfDomain unions what the domain declares with what its services
+// derive: the declared refs come first and stand for their messages, then
+// every further message a service of the domain produces or consumes.
 func messagesOfDomain(domain Domain, edges []messageEdge) DomainMessages {
-	if len(domain.Sends) > 0 || len(domain.Receives) > 0 {
-		return DomainMessages{
-			Domain:   domain.ID,
-			Sends:    slices.Clone(domain.Sends),
-			Receives: slices.Clone(domain.Receives),
-			Declared: true,
-		}
+	membership := DomainMessages{
+		Domain:   domain.ID,
+		Sends:    slices.Clone(domain.Sends),
+		Receives: slices.Clone(domain.Receives),
 	}
-
-	var sends, receives []Ref
 
 	for _, edge := range edges {
-		if sharesService(edge.producers, domain.Services) {
-			sends = append(sends, refOf(edge.message))
+		if sharesService(edge.producers, domain.Services) && !listsRef(membership.Sends, edge.message) {
+			membership.Sends = append(membership.Sends, refOf(edge.message))
 		}
 
-		if sharesService(edge.consumers, domain.Services) {
-			receives = append(receives, refOf(edge.message))
+		if sharesService(edge.consumers, domain.Services) && !listsRef(membership.Receives, edge.message) {
+			membership.Receives = append(membership.Receives, refOf(edge.message))
 		}
 	}
 
-	return DomainMessages{Domain: domain.ID, Sends: sends, Receives: receives, Declared: false}
+	return membership
 }
 
 // messageEdge is one message of the catalog with every service that produces
@@ -143,6 +139,11 @@ func appendService(services []ServiceID, svcID ServiceID) []ServiceID {
 	}
 
 	return append(services, svcID)
+}
+
+// listsRef reports whether the refs already point at the message, by key.
+func listsRef(refs []Ref, msg Message) bool {
+	return slices.ContainsFunc(refs, func(ref Ref) bool { return ref.ID == Key(msg) })
 }
 
 // sharesService reports whether any of the services belongs to the domain.
