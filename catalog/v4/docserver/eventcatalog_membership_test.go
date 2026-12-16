@@ -13,21 +13,22 @@ import (
 	"github.com/larsartmann/go-cqrs-lite/catalog/v4/eventcatalog"
 )
 
-// TestEventCatalog_DomainMembershipAgreesWithExport pins the one definition
-// of the message-to-domain edge (catalog.Catalog.MessagesByDomain): the
-// EventCatalog export tree's domains/<id> pages and the served page's groups
-// name the same messages, whether a domain derives them from its services or
-// declares them. The fixture is registry-built with no explicit producers or
-// consumers, the shape a consumer catalog has.
-func TestEventCatalog_DomainMembershipAgreesWithExport(t *testing.T) {
-	t.Parallel()
+// membershipExportCase is one agreement scenario over membershipCatalog.
+type membershipExportCase struct {
+	name          string
+	ordering      []catalog.DomainOption
+	want          map[string][]string
+	wantUngrouped []string
+}
 
-	tests := []struct {
-		name          string
-		declared      bool
-		want          map[string][]string
-		wantUngrouped []string
-	}{
+// membershipExportCases lists the agreement rules: derived only, a declared
+// entry added next to what the domain service derives (the group holds both
+// sets), and a declared ref standing for a message the service derives too.
+func membershipExportCases() []membershipExportCase {
+	loose := catalog.DomainSends(catalog.Ref{ID: "LooseEvent", Version: "1.0.0"})
+	pinned := catalog.DomainSends(catalog.Ref{ID: "OrderCreated", Version: "0.9.0"})
+
+	return []membershipExportCase{
 		{
 			name: "derived from the domain services",
 			want: map[string][]string{
@@ -37,27 +38,45 @@ func TestEventCatalog_DomainMembershipAgreesWithExport(t *testing.T) {
 			wantUngrouped: []string{"LooseEvent"},
 		},
 		{
-			name:     "declared sends win over the domain services",
-			declared: true,
+			name:     "a declared entry adds to what the domain service derives",
+			ordering: []catalog.DomainOption{loose},
 			want: map[string][]string{
 				"invoicing": {"InvoiceIssued", "OrderCreated"},
-				"ordering":  {"LooseEvent"},
+				"ordering":  {"CreateOrder", "GetOrder", "LooseEvent", "OrderCreated"},
 			},
-			wantUngrouped: []string{"CreateOrder", "GetOrder"},
+		},
+		{
+			name:     "a declared ref stands for a message the domain service derives too",
+			ordering: []catalog.DomainOption{pinned},
+			want: map[string][]string{
+				"invoicing": {"InvoiceIssued", "OrderCreated"},
+				"ordering":  {"CreateOrder", "GetOrder", "OrderCreated"},
+			},
+			wantUngrouped: []string{"LooseEvent"},
 		},
 	}
+}
 
-	for _, tc := range tests {
+// TestEventCatalog_DomainMembershipAgreesWithExport pins the one definition
+// of the message-to-domain edge (catalog.Catalog.MessagesByDomain): the
+// EventCatalog export tree's domains/<id> pages and the served page's groups
+// name the same messages, derived from the domain's services, declared, or
+// both. The fixture is registry-built with no explicit producers or
+// consumers, the shape a consumer catalog has.
+func TestEventCatalog_DomainMembershipAgreesWithExport(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range membershipExportCases() {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			cat := membershipCatalog(tc.declared)
-			exported := exportDomainMembership(t, cat)
+			cat := membershipCatalog(tc.ordering...)
+			dir := exportMembershipCatalog(t, cat)
 			groups := newEventCatalogOverview(Config{}, cat).Groups
 
 			for _, domain := range cat.Domains {
 				want := tc.want[string(domain.ID)]
-				if got := exported[string(domain.ID)]; !slices.Equal(got, want) {
+				if got := exportedDomainMessageIDs(t, dir, string(domain.ID)); !slices.Equal(got, want) {
 					t.Errorf("export domains/%s lists %v, want %v", domain.ID, got, want)
 				}
 
@@ -74,12 +93,33 @@ func TestEventCatalog_DomainMembershipAgreesWithExport(t *testing.T) {
 	}
 }
 
+// TestEventCatalog_DeclaredDomainRefKeepsItsVersionPin pins how the union
+// merges a message the domain declares and a service derives: the export
+// lists it once, with the declared version.
+func TestEventCatalog_DeclaredDomainRefKeepsItsVersionPin(t *testing.T) {
+	t.Parallel()
+
+	pinned := catalog.DomainSends(catalog.Ref{ID: "OrderCreated", Version: "0.9.0"})
+	sends, _ := exportedDomainRefs(t, exportMembershipCatalog(t, membershipCatalog(pinned)), "ordering")
+
+	var orderCreated []exportedMessagePointer
+	for _, ref := range sends {
+		if ref.ID == "OrderCreated" {
+			orderCreated = append(orderCreated, ref)
+		}
+	}
+
+	want := []exportedMessagePointer{{ID: "OrderCreated", Version: "0.9.0"}}
+	if !slices.Equal(orderCreated, want) {
+		t.Errorf("sends list OrderCreated as %v, want it once with the declared pin %v", orderCreated, want)
+	}
+}
+
 // membershipCatalog declares two domains over three registry-built services:
 // ordering sends OrderCreated and receives CreateOrder and GetOrder;
 // invoicing receives OrderCreated and sends InvoiceIssued; LooseEvent belongs
-// to no domain. With declared set, ordering declares LooseEvent as its only
-// message, which must beat what its service lists.
-func membershipCatalog(declared bool) *catalog.Catalog {
+// to no domain. The options configure the ordering domain.
+func membershipCatalog(ordering ...catalog.DomainOption) *catalog.Catalog {
 	reg := catalog.NewRegistry("Membership", "1.0.0")
 	reg.AddCommand("orders-svc", catalog.Message{ID: "CreateOrder", Version: "1.0.0"})
 	reg.AddQuery("orders-svc", catalog.Message{ID: "GetOrder", Version: "1.0.0"})
@@ -95,16 +135,15 @@ func membershipCatalog(declared bool) *catalog.Catalog {
 		ID: "invoicing", Name: "Invoicing", Version: "1.0.0",
 		Services: []catalog.ServiceID{"billing-svc"},
 	})
-	if declared {
-		reg.SetDomainOptions("ordering", catalog.DomainSends(catalog.Ref{ID: "LooseEvent", Version: "1.0.0"}))
+	if len(ordering) > 0 {
+		reg.SetDomainOptions("ordering", ordering...)
 	}
 
 	return reg.Build()
 }
 
-// exportDomainMembership exports the catalog and returns, per domain ID, the
-// sorted message IDs the domains/<id> page lists in sends and receives.
-func exportDomainMembership(t *testing.T, cat *catalog.Catalog) map[string][]string {
+// exportMembershipCatalog exports the catalog and returns the output dir.
+func exportMembershipCatalog(t *testing.T, cat *catalog.Catalog) string {
 	t.Helper()
 
 	dir := t.TempDir()
@@ -112,12 +151,7 @@ func exportDomainMembership(t *testing.T, cat *catalog.Catalog) map[string][]str
 		t.Fatalf("export: %v", err)
 	}
 
-	membership := make(map[string][]string, len(cat.Domains))
-	for _, domain := range cat.Domains {
-		membership[string(domain.ID)] = exportedDomainMessageIDs(t, dir, string(domain.ID))
-	}
-
-	return membership
+	return dir
 }
 
 // exportedDomainFrontmatter is the membership part of a domain page's
@@ -128,10 +162,13 @@ type exportedDomainFrontmatter struct {
 }
 
 type exportedMessagePointer struct {
-	ID string `yaml:"id"`
+	ID      string `yaml:"id"`
+	Version string `yaml:"version"`
 }
 
-func exportedDomainMessageIDs(t *testing.T, dir, domainID string) []string {
+// exportedDomainRefs returns the sends and receives pointers of the
+// domains/<id> page.
+func exportedDomainRefs(t *testing.T, dir, domainID string) ([]exportedMessagePointer, []exportedMessagePointer) {
 	t.Helper()
 
 	page, err := os.ReadFile(filepath.Join(dir, "domains", domainID, "index.mdx"))
@@ -154,8 +191,18 @@ func exportedDomainMessageIDs(t *testing.T, dir, domainID string) []string {
 		t.Fatalf("parse domain frontmatter: %v", err)
 	}
 
+	return parsed.Sends, parsed.Receives
+}
+
+// exportedDomainMessageIDs returns the sorted message IDs the domains/<id>
+// page lists in sends and receives.
+func exportedDomainMessageIDs(t *testing.T, dir, domainID string) []string {
+	t.Helper()
+
+	sends, receives := exportedDomainRefs(t, dir, domainID)
+
 	ids := []string{}
-	for _, refs := range [][]exportedMessagePointer{parsed.Sends, parsed.Receives} {
+	for _, refs := range [][]exportedMessagePointer{sends, receives} {
 		for _, ref := range refs {
 			ids = append(ids, ref.ID)
 		}
