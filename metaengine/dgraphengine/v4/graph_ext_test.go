@@ -10,9 +10,9 @@ import (
 )
 
 // graphExtBackend is the extended graph contract: tombstone-driven edge
-// removal plus undirected traversal. Dgraph stores edges symmetrically, so
-// GraphNeighborsUndirected is an alias of GraphNeighbors — the tests pin
-// that contract too.
+// removal plus undirected traversal. Edges are stored in ONE direction
+// (issue #184), so GraphNeighborsUndirected is a real walk and not an alias
+// of GraphNeighbors: the tests pin both.
 type graphExtBackend interface {
 	GraphRemoveEdge(ctx context.Context, collection string, edge metaengine.Edge) error
 	GraphNeighborsUndirected(
@@ -35,12 +35,18 @@ func sortedExtNeighbors(items []any) []string {
 	return out
 }
 
+// TestDgraphGraph_RemoveEdgeDeletesTheStoredQuad: removing A -> B deletes
+// the edge's one quad. A keeps its other edge, and B no longer sees A in
+// either direction: the undirected walk reads the reverse index, which the
+// delete clears too. Re-removing is a no-op.
+//
 // Serial (no t.Parallel): these semantics tests write upserts that abort
 // under the GraphRAG stress corpus build's write burst; the serial phase
 // runs before parallel tests release, so they execute uncontended.
-func TestDgraphGraph_RemoveEdgeDeletesBothDirections(t *testing.T) {
-	gb := mustNewDgraphEngine(t).(graphBackend)
-	gx := gb.(graphExtBackend)
+func TestDgraphGraph_RemoveEdgeDeletesTheStoredQuad(t *testing.T) {
+	eng := mustNewDgraphEngine(t)
+	gb := eng.(graphBackend)
+	gx := eng.(graphExtBackend)
 	ctx := context.Background()
 	col := "test_graph_dgraph_remove"
 
@@ -51,6 +57,16 @@ func TestDgraphGraph_RemoveEdgeDeletesBothDirections(t *testing.T) {
 		if err := gb.GraphAddEdge(ctx, col, e); err != nil {
 			t.Fatalf("GraphAddEdge %v: %v", e, err)
 		}
+	}
+
+	// Before the removal B sees A through the reverse index.
+	reverse, err := gx.GraphNeighborsUndirected(ctx, col, "B", 1)
+	if err != nil {
+		t.Fatalf("GraphNeighborsUndirected(B) before removal: %v", err)
+	}
+
+	if got := sortedExtNeighbors(reverse); len(got) != 1 || got[0] != "A" {
+		t.Fatalf("undirected from B before removal = %v, want [A]", got)
 	}
 
 	if err := gx.GraphRemoveEdge(ctx, col, metaengine.Edge{From: "A", To: "B"}); err != nil {
@@ -66,15 +82,15 @@ func TestDgraphGraph_RemoveEdgeDeletesBothDirections(t *testing.T) {
 		t.Errorf("after removal from A = %v, want [C]", got)
 	}
 
-	// Dgraph storage is symmetric — removal must clear the reverse direction
-	// too, otherwise B would still see A.
-	reverse, err := gb.GraphNeighbors(ctx, col, "B", 1)
+	// The quad itself is gone, so B must not see A any more in either
+	// direction (the directed walk never did: B has no outgoing edge).
+	reverse, err = gx.GraphNeighborsUndirected(ctx, col, "B", 1)
 	if err != nil {
-		t.Fatalf("GraphNeighbors(B) after removal: %v", err)
+		t.Fatalf("GraphNeighborsUndirected(B) after removal: %v", err)
 	}
 
 	if got := sortedExtNeighbors(reverse); len(got) != 0 {
-		t.Errorf("reverse direction after removal = %v, want none", got)
+		t.Errorf("undirected from B after removal = %v, want none", got)
 	}
 
 	// Idempotent: removing a missing edge is a no-op.
@@ -83,14 +99,17 @@ func TestDgraphGraph_RemoveEdgeDeletesBothDirections(t *testing.T) {
 	}
 }
 
+// TestDgraphGraph_UndirectedSeesIncomingEdges: C -> A is an incoming edge for
+// A. Only the undirected walk sees it from A; the directed walk follows the
+// stored direction (issue #184) and answers nothing from A. Serial (no
+// t.Parallel).
 func TestDgraphGraph_UndirectedSeesIncomingEdges(t *testing.T) {
-	gb := mustNewDgraphEngine(t).(graphBackend)
-	gx := gb.(graphExtBackend)
+	eng := mustNewDgraphEngine(t)
+	gb := eng.(graphBackend)
+	gx := eng.(graphExtBackend)
 	ctx := context.Background()
 	col := "test_graph_dgraph_undirected"
 
-	// C→A only. Because Dgraph stores both directions, undirected AND
-	// directed traversal from A both see C — the alias contract.
 	if err := gb.GraphAddEdge(ctx, col, metaengine.Edge{From: "C", To: "A"}); err != nil {
 		t.Fatalf("GraphAddEdge: %v", err)
 	}
@@ -109,8 +128,18 @@ func TestDgraphGraph_UndirectedSeesIncomingEdges(t *testing.T) {
 		t.Fatalf("GraphNeighbors(A, 1): %v", err)
 	}
 
-	if got := sortedExtNeighbors(directed); len(got) != 1 || got[0] != "C" {
-		t.Errorf("directed from A = %v, want [C] (symmetric storage)", got)
+	if got := sortedExtNeighbors(directed); len(got) != 0 {
+		t.Errorf("directed from A = %v, want none (stored direction only)", got)
+	}
+
+	// The same quad, read in its stored direction.
+	stored, err := gb.GraphNeighbors(ctx, col, "C", 1)
+	if err != nil {
+		t.Fatalf("GraphNeighbors(C, 1): %v", err)
+	}
+
+	if got := sortedExtNeighbors(stored); len(got) != 1 || got[0] != "A" {
+		t.Errorf("directed from C = %v, want [A]", got)
 	}
 }
 
