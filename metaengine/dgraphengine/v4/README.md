@@ -30,6 +30,20 @@ go get github.com/larsartmann/go-cqrs-lite/metaengine/dgraphengine/v4
 - `SetBackend` — set membership via @index(exact)
 - `SearchBackend` — **full-text search via @index(term) + anyofterms()**
 
+## Graph operations
+
+An edge is stored in ONE direction: `GraphAddEdge` writes `Edge.From -> Edge.To`
+as a single quad, and `GraphNeighbors` follows that stored direction, the same
+answer every other engine gives. `GraphNeighborsUndirected` follows edges both
+ways. It walks the edge predicate's `@reverse` index level by level, with one
+round trip per hop level and at most 256 frontier nodes per query.
+
+Databases written before this contract (issue #184) hold both directions of
+every edge in the forward predicate. On those edges `GraphNeighbors` keeps
+answering both ways until the collection is rebuilt (reset and replayed, or
+re-created). `GraphRemoveEdge` deletes one quad, so on such a collection the
+mirror quad of an edge stays until the rebuild.
+
 ## Usage
 
 ```go
