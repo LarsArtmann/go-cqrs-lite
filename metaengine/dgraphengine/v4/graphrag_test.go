@@ -3,6 +3,7 @@ package dgraphengine_test
 import (
 	"context"
 	"fmt"
+	"slices"
 	"testing"
 
 	metaengine "github.com/larsartmann/go-cqrs-lite/metaengine/v4"
@@ -101,17 +102,25 @@ func TestGraphRAG_SearchThenGraphTraverse(t *testing.T) {
 	}
 
 	// --- EXPAND PHASE ---
-	// For each search hit, traverse 2-hop graph neighborhood.
-	// alice's 2-hop: bob, henry (direct) → carol (via bob), dave (via henry), eve (via alice back)
-	// henry's 2-hop: alice, dave (direct) → bob, eve, frank (via alice)
+	// For each search hit, traverse the 2-hop neighborhood in BOTH directions.
+	// "works with" and "reports to" are symmetric relationships, and the
+	// directed walk follows Edge.From -> Edge.To only (issue #184), so it would
+	// miss every edge pointing at a hit. Undirected 2-hop neighborhoods:
+	// alice: bob, henry (direct) -> carol, grace (via bob), dave (via henry),
+	//        eve, frank (incoming)
+	// henry: alice, dave (direct) -> bob, eve, frank (via alice), carol (via dave)
+	ug := eng.(graphExtBackend)
+
 	contextWindow := make(map[string]bool)
+
 	for _, r := range results {
-		neighbors, err := gb.GraphNeighbors(ctx, graphCol, r.ID, 2)
+		neighbors, err := ug.GraphNeighborsUndirected(ctx, graphCol, r.ID, 2)
 		if err != nil {
-			t.Fatalf("GraphNeighbors %s depth 2: %v", r.ID, err)
+			t.Fatalf("GraphNeighborsUndirected %s depth 2: %v", r.ID, err)
 		}
 
 		contextWindow[r.ID] = true // include the search hit itself
+
 		for _, n := range neighbors {
 			contextWindow[fmt.Sprint(n)] = true
 		}
@@ -119,8 +128,8 @@ func TestGraphRAG_SearchThenGraphTraverse(t *testing.T) {
 
 	// --- VERIFY ---
 	// "golang" matched alice + henry.
-	// alice's 2-hop neighborhood includes bob, henry, carol, dave, eve, frank.
-	// henry's 2-hop neighborhood includes alice, dave, bob, eve, frank.
+	// alice's undirected 2-hop neighborhood includes bob, henry, eve, frank, carol, grace, dave.
+	// henry's undirected 2-hop neighborhood includes alice, dave, carol, bob, eve, frank.
 	// Combined context should include at least: alice, bob, henry.
 	for _, expected := range []string{"alice", "bob", "henry"} {
 		if !contextWindow[expected] {
@@ -129,10 +138,9 @@ func TestGraphRAG_SearchThenGraphTraverse(t *testing.T) {
 		}
 	}
 
-	// Edges are stored bidirectionally, so a 2-hop walk from alice reaches
-	// carol (alice→bob→carol) AND grace (grace→bob, reversed: alice→bob→grace).
-	// Under the old @recurse off-by-one (2 hops requested, 1 traversed), carol
-	// and grace were absent — asserting their PRESENCE pins hop-accurate depth.
+	// carol sits 2 hops out along the stored direction (alice→bob→carol), grace
+	// behind an incoming edge (grace→bob). Both were absent when 2 requested
+	// hops traversed only 1: asserting their PRESENCE pins hop-accurate depth.
 	for _, twoHop := range []string{"carol", "grace"} {
 		if !contextWindow[twoHop] {
 			t.Errorf(
@@ -141,6 +149,17 @@ func TestGraphRAG_SearchThenGraphTraverse(t *testing.T) {
 				len(contextWindow),
 			)
 		}
+	}
+
+	// The directed walk, for contrast, follows the stored direction only: from
+	// alice it reaches bob, henry, carol and dave, and not grace.
+	directed, err := gb.GraphNeighbors(ctx, graphCol, "alice", 2)
+	if err != nil {
+		t.Fatalf("GraphNeighbors(alice) depth 2: %v", err)
+	}
+
+	if got := sortedExtNeighbors(directed); !slices.Equal(got, []string{"bob", "carol", "dave", "henry"}) {
+		t.Errorf("directed 2-hop from alice = %v, want [bob carol dave henry]", got)
 	}
 
 	t.Logf("GraphRAG pipeline: search 'golang' → %d hits → expanded to %d context entities",
