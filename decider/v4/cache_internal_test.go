@@ -67,6 +67,59 @@ func TestCloneState_ReturnsCloneThatMatches(t *testing.T) {
 	}
 }
 
+// unencodableState cannot be encoded and undecodableState encodes as a plain
+// struct but refuses to decode: the two codec failures the clone can hit.
+type unencodableState struct {
+	Fn func()
+}
+
+type undecodableState struct {
+	Value int
+}
+
+func (undecodableState) UnmarshalBinary([]byte) error { return errors.New("boom") }
+
+// TestCloneState_WrapsCodecErrors names the coded error of each codec
+// failure: the cache turns it into a miss, the caller can still see why.
+func TestCloneState_WrapsCodecErrors(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name  string
+		clone func() error
+		code  string
+	}{
+		{
+			name: "encode",
+			clone: func() error {
+				_, err := cloneState(&unencodableState{Fn: func() {}})
+
+				return err
+			},
+			code: "decider.cache_clone_encode",
+		},
+		{
+			name: "decode",
+			clone: func() error {
+				_, err := cloneState(&undecodableState{Value: 1})
+
+				return err
+			},
+			code: "decider.cache_clone_decode",
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			if code := errorfamily.Code(tc.clone()); code != tc.code {
+				t.Fatalf("code = %q, want %s", code, tc.code)
+			}
+		})
+	}
+}
+
 // TestStateCache_GetDropsLossyEntry pins the egress side: an entry that
 // cannot come back unchanged is never served and is dropped, so it cannot
 // mask the full-load path. Put refuses such a state, so the entry is
