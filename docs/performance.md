@@ -138,7 +138,7 @@ CBOR-to-JSON transcoding (for browser/SSE delivery): 7.2µs/op for nested payloa
 
 | Optimization                       | Impact                                                   | Where                    |
 | ---------------------------------- | -------------------------------------------------------- | ------------------------ |
-| Decider hot-state cache (LRU)      | **7.4× faster Load** (2090→283 ns/op, 500-event streams) | `decider.WithStateCache` |
+| Decider hot-state cache (TinyLFU)  | **7.4× faster Load** (2090→283 ns/op, 500-event streams) | `decider.WithStateCache` |
 | Listing sorted-index cache         | **25× faster listing**                                   | `listing` package        |
 | Projection event-type caching      | −10.5M allocs, −12% time                                 | `projectionhost`         |
 | Event lazy metadata map            | −1 alloc per event                                       | `event.New()`            |
