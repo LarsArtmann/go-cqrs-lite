@@ -78,12 +78,18 @@ func WithLoadCoalescing[State any](enabled bool) RepositoryOption[State] {
 // state. On a cache hit, Load fetches only events since the cached version
 // instead of replaying the full history — O(new events) instead of O(total).
 //
-// The cache is process-local, LRU-bounded, and best-effort: misses and
+// The cache is process-local, capacity-bounded, and best-effort: misses and
 // staleness fall back to the normal load path. Execute updates the cache
 // after every successful write, so it stays fresh for the current process.
 //
 //	repo, _ := decider.NewRepository(store, bus, d,
 //	    decider.WithStateCache[MyState](decider.NewStateCache[MyState](256)))
+//
+// The default cache from [NewStateCache] stores and hands out CBOR clones
+// of the state, so it caches a state only when that clone is
+// indistinguishable from it. A state holding a time.Time never is: it is
+// not cached and every Load replays the stream. Keep a moment in
+// [event.Instant] or in unix nanoseconds.
 //
 // Profile before enabling: for small streams the fold cost may be
 // negligible, and the cache adds map+mutex overhead on every Load/Execute.

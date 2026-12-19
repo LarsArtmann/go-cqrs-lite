@@ -83,6 +83,13 @@
 // load path. Profile before enabling; for small streams the fold cost may
 // be negligible.
 //
+// The cache stores and hands out CBOR clones of the state and keeps a state
+// only when its clone is indistinguishable from it. A state that holds a
+// time.Time never is (the codec cuts its fraction and replaces its zone), so
+// it is never cached and every Load replays the stream. Keep a moment in
+// event.Instant or in unix nanoseconds; NewStateCache lists the other shapes
+// that fail.
+//
 // # Read-Pressure Snapshot Strategy
 //
 // Combine WithSnapshotStrategy with snapshot.NewReadPressure to snapshot

@@ -67,7 +67,7 @@ state, ver, _ := repo.LoadAtVersionRef(ctx, ref, 3)
 | `WithSnapshotStore(s)`                | Enables snapshot-based loading (skip full replay).                        |
 | `WithSnapshotStrategy(s)`             | When to create snapshots: `EveryNEvents(n)`, `NewReadPressure(n)`.        |
 | `WithCodec(c)`                        | Codec for snapshot serialization (default: CBOR).                         |
-| `WithStateCache(c)`                   | LRU-bounded cache for incremental loads (7.4x faster for hot aggregates). |
+| `WithStateCache(c)`                   | Capacity-bounded cache for incremental loads (7.4x faster for hot aggregates). Caches only a state whose CBOR clone is indistinguishable from it, so a state holding a `time.Time` is never cached. |
 | `WithLoadCoalescing[State](v4/false)` | Disable singleflight load coalescing.                                     |
 
 ### TypedDecider[State, Cmd]
@@ -88,7 +88,7 @@ err := repo.ExecuteCommandRef(ctx, id.NewStreamRef("Counter", aggID), IncrementC
 
 - **Pure functions**: `DecideFunc` and `Apply` have no side effects. State transitions are deterministic and testable.
 - **Singleflight load coalescing**: Concurrent loads for the same aggregate coalesce into one `store.Load` query. Events are immutable, so sharing is safe. Disable via `WithLoadCoalescing(false)`.
-- **Hot-state cache**: `NewStateCache[State](v4/256)` enables incremental loads. On cache hit: `LoadFromVersion(cachedVer)` + fold delta. On miss: full replay + cache populate.
+- **Hot-state cache**: `NewStateCache[State](256)` enables incremental loads. On cache hit: `LoadFromVersion(cachedVer)` + fold delta. On miss: full replay + cache populate. The cache hands out CBOR clones of the state and keeps a state only when its clone is indistinguishable from it: a state holding a `time.Time` is never cached (every Load replays the stream), so keep a moment in `event.Instant` or in unix nanoseconds.
 - **Snapshot strategies**: `EveryNEvents(n)` snapshots every N events. `NewReadPressure(loads)` snapshots after N loads + next write. Combine both with `WithInnerStrategy`.
 - **Version-based optimistic concurrency**: The repository stamps each new event with the expected version, preventing concurrent writes from corrupting state.
 
