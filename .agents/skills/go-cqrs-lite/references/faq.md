@@ -79,6 +79,10 @@ evt, _ := event.New("room.item_completed", streamID, "Room", ver+1,
 
 or use the ADR-0056 `Instant` payload type (bare int64 UnixNano, exact in both codecs), or carry a ±256 ns-per-hop tolerance in exact comparisons. Pinned by `systemtest/time_fidelity_test.go`; upstream default-flip proposal: LarsArtmann/go-codec#4.
 
+### "Why does my state cache never hit when my State holds a `time.Time`?"
+
+`decider.NewStateCache` isolates its entries through a CBOR round trip: the clone is what `Get` hands out and what `Put` stores. That round trip changes a `time.Time` (the float64 epoch encoding of the entry above, and the zone, which comes back as the machine's local one), so since #209 the cache compares the clone with the original and declines any state it cannot reproduce unchanged. The data is right: every `Load` replays the stream, exactly as without the cache, and the cache simply never hits. Keep the moment in `event.Instant` or in unix nanoseconds and the state is cached again. The same refusal applies to `any` fields (an `int` comes back an `int64`), unexported fields (they come back zero) and NaN.
+
 ### "My decider Repository won't load — type parameter error"
 
 **Cause:** Go infers the type parameter from the `Decider[State]` argument, so you rarely need to specify it explicitly.
