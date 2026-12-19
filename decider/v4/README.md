@@ -62,13 +62,13 @@ state, ver, _ := repo.LoadAtVersionRef(ctx, ref, 3)
 
 ### Options
 
-| Option                                | Description                                                                                                                                                                                         |
-| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `WithSnapshotStore(s)`                | Enables snapshot-based loading (skip full replay).                                                                                                                                                  |
-| `WithSnapshotStrategy(s)`             | When to create snapshots: `EveryNEvents(n)`, `NewReadPressure(n)`.                                                                                                                                  |
-| `WithCodec(c)`                        | Codec for snapshot serialization (default: CBOR).                                                                                                                                                   |
-| `WithStateCache(c)`                   | Capacity-bounded cache for incremental loads (7.4x faster for hot aggregates). Caches only a state whose CBOR clone is indistinguishable from it, so a state holding a `time.Time` is never cached. |
-| `WithLoadCoalescing[State](v4/false)` | Disable singleflight load coalescing.                                                                                                                                                               |
+| Option                                | Description                                                                                                                                                                                                                                  |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `WithSnapshotStore(s)`                | Enables snapshot-based loading (skip full replay).                                                                                                                                                                                           |
+| `WithSnapshotStrategy(s)`             | When to create snapshots: `EveryNEvents(n)`, `NewReadPressure(n)`.                                                                                                                                                                           |
+| `WithCodec(c)`                        | Codec for snapshot serialization (default: CBOR).                                                                                                                                                                                            |
+| `WithStateCache(c)`                   | Capacity-bounded cache for incremental loads (7.4x faster for hot aggregates, measured before #209's clone comparison). Caches only a state whose CBOR clone is indistinguishable from it, so a state holding a `time.Time` is never cached. |
+| `WithLoadCoalescing[State](v4/false)` | Disable singleflight load coalescing.                                                                                                                                                                                                        |
 
 ### TypedDecider[State, Cmd]
 

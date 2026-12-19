@@ -78,7 +78,9 @@
 //	repo, _ := decider.NewRepository(store, bus, d,
 //	    decider.WithStateCache[MyState](cache))
 //
-// Benchmark: 7.4x faster Load (2090→283 ns/op) with 500-event history.
+// Benchmark: 7.4x faster Load (2090→283 ns/op) with 500-event history,
+// measured before #209 added the clone comparison (about 0.15 µs per hit on
+// a host under load).
 // The cache is process-local and best-effort — misses fall back to the normal
 // load path. Profile before enabling; for small streams the fold cost may
 // be negligible.
