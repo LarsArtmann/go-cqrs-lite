@@ -145,10 +145,8 @@ func (c *otterCache[State]) Get(ref id.StreamRef) (State, event.Version, bool) {
 //
 // The codec is not an identity transform, so the clone is returned only when
 // it is indistinguishable from the original ([reflect.DeepEqual]);
-// otherwise [errCacheCloneLossy] says the state cannot be cached. Get and
-// Put both decline on it, so the journal stays the only source of truth
-// (#209). State travels by pointer on both sides, so the comparison adds
-// no allocation.
+// otherwise [errCacheCloneLossy] says the state cannot be cached (#209). Get
+// and Put both decline on it, so the journal stays the only source of truth.
 func cloneState[State any](state *State) (*State, error) {
 	out, err := cborRoundTrip(state)
 	if err != nil {
