@@ -1,6 +1,8 @@
 package decider
 
 import (
+	"reflect"
+
 	"github.com/maypok86/otter/v2"
 
 	"github.com/larsartmann/go-codec"
@@ -12,6 +14,13 @@ import (
 
 // DefaultStateCacheCapacity is used when capacity <= 0.
 const DefaultStateCacheCapacity = 128
+
+// errCacheCloneLossy reports a state that does not come back from the clone
+// round trip unchanged. The cache treats it as "not cached".
+var errCacheCloneLossy error = errorfamily.NewInfrastructure(
+	"decider.cache_clone_lossy",
+	"state does not survive the clone round trip unchanged",
+)
 
 // StateCache caches folded stream state in memory to avoid replaying the
 // full event history on every load.
@@ -33,6 +42,12 @@ const DefaultStateCacheCapacity = 128
 // handed over (the full-load path returns its own state object), so the
 // cache must own a private copy (audit finding 2026-11-09 — the B1 fix
 // covered only egress).
+//
+// The default cache caches a State only when it is indistinguishable from
+// its own CBOR round trip (reflect.DeepEqual), because the clone is what
+// Get hands out and what Put stores. Any other state is never cached and
+// every Load replays the stream, exactly as without the cache;
+// [NewStateCache] lists what fails.
 type StateCache[State any] interface {
 	// Get retrieves the cached state and version for the given stream.
 	// Returns ok=false if the stream is not in the cache. Implementations
@@ -40,7 +55,9 @@ type StateCache[State any] interface {
 	// pointer/slice/map-shaped State values.
 	Get(ref id.StreamRef) (state State, version event.Version, ok bool)
 
-	// Put stores the state and version for the given stream.
+	// Put stores the state and version for the given stream. An
+	// implementation may decline and store nothing: the default cache
+	// declines a state whose clone would differ from it.
 	Put(ref id.StreamRef, state State, version event.Version)
 
 	// Invalidate removes the stream from the cache.
@@ -64,6 +81,23 @@ type otterCache[State any] struct {
 //
 // The cache uses TinyLFU admission policy: entries are admitted based on
 // access frequency, providing better hit rates than simple LRU eviction.
+//
+// The cache isolates its entries through a CBOR round trip: the clone is
+// what Get hands out and what Put stores. The codec is not an identity
+// transform, so a State is cached only when that round trip returns it
+// unchanged ([reflect.DeepEqual]); a clone that differs would make a cached
+// state and a freshly folded one two different facts (#209). A State that
+// fails is never cached, and every Load replays the stream as if the cache
+// were not there:
+//
+//   - a time.Time, the common case: its fraction is cut to what a float64
+//     of epoch seconds holds (about 240 ns of resolution in 2026) and its
+//     zone is replaced by the machine's local one. Keep a moment in
+//     [event.Instant] or in unix nanoseconds.
+//   - an any field: it comes back with its dynamic type widened (an int as
+//     an int64, a struct as a map).
+//   - an unexported field: the codec never sees it, it comes back zero.
+//   - a NaN: it never compares equal to itself.
 func NewStateCache[State any](capacity int) StateCache[State] {
 	if capacity <= 0 {
 		capacity = DefaultStateCacheCapacity
@@ -89,9 +123,9 @@ func (c *otterCache[State]) Get(ref id.StreamRef) (State, event.Version, bool) {
 	// Clone BEFORE returning: callers (and concurrent incremental loads
 	// folding new events onto the returned state) must never mutate the
 	// shared cached instance. A state that cannot round-trip the clone codec
-	// is treated as a miss — the full-load path stays correct, and the
-	// uncloneable entry is dropped so it cannot mask the fallback forever.
-	cloned, err := cloneState(entry.state)
+	// unchanged is treated as a miss — the full-load path stays correct, and
+	// the entry is dropped so it cannot mask the fallback forever.
+	cloned, err := cloneState(&entry.state)
 	if err != nil {
 		c.cache.Invalidate(ref.String())
 
@@ -100,29 +134,47 @@ func (c *otterCache[State]) Get(ref id.StreamRef) (State, event.Version, bool) {
 		return zero, 0, false
 	}
 
-	return cloned, entry.version, true
+	return *cloned, entry.version, true
 }
 
 // cloneState deep-clones a cached state via a codec round-trip (the kv.Cache
 // isolation pattern). CBOR matches the repository-wide default codec.
-func cloneState[State any](state State) (State, error) {
+//
+// The codec is not an identity transform, so the clone is returned only when
+// it is indistinguishable from the original ([reflect.DeepEqual]);
+// otherwise [errCacheCloneLossy] says the state cannot be cached. Get and
+// Put both decline on it, so the journal stays the only source of truth
+// (#209). Both sides travel as pointers: the comparison then allocates
+// nothing.
+func cloneState[State any](state *State) (*State, error) {
+	out, err := cborRoundTrip(state)
+	if err != nil {
+		return nil, err
+	}
+
+	if !reflect.DeepEqual(state, out) {
+		return nil, errCacheCloneLossy
+	}
+
+	return out, nil
+}
+
+// cborRoundTrip encodes state with the canonical CBOR codec and decodes the
+// bytes into a fresh State.
+func cborRoundTrip[State any](state *State) (*State, error) {
 	data, err := (codec.CBORCodec{}).Encode(state)
 	if err != nil {
-		var zero State
-
-		return zero, errorfamily.WrapInfrastructure(
+		return nil, errorfamily.WrapInfrastructure(
 			err,
 			"decider.cache_clone_encode",
 			"encode cached state for clone",
 		)
 	}
 
-	var out State
+	out := new(State)
 
-	if err := (codec.CBORCodec{}).Decode(data, &out); err != nil {
-		var zero State
-
-		return zero, errorfamily.WrapInfrastructure(
+	if err := (codec.CBORCodec{}).Decode(data, out); err != nil {
+		return nil, errorfamily.WrapInfrastructure(
 			err,
 			"decider.cache_clone_decode",
 			"decode cloned cached state",
@@ -136,15 +188,15 @@ func (c *otterCache[State]) Put(ref id.StreamRef, state State, version event.Ver
 	// Put is the intake mirror of Get's clone: callers keep a reference to
 	// the state they hand over (LoadRef returns the very instance it Put),
 	// so storing it by value would alias caller mutations into the cache.
-	// A state that cannot round-trip the clone codec is NOT cached (the
-	// full-load path stays the source of truth; Get's uncloneable-miss
-	// handling stays symmetric).
-	private, err := cloneState(state)
+	// A state that cannot round-trip the clone codec, or comes back changed
+	// by it, is NOT cached (the full-load path stays the source of truth;
+	// Get's uncloneable-miss handling stays symmetric).
+	private, err := cloneState(&state)
 	if err != nil {
 		return
 	}
 
-	c.cache.Set(ref.String(), &cacheEntry[State]{state: private, version: version})
+	c.cache.Set(ref.String(), &cacheEntry[State]{state: *private, version: version})
 }
 
 func (c *otterCache[State]) Invalidate(ref id.StreamRef) {
