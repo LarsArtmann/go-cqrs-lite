@@ -299,7 +299,7 @@ closes two struck rows. The `ceNN` and `catdiagNN` ids are the harvest keys.
 | 34 | ce18 (M24): GFL 2.0 tracking and the `WithCurator` compatibility test, gated on GFL Q3.                                                                                                                                                                    | Medium | M      | Feature       |
 | 35 | ROADMAP idea: cqrs-gen derives the `Emits` wiring from the `//cqrs:` marker (ADR-0168 scope), parked until a second consumer declares emissions by hand.                                                                                                   | Low    | M      | Feature       |
 | 36 | ROADMAP idea: the D2 exporter draws emits edges now that they are recorded, ahead of the full causal graph.                                                                                                                                                | Low    | M      | Feature       |
-| 37 | ROADMAP idea: the docserver message page lists triggers; the EventCatalog export has them, the first-party docserver does not. <!-- fresh:skip: routed to ROADMAP "Docserver shows triggers" 2026-12-10 -->                                                                                                                             | Low    | S      | Feature       |
+| 37 | ROADMAP idea: the docserver message page lists triggers; the EventCatalog export has them, the first-party docserver does not. <!-- fresh:skip: routed to ROADMAP "Docserver shows triggers" 2026-12-10 -->                                                | Low    | S      | Feature       |
 | 38 | T01.5 (foreign, noticed only): `commandlifecycle/projections` go.sum untidy in `TestEveryModuleGoSumIsTidy`; Pebble and conformance timeouts under load. Owned by the pin-sweep session. <!-- fresh:skip: foreign red, owned by the existing T01.5 row --> | Medium | S      | Bug           |
 | 39 | ce10 and ce11: close both struck rows once the hub rows are ticked by the hub owner (the receipts are on the hub origin).                                                                                                                                  | Low    | XS     | Documentation |
 
@@ -373,39 +373,39 @@ three bullets in "Raw Ideas" after catdiag24, and the catdiag04 row was
 rewritten. Each premise was checked against the tree on 2026-12-10 unless the
 row says it was not.
 
-| Source (§f item) | Disposition | Destination / reason |
-| --- | --- | --- |
-| 1 (ce22) | new row | TODO_LIST ce22. Premise re-checked 2026-12-10: the fixture flow (`catalog/v4/cmd/ec-fixture/fixture_flow.go`) has no channel step; both catalog docs now say "unit-tested only". |
-| 2 (ce23) | new row | TODO_LIST ce23; names the rules file (`catalog/v4/validate_flows.go`). Premise re-checked 2026-12-10: the rules exist. The mesh-demo tests and the architecture fixture were not run. |
-| 3 (ce24) | new row | TODO_LIST ce24. Premise re-checked 2026-12-10: the advisory rule `causal.undeclared_command` exists (`system/v4/causal_gate.go`). The fleet suites were not run. |
-| 4 (ce25) | new row | TODO_LIST ce25; waits on question 2 of section g. |
-| 5 (ce30) | new row | TODO_LIST ce30; reworded to say what the ADR must record. Premise re-checked 2026-12-10: ADR-0171 names the registration-time check only. |
-| 6 (ce36) | new row | TODO_LIST ce36; written against the current state (see "What changed" below): a fold into one commit now needs a force push. |
-| 7 (ce39) | new row | TODO_LIST ce39. The five tests were not re-run. |
-| 8 (ce41) | new row | TODO_LIST ce41; corrected against the scripts: they strip local `replace` lines at cut time. This work added one (`systemscenario/v4/go.mod`); the three in `systemcatalog/v4/go.mod` predate it. |
-| 9 (ce04) | existing row | TODO_LIST ce04, blocked until the tag wave of ce41. |
-| 10 (ce26) | new row | TODO_LIST ce26. Premise re-checked 2026-12-10: `declaredEmitsByCommand` skips an empty `Emits`. |
-| 11 (ce29) | new row | TODO_LIST ce29. Premise re-checked 2026-12-10: one lumped CHANGELOG row, no FEATURES row, no term in `docs/DOMAIN_LANGUAGE.md`. |
-| 12 (ce28) | new row | TODO_LIST ce28; path corrected to `systemscenario/v4/README.md` (the file exists and has no causal section). |
-| 13 (ce31) | new row | TODO_LIST ce31. Premise re-checked 2026-12-10: the gate returns early on an empty event universe (`system/v4/causal_gate.go`). |
-| 14 (ce40) | new row | TODO_LIST ce40. The export directory exists; the block was still not read. |
-| 15 (ce27) | new row | TODO_LIST ce27; corrected against the package: it has no expected-failure helper for a `t.Fatalf` assert, so the row asks for an exported violations function. |
-| 16 (ce32) | new row | TODO_LIST ce32. |
-| 17 (ce34) | new row | TODO_LIST ce34. |
-| 18 (ce42) | new row | TODO_LIST ce42. |
-| 19 (catdiag01) | existing row | TODO_LIST catdiag01 (M12). |
-| 20 (catdiag02, catdiag03) | existing row | TODO_LIST catdiag02 and catdiag03 (M13). |
-| 21 (ce43) | new row | TODO_LIST ce43. |
-| 22 (ce37) | new row | TODO_LIST ce37, repo tag graph-features-language; points at ce12 instead of repeating the rule text. Premise re-checked 2026-12-10: the GFL `TODO_LIST.md` carries the P1 note and the owner agenda has no pointer row. |
-| 23 (ce38) | new row | TODO_LIST ce38, repo tag eventcatalog-hub. Premise re-checked 2026-12-10: `check-architecture-changes.sh` has no `x-responses` class. |
-| 24 (ce35) | new row | TODO_LIST ce35. Premise re-checked 2026-12-10: `Condition` exists in the frontmatter type and nothing fills it. |
-| 25 (ce33) | new row | TODO_LIST ce33. Premise re-checked 2026-12-10: `system/v4/constructor.go` has 347 lines. |
-| 26 (ce45) | new row | TODO_LIST ce45; names the file of the precedent (`system/v4/coeffect_gate.go`). |
-| 27 (ce21) | existing row | TODO_LIST ce21. |
-| 28 to 34 | existing rows | TODO_LIST ce09, ce19, ce20, ce16, ce17, ce13, ce14, ce15 and ce18; unchanged, they wait on D49 or on a hub source. |
-| 35 to 37 | new row | ROADMAP "Raw Ideas", three bullets. Item 37 has no id and every one of its tokens is generic, so an inline note on that row states the routing. |
-| 38 | declined | Foreign red, owned by the existing T01.5 row (the item carries its skip note). |
-| 39 | existing rows | TODO_LIST ce10 and ce11, struck; they close once the hub owner ticks the hub rows. |
+| Source (§f item)          | Disposition   | Destination / reason                                                                                                                                                                                                    |
+| ------------------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 (ce22)                  | new row       | TODO_LIST ce22. Premise re-checked 2026-12-10: the fixture flow (`catalog/v4/cmd/ec-fixture/fixture_flow.go`) has no channel step; both catalog docs now say "unit-tested only".                                        |
+| 2 (ce23)                  | new row       | TODO_LIST ce23; names the rules file (`catalog/v4/validate_flows.go`). Premise re-checked 2026-12-10: the rules exist. The mesh-demo tests and the architecture fixture were not run.                                   |
+| 3 (ce24)                  | new row       | TODO_LIST ce24. Premise re-checked 2026-12-10: the advisory rule `causal.undeclared_command` exists (`system/v4/causal_gate.go`). The fleet suites were not run.                                                        |
+| 4 (ce25)                  | new row       | TODO_LIST ce25; waits on question 2 of section g.                                                                                                                                                                       |
+| 5 (ce30)                  | new row       | TODO_LIST ce30; reworded to say what the ADR must record. Premise re-checked 2026-12-10: ADR-0171 names the registration-time check only.                                                                               |
+| 6 (ce36)                  | new row       | TODO_LIST ce36; written against the current state (see "What changed" below): a fold into one commit now needs a force push.                                                                                            |
+| 7 (ce39)                  | new row       | TODO_LIST ce39. The five tests were not re-run.                                                                                                                                                                         |
+| 8 (ce41)                  | new row       | TODO_LIST ce41; corrected against the scripts: they strip local `replace` lines at cut time. This work added one (`systemscenario/v4/go.mod`); the three in `systemcatalog/v4/go.mod` predate it.                       |
+| 9 (ce04)                  | existing row  | TODO_LIST ce04, blocked until the tag wave of ce41.                                                                                                                                                                     |
+| 10 (ce26)                 | new row       | TODO_LIST ce26. Premise re-checked 2026-12-10: `declaredEmitsByCommand` skips an empty `Emits`.                                                                                                                         |
+| 11 (ce29)                 | new row       | TODO_LIST ce29. Premise re-checked 2026-12-10: one lumped CHANGELOG row, no FEATURES row, no term in `docs/DOMAIN_LANGUAGE.md`.                                                                                         |
+| 12 (ce28)                 | new row       | TODO_LIST ce28; path corrected to `systemscenario/v4/README.md` (the file exists and has no causal section).                                                                                                            |
+| 13 (ce31)                 | new row       | TODO_LIST ce31. Premise re-checked 2026-12-10: the gate returns early on an empty event universe (`system/v4/causal_gate.go`).                                                                                          |
+| 14 (ce40)                 | new row       | TODO_LIST ce40. The export directory exists; the block was still not read.                                                                                                                                              |
+| 15 (ce27)                 | new row       | TODO_LIST ce27; corrected against the package: it has no expected-failure helper for a `t.Fatalf` assert, so the row asks for an exported violations function.                                                          |
+| 16 (ce32)                 | new row       | TODO_LIST ce32.                                                                                                                                                                                                         |
+| 17 (ce34)                 | new row       | TODO_LIST ce34.                                                                                                                                                                                                         |
+| 18 (ce42)                 | new row       | TODO_LIST ce42.                                                                                                                                                                                                         |
+| 19 (catdiag01)            | existing row  | TODO_LIST catdiag01 (M12).                                                                                                                                                                                              |
+| 20 (catdiag02, catdiag03) | existing row  | TODO_LIST catdiag02 and catdiag03 (M13).                                                                                                                                                                                |
+| 21 (ce43)                 | new row       | TODO_LIST ce43.                                                                                                                                                                                                         |
+| 22 (ce37)                 | new row       | TODO_LIST ce37, repo tag graph-features-language; points at ce12 instead of repeating the rule text. Premise re-checked 2026-12-10: the GFL `TODO_LIST.md` carries the P1 note and the owner agenda has no pointer row. |
+| 23 (ce38)                 | new row       | TODO_LIST ce38, repo tag eventcatalog-hub. Premise re-checked 2026-12-10: `check-architecture-changes.sh` has no `x-responses` class.                                                                                   |
+| 24 (ce35)                 | new row       | TODO_LIST ce35. Premise re-checked 2026-12-10: `Condition` exists in the frontmatter type and nothing fills it.                                                                                                         |
+| 25 (ce33)                 | new row       | TODO_LIST ce33. Premise re-checked 2026-12-10: `system/v4/constructor.go` has 347 lines.                                                                                                                                |
+| 26 (ce45)                 | new row       | TODO_LIST ce45; names the file of the precedent (`system/v4/coeffect_gate.go`).                                                                                                                                         |
+| 27 (ce21)                 | existing row  | TODO_LIST ce21.                                                                                                                                                                                                         |
+| 28 to 34                  | existing rows | TODO_LIST ce09, ce19, ce20, ce16, ce17, ce13, ce14, ce15 and ce18; unchanged, they wait on D49 or on a hub source.                                                                                                      |
+| 35 to 37                  | new row       | ROADMAP "Raw Ideas", three bullets. Item 37 has no id and every one of its tokens is generic, so an inline note on that row states the routing.                                                                         |
+| 38                        | declined      | Foreign red, owned by the existing T01.5 row (the item carries its skip note).                                                                                                                                          |
+| 39                        | existing rows | TODO_LIST ce10 and ce11, struck; they close once the hub owner ticks the hub rows.                                                                                                                                      |
 
 ### Corrections made while harvesting
 

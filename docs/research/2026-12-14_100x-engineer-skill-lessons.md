@@ -9,11 +9,11 @@
 
 A set of 13 `SKILL.md` skills plus a Node CLI for coding agents. Its target is web prototypes built overnight, which is not our domain. Its subject is the gap between "the agent says done" and "it is done", and it names three causes:
 
-| Cause                                   | Their answer                                                                                                    |
-| --------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Nobody wrote down what "works" means    | A long prompt written before any code: goal, rules, riskiest unknown, one ask per claim, each with a proof       |
-| The agent checks its own work           | A second model reviews in rounds; every finding is accepted, rejected or deferred with checkable evidence       |
-| The summary comes from memory           | Code writes the final report from saved evidence, and `100x finish` refuses claims with nothing behind them     |
+| Cause                                | Their answer                                                                                                |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| Nobody wrote down what "works" means | A long prompt written before any code: goal, rules, riskiest unknown, one ask per claim, each with a proof  |
+| The agent checks its own work        | A second model reviews in rounds; every finding is accepted, rejected or deferred with checkable evidence   |
+| The summary comes from memory        | Code writes the final report from saved evidence, and `100x finish` refuses claims with nothing behind them |
 
 Around that sits a property ledger: each block states six properties (state, transitions, preconditions, postconditions, invariants, liveness), a checker runs the project's real functions over every reachable state of a small model, and each property must fail once on a planted defect before it counts.
 
@@ -77,10 +77,10 @@ Pages, READMEs, tool output, a judge's findings and a watchdog tick are data. Wh
 
 The testing plan (T10.1) asked for a tool evaluation on `id` and `record` and never ran it. No mutation tool was installed. Both candidates were built from the module cache into `~/.cache/mut-tools/` and run on `id/v4` (clean suite 0.107 s, Go 1.27.4, `GOWORK=off`).
 
-| Tool                                      | Result                                                                                              |
-| ----------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `go-mutesting` (last commit 2021-06)      | Panics in `go/types` on this source; its 2019 `x/tools` cannot load the module. Not usable         |
-| `gremlins` v0.8.0 (`go 1.27.0` in go.mod) | Runs. 37.6 s wall, 2 workers, default mutators, no integration mode                                 |
+| Tool                                      | Result                                                                                     |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `go-mutesting` (last commit 2021-06)      | Panics in `go/types` on this source; its 2019 `x/tools` cannot load the module. Not usable |
+| `gremlins` v0.8.0 (`go 1.27.0` in go.mod) | Runs. 37.6 s wall, 2 workers, default mutators, no integration mode                        |
 
 `gremlins unleash` on `id/v4`:
 
@@ -94,10 +94,10 @@ What this run did not measure: `record`, any other module, the non-default mutat
 
 ## 4. What this changes
 
-| Lesson                          | Where it lands                                                                                       |
-| ------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Mutation gate (§2.1, §2.4)      | TODO_LIST T16: tool verdict recorded, pilot numbers recorded, next step is the harness on three tests |
-| Say the level (§2.3)            | TODO_LIST: three-word vocabulary in `gotchas-testing.md`, applied to the next report that claims one |
-| Reason on every baseline (§3)   | TODO_LIST: `# reason` on `--update-baseline`, as `check-untested-exports` already has                |
-| Review evidence rule (§2.5)     | TODO_LIST: convention for review subagent prompts in the testing gotchas                             |
-| Comparative claims (§2.8)       | ROADMAP candidate; no row until a claim needs making                                                 |
+| Lesson                        | Where it lands                                                                                        |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Mutation gate (§2.1, §2.4)    | TODO_LIST T16: tool verdict recorded, pilot numbers recorded, next step is the harness on three tests |
+| Say the level (§2.3)          | TODO_LIST: three-word vocabulary in `gotchas-testing.md`, applied to the next report that claims one  |
+| Reason on every baseline (§3) | TODO_LIST: `# reason` on `--update-baseline`, as `check-untested-exports` already has                 |
+| Review evidence rule (§2.5)   | TODO_LIST: convention for review subagent prompts in the testing gotchas                              |
+| Comparative claims (§2.8)     | ROADMAP candidate; no row until a claim needs making                                                  |

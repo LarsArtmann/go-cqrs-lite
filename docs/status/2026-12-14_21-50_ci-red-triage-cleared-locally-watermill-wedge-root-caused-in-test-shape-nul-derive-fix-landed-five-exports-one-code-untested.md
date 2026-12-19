@@ -11,19 +11,19 @@
 
 ## Scope line
 
-| Check                                                     | Result                                                                                                      |
-| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `git status --short`                                      | clean, `origin/master...HEAD` = 0 / 0 (`d561be36e`, pushed by the daemon)                                   |
-| CI on `d561be36e` (13:31Z run)                            | FAILURE, 3 jobs: "Verify (fast pre-merge gate)", "Nix Flake Check", "Module metaengine/v4" (logs NOT read)  |
-| Gates Rollup on `d561be36e`                               | failure (aggregates the red CI)                                                                             |
-| Autoretry on `d561be36e`                                  | success x2, skipped x1                                                                                      |
-| `nix run .#check-file-size`                               | green (59 baselined, no new offenders)                                                                      |
-| `nix run .#check-duplication`                             | green (0 new groups, baseline 194)                                                                          |
-| `nix run .#check-untested-exports`                        | RED, 5 rows (section c)                                                                                     |
-| `nix run .#check-error-taxonomy-tests`                    | RED, 1 row: `metaengine.unknown_engine`                                                                     |
-| watermill/v4 build, vet, test, `#lint-scope`              | green after the rewrite of the racing tests                                                                 |
-| id/v4, core/v5 tests, `TestMirrorLockstep`                 | green after the NUL fix (run by me)                                                                         |
-| Full `nix run .#lint`, `#check-coverage`, `#verify-fast`   | NOT run in this session after the shadow feature landed                                                     |
+| Check                                                    | Result                                                                                                     |
+| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `git status --short`                                     | clean, `origin/master...HEAD` = 0 / 0 (`d561be36e`, pushed by the daemon)                                  |
+| CI on `d561be36e` (13:31Z run)                           | FAILURE, 3 jobs: "Verify (fast pre-merge gate)", "Nix Flake Check", "Module metaengine/v4" (logs NOT read) |
+| Gates Rollup on `d561be36e`                              | failure (aggregates the red CI)                                                                            |
+| Autoretry on `d561be36e`                                 | success x2, skipped x1                                                                                     |
+| `nix run .#check-file-size`                              | green (59 baselined, no new offenders)                                                                     |
+| `nix run .#check-duplication`                            | green (0 new groups, baseline 194)                                                                         |
+| `nix run .#check-untested-exports`                       | RED, 5 rows (section c)                                                                                    |
+| `nix run .#check-error-taxonomy-tests`                   | RED, 1 row: `metaengine.unknown_engine`                                                                    |
+| watermill/v4 build, vet, test, `#lint-scope`             | green after the rewrite of the racing tests                                                                |
+| id/v4, core/v5 tests, `TestMirrorLockstep`               | green after the NUL fix (run by me)                                                                        |
+| Full `nix run .#lint`, `#check-coverage`, `#verify-fast` | NOT run in this session after the shadow feature landed                                                    |
 
 ## a) Fully done
 

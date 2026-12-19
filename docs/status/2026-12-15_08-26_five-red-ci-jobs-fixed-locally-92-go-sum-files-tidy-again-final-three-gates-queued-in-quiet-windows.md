@@ -6,17 +6,17 @@
 
 ## Scope line
 
-| Check                                         | Result                                                                                                   |
-| --------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `git status --short`, `origin/master...HEAD`  | clean; 0 / 0 on `3b7ab2005`                                                                              |
-| load average at 08:26                         | 86 / 85 / 97 (32 cores)                                                                                  |
-| CI on `0f1a6c35f` (pushed 05:38Z)             | 5 failed jobs: Nix Flake Check, Verify (fast pre-merge gate), Shell Format Drift, Module go.mod/go.sum Tidy, Module cmd/api-stability/v4. Gates Rollup failure. Benchmarks success |
-| all 5, after my fixes, local re-check         | format check exit 0; shfmt `-d` exit 0; `cmd/cqrs-bench/v4` lint 0 issues; `check-modsums` 106 of 106 tidy; `TestEveryModuleGoSumIsTidy` ok |
-| CI on `3b7ab2005`                             | queued (CI, Dependabot Updates in progress); Autoretry success and skipped                                |
-| `verify-fast` at load 172 to 200 (earlier)    | exit 1, ONE failure: `cmd/cqrs-lint/v4` hit the 5 minute package limit on `TestMultiModuleBuildContext_*`            |
-| the same two tests standalone at load 200     | pass (package 879.6 s)                                                                                   |
-| `#check-coverage` at load 172 to 200          | exit 1, 4 rows that are tests not finishing under load (no baseline touched)                              |
-| quiet-window chain (lint, coverage, verify-fast, ceiling 45) | started 08:05 at load 89, still waiting for the window at 08:26 (logs `~/.cache/cqrs-ci-1214/i-*.log`) |
+| Check                                                        | Result                                                                                                                                                                             |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `git status --short`, `origin/master...HEAD`                 | clean; 0 / 0 on `3b7ab2005`                                                                                                                                                        |
+| load average at 08:26                                        | 86 / 85 / 97 (32 cores)                                                                                                                                                            |
+| CI on `0f1a6c35f` (pushed 05:38Z)                            | 5 failed jobs: Nix Flake Check, Verify (fast pre-merge gate), Shell Format Drift, Module go.mod/go.sum Tidy, Module cmd/api-stability/v4. Gates Rollup failure. Benchmarks success |
+| all 5, after my fixes, local re-check                        | format check exit 0; shfmt `-d` exit 0; `cmd/cqrs-bench/v4` lint 0 issues; `check-modsums` 106 of 106 tidy; `TestEveryModuleGoSumIsTidy` ok                                        |
+| CI on `3b7ab2005`                                            | queued (CI, Dependabot Updates in progress); Autoretry success and skipped                                                                                                         |
+| `verify-fast` at load 172 to 200 (earlier)                   | exit 1, ONE failure: `cmd/cqrs-lint/v4` hit the 5 minute package limit on `TestMultiModuleBuildContext_*`                                                                          |
+| the same two tests standalone at load 200                    | pass (package 879.6 s)                                                                                                                                                             |
+| `#check-coverage` at load 172 to 200                         | exit 1, 4 rows that are tests not finishing under load (no baseline touched)                                                                                                       |
+| quiet-window chain (lint, coverage, verify-fast, ceiling 45) | started 08:05 at load 89, still waiting for the window at 08:26 (logs `~/.cache/cqrs-ci-1214/i-*.log`)                                                                             |
 
 ## a) Fully done
 
@@ -51,7 +51,7 @@
 
 1. **Find and stop the go.sum re-writer.** A pre-commit hook refuses an untidy staged go.sum (`scripts/check-staged-modsums.sh`), but it passes a sum that is a superset. The check-modsums job catches it only after push. The hook should run the same tidy diff as the job, or AGENTS.md should name the writer once found.
 2. **Load guard on the gates**: wrap lint, coverage and verify in `quiet-window-run` by default in the flake apps (I had to do it by hand; the window never opened in 20 minutes at ceiling 45).
-2b. **`cmd/cqrs-lint/v4` needs more than 5 minutes under load**: its two multi-module tests build real packages. Either a per-package budget exception in `#verify-fast` or a lighter fixture.
+   2b. **`cmd/cqrs-lint/v4` needs more than 5 minutes under load**: its two multi-module tests build real packages. Either a per-package budget exception in `#verify-fast` or a lighter fixture.
 3. **Coverage gate should fail differently when tests failed during the measurement** (4 false regressions in one run).
 4. **`go-env.sh` should run the iroh LTO strip** (still not done).
 5. **Subagent defect lists need a verification pass** before they rot.

@@ -10,24 +10,24 @@
 
 ## Scope line
 
-| Check                                            | Result                                                                                                   |
-| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
-| `git status --short`                             | clean; `origin/master...HEAD` = 0 / 6                                                                     |
-| load average at 06:02 (1, 5, 15 min)             | 418 / 393 / 315 (32 cores)                                                                                |
-| shadow tests (domina, resumed)                   | 39 tests in 8 files; build, vet, shuffled test green for `metaengine/v4` and `projectionadapter` (verified by me) |
-| `#check-untested-exports`                        | green after my `--update` prune of 2 stale rows (1017 of 6732 frozen)                                     |
-| `#check-error-taxonomy-tests`                    | green (642 frozen)                                                                                        |
-| `#check-file-size`, `#check-duplication`         | green (59 baselined; 194 groups)                                                                          |
-| `#check-package-surface`                         | green after the re-pin of `metaengine/v4` to 186 production files                                         |
-| full `nix run .#lint` (load 60 to 100)           | findings in 2 modules only: `benchkit/v4` (dead code, 1 wsl), `irohengine/quic/v4` (LTO link flag, local) |
-| scoped lint after fixes                         | `metaengine/v4`, `projectionadapter`, `watermill`, `quic`: 0 issues. `benchkit`: 0 issues, exit 1 on a golangci-lint TIMEOUT (load) |
-| benchkit/v4 tests                                | green in 64 s once the Pebble tests got their time (earlier 3 failures were 90 s timeouts at load 60 to 180) |
-| `#check-coverage` (load 172 to 200)              | exit 1, every row load-caused (section d); quic drift GONE after the LTO strip                            |
-| CHANGELOG gates                                  | `check-changelog-symbols`: 101 citations honest. `check-changelog-coverage`: 0 unmentioned exports          |
-| docs freshness `--audit-all` for my reports      | 0 unharvested items after inline verdicts                                                                 |
-| `check-readme-links.sh`                          | 1097 targets, 0 broken                                                                                    |
-| `nix run .#verify-fast`                          | running at load 400 at 06:02, result not known (log: `~/.cache/cqrs-ci-1214/verify-fast.log`) |
-| CI on GitHub                                     | not re-checked in this window; the last run seen was `d561be36e`, 3 failed jobs                           |
+| Check                                       | Result                                                                                                                              |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `git status --short`                        | clean; `origin/master...HEAD` = 0 / 6                                                                                               |
+| load average at 06:02 (1, 5, 15 min)        | 418 / 393 / 315 (32 cores)                                                                                                          |
+| shadow tests (domina, resumed)              | 39 tests in 8 files; build, vet, shuffled test green for `metaengine/v4` and `projectionadapter` (verified by me)                   |
+| `#check-untested-exports`                   | green after my `--update` prune of 2 stale rows (1017 of 6732 frozen)                                                               |
+| `#check-error-taxonomy-tests`               | green (642 frozen)                                                                                                                  |
+| `#check-file-size`, `#check-duplication`    | green (59 baselined; 194 groups)                                                                                                    |
+| `#check-package-surface`                    | green after the re-pin of `metaengine/v4` to 186 production files                                                                   |
+| full `nix run .#lint` (load 60 to 100)      | findings in 2 modules only: `benchkit/v4` (dead code, 1 wsl), `irohengine/quic/v4` (LTO link flag, local)                           |
+| scoped lint after fixes                     | `metaengine/v4`, `projectionadapter`, `watermill`, `quic`: 0 issues. `benchkit`: 0 issues, exit 1 on a golangci-lint TIMEOUT (load) |
+| benchkit/v4 tests                           | green in 64 s once the Pebble tests got their time (earlier 3 failures were 90 s timeouts at load 60 to 180)                        |
+| `#check-coverage` (load 172 to 200)         | exit 1, every row load-caused (section d); quic drift GONE after the LTO strip                                                      |
+| CHANGELOG gates                             | `check-changelog-symbols`: 101 citations honest. `check-changelog-coverage`: 0 unmentioned exports                                  |
+| docs freshness `--audit-all` for my reports | 0 unharvested items after inline verdicts                                                                                           |
+| `check-readme-links.sh`                     | 1097 targets, 0 broken                                                                                                              |
+| `nix run .#verify-fast`                     | running at load 400 at 06:02, result not known (log: `~/.cache/cqrs-ci-1214/verify-fast.log`)                                       |
+| CI on GitHub                                | not re-checked in this window; the last run seen was `d561be36e`, 3 failed jobs                                                     |
 
 ## a) Fully done
 

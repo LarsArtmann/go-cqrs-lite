@@ -12,19 +12,19 @@
 **Verified in this session** (commands run by the manager unless a worker is
 named; every "green" below is a command output read back, not a memory):
 
-| Check                                                                                                                       | Result                                                                                                                  |
-| --------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `bash scripts/check-file-size.sh` (17:2x)                                                                                   | green: no new offender, no growth (59 baselined)                                                                        |
-| `nix run .#check-package-surface` (17:2x)                                                                                   | green: benchkit stays at 112 symbols and 47 production files                                                            |
-| `cd cmd/api-stability/v4 && GOWORK=off go run . --update` (18:3x)                                                            | `Updated ../../../docs/api_surface.txt (6704 exports)`; `git status` shows no change to the golden: no symbol appeared  |
-| `bash scripts/check-changelog-symbols.sh` (worker, after the four new rows)                                                 | green: 96 citations verified                                                                                             |
-| `go test ./cmd/cqrs-bench/v4/ -run 'Render\|Sweep\|Layout\|Compare' -count=1` (workspace mode, m04.7)                        | `ok ... 379.829s`                                                                                                        |
-| `golangci-lint run --timeout 25m --default=none -E exhaustruct_v5 ./...` in `~/projects/file-and-image-renamer/bench` (m02.1) | `0 issues.`: the consumer's exhaustiveness linter does not flag its five-field `benchkit.Result` literal                   |
-| `build/cqrs-bench run --backend memory --profile dev --trace build/trace.out` then `go tool trace -pprof=sched` (m12.5)       | trace header `go 1.26 trace`, 100,651 bytes; `-pprof=sched` exits 0 and writes a 4,094-byte gzip pprof                     |
-| Capture runs memory, sqlite, pebble, `--profile dev --repeat 3 --format json` (17:37 to 17:40)                              | all three `rc=0`; numbers in the table below; shape only (host load 29 to 60 on 32 CPUs)                                |
-| Repeat-10 benchstat runs, memory and sqlite (17:48)                                                                         | `rc=0`; CoV table below; shape only                                                                                     |
-| Host capability probe (`perf list`, `/proc/pressure/*`, `perf_event_paranoid`)                                               | saved in `build/host-capabilities.txt`; facts in section b (M08)                                                         |
-| Worker verification lines quoted in their reports                                                                          | each worker ran the `VERIFY` command of its brief and pasted the last line; I re-ran none of them myself                 |
+| Check                                                                                                                         | Result                                                                                                                 |
+| ----------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `bash scripts/check-file-size.sh` (17:2x)                                                                                     | green: no new offender, no growth (59 baselined)                                                                       |
+| `nix run .#check-package-surface` (17:2x)                                                                                     | green: benchkit stays at 112 symbols and 47 production files                                                           |
+| `cd cmd/api-stability/v4 && GOWORK=off go run . --update` (18:3x)                                                             | `Updated ../../../docs/api_surface.txt (6704 exports)`; `git status` shows no change to the golden: no symbol appeared |
+| `bash scripts/check-changelog-symbols.sh` (worker, after the four new rows)                                                   | green: 96 citations verified                                                                                           |
+| `go test ./cmd/cqrs-bench/v4/ -run 'Render\|Sweep\|Layout\|Compare' -count=1` (workspace mode, m04.7)                         | `ok ... 379.829s`                                                                                                      |
+| `golangci-lint run --timeout 25m --default=none -E exhaustruct_v5 ./...` in `~/projects/file-and-image-renamer/bench` (m02.1) | `0 issues.`: the consumer's exhaustiveness linter does not flag its five-field `benchkit.Result` literal               |
+| `build/cqrs-bench run --backend memory --profile dev --trace build/trace.out` then `go tool trace -pprof=sched` (m12.5)       | trace header `go 1.26 trace`, 100,651 bytes; `-pprof=sched` exits 0 and writes a 4,094-byte gzip pprof                 |
+| Capture runs memory, sqlite, pebble, `--profile dev --repeat 3 --format json` (17:37 to 17:40)                                | all three `rc=0`; numbers in the table below; shape only (host load 29 to 60 on 32 CPUs)                               |
+| Repeat-10 benchstat runs, memory and sqlite (17:48)                                                                           | `rc=0`; CoV table below; shape only                                                                                    |
+| Host capability probe (`perf list`, `/proc/pressure/*`, `perf_event_paranoid`)                                                | saved in `build/host-capabilities.txt`; facts in section b (M08)                                                       |
+| Worker verification lines quoted in their reports                                                                             | each worker ran the `VERIFY` command of its brief and pasted the last line; I re-ran none of them myself               |
 
 **NOT verified in this session** (so none of it is claimed):
 
@@ -41,35 +41,35 @@ named; every "green" below is a command output read back, not a memory):
 
 **53 of 150 micro tasks done** (30 at the 04:44 report, 23 in this session), 1 partially done, 4 in flight, the rest not started.
 
-| M-task | Micro tasks done | State                                                                                     |
-| ------ | ---------------- | ----------------------------------------------------------------------------------------- |
-| M01    | 5 of 5           | done (loaded host, 2026-12-09)                                                             |
-| M02    | 9 of 9           | done; m02.1 fleet check closed today by a live linter probe                                 |
-| M03    | 6 of 6           | done                                                                                       |
-| M04    | 7 of 8           | done except m04.8 (race runs)                                                              |
-| M05    | 5 of 5           | done                                                                                       |
-| M06    | 6 of 6           | done; the `io` verdict is reachable since `cpu_unix.go` fills the write counters           |
-| M07    | 1 of 4           | m07.1 shape only; capture doc, written threshold check and link are open                    |
-| M08    | 4 of 6           | m08.4 shape only and shares not measurable before the precision fix; m08.5, m08.6 open      |
-| M09    | 0 of 6           | not started; next free ADR number is 0172                                                  |
+| M-task | Micro tasks done | State                                                                                                  |
+| ------ | ---------------- | ------------------------------------------------------------------------------------------------------ |
+| M01    | 5 of 5           | done (loaded host, 2026-12-09)                                                                         |
+| M02    | 9 of 9           | done; m02.1 fleet check closed today by a live linter probe                                            |
+| M03    | 6 of 6           | done                                                                                                   |
+| M04    | 7 of 8           | done except m04.8 (race runs)                                                                          |
+| M05    | 5 of 5           | done                                                                                                   |
+| M06    | 6 of 6           | done; the `io` verdict is reachable since `cpu_unix.go` fills the write counters                       |
+| M07    | 1 of 4           | m07.1 shape only; capture doc, written threshold check and link are open                               |
+| M08    | 4 of 6           | m08.4 shape only and shares not measurable before the precision fix; m08.5, m08.6 open                 |
+| M09    | 0 of 6           | not started; next free ADR number is 0172                                                              |
 | M10    | 4 of 5           | FEATURES, CHANGELOG, benchkit README, api golden done; doc-check (m10.5) open; README polish in flight |
-| M11    | 0 of 5           | not started; feasibility checked today (`/proc/pressure/{cpu,memory,io}` have `full` lines) |
-| M12    | 5 of 5           | done                                                                                       |
-| M13    | 0 of 6           | m13.1 to m13.4 in flight (worker `sweep-saturation`)                                        |
-| M14    | 0 of 7           | not started                                                                                |
-| M15    | 0 of 6           | not started                                                                                |
-| M16    | 0 of 6           | not started                                                                                |
-| M17    | 0 of 6           | not started; blocked on a quiet window                                                     |
-| M18    | 0 of 7           | not started                                                                                |
-| M19    | 0 of 6           | gated on owner answer D50 a                                                                |
-| M20    | 0 of 7           | not started                                                                                |
-| M21    | 0 of 4           | not started                                                                                |
-| M22    | 0 of 5           | not started                                                                                |
-| M23    | 0 of 4           | not started; blocked on a quiet window                                                     |
-| M24    | 0 of 7           | not started                                                                                |
-| M25    | 1 of 3           | D50 row is in the owner sheet; m25.2 open; m25.3 waits for the owner                        |
-| M26    | 0 of 3           | not started                                                                                |
-| M27    | 0 of 3           | not started                                                                                |
+| M11    | 0 of 5           | not started; feasibility checked today (`/proc/pressure/{cpu,memory,io}` have `full` lines)            |
+| M12    | 5 of 5           | done                                                                                                   |
+| M13    | 0 of 6           | m13.1 to m13.4 in flight (worker `sweep-saturation`)                                                   |
+| M14    | 0 of 7           | not started                                                                                            |
+| M15    | 0 of 6           | not started                                                                                            |
+| M16    | 0 of 6           | not started                                                                                            |
+| M17    | 0 of 6           | not started; blocked on a quiet window                                                                 |
+| M18    | 0 of 7           | not started                                                                                            |
+| M19    | 0 of 6           | gated on owner answer D50 a                                                                            |
+| M20    | 0 of 7           | not started                                                                                            |
+| M21    | 0 of 4           | not started                                                                                            |
+| M22    | 0 of 5           | not started                                                                                            |
+| M23    | 0 of 4           | not started; blocked on a quiet window                                                                 |
+| M24    | 0 of 7           | not started                                                                                            |
+| M25    | 1 of 3           | D50 row is in the owner sheet; m25.2 open; m25.3 waits for the owner                                   |
+| M26    | 0 of 3           | not started                                                                                            |
+| M27    | 0 of 3           | not started                                                                                            |
 
 ## a) FULLY DONE
 
@@ -108,11 +108,11 @@ Evidence gathered (not yet written into a committed document):
 
 19. **Shape capture, median of 3, dev profile, 500 events, 1 worker, btrfs, go1.27.4, 32 CPUs** (`build/bound-{memory,sqlite,pebble}.json`, 17:37 to 17:40, load1 29.8 to 60.2):
 
-    | backend  | duration | on-CPU share | sys share | GC CPU share | peak RSS | majflt | vol. switches | invol. switches | write calls | storage bytes | bytes per event | `Bound` printed | verdict without the host rule |
-    | -------- | -------- | ------------ | --------- | ------------ | -------- | ------ | ------------- | --------------- | ----------- | ------------- | --------------- | --------------- | ----------------------------- |
-    | memory   | 33 ms    | 0.981        | 0.090     | 0.270        | 47.8 MiB | 0      | 533           | 19              | 14          | 0             | 0               | inconclusive    | cpu                           |
-    | sqlite   | 1.164 s  | 0.542        | 0.234     | 0.309        | 56.4 MiB | 0      | 17,470        | 368             | 32,398      | 71,213,056    | 142,426         | inconclusive    | io                            |
-    | pebble   | 46.1 s   | 0.351        | 0.129     | 0.457        | 56.1 MiB | 0      | 173,673       | 8,511           | 3,806       | 170,754,048   | 341,508         | inconclusive    | io                            |
+    | backend | duration | on-CPU share | sys share | GC CPU share | peak RSS | majflt | vol. switches | invol. switches | write calls | storage bytes | bytes per event | `Bound` printed | verdict without the host rule |
+    | ------- | -------- | ------------ | --------- | ------------ | -------- | ------ | ------------- | --------------- | ----------- | ------------- | --------------- | --------------- | ----------------------------- |
+    | memory  | 33 ms    | 0.981        | 0.090     | 0.270        | 47.8 MiB | 0      | 533           | 19              | 14          | 0             | 0               | inconclusive    | cpu                           |
+    | sqlite  | 1.164 s  | 0.542        | 0.234     | 0.309        | 56.4 MiB | 0      | 17,470        | 368             | 32,398      | 71,213,056    | 142,426         | inconclusive    | io                            |
+    | pebble  | 46.1 s   | 0.351        | 0.129     | 0.457        | 56.1 MiB | 0      | 173,673       | 8,511           | 3,806       | 170,754,048   | 341,508         | inconclusive    | io                            |
 
     The three backends separate in the same order as the zero-code `perf` capture of 2026-12-09 (memory 346 percent on-CPU, sqlite 68, pebble 34): the memory backend sits 18 points above the 0.80 line, sqlite 26 points below. **Threshold check (m07.3, not yet written down): no threshold changes.** A loaded host deflates every share, so sqlite moves up on an idle machine (perf said 68 percent) and stays below the line; the gap holds in both directions until a quiet-window capture.
 20. **Repeat-10 stability, shape only** (`build/bound-benchstat-{memory,sqlite}.txt`, 17:48, load1 67 at start): sqlite `write_syscalls_per_op` CoV 0.8 percent, `write_bytes_per_op` 1.4 percent, `peak_rss_bytes` 2.3 percent, `write_throughput` 17.4 percent, `voluntary_switches_per_op` 17.7 percent, `involuntary_switches_per_op` 76.8 percent; memory `write_p50_ns` 7.1 percent, `write_throughput` 42.6 percent, `peak_rss_bytes` 12.3 percent. The two sqlite write ratios are gate candidates for M16; they need a quiet-window confirmation.
@@ -132,23 +132,23 @@ Evidence gathered (not yet written into a committed document):
 
 ## c) NOT STARTED
 
-| M-task | What is planned | Why not started | Still wanted? |
-| ------ | --------------- | --------------- | ------------- |
-| M09 | ADR 0172 "benchkit says what a run is bound by" extending ADR-0090 | waits for the capture doc it cites | yes, next after the gates |
-| M11 | pressure-stall deltas on `Environment`, `memoryPressure` from a real stall | sequence (next 15 percent done first) | yes |
-| M14 | one definition of "quiet machine" for benchkit and both gate scripts | tail; touches two gate scripts with self-tests | owner may drop: impact 3 of 5, effort L |
-| M15 | one metric registry behind the five surfaces | tail; riskiest refactor (plan risk R9) | owner may drop: impact 2 of 5 |
-| M16 | gate ratios and a bound-drift report in `benchmark-regression.sh` | waits for a quiet-window CoV | yes, after M08 |
-| M17 | calibration campaign, five backends | no quiet window all day | yes, blocked on the host |
-| M18 | `system-sqlite`, then seven system-backed backends | tail; largest item | yes |
-| M19 | `cqrs-bench perf` | gated on D50 a | owner decides |
-| M20 | per-phase snapshots and verdicts | tail; `runner.go` is at its 478-line cap, `phaseSteps` moves out first | yes |
-| M21 | soak capacity drift (peak RSS, major faults per iteration) | sequence | yes |
-| M22 | skill recipe, FAQ entry, benchmarks README | waits for M10 | yes |
-| M23 | re-derive the 2026-07-31 concurrency conclusion | waits for M13 and a quiet window | yes, blocked on the host |
-| M24 | close-out gates, TODO pointer, issue comments | waits for everything before it | yes |
-| M26 | consumer read-through and cut pass | waits for M24 | yes |
-| M27 | record the outcome | waits for M26 | yes |
+| M-task | What is planned                                                            | Why not started                                                        | Still wanted?                           |
+| ------ | -------------------------------------------------------------------------- | ---------------------------------------------------------------------- | --------------------------------------- |
+| M09    | ADR 0172 "benchkit says what a run is bound by" extending ADR-0090         | waits for the capture doc it cites                                     | yes, next after the gates               |
+| M11    | pressure-stall deltas on `Environment`, `memoryPressure` from a real stall | sequence (next 15 percent done first)                                  | yes                                     |
+| M14    | one definition of "quiet machine" for benchkit and both gate scripts       | tail; touches two gate scripts with self-tests                         | owner may drop: impact 3 of 5, effort L |
+| M15    | one metric registry behind the five surfaces                               | tail; riskiest refactor (plan risk R9)                                 | owner may drop: impact 2 of 5           |
+| M16    | gate ratios and a bound-drift report in `benchmark-regression.sh`          | waits for a quiet-window CoV                                           | yes, after M08                          |
+| M17    | calibration campaign, five backends                                        | no quiet window all day                                                | yes, blocked on the host                |
+| M18    | `system-sqlite`, then seven system-backed backends                         | tail; largest item                                                     | yes                                     |
+| M19    | `cqrs-bench perf`                                                          | gated on D50 a                                                         | owner decides                           |
+| M20    | per-phase snapshots and verdicts                                           | tail; `runner.go` is at its 478-line cap, `phaseSteps` moves out first | yes                                     |
+| M21    | soak capacity drift (peak RSS, major faults per iteration)                 | sequence                                                               | yes                                     |
+| M22    | skill recipe, FAQ entry, benchmarks README                                 | waits for M10                                                          | yes                                     |
+| M23    | re-derive the 2026-07-31 concurrency conclusion                            | waits for M13 and a quiet window                                       | yes, blocked on the host                |
+| M24    | close-out gates, TODO pointer, issue comments                              | waits for everything before it                                         | yes                                     |
+| M26    | consumer read-through and cut pass                                         | waits for M24                                                          | yes                                     |
+| M27    | record the outcome                                                         | waits for M26                                                          | yes                                     |
 
 Not planned, by the plan's section 10: scheduler-latency share, cgroup fields, allocation-bandwidth heuristic, GNU time and likwid, `bench-bound.sh`, a bpftrace script, nightly ratio history.
 
@@ -184,51 +184,51 @@ What I forgot, what I could have done better, what is still worth improving:
 
 ## f) Next tasks (43, ranked)
 
-| #  | Task                                                                                                                                         | Impact     | Effort | Category      |
-| -- | -------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ------ | ------------- |
-| 1  | Read the reports of the four open workers (precision fix, sweep saturation, README polish, D50 row) and re-run their `VERIFY` commands myself | Critical   | S      | Quality       |
-| 2  | `GT_LINT_MODULES="benchkit/v4 cmd/cqrs-bench/v4 stack/bench/v4" nix run .#lint-scope`; fix what it names                                        | Critical   | M      | Quality       |
-| 3  | Full suites with `-race`: `cd benchkit/v4 && GOWORK=off go test ./... -count=1 -race`; workspace mode for `cmd/cqrs-bench/v4` and `stack/bench/v4` (m04.8) | Critical | L | Quality |
-| 4  | Decide the GOGC override in `TestRun_FillsGCCPUShare` from the result of item 3                                                                | High       | S      | Quality       |
-| 5  | `nix run .#check-untested-exports` (new test files and fields)                                                                                  | High       | S      | Quality       |
-| 6  | `nix fmt` over the edited documents and Go files; `nix run .#check-md-go`                                                                       | High       | S      | Quality       |
-| 7  | doc-check over SKILL.md, the references and AGENTS.md (m10.5); `go test -run TestEvery .` in `cmd/api-stability`                                | High       | S      | Quality       |
-| 8  | Re-run the repeat-10 benchstat capture after the precision fix and record the share CoVs (m08.4)                                               | High       | S      | Quality       |
-| 9  | Write `docs/benchmarks/2026-12-10_boundedness-capture.md` with the table of this report, provenance and limits (m07.2); link it (m07.4)          | High       | M      | Documentation |
-| 10 | Write the threshold check down: no change, with the reasoning (m07.3)                                                                           | High       | S      | Documentation |
-| 11 | Plan revision log v3 row: the deviations listed in section d, item 9                                                                            | High       | S      | Documentation |
-| 12 | One TODO_LIST pointer row to the plan and this report (m24.6, early)                                                                            | High       | S      | Cleanup       |
-| 13 | Authored phase-boundary commit; push per the answer to question 2                                                                               | High       | S      | Cleanup       |
-| 14 | ADR 0172 (M09): numbering check, ADR-0090 requirements, context, decision, consequences, README row, gates                                      | Medium      | M      | Documentation |
-| 15 | M13: finish m13.5 (cqrs-bench `render_sweep.go` tests) and m13.6 (`--metric` selector) after the in-flight item lands                            | Medium      | M      | Feature       |
-| 16 | CHANGELOG and FEATURES rows for the sweep columns and the saturation line (the plan has no doc item for M13)                                    | Medium      | S      | Documentation |
-| 17 | Host capability matrix with the command behind each line in `docs/benchmarks/README.md` (m08.5, m22.4)                                          | Medium      | S      | Documentation |
-| 18 | m25.2: comment on #204 that question 1 is settled by the ratchet unless overruled                                                               | Medium      | S      | Documentation |
-| 19 | m08.6: tick the boxes on #191 with one comment per result                                                                                       | Medium      | S      | Documentation |
-| 20 | M11 pressure-stall deltas (5 micro tasks; `/proc/pressure` `full` lines confirmed to exist)                                                     | Medium      | L      | Feature       |
-| 21 | M21 soak capacity drift (4 micro tasks)                                                                                                         | Medium      | M      | Feature       |
-| 22 | M20 per-phase verdicts (7 micro tasks; note: a `phaseBounds` key with `omitempty` conflicts with `VerifyJSONFields`, emit it always)              | Medium      | L      | Feature       |
-| 23 | M22 skill recipe, FAQ entry, benchmarks README (5 micro tasks)                                                                                  | Medium      | M      | Documentation |
-| 24 | M18 `system-sqlite` with a parity run, then the other system-backed backends (7 micro tasks)                                                    | Medium      | L      | Feature       |
-| 25 | Document the five-second load-average sampling limit in `doc.go` (a run shorter than that cannot see a load change)                             | Medium      | S      | Documentation |
-| 26 | Per-run share data with `--format manifest --include-runs` for the calibration doc                                                               | Low        | S      | Quality       |
-| 27 | M16 gate ratios in `benchmark-regression.sh` (candidates: sqlite write calls per op 0.8 percent CoV, write bytes per op 1.4 percent, shape only) | Low        | L      | Feature       |
-| 28 | M14 one quiet rule shared by benchkit and both gate scripts (7 micro tasks)                                                                     | Low        | L      | Quality       |
-| 29 | M15 one metric registry behind the five surfaces (6 micro tasks, risk R9)                                                                        | Low        | L      | Quality       |
-| 30 | M17 calibration campaign (6 micro tasks), each run inside `nix run .#quiet-window-run`                                                          | Low        | M      | Quality       |
-| 31 | M23 re-derive the 2026-07-31 conclusion with the saturation line (4 micro tasks, quiet window)                                                   | Low        | M      | Documentation |
-| 32 | M19 `cqrs-bench perf`, only on a yes to D50 a                                                                                                   | Low        | L      | Feature       |
-| 33 | Quiet-window reruns of every shape capture: m07.1, m08.4, m17.2, m17.3, m23.1, m24.5 (ceiling 5)                                                 | Low        | M      | Quality       |
-| 34 | `trash build/procio build/procio2` (scratch probes, gitignored)                                                                                  | Low        | S      | Cleanup       |
-| 35 | Root-cause or report the `/mnt/buildcache` missing-file flake (host level, outside this repo)                                                    | Low        | S      | Cleanup       |
-| 36 | ROADMAP row: a per-run resident delta instead of the process high-water mark                                                                     | Low        | S      | Documentation |
-| 37 | Re-verify the `go test -bench` line of `stack/bench/v4` still carries `cpu-share`, `sys-share`, `B/peak-rss` (m04.4, after `run.go` merged)       | Low        | S      | Quality       |
-| 38 | M24 close-out: file-size, package-surface, untested exports, coverage, duplication, sleeps, skips, runtime, erraudit, lint-scope, `verify-fast` | Low (now)  | L      | Quality       |
-| 39 | M24.7: one terse comment per issue #190 to #204 on what landed and what is deferred                                                               | Low        | S      | Documentation |
-| 40 | M26 consumer read-through and cut pass; M27 plan annotations and the closing status report                                                         | Low        | M      | Documentation |
-| 41 | Annotate the 04:44 report as superseded by this one                                                                                             | Low        | S      | Documentation |
-| 42 | Benchkit baseline decision if the owner wants more than fields (112 of 112 symbols, 47 of 47 files)                                               | On D50     | S      | Documentation |
-| 43 | Owner answers D50 a and b; record each verdict with its date (m25.3)                                                                            | On owner   | S      | Documentation |
+| #  | Task                                                                                                                                                       | Impact    | Effort | Category      |
+| -- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | ------ | ------------- |
+| 1  | Read the reports of the four open workers (precision fix, sweep saturation, README polish, D50 row) and re-run their `VERIFY` commands myself              | Critical  | S      | Quality       |
+| 2  | `GT_LINT_MODULES="benchkit/v4 cmd/cqrs-bench/v4 stack/bench/v4" nix run .#lint-scope`; fix what it names                                                   | Critical  | M      | Quality       |
+| 3  | Full suites with `-race`: `cd benchkit/v4 && GOWORK=off go test ./... -count=1 -race`; workspace mode for `cmd/cqrs-bench/v4` and `stack/bench/v4` (m04.8) | Critical  | L      | Quality       |
+| 4  | Decide the GOGC override in `TestRun_FillsGCCPUShare` from the result of item 3                                                                            | High      | S      | Quality       |
+| 5  | `nix run .#check-untested-exports` (new test files and fields)                                                                                             | High      | S      | Quality       |
+| 6  | `nix fmt` over the edited documents and Go files; `nix run .#check-md-go`                                                                                  | High      | S      | Quality       |
+| 7  | doc-check over SKILL.md, the references and AGENTS.md (m10.5); `go test -run TestEvery .` in `cmd/api-stability`                                           | High      | S      | Quality       |
+| 8  | Re-run the repeat-10 benchstat capture after the precision fix and record the share CoVs (m08.4)                                                           | High      | S      | Quality       |
+| 9  | Write `docs/benchmarks/2026-12-10_boundedness-capture.md` with the table of this report, provenance and limits (m07.2); link it (m07.4)                    | High      | M      | Documentation |
+| 10 | Write the threshold check down: no change, with the reasoning (m07.3)                                                                                      | High      | S      | Documentation |
+| 11 | Plan revision log v3 row: the deviations listed in section d, item 9                                                                                       | High      | S      | Documentation |
+| 12 | One TODO_LIST pointer row to the plan and this report (m24.6, early)                                                                                       | High      | S      | Cleanup       |
+| 13 | Authored phase-boundary commit; push per the answer to question 2                                                                                          | High      | S      | Cleanup       |
+| 14 | ADR 0172 (M09): numbering check, ADR-0090 requirements, context, decision, consequences, README row, gates                                                 | Medium    | M      | Documentation |
+| 15 | M13: finish m13.5 (cqrs-bench `render_sweep.go` tests) and m13.6 (`--metric` selector) after the in-flight item lands                                      | Medium    | M      | Feature       |
+| 16 | CHANGELOG and FEATURES rows for the sweep columns and the saturation line (the plan has no doc item for M13)                                               | Medium    | S      | Documentation |
+| 17 | Host capability matrix with the command behind each line in `docs/benchmarks/README.md` (m08.5, m22.4)                                                     | Medium    | S      | Documentation |
+| 18 | m25.2: comment on #204 that question 1 is settled by the ratchet unless overruled                                                                          | Medium    | S      | Documentation |
+| 19 | m08.6: tick the boxes on #191 with one comment per result                                                                                                  | Medium    | S      | Documentation |
+| 20 | M11 pressure-stall deltas (5 micro tasks; `/proc/pressure` `full` lines confirmed to exist)                                                                | Medium    | L      | Feature       |
+| 21 | M21 soak capacity drift (4 micro tasks)                                                                                                                    | Medium    | M      | Feature       |
+| 22 | M20 per-phase verdicts (7 micro tasks; note: a `phaseBounds` key with `omitempty` conflicts with `VerifyJSONFields`, emit it always)                       | Medium    | L      | Feature       |
+| 23 | M22 skill recipe, FAQ entry, benchmarks README (5 micro tasks)                                                                                             | Medium    | M      | Documentation |
+| 24 | M18 `system-sqlite` with a parity run, then the other system-backed backends (7 micro tasks)                                                               | Medium    | L      | Feature       |
+| 25 | Document the five-second load-average sampling limit in `doc.go` (a run shorter than that cannot see a load change)                                        | Medium    | S      | Documentation |
+| 26 | Per-run share data with `--format manifest --include-runs` for the calibration doc                                                                         | Low       | S      | Quality       |
+| 27 | M16 gate ratios in `benchmark-regression.sh` (candidates: sqlite write calls per op 0.8 percent CoV, write bytes per op 1.4 percent, shape only)           | Low       | L      | Feature       |
+| 28 | M14 one quiet rule shared by benchkit and both gate scripts (7 micro tasks)                                                                                | Low       | L      | Quality       |
+| 29 | M15 one metric registry behind the five surfaces (6 micro tasks, risk R9)                                                                                  | Low       | L      | Quality       |
+| 30 | M17 calibration campaign (6 micro tasks), each run inside `nix run .#quiet-window-run`                                                                     | Low       | M      | Quality       |
+| 31 | M23 re-derive the 2026-07-31 conclusion with the saturation line (4 micro tasks, quiet window)                                                             | Low       | M      | Documentation |
+| 32 | M19 `cqrs-bench perf`, only on a yes to D50 a                                                                                                              | Low       | L      | Feature       |
+| 33 | Quiet-window reruns of every shape capture: m07.1, m08.4, m17.2, m17.3, m23.1, m24.5 (ceiling 5)                                                           | Low       | M      | Quality       |
+| 34 | `trash build/procio build/procio2` (scratch probes, gitignored)                                                                                            | Low       | S      | Cleanup       |
+| 35 | Root-cause or report the `/mnt/buildcache` missing-file flake (host level, outside this repo)                                                              | Low       | S      | Cleanup       |
+| 36 | ROADMAP row: a per-run resident delta instead of the process high-water mark                                                                               | Low       | S      | Documentation |
+| 37 | Re-verify the `go test -bench` line of `stack/bench/v4` still carries `cpu-share`, `sys-share`, `B/peak-rss` (m04.4, after `run.go` merged)                | Low       | S      | Quality       |
+| 38 | M24 close-out: file-size, package-surface, untested exports, coverage, duplication, sleeps, skips, runtime, erraudit, lint-scope, `verify-fast`            | Low (now) | L      | Quality       |
+| 39 | M24.7: one terse comment per issue #190 to #204 on what landed and what is deferred                                                                        | Low       | S      | Documentation |
+| 40 | M26 consumer read-through and cut pass; M27 plan annotations and the closing status report                                                                 | Low       | M      | Documentation |
+| 41 | Annotate the 04:44 report as superseded by this one                                                                                                        | Low       | S      | Documentation |
+| 42 | Benchkit baseline decision if the owner wants more than fields (112 of 112 symbols, 47 of 47 files)                                                        | On D50    | S      | Documentation |
+| 43 | Owner answers D50 a and b; record each verdict with its date (m25.3)                                                                                       | On owner  | S      | Documentation |
 
 ## g) Questions I cannot answer myself
 
