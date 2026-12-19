@@ -38,7 +38,7 @@ func TestZZAllocsLoad(t *testing.T) {
 	ref := id.NewStreamRef("Counter", id.NewStreamID())
 	evts := make([]event.Event, 0, 50)
 	for i := range 50 {
-		evt, err := event.NewEvent(event.Type("CounterIncremented"), ref.ID, "Counter", event.Version(i+1), []byte("{}"))
+		evt, err := event.NewEvent(event.Type("counter.incremented"), ref.ID, "Counter", event.Version(i+1), []byte("{}"))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -48,7 +48,7 @@ func TestZZAllocsLoad(t *testing.T) {
 	if err := store.AppendBatch(context.Background(), ref, evts); err != nil {
 		t.Fatal(err)
 	}
-	repo, err := NewRepository(store, eventtest.NewFakeBus(), counterDecider(),
+	repo, err := NewRepository(store, eventtest.NewFakeBus(), Decider[counterState]{Apply: foldCounter},
 		WithStateCache[counterState](NewStateCache[counterState](128)))
 	if err != nil {
 		t.Fatal(err)
