@@ -287,13 +287,13 @@ The run also gets a verdict: `Result.Bound` names what it was bound by and takes
 exactly five values, `cpu`, `offCpu`, `memoryPressure`, `io` and `inconclusive`.
 It rests on these `Result` fields, read at both ends of the timed region:
 
-| Field | What it measures | Source |
-| ----- | ---------------- | ------ |
-| `CPUShare`, `SysShare` | on-CPU share (0 to 1): process CPU time over wall time times `Workers`; the system part of that CPU time | `getrusage` user and sys time |
-| `GCCPUShare` | share of the CPU time the garbage collector used, pauses included. `GCPercent` stays the stop-the-world pause share of wall time | runtime metric `/cpu/classes/gc/total:cpu-seconds` |
-| `PeakRSSBytes` | resident high-water mark in bytes (Linux reports KiB, darwin bytes) | `getrusage` `ru_maxrss` |
-| `MajorFaults`, `VoluntarySwitches`, `InvoluntarySwitches` | major page faults and context switches of the timed region | `getrusage` |
-| `WriteSyscalls`, `WriteBytes` | write calls and bytes sent to the storage layer | `/proc/self/io` (Linux only) |
+| Field                                                     | What it measures                                                                                                                 | Source                                             |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| `CPUShare`, `SysShare`                                    | on-CPU share (0 to 1): process CPU time over wall time times `Workers`; the system part of that CPU time                         | `getrusage` user and sys time                      |
+| `GCCPUShare`                                              | share of the CPU time the garbage collector used, pauses included. `GCPercent` stays the stop-the-world pause share of wall time | runtime metric `/cpu/classes/gc/total:cpu-seconds` |
+| `PeakRSSBytes`                                            | resident high-water mark in bytes (Linux reports KiB, darwin bytes)                                                              | `getrusage` `ru_maxrss`                            |
+| `MajorFaults`, `VoluntarySwitches`, `InvoluntarySwitches` | major page faults and context switches of the timed region                                                                       | `getrusage`                                        |
+| `WriteSyscalls`, `WriteBytes`                             | write calls and bytes sent to the storage layer                                                                                  | `/proc/self/io` (Linux only)                       |
 
 Thresholds are provisional, not calibrated yet. The first match wins:
 
@@ -327,10 +327,10 @@ Two limits on reading the numbers:
 The Resources block of the text report for a run that waited on storage:
 
 ```
-  CPU:   486.57ms (62% on-CPU, 38% sys)
-  RSS:   48 MiB resident peak, 0 major page faults
-  Csw:   1,504 voluntary, 12 involuntary context switches
-  Bound: io
+CPU:   486.57ms (62% on-CPU, 38% sys)
+RSS:   48 MiB resident peak, 0 major page faults
+Csw:   1,504 voluntary, 12 involuntary context switches
+Bound: io
 ```
 
 Machine-readable surfaces use their own names. JSON keys: `cpuShare`,
