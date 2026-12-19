@@ -118,7 +118,7 @@ A/B of master (`55baedd0d`) against the fix through `go test -overlay`, 12 runs 
 | Benchmark | master | fix |
 | --- | --- | --- |
 | `BenchmarkDecider_Load_WithCache` | 1020.5 ns/op, 697 B/op, 16 allocs | 1271.0 ns/op, 689 B/op, 15 allocs |
-| `BenchmarkStateCache_Get` | 343.2 ns/op, 120 B/op, 4 allocs | 508.6 ns/op, 136 B/op is wrong for this row: 120 B/op, 4 allocs |
+| `BenchmarkStateCache_Get` | 343.2 ns/op, 120 B/op, 4 allocs | 508.6 ns/op, 120 B/op, 4 allocs |
 | `BenchmarkStateCache_Put` | 565.8 ns/op, 136 B/op, 5 allocs | 707.2 ns/op, 136 B/op, 5 allocs |
 
 In isolation (load 45 to 100): `reflect.DeepEqual` on a state of one int 81 to 119 ns/op with no allocation; on a state with a ten-element slice, a five-entry map and a pointer 1.6 to 1.9 µs/op with 15 allocations and 160 B; that state's round trip plus comparison 5.7 to 6.5 µs/op with 27 allocations. A `reflect.Value.Equal` fast path for comparable State types was tried through the same overlay and was worse (five allocations more per clone), so it is not a fix.
