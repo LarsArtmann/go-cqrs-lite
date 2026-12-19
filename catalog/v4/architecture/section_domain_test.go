@@ -79,7 +79,7 @@ func sectionOf(t *testing.T, html, anchor string) string {
 
 // boxOf returns the reference box with the label of a section, or "".
 func boxOf(section, label string) string {
-	for _, box := range strings.Split(section, `<div class="box">`) {
+	for box := range strings.SplitSeq(section, `<div class="box">`) {
 		if strings.HasPrefix(box, `<div class="box-head"><span>`+label+`</span>`) {
 			return box
 		}
