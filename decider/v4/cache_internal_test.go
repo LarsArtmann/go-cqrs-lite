@@ -67,15 +67,19 @@ func TestCloneState_ReturnsCloneThatMatches(t *testing.T) {
 	}
 }
 
-// unencodableState cannot be encoded and undecodableState encodes as a plain
-// struct but refuses to decode: the two codec failures the clone can hit.
+// unencodableState cannot be encoded. undecodableState encodes to a byte
+// string it then refuses to decode, the only codec failure the clone can
+// hit after a successful encode: the decoder calls UnmarshalBinary for byte
+// strings alone.
 type unencodableState struct {
 	Fn func()
 }
 
 type undecodableState struct {
-	Value int
+	Value byte
 }
+
+func (s undecodableState) MarshalBinary() ([]byte, error) { return []byte{s.Value}, nil }
 
 func (undecodableState) UnmarshalBinary([]byte) error { return errors.New("boom") }
 
