@@ -231,7 +231,8 @@ func TestRepository_StateCache_TimeStateAgreesAcrossReads(t *testing.T) {
 	}
 
 	if version != 1 || first != want {
-		t.Fatalf("first read = {%s %s} v%d, want {%s %s} v1", first.Name, first.OpenedAt, version, want.Name, want.OpenedAt)
+		t.Fatalf("first read = {%s %s} v%d, want {%s %s} v1",
+			first.Name, first.OpenedAt, version, want.Name, want.OpenedAt)
 	}
 
 	second, _, err := repo.LoadRef(t.Context(), ref)
