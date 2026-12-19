@@ -141,7 +141,7 @@
 | LoadAtVersion        | `Repository.LoadAtVersion(ctx, streamID, streamType, maxVersion)` — time-travel to version             | ✅     |
 | LoadAtTime           | `Repository.LoadAtTime(ctx, streamID, streamType, maxTime)` — time-travel to timestamp                 | ✅     |
 | Snapshot integration | `WithSnapshotStore` + `WithSnapshotStrategy` + `WithCodec` — automatic snapshot optimization           | ✅     |
-| Hot-state cache      | `WithStateCache` + `NewStateCache[State](capacity)` — LRU cache, incremental loads (7.4x faster)       | ✅     |
+| Hot-state cache      | `WithStateCache` + `NewStateCache[State](capacity)` — TinyLFU cache, incremental loads (7.4x faster); caches only a state whose CBOR clone is indistinguishable from it (a `time.Time` in the state is never cached) | ✅     |
 | Load coalescing      | `WithLoadCoalescing` — singleflight dedup of concurrent Loads for same stream                          | ✅     |
 | Context enrichment   | `WithEnricher` — injects metadata from context into events                                             | ✅     |
 | OTel tracing         | OpenTelemetry spans for load/save/execute operations (opt-in)                                          | ✅     |
