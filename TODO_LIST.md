@@ -507,6 +507,16 @@ Routed, not minted (docs-health routing rule): native `[]Edge` fan-out (multi-va
 - [ ] **N-1215ad** Exercise the shadow progress write on a transactional engine (today only the memory engine covers the new in-transaction wiring).
 - [ ] **N-1215ae** Pin the `BeginShadowCatchUp` reset-failure path (only the ctx-cancel path is asserted today; both paths share the new loud-halt code).
 
+## Harvest — 2026-12-19 issue #209 state-cache lossy clone (docs-health HARVEST)
+
+> Source: [issue #209](https://github.com/LarsArtmann/go-cqrs-lite/issues/209) and its fix session
+> (`decider/v4/cache.go`, `cache_clone_test.go`, `cache_internal_test.go`). The fix sits in
+> CHANGELOG `[Unreleased]`; no release was cut in that session.
+
+- [ ] **C-1219a** cqrs-lint: report a State type that the state cache can never cache. B025, P010 and A017 recommend `decider.WithStateCache`; since #209 a State holding a `time.Time` (or an `any` or an unexported field) is silently never cached, and only the `NewStateCache` doc comment says so. Shape: resolve the State type argument at the `WithStateCache`/`NewStateCache` call, walk its fields for `time.Time` (direct, pointer, slice, map, nested) and point at `event.Instant`. Needs the full add-a-rule ritual (detector, catalog, `RULES.md`, count pins, api golden).
+- [ ] **C-1219b** decider: cut the allocation cost of the lossless-clone comparison for a State that holds pointers, slices or maps. `reflect.DeepEqual` allocates inside itself for such values (15 allocations for a ten-element slice, a five-entry map and a pointer, measured 2026-12-19 on Go 1.27.4) on top of the clone's own 12; a State of plain values pays about 0.1 µs and no allocation. A type-shape gate that skips the comparison must predict codec semantics (`json:"-"` fields, custom marshalers, tag-name collisions) and is fragile; an allocation-free comparison that keeps the observed-value contract needs a differential test against `reflect.DeepEqual` first. Trigger: a consumer reports hit-path cost.
+- [ ] **C-1219c** Owner: close #209 after tagging a `decider/v4` release that carries the fix, and name that version to the reporter.
+
 ## Section index
 
 [Legend](#legend) ·
@@ -551,6 +561,7 @@ Routed, not minted (docs-health routing rule): native `[]Edge` fan-out (multi-va
 [Idempotency review + lint truth 2026-11-17](#harvest--2026-11-17-idempotency-review--cqrs-lint-truth-plan-docs-health-harvest) ·
 [Catalog causal edges and mesh 2026-12-09](#harvest--2026-12-09-catalog-read-only-session-causal-edges-and-mesh-docs-health-harvest) ·
 [Causal edges plan 2026-12-09](#routed-from-the-2026-12-09-causal-edges-plan-three-layers-go-cqrs-lite-gfl-hub)
+[State cache lossy clone 2026-12-19](#harvest--2026-12-19-issue-209-state-cache-lossy-clone-docs-health-harvest) ·
 
 ## Legend
 
