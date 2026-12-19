@@ -136,18 +136,18 @@ CBOR-to-JSON transcoding (for browser/SSE delivery): 7.2µs/op for nested payloa
 
 ## Key Optimizations
 
-| Optimization                       | Impact                                                   | Where                    |
-| ---------------------------------- | -------------------------------------------------------- | ------------------------ |
-| Decider hot-state cache (TinyLFU)  | **7.4× faster Load** (2090→283 ns/op, 500-event streams) | `decider.WithStateCache` |
-| Listing sorted-index cache         | **25× faster listing**                                   | `listing` package        |
-| Projection event-type caching      | −10.5M allocs, −12% time                                 | `projectionhost`         |
-| Event lazy metadata map            | −1 alloc per event                                       | `event.New()`            |
-| MemoryStore Load double-copy       | Halved allocs                                            | `storage/memory`         |
-| MemoryBus pre-computed middleware  | Zero per-publish closure alloc                           | `event.Bus`              |
-| CircuitBreaker lock-free fast path | `atomic.Int32` state                                     | `middleware`             |
-| Pebble key-based skip              | Avoids CBOR-deserializing skipped events                 | `storage/pebble`         |
-| SQL multi-VALUES INSERT            | 99 events/batch                                          | `storage/eventstore`     |
-| Bundle field access                | **~0.20 ns/op** (zero-overhead)                          | `stack` presets          |
+| Optimization                       | Impact                                                                                                                                        | Where                    |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| Decider hot-state cache (TinyLFU)  | **7.4× faster Load** (2090→283 ns/op, 500-event streams; measured before #209's clone comparison, about 0.15 µs per hit on a host under load) | `decider.WithStateCache` |
+| Listing sorted-index cache         | **25× faster listing**                                                                                                                        | `listing` package        |
+| Projection event-type caching      | −10.5M allocs, −12% time                                                                                                                      | `projectionhost`         |
+| Event lazy metadata map            | −1 alloc per event                                                                                                                            | `event.New()`            |
+| MemoryStore Load double-copy       | Halved allocs                                                                                                                                 | `storage/memory`         |
+| MemoryBus pre-computed middleware  | Zero per-publish closure alloc                                                                                                                | `event.Bus`              |
+| CircuitBreaker lock-free fast path | `atomic.Int32` state                                                                                                                          | `middleware`             |
+| Pebble key-based skip              | Avoids CBOR-deserializing skipped events                                                                                                      | `storage/pebble`         |
+| SQL multi-VALUES INSERT            | 99 events/batch                                                                                                                               | `storage/eventstore`     |
+| Bundle field access                | **~0.20 ns/op** (zero-overhead)                                                                                                               | `stack` presets          |
 
 ---
 
