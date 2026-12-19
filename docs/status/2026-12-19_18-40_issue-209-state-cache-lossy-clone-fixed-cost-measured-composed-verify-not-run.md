@@ -4,8 +4,8 @@
 - **Session scope:** issue #209 only ("decider/v4: StateCache clones a state through CBOR and silently changes a time.Time in it"), from research to fix, tests, docs and the gates that could run. One agent, no subagents. No commit, push, tag, release, issue comment or issue close by the agent: the auto-commit daemon picked up every edit.
 - **Tree at writing:** HEAD `06f0eb515` (daemon), working tree clean (`git status --short` prints nothing), machine load 32 / 34 / 33.
 - **Scope line.**
-  - **Verified here, on the tree that is now HEAD:** `cd decider/v4 && GOWORK=off go vet ./...` (exit 0), `go test -count=1 .` (ok), `go test -count=1 -race .` (ok), the same suite under `TZ` = UTC, Europe/Berlin, Asia/Tokyo, America/New_York and Australia/Lord_Howe (ok five times, run at 18:45), `GT_LINT_MODULES="decider/v4" nix run .#lint-scope` ("0 issues"), `go test -coverprofile` (module 96.0 %, `cache.go` 100 %), `erraudit` on decider/v4 alone (2 findings, baseline row 59 says 2), the standalone repro of the issue (`hit=false version=0`), a 12-round A/B benchmark of master against the fix through a build overlay, and the gates listed in a7 with their exit codes.
-  - **NOT verified here:** `nix run .#verify` and `#verify-fast` (never run: load was 18 to 214 all day), `#check-coverage` as the composed gate (only the decider package was measured), `#check-arch`, `#check-test-runtime`, `#check-gosec`, `#check-cycles`, `#lint` over all modules, CI (nothing was pushed, the commits are local daemon commits), a quiet-host benchmark, the full benchkit suite in a quiet window, `nix fmt --fail-on-change` over the whole repo (only the files this session touched were checked with `dprint check`), and the tests of every other module that imports decider (only benchkit was run; no exported signature changed). Every number below was measured on a 32-core host under load, so it is an upper bound, not a quiet-host figure.
+  - **Verified here, on the tree that is now HEAD:** `cd decider/v4 && GOWORK=off go vet ./...` (exit 0), `go test -count=1 .` (ok), `go test -count=1 -race .` (ok), the same suite under `TZ` = UTC, Europe/Berlin, Asia/Tokyo, America/New_York and Australia/Lord_Howe (ok five times, run at about 18:45), `GT_LINT_MODULES="decider/v4" nix run .#lint-scope` ("0 issues"), `go test -coverprofile` (module 96.0 %, `cache.go` 100 %), `erraudit` on decider/v4 alone (2 findings, baseline row 59 says 2), the standalone repro of the issue (`hit=false version=0`), a 12-round A/B benchmark of master against the fix through a build overlay, and the gates listed in a7 with their exit codes.
+  - **NOT verified here:** `nix run .#verify` and `#verify-fast` (never run: machine load was between 12 and 214 all day), `#check-coverage` as the composed gate (only the decider package was measured), `#check-arch`, `#check-test-runtime`, `#check-gosec`, `#check-cycles`, `#lint` over all modules, CI (nothing was pushed, the commits are local daemon commits), a quiet-host benchmark, the full benchkit suite in a quiet window, `nix fmt --fail-on-change` over the whole repo (only the files this session touched were checked with `dprint check`), and the tests of every other module that imports decider (only benchkit was run; no exported signature changed). Every number below was measured on a 32-core host under load, so it is an upper bound, not a quiet-host figure.
 
 ## a) FULLY DONE
 
@@ -20,20 +20,20 @@
 6. **Harvest that was due at session close.** TODO_LIST gained the section "Harvest — 2026-12-19 issue #209 state-cache lossy clone" with C-1219a (cqrs-lint rule), C-1219b (comparison cost) and C-1219c (owner closes #209 after a release).
 7. **Gates that ran, with exit codes.**
 
-   | Gate | Result |
-   | --- | --- |
-   | `nix run .#lint-scope` (decider/v4) | 0 issues |
-   | `nix run .#check-md-go` | 0 |
-   | `bash scripts/check-doc-links.sh` | 0 |
-   | `bash scripts/check-readme-links.sh` | 0 (prints the standing NOTE that `docs/status/` holds 121 live reports) |
-   | `bash scripts/check-readme-deprecated.sh` | 0 |
-   | `bash scripts/check-changelog-symbols.sh` | 0 |
-   | `nix run .#check-error-taxonomy`, `#check-error-taxonomy-tests` | 0, 0 |
-   | `nix run .#check-test-sleeps`, `#check-test-skips` | 0, 0 |
-   | `nix run .#check-untested-exports`, `#check-duplication` | 0, 0 |
-   | `bash scripts/verify-docs.sh` | 1 before, 0 after (one TODO_LIST row, see a8) |
-   | `cmd/doc-check` over SKILL.md, the skill references and AGENTS.md | 0, "All 1447 references valid across 57 package(s)" |
-   | `erraudit lint` on decider/v4 | 2 findings, baseline 2 |
+   | Gate                                                              | Result                                                                  |
+   | ----------------------------------------------------------------- | ----------------------------------------------------------------------- |
+   | `nix run .#lint-scope` (decider/v4)                               | 0 issues                                                                |
+   | `nix run .#check-md-go`                                           | 0                                                                       |
+   | `bash scripts/check-doc-links.sh`                                 | 0                                                                       |
+   | `bash scripts/check-readme-links.sh`                              | 0 (prints the standing NOTE that `docs/status/` holds 121 live reports) |
+   | `bash scripts/check-readme-deprecated.sh`                         | 0                                                                       |
+   | `bash scripts/check-changelog-symbols.sh`                         | 0                                                                       |
+   | `nix run .#check-error-taxonomy`, `#check-error-taxonomy-tests`   | 0, 0                                                                    |
+   | `nix run .#check-test-sleeps`, `#check-test-skips`                | 0, 0                                                                    |
+   | `nix run .#check-untested-exports`, `#check-duplication`          | 0, 0                                                                    |
+   | `bash scripts/verify-docs.sh`                                     | 1 before, 0 after (one TODO_LIST row, see a8)                           |
+   | `cmd/doc-check` over SKILL.md, the skill references and AGENTS.md | 0, "All 1447 references valid across 57 package(s)"                     |
+   | `erraudit lint` on decider/v4                                     | 2 findings, baseline 2                                                  |
 
 8. **Two pieces of doc drift fixed on sight.** `FEATURES.md` and `TODO_LIST.md` were already unformatted at HEAD (checked with `dprint check` against `git show HEAD:<file>`); `dprint fmt` re-padded them (146 and 53 lines). `verify-docs` failed on TODO_LIST row M80, a done row dated 2026-12-02 (older than the 14-day policy, its work recorded in CHANGELOG line 70); the row was deleted and `verify-docs` went green.
 
@@ -56,14 +56,14 @@
 ## d) TOTALLY FUCKED UP
 
 1. **Master cannot go green on `#verify` right now, and none of it is #209.** Three ratchets are red from other sessions' work, read from gate output at HEAD:
-   - `bash scripts/check-file-size.sh`: `./metaengine/v4/runtime_backend.go grew 458 → 463 lines` (daemon commits `2a18e551c` / `5c63e7dc2` of 2026-12-16).
+   - `bash scripts/check-file-size.sh`: `./metaengine/v4/runtime_backend.go grew 458 → 463 lines` (daemon commits `2a18e551c` / `5c63e7dc2` of 2026-12-16, read from `git log` earlier in the session).
    - `nix run .#check-package-surface`: `catalog/v4: exported symbols grew 260 → 262`, `catalog/v4: production files grew 33 → 34`, `metaengine/v4: production files grew 186 → 188`.
    - `nix run .#erraudit`: exit 2, `GREW 186/183 system/v4 (measured/pinned)`, plus the pinned `metaengine/v4` findings.
 
    Severity: every `#verify` and every CI run that carries these legs is red until they are fixed or re-pinned. No workaround. Owner row D-1214d reviews only the 186 re-pin; 188 is new growth.
 2. **The benchkit unit suite has no load guard.** Five tests failed on wall-clock budgets at load about 100 on 2026-12-19. The bench gate has `quiet-window-run`; the unit suite does not.
 3. **The auto-commit daemon commits anything untracked, within seconds, and no hook runs.** This session: `benchkit/v4/go.zz.mod` and `go.zz.sum` (a temporary modfile) were committed as `b98d29a29` and needed a deletion commit; `decider/v4/zz_*_test.go` scratch tests went the same way. History carries both. A scratch test that fails to compile would sit in a commit for as long as the fix takes.
-4. **The scratch disk ran full.** At about 12:28 `/mnt/buildcache` showed `208G used, 0 avail, 100 %` and `go` failed with `mkdir /mnt/buildcache/go-tmp/go-build484857036: no space left on device`; 73 GB were free again twenty minutes later. `scripts/go-env.sh` does not probe it (N-1215ab, open since 2026-12-15).
+4. **The scratch disk ran full.** Shortly after 12:28 `/mnt/buildcache` showed `208G used, 0 avail, 100 %` and `go` failed with `mkdir /mnt/buildcache/go-tmp/go-build484857036: no space left on device`; 73 GB were free again twenty minutes later. `scripts/go-env.sh` does not probe it (N-1215ab, open since 2026-12-15).
 5. **Doc drift lands through the daemon.** Two index files were unformatted at HEAD, and a done TODO row older than 14 days made `verify-docs` red before this session touched it.
 6. **`docs/status/` holds 122 live reports against a cadence limit of 15.** This report is number 122 (N-1215p, open).
 7. **Suspected, not reproduced: the snapshot path has the same loss as #209.** The codec fact is verified (a CBOR round trip cuts a `time.Time` and replaces its zone); the snapshot store's default codec is CBOR (decider README). So a State folded fresh and the same State loaded from a snapshot can differ when it holds a `time.Time`. Nobody has written that test. Root cause if true: the same one; mitigation today: `event.Instant`.
@@ -115,11 +115,11 @@ Twenty-six items, all from this session. Impact and effort in brackets (Critical
 
 A/B of master (`55baedd0d`) against the fix through `go test -overlay`, 12 runs each, same host, load 14 to 19 during the run:
 
-| Benchmark | master | fix |
-| --- | --- | --- |
+| Benchmark                         | master                            | fix                               |
+| --------------------------------- | --------------------------------- | --------------------------------- |
 | `BenchmarkDecider_Load_WithCache` | 1020.5 ns/op, 697 B/op, 16 allocs | 1271.0 ns/op, 689 B/op, 15 allocs |
-| `BenchmarkStateCache_Get` | 343.2 ns/op, 120 B/op, 4 allocs | 508.6 ns/op, 120 B/op, 4 allocs |
-| `BenchmarkStateCache_Put` | 565.8 ns/op, 136 B/op, 5 allocs | 707.2 ns/op, 136 B/op, 5 allocs |
+| `BenchmarkStateCache_Get`         | 343.2 ns/op, 120 B/op, 4 allocs   | 508.6 ns/op, 120 B/op, 4 allocs   |
+| `BenchmarkStateCache_Put`         | 565.8 ns/op, 136 B/op, 5 allocs   | 707.2 ns/op, 136 B/op, 5 allocs   |
 
 In isolation (load 45 to 100): `reflect.DeepEqual` on a state of one int 81 to 119 ns/op with no allocation; on a state with a ten-element slice, a five-entry map and a pointer 1.6 to 1.9 µs/op with 15 allocations and 160 B; that state's round trip plus comparison 5.7 to 6.5 µs/op with 27 allocations. A `reflect.Value.Equal` fast path for comparable State types was tried through the same overlay and was worse (five allocations more per clone), so it is not a fix.
 
