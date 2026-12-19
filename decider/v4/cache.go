@@ -125,7 +125,7 @@ func (c *otterCache[State]) Get(ref id.StreamRef) (State, event.Version, bool) {
 	// shared cached instance. A state that cannot round-trip the clone codec
 	// unchanged is treated as a miss — the full-load path stays correct, and
 	// the entry is dropped so it cannot mask the fallback forever.
-	cloned, err := cloneState(entry.state)
+	cloned, err := cloneState(&entry.state)
 	if err != nil {
 		c.cache.Invalidate(ref.String())
 
@@ -134,7 +134,7 @@ func (c *otterCache[State]) Get(ref id.StreamRef) (State, event.Version, bool) {
 		return zero, 0, false
 	}
 
-	return cloned, entry.version, true
+	return *cloned, entry.version, true
 }
 
 // cloneState deep-clones a cached state via a codec round-trip (the kv.Cache
@@ -144,19 +144,16 @@ func (c *otterCache[State]) Get(ref id.StreamRef) (State, event.Version, bool) {
 // it is indistinguishable from the original ([reflect.DeepEqual]);
 // otherwise [errCacheCloneLossy] says the state cannot be cached. Get and
 // Put both decline on it, so the journal stays the only source of truth
-// (#209).
-func cloneState[State any](state State) (State, error) {
+// (#209). Both sides travel as pointers: the comparison then allocates
+// nothing.
+func cloneState[State any](state *State) (*State, error) {
 	out, err := cborRoundTrip(state)
 	if err != nil {
-		var zero State
-
-		return zero, err
+		return nil, err
 	}
 
 	if !reflect.DeepEqual(state, out) {
-		var zero State
-
-		return zero, errCacheCloneLossy
+		return nil, errCacheCloneLossy
 	}
 
 	return out, nil
@@ -164,24 +161,20 @@ func cloneState[State any](state State) (State, error) {
 
 // cborRoundTrip encodes state with the canonical CBOR codec and decodes the
 // bytes into a fresh State.
-func cborRoundTrip[State any](state State) (State, error) {
+func cborRoundTrip[State any](state *State) (*State, error) {
 	data, err := (codec.CBORCodec{}).Encode(state)
 	if err != nil {
-		var zero State
-
-		return zero, errorfamily.WrapInfrastructure(
+		return nil, errorfamily.WrapInfrastructure(
 			err,
 			"decider.cache_clone_encode",
 			"encode cached state for clone",
 		)
 	}
 
-	var out State
+	out := new(State)
 
-	if err := (codec.CBORCodec{}).Decode(data, &out); err != nil {
-		var zero State
-
-		return zero, errorfamily.WrapInfrastructure(
+	if err := (codec.CBORCodec{}).Decode(data, out); err != nil {
+		return nil, errorfamily.WrapInfrastructure(
 			err,
 			"decider.cache_clone_decode",
 			"decode cloned cached state",
@@ -198,12 +191,12 @@ func (c *otterCache[State]) Put(ref id.StreamRef, state State, version event.Ver
 	// A state that cannot round-trip the clone codec, or comes back changed
 	// by it, is NOT cached (the full-load path stays the source of truth;
 	// Get's uncloneable-miss handling stays symmetric).
-	private, err := cloneState(state)
+	private, err := cloneState(&state)
 	if err != nil {
 		return
 	}
 
-	c.cache.Set(ref.String(), &cacheEntry[State]{state: private, version: version})
+	c.cache.Set(ref.String(), &cacheEntry[State]{state: *private, version: version})
 }
 
 func (c *otterCache[State]) Invalidate(ref id.StreamRef) {
