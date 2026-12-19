@@ -86,9 +86,9 @@ type otterCache[State any] struct {
 // what Get hands out and what Put stores. The codec is not an identity
 // transform, so a State is cached only when that round trip returns it
 // unchanged ([reflect.DeepEqual]); a clone that differs would make a cached
-// state and a freshly folded one two different facts (#209). A State that
-// fails is never cached, and every Load replays the stream as if the cache
-// were not there:
+// state and a freshly folded one two different facts. A State that fails is
+// never cached, and every Load replays the stream as if the cache were not
+// there:
 //
 //   - a time.Time, the common case: its fraction is cut to what a float64
 //     of epoch seconds holds (about 240 ns of resolution in 2026) and its
@@ -98,6 +98,9 @@ type otterCache[State any] struct {
 //     an int64, a struct as a map).
 //   - an unexported field: the codec never sees it, it comes back zero.
 //   - a NaN: it never compares equal to itself.
+//
+// Reference identity is not part of the comparison: two fields that point
+// at one value come back as two equal values.
 func NewStateCache[State any](capacity int) StateCache[State] {
 	if capacity <= 0 {
 		capacity = DefaultStateCacheCapacity
@@ -144,8 +147,8 @@ func (c *otterCache[State]) Get(ref id.StreamRef) (State, event.Version, bool) {
 // it is indistinguishable from the original ([reflect.DeepEqual]);
 // otherwise [errCacheCloneLossy] says the state cannot be cached. Get and
 // Put both decline on it, so the journal stays the only source of truth
-// (#209). Both sides travel as pointers: the comparison then allocates
-// nothing.
+// (#209). State travels by pointer on both sides, so the comparison adds
+// no allocation.
 func cloneState[State any](state *State) (*State, error) {
 	out, err := cborRoundTrip(state)
 	if err != nil {
@@ -188,15 +191,20 @@ func (c *otterCache[State]) Put(ref id.StreamRef, state State, version event.Ver
 	// Put is the intake mirror of Get's clone: callers keep a reference to
 	// the state they hand over (LoadRef returns the very instance it Put),
 	// so storing it by value would alias caller mutations into the cache.
-	// A state that cannot round-trip the clone codec, or comes back changed
-	// by it, is NOT cached (the full-load path stays the source of truth;
-	// Get's uncloneable-miss handling stays symmetric).
-	private, err := cloneState(&state)
+	// The entry holds the caller's state only while it is private to this
+	// call: it is published with the clone, never with the original. A state
+	// that cannot round-trip the clone codec, or comes back changed by it,
+	// is NOT cached (the full-load path stays the source of truth; Get's
+	// uncloneable-miss handling stays symmetric).
+	entry := &cacheEntry[State]{state: state, version: version}
+
+	private, err := cloneState(&entry.state)
 	if err != nil {
 		return
 	}
 
-	c.cache.Set(ref.String(), &cacheEntry[State]{state: *private, version: version})
+	entry.state = *private
+	c.cache.Set(ref.String(), entry)
 }
 
 func (c *otterCache[State]) Invalidate(ref id.StreamRef) {
