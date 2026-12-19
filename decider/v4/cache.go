@@ -125,9 +125,10 @@ func (c *otterCache[State]) Get(ref id.StreamRef) (State, event.Version, bool) {
 
 	// Clone BEFORE returning: callers (and concurrent incremental loads
 	// folding new events onto the returned state) must never mutate the
-	// shared cached instance. A state that cannot round-trip the clone codec
-	// unchanged is treated as a miss — the full-load path stays correct, and
-	// the entry is dropped so it cannot mask the fallback forever.
+	// shared cached instance. A state that does not come back from the
+	// clone round trip unchanged is treated as a miss: the full-load path
+	// stays correct, and the entry is dropped so it cannot mask the
+	// fallback.
 	cloned, err := cloneState(&entry.state)
 	if err != nil {
 		c.cache.Invalidate(ref.String())
