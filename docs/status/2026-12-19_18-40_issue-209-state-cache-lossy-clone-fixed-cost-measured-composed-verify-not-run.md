@@ -37,7 +37,7 @@
    | `cmd/doc-check` over SKILL.md, the skill references and AGENTS.md | 0, "All 1447 references valid across 57 package(s)"                     |
    | `erraudit lint` on decider/v4                                     | 2 findings, baseline 2                                                  |
 
-8. **Two pieces of doc drift fixed on sight.** `FEATURES.md` and `TODO_LIST.md` were already unformatted at HEAD (checked with `dprint check` against `git show HEAD:<file>`); `dprint fmt` re-padded them (146 and 53 lines). `verify-docs` failed on TODO_LIST row M80, a done row dated 2026-12-02 (older than the 14-day policy, its work recorded in CHANGELOG line 70); the row was deleted and `verify-docs` went green.
+8. **Three pieces of doc drift fixed on sight.** `FEATURES.md`, `TODO_LIST.md` and `docs/status/README.md` were already unformatted before this session touched them (each checked with `dprint check` against the committed version); `dprint fmt` re-padded them (146, 53 and 265 lines: the status index rows had several different widths). `verify-docs` failed on TODO_LIST row M80, a done row dated 2026-12-02 (older than the 14-day policy, its work recorded in CHANGELOG line 70); the row was deleted and `verify-docs` went green.
 
 ## b) PARTIALLY DONE
 
