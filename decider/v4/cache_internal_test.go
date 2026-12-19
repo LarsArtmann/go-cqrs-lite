@@ -56,7 +56,7 @@ func TestCloneState_ReturnsCloneThatMatches(t *testing.T) {
 		t.Fatal("clone must be a fresh value, not the original")
 	}
 
-	if *clone != state {
+	if clone.Name != state.Name || len(clone.Items) != 1 || clone.Items[0] != "a" {
 		t.Fatalf("clone = %+v, want %+v", *clone, state)
 	}
 
