@@ -14,8 +14,11 @@ import (
 //
 //  1. no record was applied through this store since it was planned (the
 //     workload meter counts every apply and is never reset), and
-//  2. no active engine held a record of a collection the store registered on
-//     it when the engines were read.
+//  2. every active engine was proven to hold no record of the collections
+//     the store planned on it when the engines were read. A volatile engine
+//     is proven by what can be read from it; a persistent engine only when
+//     every one of its collections could be read, so one that cannot be read
+//     cheaply (a set, a graph, ...) counts as holding records.
 //
 // The durable leg reads engines, so it runs before the lock section that
 // registers the replicator: an engine read under the store write lock can
@@ -49,12 +52,13 @@ func (m *workloadMeter) writes() int64 { return m.writeCount.Load() }
 type recordHolding int
 
 const (
-	// holdingNone: every collection was read and none holds a record.
+	// holdingNone: no collection holds a record. A collection without a read
+	// capability counts as empty on a volatile engine.
 	holdingNone recordHolding = iota
 	// holdingSome: a collection holds a record.
 	holdingSome
-	// holdingUnanswerable: no read capability says whether a collection holds
-	// a record, and none that could be read holds one.
+	// holdingUnanswerable: a persistent engine has a collection without a
+	// read capability, so whether it holds records cannot be shown.
 	holdingUnanswerable
 	// holdingUnreadable: a read failed, which proves nothing either way.
 	holdingUnreadable
@@ -72,38 +76,18 @@ type plannedCollection struct {
 	adt  ADT
 }
 
-// activeSideHoldsNoRecord is the durable leg: true when no active (routable)
-// engine held a record of the store's collections when they were read. The
-// answers are combined by [nothingHeld].
+// activeSideHoldsNoRecord is the durable leg: true when every active
+// (routable) engine was proven to hold no record of the store's collections
+// when they were read. A record found anywhere ends the proof, and so does a
+// failed read.
 func (s *Store) activeSideHoldsNoRecord(ctx context.Context) bool {
-	probes := s.activeRecordProbes()
-	holdings := make([]recordHolding, 0, len(probes))
-
-	for _, probe := range probes {
-		holdings = append(holdings, probe.recordHolding(ctx))
-	}
-
-	return nothingHeld(holdings)
-}
-
-// nothingHeld combines the active engines' answers into the durable leg. A
-// record found anywhere ends the proof, and so does a failed read. An engine
-// that cannot answer counts as empty only when no engine can answer.
-func nothingHeld(holdings []recordHolding) bool {
-	answered, unanswerable := 0, 0
-
-	for _, holding := range holdings {
-		switch holding {
-		case holdingSome, holdingUnreadable:
+	for _, probe := range s.activeRecordProbes() {
+		if probe.recordHolding(ctx) != holdingNone {
 			return false
-		case holdingNone:
-			answered++
-		case holdingUnanswerable:
-			unanswerable++
 		}
 	}
 
-	return unanswerable == 0 || answered == 0
+	return true
 }
 
 // activeRecordProbes lists every active engine with the collections the store
@@ -139,24 +123,27 @@ func (s *Store) activeRecordProbes() []recordProbe {
 
 // recordHolding asks the engine about every collection of the probe. A
 // collection that holds a record ends the question and a failed read leaves
-// it unreadable; a collection without a read capability leaves the engine
-// unanswerable unless a later collection holds a record.
+// it unreadable. A collection without a read capability leaves a persistent
+// engine unanswerable, since it could hold records there that this store
+// cannot see; on a volatile engine the collection counts as empty, because
+// the engine lost everything it held at process exit and this store applied
+// nothing since.
 func (p recordProbe) recordHolding(ctx context.Context) recordHolding {
-	state := holdingNone
+	persistent := p.engine.Profile().IsPersistent()
 
 	for _, collection := range p.collections {
 		holds, err := collectionHoldsRecord(ctx, p.engine, collection)
 		switch {
 		case err != nil && !errors.Is(err, errRecordProbeUnsupported):
 			return holdingUnreadable
-		case err != nil:
-			state = holdingUnanswerable
+		case err != nil && persistent:
+			return holdingUnanswerable
 		case holds:
 			return holdingSome
 		}
 	}
 
-	return state
+	return holdingNone
 }
 
 // errRecordProbeUnsupported reports that the engine has no read capability
@@ -167,8 +154,8 @@ var errRecordProbeUnsupported = errors.New("no read capability answers whether t
 // collection, with one bounded read served by the capability of its ADT: a
 // single row for maps, the last entry for logs, the counter keys for counters
 // (the only read CounterBackend offers) and the embedding count for vectors.
-// An ADT without such a read answers [errRecordProbeUnsupported]: the engine
-// could hold records there that this store cannot see.
+// An ADT without such a read answers [errRecordProbeUnsupported]; what that
+// means is the engine's persistence ([recordProbe.recordHolding]).
 func collectionHoldsRecord(
 	ctx context.Context,
 	eng Engine,

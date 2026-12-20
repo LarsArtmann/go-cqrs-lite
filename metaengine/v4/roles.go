@@ -125,8 +125,8 @@ type ReplicationStatus struct {
 	// "Before the first record" is proven when the shadow is added, never
 	// read off the EventLog: no record was applied through this store since
 	// it was planned, and no active engine held a record of the collections
-	// the store planned on it (one bounded read each; an engine without a
-	// read for a collection counts as empty only when no engine can answer).
+	// the store planned on it (one bounded read each). A persistent engine
+	// whose collections cannot be read cheaply counts as holding records.
 	// A mirror re-added after a restart, against a primary that kept its
 	// data, therefore starts incomplete. PromoteEngine refuses while it is
 	// false.

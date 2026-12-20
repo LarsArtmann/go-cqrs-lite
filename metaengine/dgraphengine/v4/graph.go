@@ -99,14 +99,14 @@ func graphNodeUpsert(collection, fromStr, toStr string) *api.Request {
 	fromJSON, _ := json.Marshal(map[string]any{
 		"uid":                  "_:from_new",
 		"cqrs.node_collection": collection,
-		dqlNodeIDPred:           fromStr,
-		dqlTypePred:             []string{"GraphNode"},
+		dqlNodeIDPred:          fromStr,
+		dqlTypePred:            []string{"GraphNode"},
 	})
 	toJSON, _ := json.Marshal(map[string]any{
 		"uid":                  "_:to_new",
 		"cqrs.node_collection": collection,
-		dqlNodeIDPred:           toStr,
-		dqlTypePred:             []string{"GraphNode"},
+		dqlNodeIDPred:          toStr,
+		dqlTypePred:            []string{"GraphNode"},
 	})
 
 	req.Mutations = []*api.Mutation{
@@ -172,30 +172,40 @@ func (e *dgraphEngine) GraphNeighbors(
 		return []any{}, nil
 	}
 
-	nodeStr := fmt.Sprint(node)
 	pred := graphEdgePredicate(collection)
+	start := fmt.Sprint(node)
+	vars := colVars(collection)
+	vars[dqlNodeVar] = start
 
-	var query string
-	if depth == 1 {
-		query = fmt.Sprintf(graphNeighborsDepthOneQuery, pred)
-	} else {
-		// Dgraph's @recurse(depth: N) counts node LEVELS (the root is level
-		// 1), so it traverses only N-1 hops. Every other engine's depth
-		// counts hops; request depth+1 to keep cross-engine parity.
-		query = fmt.Sprintf(graphNeighborsRecurseQuery, depth+1, pred)
-	}
-
-	resp, err := e.readTx().
-		QueryWithVars(ctx, query, map[string]string{dqlColVar: collection, dqlNodeVar: nodeStr})
+	resp, err := e.readTx().QueryWithVars(ctx, graphNeighborsQuery(depth, pred), vars)
 	if err != nil {
 		return nil, fmt.Errorf("dgraphengine.GraphNeighbors: %w", err)
 	}
 
+	return graphNeighborsResult(resp.GetJson(), pred, depth, start)
+}
+
+// graphNeighborsQuery is the directed walk's query: the flat one for one hop,
+// the @recurse one beyond.
+func graphNeighborsQuery(depth int, pred string) string {
+	if depth == 1 {
+		return fmt.Sprintf(graphNeighborsDepthOneQuery, pred)
+	}
+
+	// Dgraph's @recurse(depth: N) counts node LEVELS (the root is level
+	// 1), so it traverses only N-1 hops. Every other engine's depth
+	// counts hops; request depth+1 to keep cross-engine parity.
+	return fmt.Sprintf(graphNeighborsRecurseQuery, depth+1, pred)
+}
+
+// graphNeighborsResult decodes a directed-walk response into the node ids it
+// found: each node once, the start node excluded.
+func graphNeighborsResult(payload []byte, pred string, depth int, start string) ([]any, error) {
 	var root struct {
 		Root []map[string]any `json:"root"`
 	}
 
-	if err := json.Unmarshal(resp.GetJson(), &root); err != nil {
+	if err := json.Unmarshal(payload, &root); err != nil {
 		return nil, fmt.Errorf("dgraphengine.GraphNeighbors: unmarshal: %w", err)
 	}
 
@@ -206,19 +216,24 @@ func (e *dgraphEngine) GraphNeighbors(
 	neighbors := extractNeighborIDs(root.Root[0][pred], pred, depth)
 
 	// Deduplicate and exclude the start node (matches memory engine's visited set).
-	seen := map[string]bool{nodeStr: true}
-	result := make([]any, 0, len(neighbors))
+	return uniqueNodeIDs(neighbors, map[string]bool{start: true}), nil
+}
 
-	for _, n := range neighbors {
-		key := fmt.Sprint(n)
+// uniqueNodeIDs keeps every id seen[key] does not hold yet, marking each kept
+// id as seen.
+func uniqueNodeIDs(ids []any, seen map[string]bool) []any {
+	result := make([]any, 0, len(ids))
+
+	for _, id := range ids {
+		key := fmt.Sprint(id)
 		if !seen[key] {
 			seen[key] = true
 
-			result = append(result, n)
+			result = append(result, id)
 		}
 	}
 
-	return result, nil
+	return result
 }
 
 // extractNeighborIDs recursively extracts node IDs from the Dgraph response,
