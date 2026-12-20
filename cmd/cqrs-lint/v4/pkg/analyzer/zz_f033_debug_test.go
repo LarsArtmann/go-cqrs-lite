@@ -2,6 +2,7 @@ package analyzer_test
 
 import (
 	"go/ast"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -41,9 +42,9 @@ func TestZZF033DebugBankSync(t *testing.T) {
 	ctx := analyzer.BuildContextFromSource(t, sources)
 
 	t.Logf("catalog ids resolved: %d %v", len(ctx.Registry.EventTypesInCatalog),
-		slices.Sorted(maps_Keys(ctx.Registry.EventTypesInCatalog)))
+		slices.Sorted(maps.Keys(ctx.Registry.EventTypesInCatalog)))
 	t.Logf("emitted: %d %v", len(ctx.Registry.EventTypesEmitted),
-		slices.Sorted(maps_Keys(ctx.Registry.EventTypesEmitted)))
+		slices.Sorted(maps.Keys(ctx.Registry.EventTypesEmitted)))
 	t.Logf("schema-declared: %d", len(ctx.Registry.EventTypesInSchemaDecl))
 	t.Logf("commands registered: %d", len(ctx.Registry.CommandTypesRegistered))
 	t.Logf("folds: %d cases=%v", len(ctx.Registry.Folds), foldCases(ctx))
@@ -100,11 +101,3 @@ func foldCases(ctx *analyzer.AnalysisContext) []string {
 	return cases
 }
 
-func maps_Keys[V any](m map[string]V) []string {
-	keys := make([]string, 0, len(m))
-	for key := range m {
-		keys = append(keys, key)
-	}
-
-	return keys
-}
