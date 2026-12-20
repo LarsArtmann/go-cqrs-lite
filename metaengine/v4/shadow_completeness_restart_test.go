@@ -17,12 +17,33 @@ type restartItem struct{ Name string }
 
 type restartFindItem struct{ ID string }
 
-// restartItemsQuery is the one collection of the restart scenario.
+type restartFollowed struct {
+	From string `json:"from"`
+	To   string `json:"to"`
+}
+
+type restartNeighbors struct {
+	Node  string `json:"node"`
+	Depth int    `json:"depth"`
+}
+
+// restartItemsQuery is the collection of the map-shaped restart scenario.
 func restartItemsQuery() metaengine.QueryDecl[restartFindItem, restartItem] {
 	return metaengine.Query[restartFindItem, restartItem](
 		"restart_items",
 		metaengine.OnRecord(restartItemCreated{}, func(_ record.Record, e restartItemCreated) (string, restartItem) {
 			return e.ID, restartItem{Name: e.Name}
+		}),
+	)
+}
+
+// restartEdgesQuery is the collection of the graph-only restart scenario: the
+// shape of the primary in GitHub issue #188, edges no bounded read can list.
+func restartEdgesQuery() metaengine.QueryDecl[restartNeighbors, []string] {
+	return metaengine.Query[restartNeighbors, []string](
+		"restart_edges",
+		metaengine.OnRecord(restartFollowed{}, func(_ record.Record, e restartFollowed) metaengine.Edge {
+			return metaengine.Edge{From: e.From, To: e.To}
 		}),
 	)
 }
@@ -34,12 +55,33 @@ func restartItemsQuery() metaengine.QueryDecl[restartFindItem, restartItem] {
 func TestShadowCompleteness_ReopenedPrimaryMakesAReaddedMirrorIncomplete(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
 	path := filepath.Join(t.TempDir(), "primary.sqlite")
 
-	applyRestartRecords(t, path)
+	liveRestartPrimary(t, path, restartItemsQuery(), applyRestartItems)
 
-	store := reopenedRestartStore(t, path)
+	assertReaddedMirrorIncomplete(t, reopenedRestartStore(t, path, restartItemsQuery()))
+}
+
+// TestShadowCompleteness_ReopenedGraphOnlyPrimaryMakesAReaddedMirrorIncomplete
+// is the issue's own shape: the persistent primary keeps only edges, which no
+// bounded read can list. Declared persistent, it counts as holding records,
+// so the mirror added after the restart starts incomplete as well.
+func TestShadowCompleteness_ReopenedGraphOnlyPrimaryMakesAReaddedMirrorIncomplete(t *testing.T) {
+	t.Parallel()
+
+	path := filepath.Join(t.TempDir(), "edges.sqlite")
+
+	liveRestartPrimary(t, path, restartEdgesQuery(), applyRestartEdges)
+
+	assertReaddedMirrorIncomplete(t, reopenedRestartStore(t, path, restartEdgesQuery()))
+}
+
+// assertReaddedMirrorIncomplete adds a backup mirror to store and checks that
+// it starts incomplete and is refused promotion.
+func assertReaddedMirrorIncomplete(t *testing.T, store *metaengine.Store) {
+	t.Helper()
+
+	ctx := context.Background()
 
 	mirror := metaengine.NewMemoryEngine()
 	if err := store.AddEngine(ctx, mirror, metaengine.WithEngineRole(metaengine.RoleBackup)); err != nil {
@@ -57,25 +99,54 @@ func TestShadowCompleteness_ReopenedPrimaryMakesAReaddedMirrorIncomplete(t *test
 	}
 }
 
-// applyRestartRecords lives the first life of the primary at path: it applies
-// three records, then closes the store and the database.
-func applyRestartRecords(t *testing.T, path string) {
-	t.Helper()
-
-	primary, db := newSQLiteEngineForPath(path)
-
-	store, err := metaengine.Plan([]metaengine.Engine{primary}, restartItemsQuery())
-	if err != nil {
-		t.Fatalf("Plan: %v", err)
-	}
-
+// applyRestartItems applies three item records through the store.
+func applyRestartItems(store *metaengine.Store) error {
 	for number := 1; number <= 3; number++ {
 		event := restartItemCreated{ID: fmt.Sprintf("item-%d", number), Name: fmt.Sprintf("n%d", number)}
 		rec := record.Record{ID: fmt.Sprintf("rec-%d", number), Type: "restartItemCreated"}
 
 		if err := store.ApplyRecord(context.Background(), rec, event); err != nil {
-			t.Fatalf("apply record %d: %v", number, err)
+			return fmt.Errorf("apply record %d: %w", number, err)
 		}
+	}
+
+	return nil
+}
+
+// applyRestartEdges applies three edge records through the store.
+func applyRestartEdges(store *metaengine.Store) error {
+	for number := 1; number <= 3; number++ {
+		event := restartFollowed{From: "root", To: fmt.Sprintf("node-%d", number)}
+		rec := record.Record{ID: fmt.Sprintf("edge-%d", number), Type: "restartFollowed"}
+
+		if err := store.ApplyRecord(context.Background(), rec, event); err != nil {
+			return fmt.Errorf("apply edge %d: %w", number, err)
+		}
+	}
+
+	return nil
+}
+
+// liveRestartPrimary lives the first life of a persistent primary at path: it
+// plans query on a fresh engine, runs fill, then closes the store and the
+// database.
+func liveRestartPrimary(t *testing.T, path string, query any, fill func(store *metaengine.Store) error) {
+	t.Helper()
+
+	primary, db := newSQLiteEngineForPath(path)
+	t.Cleanup(func() { _ = db.Close() })
+
+	if !primary.Profile().IsPersistent() {
+		t.Fatalf("the primary at %s declares persistence %q, want a persistent engine", path, primary.Profile().Persistence)
+	}
+
+	store, err := metaengine.Plan([]metaengine.Engine{primary}, query)
+	if err != nil {
+		t.Fatalf("Plan: %v", err)
+	}
+
+	if err := fill(store); err != nil {
+		t.Fatalf("fill the first store: %v", err)
 	}
 
 	if err := store.Close(); err != nil {
@@ -87,15 +158,15 @@ func applyRestartRecords(t *testing.T, path string) {
 	}
 }
 
-// reopenedRestartStore lives the second life: a new store over the same file,
-// with a fresh EventLog attached.
-func reopenedRestartStore(t *testing.T, path string) *metaengine.Store {
+// reopenedRestartStore lives the second life: a new store over the same file
+// with query planned, and a fresh EventLog attached.
+func reopenedRestartStore(t *testing.T, path string, query any) *metaengine.Store {
 	t.Helper()
 
 	primary, db := newSQLiteEngineForPath(path)
 	t.Cleanup(func() { _ = db.Close() })
 
-	store, err := metaengine.Plan([]metaengine.Engine{primary}, restartItemsQuery())
+	store, err := metaengine.Plan([]metaengine.Engine{primary}, query)
 	if err != nil {
 		t.Fatalf("Plan: %v", err)
 	}
