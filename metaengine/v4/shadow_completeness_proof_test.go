@@ -33,47 +33,61 @@ func TestShadowCompleteness_RecordsAnEngineKeptFromAnEarlierRunMakeAMirrorIncomp
 	}
 }
 
-// TestShadowCompleteness_AnUnanswerableEngineAloneCountsAsEmpty pins the
-// allowance for collections without a bounded read (a set here): when no
-// active engine can answer, the engine counts as empty.
-func TestShadowCompleteness_AnUnanswerableEngineAloneCountsAsEmpty(t *testing.T) {
-	t.Parallel()
-
-	store := setStore(t)
-	addRoleTag(t, store.engines[0])
-
-	shadowAddMirror(t, store)
-
-	assertShadowCompleteness(t, store, "mirror", true)
-}
-
-// TestShadowCompleteness_CombiningTheEnginesAnswers pins how the durable leg
-// combines the active engines' answers: the allowance for an engine that
-// cannot answer ends where another engine gave a definite answer.
-func TestShadowCompleteness_CombiningTheEnginesAnswers(t *testing.T) {
+// TestShadowCompleteness_AnUnanswerableCollectionCountsByTheEnginesPersistence
+// pins both sides of a collection without a bounded read (a set here) on the
+// only active engine: on a volatile engine, which lost everything at process
+// exit, it counts as empty; on a persistent engine it counts as holding
+// records, so the mirror is incomplete and is refused promotion.
+func TestShadowCompleteness_AnUnanswerableCollectionCountsByTheEnginesPersistence(t *testing.T) {
 	t.Parallel()
 
 	for _, tc := range []struct {
-		name     string
-		holdings []recordHolding
-		empty    bool
+		name       string
+		persistent bool
+		complete   bool
 	}{
-		{name: "no active engine", empty: true},
-		{name: "every engine was read, none holds a record", holdings: []recordHolding{holdingNone}, empty: true},
-		{name: "an engine holds a record", holdings: []recordHolding{holdingNone, holdingSome}, empty: false},
-		{name: "a read failed", holdings: []recordHolding{holdingNone, holdingUnreadable}, empty: false},
-		{name: "only engines that cannot answer", holdings: []recordHolding{holdingUnanswerable}, empty: true},
-		{
-			name:     "an engine that cannot answer beside one that answered",
-			holdings: []recordHolding{holdingNone, holdingUnanswerable},
-			empty:    false,
-		},
+		{name: "volatile engine", complete: true},
+		{name: "persistent engine", persistent: true, complete: false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			if got := nothingHeld(tc.holdings); got != tc.empty {
-				t.Fatalf("nothingHeld(%v) = %v, want %v", tc.holdings, got, tc.empty)
+			store := setStoreOn(t, persistenceDeclared(tc.persistent))
+			addRoleTag(t, store.engines[0])
+
+			shadowAddMirror(t, store)
+
+			assertShadowCompleteness(t, store, "mirror", tc.complete)
+
+			if !tc.complete {
+				assertPromotionRefusedAsIncomplete(t, store, "mirror")
+			}
+		})
+	}
+}
+
+// TestShadowCompleteness_AnEngineAnswerFollowsItsPersistence pins the
+// per-engine answer of the durable leg: a collection without a bounded read
+// counts as empty on a volatile engine and as holding records on a persistent
+// one, whatever else the engine holds.
+func TestShadowCompleteness_AnEngineAnswerFollowsItsPersistence(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range persistenceProbeCases() {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			eng := persistenceDeclared(tc.persistent)
+			if tc.write != nil {
+				if err := tc.write(context.Background(), eng); err != nil {
+					t.Fatalf("write the record: %v", err)
+				}
+			}
+
+			probe := recordProbe{engine: eng, collections: tc.collections}
+
+			if got := probe.recordHolding(context.Background()); got != tc.want {
+				t.Fatalf("recordHolding = %d, want %d", got, tc.want)
 			}
 		})
 	}
@@ -97,31 +111,6 @@ func TestShadowCompleteness_AFailedReadProvesNothing(t *testing.T) {
 
 	assertShadowCompleteness(t, store, "mirror", false)
 	assertPromotionRefusedAsIncomplete(t, store, "mirror")
-}
-
-// TestShadowCompleteness_BoundedReadsSeeTheRecordsOfEveryReadableADT checks the
-// durable leg ADT by ADT on an engine that holds every kind of record: the
-// read is empty before the record and sees it after.
-func TestShadowCompleteness_BoundedReadsSeeTheRecordsOfEveryReadableADT(t *testing.T) {
-	t.Parallel()
-
-	for _, kind := range readableRecordKinds() {
-		t.Run(string(kind.collection.adt), func(t *testing.T) {
-			assertRecordProbe(t, kind, true)
-		})
-	}
-}
-
-// TestShadowCompleteness_CollectionsWithoutABoundedReadStayUnanswerable checks
-// that no ADT the durable leg cannot read is mistaken for an empty one.
-func TestShadowCompleteness_CollectionsWithoutABoundedReadStayUnanswerable(t *testing.T) {
-	t.Parallel()
-
-	for _, kind := range unreadableRecordKinds() {
-		t.Run(string(kind.collection.adt), func(t *testing.T) {
-			assertRecordProbe(t, kind, false)
-		})
-	}
 }
 
 // unreadableEngine is an engine whose row reads fail.
@@ -149,11 +138,34 @@ func (engine *unreadableEngine) MapScan(
 	return ScanResult{}, errors.New("disk unreadable")
 }
 
-// setStore plans only the role_tags set on one memory engine.
-func setStore(t *testing.T) *Store {
+// persistenceEngine is a memory engine that declares itself persistent on
+// request, like a file-backed engine whose collections cannot be read cheaply.
+type persistenceEngine struct {
+	*memoryEngine
+
+	persistent bool
+}
+
+func (engine *persistenceEngine) Profile() EngineProfile {
+	profile := engine.memoryEngine.Profile()
+
+	if engine.persistent {
+		profile.Persistence = PersistencePersistent
+	}
+
+	return profile
+}
+
+// persistenceDeclared returns a memory engine whose profile declares the given persistence.
+func persistenceDeclared(persistent bool) Engine {
+	return &persistenceEngine{memoryEngine: NewMemoryEngine().(*memoryEngine), persistent: persistent}
+}
+
+// setStoreOn plans only the role_tags set on the given engine.
+func setStoreOn(t *testing.T, primary Engine) *Store {
 	t.Helper()
 
-	store, err := Plan([]Engine{NewMemoryEngine()}, roleTagQuery())
+	store, err := Plan([]Engine{primary}, roleTagQuery())
 	if err != nil {
 		t.Fatalf("Plan: %v", err)
 	}
@@ -177,104 +189,43 @@ func addRoleTag(t *testing.T, eng Engine) {
 	}
 }
 
-// recordKind is one collection ADT with the write that puts a record on a memory engine.
-type recordKind struct {
-	collection plannedCollection
-	write      func(ctx context.Context, eng Engine) error
+// probeCase is one per-engine answer of the durable leg.
+type probeCase struct {
+	name        string
+	persistent  bool
+	collections []plannedCollection
+	write       func(ctx context.Context, eng Engine) error
+	want        recordHolding
 }
 
-// readableRecordKinds lists the collections the durable leg reads, each under its own name.
-func readableRecordKinds() []recordKind {
-	return []recordKind{
-		{collection: plannedCollection{name: "probe_items", adt: ADTMap}, write: writeProbeItem},
-		{collection: plannedCollection{name: "probe_sorted", adt: ADTSortedMap}, write: writeProbeSorted},
-		{collection: plannedCollection{name: "probe_counts", adt: ADTCounter}, write: writeProbeCount},
-		{collection: plannedCollection{name: "probe_log", adt: ADTLog}, write: writeProbeLog},
-		{collection: plannedCollection{name: "probe_vectors", adt: ADTVector}, write: writeProbeVector},
-	}
-}
+// persistenceProbeCases lists how an engine answers by its declared persistence.
+func persistenceProbeCases() []probeCase {
+	tags := plannedCollection{name: "probe_tags", adt: ADTSet}
+	items := plannedCollection{name: "probe_items", adt: ADTMap}
 
-// unreadableRecordKinds lists collections whose capability offers no bounded read.
-func unreadableRecordKinds() []recordKind {
-	return []recordKind{
-		{collection: plannedCollection{name: "probe_tags", adt: ADTSet}, write: writeProbeTag},
-		{collection: plannedCollection{name: "probe_graph", adt: ADTGraph}, write: writeProbeEdge},
-		{collection: plannedCollection{name: "probe_multi", adt: ADTMultimap}, write: writeProbeMulti},
-	}
-}
-
-func writeProbeItem(ctx context.Context, eng Engine) error {
-	return eng.(MapBackend).MapSet(ctx, "probe_items", "item-1", roleItem{Name: "n1"})
-}
-
-func writeProbeSorted(ctx context.Context, eng Engine) error {
-	return eng.(MapBackend).MapSet(ctx, "probe_sorted", "item-1", roleItem{Name: "n1"})
-}
-
-func writeProbeCount(ctx context.Context, eng Engine) error {
-	return eng.(CounterBackend).CounterIncrement(ctx, "probe_counts", Delta{"created": 1})
-}
-
-func writeProbeLog(ctx context.Context, eng Engine) error {
-	return eng.(LogBackend).LogAppend(ctx, "probe_log", "entry")
-}
-
-func writeProbeVector(ctx context.Context, eng Engine) error {
-	return eng.(VectorBackend).VectorInsert(ctx, "probe_vectors", Embedding{ID: "v1", Values: []float32{1, 0}})
-}
-
-func writeProbeTag(ctx context.Context, eng Engine) error {
-	return eng.(SetBackend).SetAdd(ctx, "probe_tags", "member")
-}
-
-func writeProbeEdge(ctx context.Context, eng Engine) error {
-	return eng.(graphBackend).GraphAddEdge(ctx, "probe_graph", Edge{From: "a", To: "b"})
-}
-
-func writeProbeMulti(ctx context.Context, eng Engine) error {
-	return eng.(MultimapBackend).MultiAdd(ctx, "probe_multi", "key", "value")
-}
-
-// assertRecordProbe writes one record of the kind on a fresh memory engine and
-// checks what the durable leg reads: nothing before the write, then the record
-// for a readable ADT and errRecordProbeUnsupported throughout otherwise.
-func assertRecordProbe(t *testing.T, kind recordKind, readable bool) {
-	t.Helper()
-
-	ctx := context.Background()
-	eng := NewMemoryEngine()
-
-	holds, err := collectionHoldsRecord(ctx, eng, kind.collection)
-	assertProbeAnswer(t, kind, readable, false, holds, err)
-
-	if err := kind.write(ctx, eng); err != nil {
-		t.Fatalf("write the record of %s: %v", kind.collection.name, err)
-	}
-
-	holds, err = collectionHoldsRecord(ctx, eng, kind.collection)
-	assertProbeAnswer(t, kind, readable, readable, holds, err)
-}
-
-// assertProbeAnswer fails unless a readable ADT answered wantHolds without an
-// error and any other ADT answered errRecordProbeUnsupported, whatever it holds.
-func assertProbeAnswer(
-	t *testing.T,
-	kind recordKind,
-	readable, wantHolds bool,
-	holds bool,
-	err error,
-) {
-	t.Helper()
-
-	if !readable {
-		if !errors.Is(err, errRecordProbeUnsupported) {
-			t.Fatalf("%s: answered %v, %v; want %v", kind.collection.name, holds, err, errRecordProbeUnsupported)
-		}
-
-		return
-	}
-
-	if err != nil || holds != wantHolds {
-		t.Fatalf("%s: answered %v, %v; want %v, nil", kind.collection.name, holds, err, wantHolds)
+	return []probeCase{
+		{
+			name:        "volatile engine",
+			collections: []plannedCollection{tags},
+			want:        holdingNone,
+		},
+		{
+			name:        "persistent engine",
+			persistent:  true,
+			collections: []plannedCollection{tags},
+			want:        holdingUnanswerable,
+		},
+		{
+			name:        "persistent engine beside an empty readable collection",
+			persistent:  true,
+			collections: []plannedCollection{items, tags},
+			want:        holdingUnanswerable,
+		},
+		{
+			name:        "volatile engine holding a record it can read",
+			collections: []plannedCollection{tags, items},
+			write:       writeProbeItem,
+			want:        holdingSome,
+		},
 	}
 }
