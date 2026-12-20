@@ -73,14 +73,27 @@ type plannedCollection struct {
 }
 
 // activeSideHoldsNoRecord is the durable leg: true when no active (routable)
-// engine held a record of the store's collections. A record found anywhere
-// ends the proof, and so does a failed read. An engine that cannot answer
-// counts as empty only when no engine can answer.
+// engine held a record of the store's collections when they were read. The
+// answers are combined by [nothingHeld].
 func (s *Store) activeSideHoldsNoRecord(ctx context.Context) bool {
+	probes := s.activeRecordProbes()
+	holdings := make([]recordHolding, 0, len(probes))
+
+	for _, probe := range probes {
+		holdings = append(holdings, probe.recordHolding(ctx))
+	}
+
+	return nothingHeld(holdings)
+}
+
+// nothingHeld combines the active engines' answers into the durable leg. A
+// record found anywhere ends the proof, and so does a failed read. An engine
+// that cannot answer counts as empty only when no engine can answer.
+func nothingHeld(holdings []recordHolding) bool {
 	answered, unanswerable := 0, 0
 
-	for _, probe := range s.activeRecordProbes() {
-		switch probe.recordHolding(ctx) {
+	for _, holding := range holdings {
+		switch holding {
 		case holdingSome, holdingUnreadable:
 			return false
 		case holdingNone:
