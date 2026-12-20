@@ -74,6 +74,26 @@ golden rows for `catalog.Catalog.Warnings`, then v4.16.0 was tagged without `war
 Before tagging, check `git status --short <module>` is empty and `git show <tag>:<file>` resolves
 for every file the release notes cite.
 
+## One cut leaves four obligations (2026-12-20, decider/v4 v4.8.1)
+
+- **The pin sweep belongs to the cut, not to the next wave.** Pushing a tag makes every in-repo pin of
+that module stale (27 for `decider/v4.8.1`), and two gates fail on that state: `scripts/pre-commit.sh`
+refuses any authored commit that touches a `go.mod` ("module version pins drifted"), and the `ci.yml`
+leg "Check sibling pins are at their latest tags" goes red. The tagger's pre-flight note ("non-fatal,
+run before the next wave") describes the tree BEFORE the cut only. Run `bash scripts/pin-sweep.sh`
+right after the tag push; on 2026-12-20 the gap lasted 11.5 hours.
+- **Tag only with the release prep committed.** The tag's only commit is the strip commit on top of
+HEAD, so an uncommitted `CHANGELOG.md` line stays out of the tagged tree: the `v4.8.1` section in
+`be5940155` carries the date `2026-12-19` because its correction sat uncommitted for the daemon. Run
+`date` before writing a release date (a session that crosses midnight carries a stale start date),
+and commit the release prep yourself at the boundary instead of waiting for the daemon.
+- **`bash scripts/check-versions-manifest.sh --update` writes a padded README table that dprint
+compacts.** Run `dprint fmt README.md` after it, or the format gate fails on the next push.
+- **`git diff <tag>..HEAD -- <dir>` lies after the directory move.** `decider/v4.8.0` predates the
+`/v4` reorg (`0e4fbb3d2`), so its tree has `decider/` and the diff against `decider/v4` showed 51
+files and 7,711 insertions. Compare the trees instead: `git diff --stat decider/v4.8.0:decider
+HEAD:decider/v4` (12 files, 837 insertions).
+
 ## Pre-tag sibling adoption: module-level replace required (2026-10-09)
 
 `go mod tidy` IGNORES go.work replaces — a consumer importing an UNRELEASED
