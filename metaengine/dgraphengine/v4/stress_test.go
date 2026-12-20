@@ -113,7 +113,7 @@ func buildStressCorpus(
 		}
 	}
 
-	// Each entity connects to next 3 neighbors — 600 directed edges.
+	// Each entity connects to next 3 neighbors: 600 directed edges.
 	for i := range stressEntities {
 		for j := 1; j <= 3; j++ {
 			neighbor := (i + j) % stressEntities
