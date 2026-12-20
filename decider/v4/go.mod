@@ -2,9 +2,10 @@ module github.com/larsartmann/go-cqrs-lite/decider/v4
 
 go 1.27
 
-// Dev-time sibling replace: WithSnapshotStateVersion stamps
-// snapshot.Snapshot.StateShape, which is unreleased. tag-release.sh strips
-// local replaces at tag time (snapshot+decider co-release).
+// Dev-time sibling replace: keeps GOWORK=off dev builds resolving the
+// working-tree snapshot module instead of the latest tag
+// (Snapshot.StateShape shipped in snapshot/v4.7.0). tag-release.sh strips
+// local replaces at tag time.
 replace github.com/larsartmann/go-cqrs-lite/snapshot/v4 => ../../snapshot/v4
 
 require (
