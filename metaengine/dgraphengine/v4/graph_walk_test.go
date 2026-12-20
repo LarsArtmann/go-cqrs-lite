@@ -44,6 +44,23 @@ func assertNeighbors(t *testing.T, got []any, err error, want ...string) {
 	}
 }
 
+// assertDirected runs the directed walk from one node and compares its
+// sorted answer with want.
+func assertDirected(t *testing.T, eng metaengine.Engine, col, from string, depth int, want ...string) {
+	t.Helper()
+
+	got, err := eng.(graphBackend).GraphNeighbors(context.Background(), col, from, depth)
+	assertNeighbors(t, got, err, want...)
+}
+
+// assertUndirected is assertDirected for the undirected walk.
+func assertUndirected(t *testing.T, eng metaengine.Engine, col, from string, depth int, want ...string) {
+	t.Helper()
+
+	got, err := eng.(graphExtBackend).GraphNeighborsUndirected(context.Background(), col, from, depth)
+	assertNeighbors(t, got, err, want...)
+}
+
 // addGraphEdges adds every edge in the given order and fails on the first
 // error.
 func addGraphEdges(t *testing.T, eng metaengine.Engine, col string, edges ...metaengine.Edge) {
@@ -56,12 +73,21 @@ func addGraphEdges(t *testing.T, eng metaengine.Engine, col string, edges ...met
 	}
 }
 
+// removeEdge removes one edge and fails on an error.
+func removeEdge(t *testing.T, eng metaengine.Engine, col string, edge metaengine.Edge) {
+	t.Helper()
+
+	if err := eng.(graphExtBackend).GraphRemoveEdge(context.Background(), col, edge); err != nil {
+		t.Fatalf("GraphRemoveEdge %v: %v", edge, err)
+	}
+}
+
 // TestDgraphGraph_DirectedWalkFollowsStoredDirection pins issue #184 on the
 // chain A -> B -> C: GraphNeighbors follows the stored direction (Edge.From ->
 // Edge.To) exactly like every other engine, so depth 2 from C, a node without
 // outgoing edges, is empty where the old symmetric storage answered A, B.
-// Only GraphNeighborsUndirected answers both ways. Both insertion orders of
-// the two edges must give the same answers.
+// Only GraphNeighborsUndirected answers both ways. The chain is written in
+// both insertion orders and must give the same answers either way.
 //
 // Serial (no t.Parallel): writes upserts (see graph_ext_test.go).
 func TestDgraphGraph_DirectedWalkFollowsStoredDirection(t *testing.T) {
@@ -78,26 +104,39 @@ func TestDgraphGraph_DirectedWalkFollowsStoredDirection(t *testing.T) {
 	for _, order := range orders {
 		t.Run(order.name, func(t *testing.T) {
 			eng := mustNewDgraphEngine(t)
-			gb := eng.(graphBackend)
-			ug := eng.(graphExtBackend)
-			ctx := context.Background()
 			col := uniqueCollection(t, "graph_directed")
 
 			addGraphEdges(t, eng, col, order.edges...)
-
-			got, err := gb.GraphNeighbors(ctx, col, "A", 2)
-			assertNeighbors(t, got, err, "B", "C")
-
-			got, err = gb.GraphNeighbors(ctx, col, "C", 2)
-			assertNeighbors(t, got, err)
-
-			got, err = gb.GraphNeighbors(ctx, col, "B", 1)
-			assertNeighbors(t, got, err, "C")
-
-			got, err = ug.GraphNeighborsUndirected(ctx, col, "C", 2)
-			assertNeighbors(t, got, err, "A", "B")
+			assertChainWalks(t, eng, col)
 		})
 	}
+}
+
+// assertChainWalks checks every walk on the two-hop chain A -> B -> C.
+func assertChainWalks(t *testing.T, eng metaengine.Engine, col string) {
+	t.Helper()
+
+	assertDirected(t, eng, col, "A", 2, "B", "C")
+	assertDirected(t, eng, col, "C", 2) // the issue's exact case
+	assertDirected(t, eng, col, "B", 1, "C")
+	assertUndirected(t, eng, col, "C", 2, "A", "B")
+}
+
+// TestDgraphGraph_EdgeIsReadableFromBothEnds: the one stored quad A -> B is
+// read by the directed walk from A alone and by the undirected walk from
+// both endpoints.
+//
+// Serial (no t.Parallel): writes upserts (see graph_ext_test.go).
+func TestDgraphGraph_EdgeIsReadableFromBothEnds(t *testing.T) {
+	eng := mustNewDgraphEngine(t)
+	col := uniqueCollection(t, "graph_one_quad")
+
+	addGraphEdges(t, eng, col, metaengine.Edge{From: "A", To: "B"})
+
+	assertDirected(t, eng, col, "A", 1, "B")
+	assertDirected(t, eng, col, "B", 1)
+	assertUndirected(t, eng, col, "A", 1, "B")
+	assertUndirected(t, eng, col, "B", 1, "A")
 }
 
 // TestDgraphGraph_RemoveEdgeLeavesTheRestOfTheChain: removing A -> B empties
@@ -107,9 +146,6 @@ func TestDgraphGraph_DirectedWalkFollowsStoredDirection(t *testing.T) {
 // Serial (no t.Parallel): writes upserts (see graph_ext_test.go).
 func TestDgraphGraph_RemoveEdgeLeavesTheRestOfTheChain(t *testing.T) {
 	eng := mustNewDgraphEngine(t)
-	gb := eng.(graphBackend)
-	gx := eng.(graphExtBackend)
-	ctx := context.Background()
 	col := uniqueCollection(t, "graph_remove_chain")
 
 	addGraphEdges(t, eng, col,
@@ -118,24 +154,20 @@ func TestDgraphGraph_RemoveEdgeLeavesTheRestOfTheChain(t *testing.T) {
 		metaengine.Edge{From: "C", To: "D"},
 	)
 
-	if err := gx.GraphRemoveEdge(ctx, col, metaengine.Edge{From: "A", To: "B"}); err != nil {
-		t.Fatalf("GraphRemoveEdge: %v", err)
-	}
+	removeEdge(t, eng, col, metaengine.Edge{From: "A", To: "B"})
 
-	got, err := gb.GraphNeighbors(ctx, col, "A", 2)
-	assertNeighbors(t, got, err)
+	assertDirected(t, eng, col, "A", 2)
+	assertUndirected(t, eng, col, "A", 1)
 
 	// B -> C and C -> D were not touched by the removal.
-	got, err = gb.GraphNeighbors(ctx, col, "B", 1)
-	assertNeighbors(t, got, err, "C")
-
-	got, err = gb.GraphNeighbors(ctx, col, "C", 1)
-	assertNeighbors(t, got, err, "D")
+	assertDirected(t, eng, col, "B", 1, "C")
+	assertDirected(t, eng, col, "C", 1, "D")
+	assertUndirected(t, eng, col, "B", 1, "C")
 
 	addGraphEdges(t, eng, col, metaengine.Edge{From: "A", To: "B"})
 
-	got, err = gb.GraphNeighbors(ctx, col, "A", 2)
-	assertNeighbors(t, got, err, "B", "C")
+	assertDirected(t, eng, col, "A", 2, "B", "C")
+	assertUndirected(t, eng, col, "A", 1, "B")
 }
 
 // TestDgraphGraph_RemoveEdgeKeepsASeparateReverseEdge: GraphRemoveEdge
@@ -147,9 +179,6 @@ func TestDgraphGraph_RemoveEdgeLeavesTheRestOfTheChain(t *testing.T) {
 // Serial (no t.Parallel): writes upserts (see graph_ext_test.go).
 func TestDgraphGraph_RemoveEdgeKeepsASeparateReverseEdge(t *testing.T) {
 	eng := mustNewDgraphEngine(t)
-	gb := eng.(graphBackend)
-	gx := eng.(graphExtBackend)
-	ctx := context.Background()
 	col := uniqueCollection(t, "graph_remove_reverse")
 
 	addGraphEdges(t, eng, col,
@@ -157,18 +186,13 @@ func TestDgraphGraph_RemoveEdgeKeepsASeparateReverseEdge(t *testing.T) {
 		metaengine.Edge{From: "B", To: "A"},
 	)
 
-	got, err := gx.GraphNeighborsUndirected(ctx, col, "A", 1)
-	assertNeighbors(t, got, err, "B")
+	// The pre-#184 storage shape: each node once for the undirected walk.
+	assertUndirected(t, eng, col, "A", 1, "B")
 
-	if err := gx.GraphRemoveEdge(ctx, col, metaengine.Edge{From: "A", To: "B"}); err != nil {
-		t.Fatalf("GraphRemoveEdge: %v", err)
-	}
+	removeEdge(t, eng, col, metaengine.Edge{From: "A", To: "B"})
 
-	got, err = gb.GraphNeighbors(ctx, col, "A", 1)
-	assertNeighbors(t, got, err)
-
-	got, err = gb.GraphNeighbors(ctx, col, "B", 1)
-	assertNeighbors(t, got, err, "A")
+	assertDirected(t, eng, col, "A", 1)
+	assertDirected(t, eng, col, "B", 1, "A")
 }
 
 // TestDgraphGraph_UndirectedWalkShapes: the undirected walk never returns the
@@ -178,8 +202,6 @@ func TestDgraphGraph_RemoveEdgeKeepsASeparateReverseEdge(t *testing.T) {
 // Serial (no t.Parallel): writes upserts (see graph_ext_test.go).
 func TestDgraphGraph_UndirectedWalkShapes(t *testing.T) {
 	eng := mustNewDgraphEngine(t)
-	ug := eng.(graphExtBackend)
-	ctx := context.Background()
 	col := uniqueCollection(t, "graph_undirected_ring")
 
 	addGraphEdges(t, eng, col,
@@ -188,17 +210,13 @@ func TestDgraphGraph_UndirectedWalkShapes(t *testing.T) {
 		metaengine.Edge{From: "C", To: "A"},
 	)
 
-	got, err := ug.GraphNeighborsUndirected(ctx, col, "A", 1)
-	assertNeighbors(t, got, err, "B", "C")
+	// Both neighbours of the ring, the start node never.
+	assertUndirected(t, eng, col, "A", 1, "B", "C")
+	assertUndirected(t, eng, col, "A", 3, "B", "C")
+	assertUndirected(t, eng, col, "A", 0)
 
-	got, err = ug.GraphNeighborsUndirected(ctx, col, "A", 3)
-	assertNeighbors(t, got, err, "B", "C")
-
-	got, err = ug.GraphNeighborsUndirected(ctx, col, "A", 0)
-	assertNeighbors(t, got, err)
-
-	got, err = ug.GraphNeighborsUndirected(ctx, col, "missing", 2)
-	assertNeighbors(t, got, err)
+	// An unknown start node answers nothing.
+	assertUndirected(t, eng, col, "missing", 2)
 }
 
 // TestDgraphGraph_UndirectedWalkCrossesChunkBoundary: a frontier wider than
@@ -212,24 +230,12 @@ func TestDgraphGraph_UndirectedWalkCrossesChunkBoundary(t *testing.T) {
 	const leaves = 257
 
 	eng := mustNewDgraphEngine(t)
-	ug := eng.(graphExtBackend)
-	ctx := context.Background()
 	col := uniqueCollection(t, "graph_wide_frontier")
+	ctx := context.Background()
 
-	edges := make([]metaengine.Edge, 0, 2*leaves)
+	addGraphEdges(t, eng, col, hubEdges(leaves)...)
 
-	for i := range leaves {
-		leaf := fmt.Sprintf("leaf-%d", i)
-
-		edges = append(edges,
-			metaengine.Edge{From: "hub", To: leaf},
-			metaengine.Edge{From: leaf, To: fmt.Sprintf("tip-%d", i)},
-		)
-	}
-
-	addGraphEdges(t, eng, col, edges...)
-
-	got, err := ug.GraphNeighborsUndirected(ctx, col, "hub", 2)
+	got, err := eng.(graphExtBackend).GraphNeighborsUndirected(ctx, col, "hub", 2)
 	if err != nil {
 		t.Fatalf("GraphNeighborsUndirected(hub, 2): %v", err)
 	}
@@ -238,4 +244,20 @@ func TestDgraphGraph_UndirectedWalkCrossesChunkBoundary(t *testing.T) {
 		t.Errorf("depth 2 from hub = %d nodes, want %d (every chunk's discoveries)",
 			len(have), 2*leaves)
 	}
+}
+
+// hubEdges builds the chunk-boundary fixture: hub -> leaf-i -> tip-i for
+// every i, stored in that direction.
+func hubEdges(leaves int) []metaengine.Edge {
+	edges := make([]metaengine.Edge, 0, 2*leaves)
+
+	for i := range leaves {
+		leaf := fmt.Sprintf("leaf-%d", i)
+		edges = append(edges,
+			metaengine.Edge{From: "hub", To: leaf},
+			metaengine.Edge{From: leaf, To: fmt.Sprintf("tip-%d", i)},
+		)
+	}
+
+	return edges
 }
