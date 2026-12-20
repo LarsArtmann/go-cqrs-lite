@@ -47,19 +47,36 @@ func TestShadowCompleteness_AnUnanswerableEngineAloneCountsAsEmpty(t *testing.T)
 	assertShadowCompleteness(t, store, "mirror", true)
 }
 
-// TestShadowCompleteness_AnUnanswerableEngineBesideAnAnsweringOneIsNotProven
-// checks that the allowance ends where another active engine can answer: an
-// engine that cannot say whether it holds records no longer counts as empty.
-func TestShadowCompleteness_AnUnanswerableEngineBesideAnAnsweringOneIsNotProven(t *testing.T) {
+// TestShadowCompleteness_CombiningTheEnginesAnswers pins how the durable leg
+// combines the active engines' answers: the allowance for an engine that
+// cannot answer ends where another engine gave a definite answer.
+func TestShadowCompleteness_CombiningTheEnginesAnswers(t *testing.T) {
 	t.Parallel()
 
-	store, _, tags := answerabilitySplitStore(t)
-	addRoleTag(t, tags)
+	for _, tc := range []struct {
+		name     string
+		holdings []recordHolding
+		empty    bool
+	}{
+		{name: "no active engine", empty: true},
+		{name: "every engine was read, none holds a record", holdings: []recordHolding{holdingNone}, empty: true},
+		{name: "an engine holds a record", holdings: []recordHolding{holdingNone, holdingSome}, empty: false},
+		{name: "a read failed", holdings: []recordHolding{holdingNone, holdingUnreadable}, empty: false},
+		{name: "only engines that cannot answer", holdings: []recordHolding{holdingUnanswerable}, empty: true},
+		{
+			name:     "an engine that cannot answer beside one that answered",
+			holdings: []recordHolding{holdingNone, holdingUnanswerable},
+			empty:    false,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	shadowAddMirror(t, store)
-
-	assertShadowCompleteness(t, store, "mirror", false)
-	assertPromotionRefusedAsIncomplete(t, store, "mirror")
+			if got := nothingHeld(tc.holdings); got != tc.empty {
+				t.Fatalf("nothingHeld(%v) = %v, want %v", tc.holdings, got, tc.empty)
+			}
+		})
+	}
 }
 
 // TestShadowCompleteness_AFailedReadProvesNothing checks that an engine whose
@@ -144,32 +161,6 @@ func setStore(t *testing.T) *Store {
 	t.Cleanup(func() { shadowCloseStore(t, store) })
 
 	return store
-}
-
-// answerabilitySplitStore plans role_items on engine items and the role_tags
-// set on engine tags: items can answer whether it holds records, tags cannot.
-func answerabilitySplitStore(t *testing.T) (*Store, Engine, Engine) {
-	t.Helper()
-
-	items := costShaped("items", map[ReadPattern]float64{ReadAggregate: 1_000_000, ReadMembership: 1_000_000})
-	tags := costShaped("tags", map[ReadPattern]float64{ReadPointLookup: 1_000_000})
-
-	store, err := Plan([]Engine{items, tags}, roleItemQuery(), roleTagQuery())
-	if err != nil {
-		t.Fatalf("Plan: %v", err)
-	}
-
-	t.Cleanup(func() { shadowCloseStore(t, store) })
-
-	want := map[string]string{"role_items": "items", "role_tags": "tags"}
-
-	for _, qa := range store.Plan().Queries {
-		if qa.EngineName != want[qa.QueryName] {
-			t.Fatalf("%s routed to %q, want %q", qa.QueryName, qa.EngineName, want[qa.QueryName])
-		}
-	}
-
-	return store, items, tags
 }
 
 // addRoleTag puts one member into the role_tags set of engine, outside the store.
