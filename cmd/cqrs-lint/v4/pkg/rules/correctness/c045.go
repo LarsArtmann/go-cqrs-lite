@@ -164,7 +164,6 @@ func scanFoldArms(gf *analyzer.GoFile, call *ast.CallExpr) (foldRisk, *ast.CallE
 	}
 
 	return risk, firstArm
-}
 
 // applyArmRisk classifies one fold arm (the handler is its last argument,
 // a func literal); it reports whether the arm offended.
@@ -230,7 +229,6 @@ func hasNonLocalMutation(gf *analyzer.GoFile, handler *ast.FuncLit) bool {
 		if ok && gf.Pkg.TypesInfo.Defs[ident] != nil {
 			locals[ident.Name] = true
 		}
-
 		return true
 	})
 
