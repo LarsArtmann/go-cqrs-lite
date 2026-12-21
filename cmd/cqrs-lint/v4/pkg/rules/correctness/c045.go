@@ -76,8 +76,7 @@ func detectNonIdempotentFolds(ctx *analyzer.AnalysisContext, gf *analyzer.GoFile
 }
 
 // isMetaengineQueryDecl reports whether call is a metaengine.Query[Q, R]
-// generic instantiation. The instantiation's Fun is an *ast.IndexListExpr,
-// which a plain selector call walk cannot see (same shape as the
+// generic instantiation (the Fun is an *ast.IndexListExpr, like the
 // Query-decl registry scanner).
 func isMetaengineQueryDecl(gf *analyzer.GoFile, call *ast.CallExpr) bool {
 	idxList, ok := call.Fun.(*ast.IndexListExpr)
@@ -183,7 +182,7 @@ func applyArmRisk(gf *analyzer.GoFile, arm *ast.CallExpr, risk *foldRisk) bool {
 		return false
 	}
 
-	offended := relativeResultKind(gf, handler) != ""
+	before := risk.deltas + risk.appends + risk.mutations
 
 	switch relativeResultKind(gf, handler) {
 	case "Delta":
@@ -194,11 +193,9 @@ func applyArmRisk(gf *analyzer.GoFile, arm *ast.CallExpr, risk *foldRisk) bool {
 
 	if hasNonLocalMutation(gf, handler) {
 		risk.mutations++
-
-		offended = true
 	}
 
-	return offended
+	return risk.deltas+risk.appends+risk.mutations > before
 }
 
 // relativeResultKind reports the metaengine relative-return type a fold
@@ -273,7 +270,6 @@ func isNonLocalTarget(locals map[string]bool, expr ast.Expr) bool {
 	}
 
 	ident, ok := e.(*ast.Ident)
-
 	return ok && !locals[ident.Name]
 }
 
@@ -305,7 +301,7 @@ func relativeAssign(locals map[string]bool, stmt *ast.AssignStmt) bool {
 }
 
 // sameOperand reports whether lhs appears as an operand of the RHS
-// +/- binary expression (same identifier, or same selector base and field).
+// +/- binary expression (same identifier, or same selector path).
 func sameOperand(bin *ast.BinaryExpr, lhs ast.Expr) bool {
 	if bin == nil || (bin.Op != token.ADD && bin.Op != token.SUB) {
 		return false
@@ -325,7 +321,6 @@ func sameState(a, b ast.Expr) bool {
 		y, ok := b.(*ast.SelectorExpr)
 		return ok && x.Sel.Name == y.Sel.Name && sameState(x.X, y.X)
 	}
-
 	return false
 }
 
@@ -359,10 +354,10 @@ func c045Message(name string, risk foldRisk) string {
 	}
 
 	return fmt.Sprintf(
-		"collection %q: %d non-idempotent fold arm(s) (%s): projections are re-applied on "+
-			"replay, catch-up, and rebuild, so each relative update applies twice; return an "+
-			"absolute value: one row per entity keyed by entity ID (read it back with "+
-			"GroupedCount), or key log entries by event ID",
+		"collection %q: %d non-idempotent fold arm(s) (%s): replay, catch-up, and rebuild "+
+			"re-apply every event, so each relative update applies twice; return absolute state: "+
+			"one row per entity keyed by entity ID (read it back with GroupedCount), or key log "+
+			"entries by event ID",
 		name, risk.deltas+risk.appends+risk.mutations, strings.Join(kinds, ", "),
 	)
 }
