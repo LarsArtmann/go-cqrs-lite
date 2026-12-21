@@ -27,6 +27,17 @@ type TaskView struct {
 // IsTombstoned enables tombstone-aware filtering.
 func (v *TaskView) IsTombstoned() bool { return v.Tombstoned }
 
+// TaskStatusRow is the read model behind GET /api/stats: ONE row per task,
+// keyed by task ID, carrying only the lifecycle status the task is in. Each
+// fold upserts the whole row (an absolute value), so a replayed event
+// rewrites the same row instead of nudging a counter. The counts per status
+// are a grouped count over these rows, never stored numbers.
+// branching-flow:ignore strong-id
+type TaskStatusRow struct {
+	ID     string `json:"id"`
+	Status Status `json:"status"`
+}
+
 func removeString(slice []string, target string) []string {
 	result := make([]string, 0, len(slice))
 
