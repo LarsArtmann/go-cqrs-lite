@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"go/ast"
 	"go/token"
-	"go/types"
 	"strings"
 
 	"github.com/larsartmann/go-finding"
@@ -48,8 +47,7 @@ func NewC045Detector(ctx *analyzer.AnalysisContext) finding.Detector {
 	)
 }
 
-// foldRisk counts the offending fold arms of one Query declaration per
-// relative-update kind.
+// foldRisk counts the offending fold arms of one Query declaration per kind.
 type foldRisk struct {
 	deltas    int // handlers returning metaengine.Delta (relative counter)
 	appends   int // handlers returning metaengine.Append (log append)
@@ -58,10 +56,7 @@ type foldRisk struct {
 
 // detectNonIdempotentFolds scans one file for metaengine.Query declarations
 // whose fold arms break replay idempotence; one finding per declaration.
-func detectNonIdempotentFolds(
-	ctx *analyzer.AnalysisContext,
-	gf *analyzer.GoFile,
-) []finding.Finding {
+func detectNonIdempotentFolds(ctx *analyzer.AnalysisContext, gf *analyzer.GoFile) []finding.Finding {
 	var findings []finding.Finding
 
 	ast.Inspect(gf.AST, func(n ast.Node) bool {
@@ -69,6 +64,7 @@ func detectNonIdempotentFolds(
 		if !ok || !isMetaengineQueryDecl(gf, call) {
 			return true
 		}
+
 		if f, ok := c045Finding(ctx, gf, call); ok {
 			findings = append(findings, f)
 		}
@@ -120,35 +116,15 @@ func isMetaengineFoldArm(gf *analyzer.GoFile, arg ast.Expr) (*ast.CallExpr, bool
 	return nil, false
 }
 
-// c045Finding inspects every fold arm of one Query declaration and builds a
-// single finding anchored at the first offending arm, when any.
-func c045Finding(
-	ctx *analyzer.AnalysisContext,
-	gf *analyzer.GoFile,
-	call *ast.CallExpr,
-) (finding.Finding, bool) {
+// c045Finding builds the single C045 finding for one Query declaration,
+// anchored at the first offending arm; Delta/Append returns carry high
+// confidence, in-place mutations alone carry medium.
+func c045Finding(ctx *analyzer.AnalysisContext, gf *analyzer.GoFile, call *ast.CallExpr) (finding.Finding, bool) {
 	risk, firstArm := scanFoldArms(gf, call)
 	if risk.deltas+risk.appends+risk.mutations == 0 {
 		return finding.Finding{}, false
 	}
 
-	f, err := buildC045Finding(ctx, call, risk, firstArm)
-	if err != nil {
-		return finding.Finding{}, false
-	}
-
-	return f, true
-}
-
-// buildC045Finding stamps the C045 finding at the first offending arm.
-// Delta/Append returns are the precisely typed signal and carry high
-// confidence; in-place mutations alone carry medium.
-func buildC045Finding(
-	ctx *analyzer.AnalysisContext,
-	call *ast.CallExpr,
-	risk foldRisk,
-	firstArm *ast.CallExpr,
-) (finding.Finding, error) {
 	pos := ctx.Fset.Position(firstArm.Pos())
 
 	confidence := finding.ConfidenceMedium
@@ -156,18 +132,22 @@ func buildC045Finding(
 		confidence = finding.ConfidenceHigh
 	}
 
-	return findingTemplate.Builder(
+	f, err := findingTemplate.Builder(
 		"C045",
 		c045Message(queryCollectionName(call), risk),
 		finding.SeverityWarning,
 		finding.Pos(finding.FilePath(pos.Filename), pos.Line, pos.Column),
 	).
 		WithConfidence(confidence).
-		WithSuggestion("Return an absolute value from every fold: one row per entity " +
-			"keyed by entity ID (read it back with GroupedCount), or key log entries " +
-			"by event ID.").
+		WithSuggestion("Return an absolute value: one row per entity keyed by entity ID " +
+			"(read it back with GroupedCount), or key log entries by event ID.").
 		WithSnippet(ctx.SourceLine(pos.Filename, pos.Line)).
 		Build()
+	if err != nil {
+		return finding.Finding{}, false
+	}
+
+	return f, true
 }
 
 // scanFoldArms classifies every fold arm of a Query declaration, recording
@@ -182,6 +162,7 @@ func scanFoldArms(gf *analyzer.GoFile, call *ast.CallExpr) (foldRisk, *ast.CallE
 		if !ok {
 			continue
 		}
+
 		if applyArmRisk(gf, arm, &risk) && firstArm == nil {
 			firstArm = arm
 		}
@@ -202,19 +183,18 @@ func applyArmRisk(gf *analyzer.GoFile, arm *ast.CallExpr, risk *foldRisk) bool {
 		return false
 	}
 
-	offended := false
+	offended := relativeResultKind(gf, handler) != ""
 
 	switch relativeResultKind(gf, handler) {
 	case "Delta":
 		risk.deltas++
-		offended = true
 	case "Append":
 		risk.appends++
-		offended = true
 	}
 
 	if hasNonLocalMutation(gf, handler) {
 		risk.mutations++
+
 		offended = true
 	}
 
@@ -223,42 +203,28 @@ func applyArmRisk(gf *analyzer.GoFile, arm *ast.CallExpr, risk *foldRisk) bool {
 
 // relativeResultKind reports the metaengine relative-return type a fold
 // handler declares: "Delta" (relative counter) or "Append" (log append),
-// or "" for absolute state.
+// or "" for absolute state. Both the qualified form (metaengine.Delta)
+// and a bare Delta/Append identifier in a file linked to metaengine match.
 func relativeResultKind(gf *analyzer.GoFile, handler *ast.FuncLit) string {
 	if handler.Type.Results == nil {
 		return ""
 	}
 
 	for _, field := range handler.Type.Results.List {
-		if name, ok := relativeResultName(gf, field.Type); ok {
-			return name
+		switch t := field.Type.(type) {
+		case *ast.SelectorExpr:
+			if (t.Sel.Name == "Delta" || t.Sel.Name == "Append") &&
+				analyzer.IsQualifierFor(gf, t, "go-cqrs-lite/metaengine") {
+				return t.Sel.Name
+			}
+		case *ast.Ident:
+			if (t.Name == "Delta" || t.Name == "Append") && fileHasMetaengineLink(gf) {
+				return t.Name
+			}
 		}
 	}
 
 	return ""
-}
-
-// relativeResultName classifies one result-type expression: the qualified
-// metaengine form checks the package qualifier; a bare identifier resolves
-// through its type object, falling back to a file-level metaengine link
-// when types are silent.
-func relativeResultName(gf *analyzer.GoFile, expr ast.Expr) (string, bool) {
-	if sel, ok := expr.(*ast.SelectorExpr); ok &&
-		(sel.Sel.Name == "Delta" || sel.Sel.Name == "Append") &&
-		analyzer.IsQualifierFor(gf, sel, "go-cqrs-lite/metaengine") {
-		return sel.Sel.Name, true
-	}
-
-	ident, ok := expr.(*ast.Ident)
-	if !ok || (ident.Name != "Delta" && ident.Name != "Append") {
-		return "", false
-	}
-
-	if obj, ok := gf.Pkg.TypesInfo.Uses[ident].(*types.TypeName); ok && obj.Pkg() != nil {
-		return ident.Name, analyzer.PathContainsFragment(obj.Pkg().Path(), "go-cqrs-lite/metaengine")
-	}
-
-	return ident.Name, fileHasMetaengineLink(gf)
 }
 
 // hasNonLocalMutation reports whether the handler increments or decrements
@@ -312,7 +278,7 @@ func isNonLocalTarget(locals map[string]bool, expr ast.Expr) bool {
 }
 
 // relativeAssign reports whether an assignment updates a non-local target
-// relative-style: +=, -=, or x = x ± n. For plain = the RHS must be a
+// relative-style: +=, -=, or x = x + n. For plain = the RHS must be a
 // +/- binary expression naming the target as an operand.
 func relativeAssign(locals map[string]bool, stmt *ast.AssignStmt) bool {
 	if stmt.Tok != token.ADD_ASSIGN && stmt.Tok != token.SUB_ASSIGN && stmt.Tok != token.ASSIGN {
@@ -329,7 +295,8 @@ func relativeAssign(locals map[string]bool, stmt *ast.AssignStmt) bool {
 		if !isNonLocalTarget(locals, lhs) {
 			continue
 		}
-		if stmt.Tok != token.ASSIGN || operandMatches(bin, lhs) {
+
+		if stmt.Tok != token.ASSIGN || sameOperand(bin, lhs) {
 			return true
 		}
 	}
@@ -337,29 +304,29 @@ func relativeAssign(locals map[string]bool, stmt *ast.AssignStmt) bool {
 	return false
 }
 
-// operandMatches reports whether lhs appears as an operand of the RHS
+// sameOperand reports whether lhs appears as an operand of the RHS
 // +/- binary expression (same identifier, or same selector base and field).
-func operandMatches(bin *ast.BinaryExpr, lhs ast.Expr) bool {
+func sameOperand(bin *ast.BinaryExpr, lhs ast.Expr) bool {
 	if bin == nil || (bin.Op != token.ADD && bin.Op != token.SUB) {
 		return false
 	}
 
-	return exprsEqual(lhs, bin.X) || exprsEqual(lhs, bin.Y)
+	return sameState(lhs, bin.X) || sameState(lhs, bin.Y)
 }
 
-// exprsEqual reports whether two expressions name the same state:
-// identifiers by name, selectors by base and field name.
-func exprsEqual(a, b ast.Expr) bool {
-	ai, aIdent := a.(*ast.Ident)
-	bi, bIdent := b.(*ast.Ident)
-	if aIdent && bIdent {
-		return ai.Name == bi.Name
+// sameState reports whether two expressions name the same variable or the
+// same (base, field) selector path.
+func sameState(a, b ast.Expr) bool {
+	switch x := a.(type) {
+	case *ast.Ident:
+		y, ok := b.(*ast.Ident)
+		return ok && x.Name == y.Name
+	case *ast.SelectorExpr:
+		y, ok := b.(*ast.SelectorExpr)
+		return ok && x.Sel.Name == y.Sel.Name && sameState(x.X, y.X)
 	}
 
-	as, aSel := a.(*ast.SelectorExpr)
-	bs, bSel := b.(*ast.SelectorExpr)
-
-	return aSel && bSel && as.Sel.Name == bs.Sel.Name && exprsEqual(as.X, bs.X)
+	return false
 }
 
 // queryCollectionName extracts the collection argument of a Query call
