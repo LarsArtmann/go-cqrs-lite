@@ -74,8 +74,8 @@ func detectNonIdempotentFolds(ctx *analyzer.AnalysisContext, gf *analyzer.GoFile
 }
 
 // isMetaengineQueryDecl reports whether call is a metaengine.Query[Q, R]
-// generic instantiation (the Fun is an *ast.IndexListExpr, like the
-// Query-decl registry scanner).
+// generic instantiation (Fun is an *ast.IndexListExpr, like the registry
+// scanner in scanner_metaengine.go).
 func isMetaengineQueryDecl(gf *analyzer.GoFile, call *ast.CallExpr) bool {
 	idxList, ok := call.Fun.(*ast.IndexListExpr)
 	if !ok || len(idxList.Indices) != 2 {
@@ -114,8 +114,8 @@ func isMetaengineFoldArm(gf *analyzer.GoFile, arg ast.Expr) (*ast.CallExpr, bool
 }
 
 // c045Finding builds the single C045 finding for one Query declaration,
-// anchored at the first offending arm; Delta/Append returns carry high
-// confidence, in-place mutations alone carry medium.
+// anchored at the first offending arm (high confidence for Delta/Append
+// returns, medium for in-place mutations alone).
 func c045Finding(ctx *analyzer.AnalysisContext, gf *analyzer.GoFile, call *ast.CallExpr) (finding.Finding, bool) {
 	risk, firstArm := scanFoldArms(gf, call)
 	if risk.deltas+risk.appends+risk.mutations == 0 {
@@ -168,8 +168,8 @@ func scanFoldArms(gf *analyzer.GoFile, call *ast.CallExpr) (foldRisk, *ast.CallE
 	return risk, firstArm
 }
 
-// applyArmRisk classifies one fold arm (the handler is its last argument, a
-// func literal) into the per-kind counters; it reports whether it offended.
+// applyArmRisk classifies one fold arm (the handler is its last argument,
+// a func literal); it reports whether the arm offended.
 func applyArmRisk(gf *analyzer.GoFile, arm *ast.CallExpr, risk *foldRisk) bool {
 	if len(arm.Args) == 0 {
 		return false
@@ -223,10 +223,9 @@ func relativeResultKind(gf *analyzer.GoFile, handler *ast.FuncLit) string {
 }
 
 // hasNonLocalMutation reports whether the handler increments or decrements
-// non-local state: IncDecStmt, or +=/-=/x = x + n assignment. Targets rooted
-// in a body-declared local accumulator are replay-safe; handler parameters
-// (declared in Type, not Body) stay non-local; index and pointer targets
-// are conservatively ignored.
+// non-local state: IncDecStmt, or +=/-=/x = x + n assignment. Body-declared
+// accumulators are replay-safe; handler parameters (declared in Type, not
+// Body) stay non-local; index/pointer targets are conservatively ignored.
 func hasNonLocalMutation(gf *analyzer.GoFile, handler *ast.FuncLit) bool {
 	locals := make(map[string]bool)
 	ast.Inspect(handler.Body, func(n ast.Node) {
