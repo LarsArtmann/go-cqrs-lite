@@ -299,8 +299,7 @@ func sameState(a, b ast.Expr) bool {
 	return false
 }
 
-// queryCollectionName extracts the collection argument of a Query call
-// (string literal or identifier), falling back to "(unnamed)".
+// queryCollectionName extracts the collection argument of a Query call.
 func queryCollectionName(call *ast.CallExpr) string {
 	if len(call.Args) == 0 {
 		return "(unnamed)"
