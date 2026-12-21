@@ -10,6 +10,7 @@ import (
 
 	"github.com/larsartmann/go-cqrs-lite/event/v4"
 	"github.com/larsartmann/go-cqrs-lite/id/v4"
+	"github.com/larsartmann/go-cqrs-lite/metaengine/projectionadapter/v4"
 	"github.com/larsartmann/go-cqrs-lite/metaengine/v4"
 	"github.com/larsartmann/go-cqrs-lite/record/v4"
 )
@@ -79,26 +80,42 @@ func journalReplay(
 	_, decoder := buildProjections()
 
 	inputs := make([]metaengine.EventInput, 0, 4*len(taskIDs))
-
 	for _, taskID := range taskIDs {
-		ref := id.NewStreamRef(streamType, taskID)
-
-		events, err := srv.Sys.EventStore().Load(ctx, ref)
-		mustNoErr(t, err, "load events")
-
-		for _, evt := range events {
-			payload, err := decoder.Decode(evt)
-			mustNoErr(t, err, "decode "+string(evt.Type()))
-
-			inputs = append(inputs, replayInput(evt, payload))
-		}
+		inputs = appendStreamEvents(t, srv, ctx, decoder, inputs, taskID)
 	}
 
 	// A: created, assigned, started, completed, archived; B: created,
 	// assigned, started; C: created, assigned. A shorter replay would make
-	// the no-doubling assertion below vacuous.
+	// the no-doubling assertion vacuous.
 	if len(inputs) != 10 {
 		t.Fatalf("journal replay: got %d events, want 10", len(inputs))
+	}
+
+	return inputs
+}
+
+// appendStreamEvents appends the replay inputs of one task's persisted
+// events to inputs, decoding each with the adapter's TypeDecoder.
+func appendStreamEvents(
+	t *testing.T,
+	srv *Server,
+	ctx context.Context,
+	decoder *projectionadapter.TypeDecoder,
+	inputs []metaengine.EventInput,
+	taskID id.StreamID,
+) []metaengine.EventInput {
+	t.Helper()
+
+	ref := id.NewStreamRef(streamType, taskID)
+
+	events, err := srv.Sys.EventStore().Load(ctx, ref)
+	mustNoErr(t, err, "load events")
+
+	for _, evt := range events {
+		payload, err := decoder.Decode(evt)
+		mustNoErr(t, err, "decode "+string(evt.Type()))
+
+		inputs = append(inputs, replayInput(evt, payload))
 	}
 
 	return inputs
