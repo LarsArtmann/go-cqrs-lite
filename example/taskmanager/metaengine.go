@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"net/http"
 
 	"github.com/larsartmann/go-cqrs-lite/metaengine/projectionadapter/v4"
@@ -10,22 +11,27 @@ import (
 )
 
 // ──────────────────────────────────────────────────────────────────────────
-// Metaengine — the cost-based query planner.
+// Metaengine: the cost-based query planner.
 //
 // This is the STRATEGIC FUTURE of go-cqrs-lite. Instead of the O(N)
 // Materialize.List + Go-side filter, metaengine maintains:
 //
-//   - task_counts_by_status: a Counter ADT tracking counts by lifecycle status
-//     (O(1) aggregate read).
+//   - task_status_by_id: a Map ADT holding ONE ABSOLUTE ROW PER TASK
+//     (TaskStatusRow keyed by task ID). Every fold upserts the whole row its
+//     event's task ID names, so a replayed event rewrites the same row and
+//     never counts twice. GET /api/stats derives the counts per status with
+//     a grouped count over these rows.
 //   - task_views: a Map ADT storing TaskView per task ID, with FilterOnField
 //     for Status enabling SQLite json_extract pushdown (O(logN) filtered scan
 //     instead of O(N) Go-side filter).
 //
-// These declarations are passed to system.DomainConfig.Projections — the
+// These declarations are passed to system.DomainConfig.Projections; the
 // System handles engine creation, planning, and projection host wiring.
 // ──────────────────────────────────────────────────────────────────────────
 
-// taskCountsInput is the query input for the aggregate counter read.
+// taskCountsInput is the (empty) query input of the task_status_by_id
+// collection: the stats read is a grouped count over every row, so it takes
+// no parameters.
 type taskCountsInput struct{}
 
 // listTasksInput carries the optional status filter for list queries.
@@ -33,45 +39,68 @@ type listTasksInput struct {
 	Status string `json:"status,omitempty"`
 }
 
-const estimatedTaskVolume = 10_000
+const (
+	estimatedTaskVolume = 10_000
+
+	// taskStatusCollection is the metaengine collection behind GET /api/stats:
+	// one TaskStatusRow per task ID, keyed by the bare task ID (declared in
+	// taskStatusByID; shared by the stats handler and the tests).
+	taskStatusCollection = "task_status_by_id"
+)
+
+// taskStatusByID declares the status read model behind GET /api/stats. Every
+// fold is an ABSOLUTE upsert keyed by the event's task ID: the row states
+// which status the task is in, nothing relative. Re-applying an event (a
+// replay, a catch-up, a rebuild) therefore writes the same row again, while
+// a Delta would add its +1/-1 on every delivery and drift. task.assigned
+// does not change the status, so it has no fold here.
+func taskStatusByID() metaengine.QueryDecl[taskCountsInput, TaskStatusRow] {
+	return metaengine.Query[taskCountsInput, TaskStatusRow](
+		taskStatusCollection,
+		metaengine.OnRecordTyped(
+			string(evtTaskCreated),
+			projectionadapter.EventWithID[TaskCreatedPayload]{},
+			statusRow[TaskCreatedPayload](StatusPending),
+		),
+		metaengine.OnRecordTyped(
+			string(evtTaskStarted),
+			projectionadapter.EventWithID[TaskStartedPayload]{},
+			statusRow[TaskStartedPayload](StatusActive),
+		),
+		metaengine.OnRecordTyped(
+			string(evtTaskCompleted),
+			projectionadapter.EventWithID[TaskCompletedPayload]{},
+			statusRow[TaskCompletedPayload](StatusCompleted),
+		),
+		metaengine.OnRecordTyped(
+			string(evtTaskArchived),
+			projectionadapter.EventWithID[TaskArchivedPayload]{},
+			statusRow[TaskArchivedPayload](StatusArchived),
+		),
+		metaengine.Volume(estimatedTaskVolume),
+	)
+}
+
+// statusRow is the idempotent fold shape every lifecycle event shares: it
+// returns the absolute TaskStatusRow for the task the event names, carrying
+// the status the event establishes. Upserting the same key with the same
+// value is a no-op, so replays converge instead of accumulate.
+func statusRow[P any](status Status) func(
+	record.Record,
+	projectionadapter.EventWithID[P],
+) (string, TaskStatusRow) {
+	return func(
+		_ record.Record,
+		e projectionadapter.EventWithID[P],
+	) (string, TaskStatusRow) {
+		return e.ID, TaskStatusRow{ID: e.ID, Status: status}
+	}
+}
 
 // buildProjections returns the metaengine query declarations and the typed
 // event decoder. These are passed to system.DomainConfig for the System to
 // plan, create the projection store, and wire the projection adapter.
 func buildProjections() ([]system.ProjectionDeclaration, *projectionadapter.TypeDecoder) {
-	taskCounts := metaengine.Query[taskCountsInput, map[string]int64](
-		"task_counts_by_status",
-		metaengine.OnRecordTyped(
-			string(evtTaskCreated),
-			projectionadapter.EventWithID[TaskCreatedPayload]{},
-			func(_ record.Record, _ projectionadapter.EventWithID[TaskCreatedPayload]) metaengine.Delta {
-				return metaengine.Delta{string(StatusPending): 1}
-			},
-		),
-		metaengine.OnRecordTyped(
-			string(evtTaskStarted),
-			projectionadapter.EventWithID[TaskStartedPayload]{},
-			func(_ record.Record, _ projectionadapter.EventWithID[TaskStartedPayload]) metaengine.Delta {
-				return metaengine.Delta{string(StatusActive): 1, string(StatusPending): -1}
-			},
-		),
-		metaengine.OnRecordTyped(
-			string(evtTaskCompleted),
-			projectionadapter.EventWithID[TaskCompletedPayload]{},
-			func(_ record.Record, _ projectionadapter.EventWithID[TaskCompletedPayload]) metaengine.Delta {
-				return metaengine.Delta{string(StatusCompleted): 1, string(StatusActive): -1}
-			},
-		),
-		metaengine.OnRecordTyped(
-			string(evtTaskArchived),
-			projectionadapter.EventWithID[TaskArchivedPayload]{},
-			func(_ record.Record, _ projectionadapter.EventWithID[TaskArchivedPayload]) metaengine.Delta {
-				return metaengine.Delta{string(StatusArchived): 1, string(StatusCompleted): -1}
-			},
-		),
-		metaengine.Volume(estimatedTaskVolume),
-	)
-
 	taskViews := metaengine.Query[listTasksInput, TaskView](
 		taskViewCollection,
 		metaengine.OnRecordTyped(
@@ -197,13 +226,34 @@ func buildProjections() ([]system.ProjectionDeclaration, *projectionadapter.Type
 	)
 
 	return []system.ProjectionDeclaration{
-		system.RawQuery(taskCounts),
+		system.RawQuery(taskStatusByID()),
 		system.RawQuery(taskViews),
 	}, decoder
 }
 
-// handleGetTaskStats serves GET /api/stats — returns task counts by status
-// from the metaengine Counter projection. This is an O(1) aggregate read.
+// taskStatusCounts returns the number of tasks per lifecycle status: a
+// grouped count over the one-row-per-task task_status_by_id collection,
+// pushed down to SQL GROUP BY when the engine supports it. WithLimit(0)
+// keeps the Go-side fallback from counting only the first 100 rows.
+func taskStatusCounts(ctx context.Context, store *metaengine.Store) (map[string]int64, error) {
+	reader := metaengine.NewReader[TaskStatusRow](store, taskStatusCollection)
+
+	grouped, err := reader.GroupedCount(ctx, jsonKeyStatus, metaengine.WithLimit(0))
+	if err != nil {
+		return nil, err
+	}
+
+	counts := make(map[string]int64, len(grouped))
+	for status, n := range grouped {
+		counts[status] = int64(n)
+	}
+
+	return counts, nil
+}
+
+// handleGetTaskStats serves GET /api/stats: task counts by status, read from
+// the task_status_by_id rows (one per task) rather than a relative counter
+// that would drift whenever events are replayed.
 func (s *Server) handleGetTaskStats(w http.ResponseWriter, r *http.Request) {
 	if s.MetaEngine == nil {
 		writeError(w, http.StatusServiceUnavailable, "metaengine not configured")
@@ -211,28 +261,26 @@ func (s *Server) handleGetTaskStats(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	counts, err := metaengine.ExecuteTyped[taskCountsInput, map[string]int64](
-		r.Context(), s.MetaEngine, taskCountsInput{},
-	)
+	counts, err := taskStatusCounts(r.Context(), s.MetaEngine)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "metaengine query: "+err.Error())
 
 		return
 	}
 
-	pending := string(StatusPending)
-	active := string(StatusActive)
-	completed := string(StatusCompleted)
-	archived := string(StatusArchived)
-	result := map[string]int64{
-		pending:   counts[pending],
-		active:    counts[active],
-		completed: counts[completed],
-		archived:  counts[archived],
+	writeJSON(w, http.StatusOK, statsBody(counts))
+}
+
+// statsBody shapes the GET /api/stats response: every lifecycle status with
+// its count (zero when no task is in it) plus their total.
+func statsBody(counts map[string]int64) map[string]any {
+	result := make(map[string]int64, 4)
+	total := int64(0)
+
+	for _, status := range []Status{StatusPending, StatusActive, StatusCompleted, StatusArchived} {
+		result[string(status)] = counts[string(status)]
+		total += counts[string(status)]
 	}
 
-	writeJSON(w, http.StatusOK, map[string]any{
-		"counts": result,
-		"total":  result[pending] + result[active] + result[completed] + result[archived],
-	})
+	return map[string]any{"counts": result, "total": total}
 }
