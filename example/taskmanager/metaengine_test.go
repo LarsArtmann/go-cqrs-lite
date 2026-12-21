@@ -142,8 +142,8 @@ func waitForCounter(t *testing.T, srv *Server, status string, want int64) {
 }
 
 // waitForAssignees polls the task_views read model until every given task
-// carries an assignee — the deterministic join point for the async
-// auto-assign worker (see the test body for why the join must happen
+// carries an assignee: the deterministic join point for the async
+// auto-assign worker (see createThreeTasks for why the join must happen
 // before further commands).
 func waitForAssignees(t *testing.T, srv *Server, taskIDs ...id.StreamID) {
 	t.Helper()
