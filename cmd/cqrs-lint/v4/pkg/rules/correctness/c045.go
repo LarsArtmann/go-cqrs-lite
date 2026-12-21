@@ -289,8 +289,7 @@ func relativeRhs(stmt *ast.AssignStmt, lhs ast.Expr) bool {
 	return sameState(lhs, bin.X) || sameState(lhs, bin.Y)
 }
 
-// sameState reports whether two expressions name the same variable or the
-// same (base, field) selector path.
+// sameState reports whether two expressions name the same variable/path.
 func sameState(a, b ast.Expr) bool {
 	switch x := a.(type) {
 	case *ast.Ident:
