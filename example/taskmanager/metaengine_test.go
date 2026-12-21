@@ -10,31 +10,60 @@ import (
 	"github.com/larsartmann/go-cqrs-lite/metaengine/v4"
 )
 
-// TestMetaEngine_TaskCountsByStatus verifies the metaengine Counter projection
-// tracks task lifecycle status transitions correctly. This is the showcase
-// integration: an O(1) aggregate counter replacing the O(N) Materialize.List
-// + Go-side status filter in handleListTasks.
+// TestMetaEngine_TaskCountsByStatus verifies the task_status_by_id rows track
+// task lifecycle status transitions and that the grouped count read behind
+// GET /api/stats derives the right numbers from them: one absolute row per
+// task instead of a relative counter. This is the showcase integration
+// replacing the O(N) Materialize.List + Go-side status filter.
 func TestMetaEngine_TaskCountsByStatus(t *testing.T) {
 	t.Parallel()
 
 	srv := newTestServer(t)
 	ctx := context.Background()
 
-	taskA := id.NewStreamID()
-	taskB := id.NewStreamID()
-	taskC := id.NewStreamID()
+	taskA, taskB, _ := createThreeTasks(t, srv, ctx)
+	advanceLifecycle(t, srv, ctx, taskA, taskB)
+}
+
+// ─── helpers ───
+
+// createThreeTasks creates tasks A, B and C and returns once the read model
+// counts all three as pending and the auto-assign deriver has assigned them.
+// The deriver writes task.assigned to these SAME streams from the durable
+// work queue. Until those writes land, every later command races an
+// invisible concurrent writer and can lose its optimistic-concurrency window
+// (observed as version conflicts on loaded CI runners), so the join happens
+// here, before any further command.
+func createThreeTasks(
+	t *testing.T,
+	srv *Server,
+	ctx context.Context,
+) (taskA, taskB, taskC id.StreamID) {
+	t.Helper()
+
+	taskA, taskB, taskC = id.NewStreamID(), id.NewStreamID(), id.NewStreamID()
 
 	dispatch(t, srv, ctx, cmdCreateTask, taskA, "Task A", PriorityLow)
 	dispatch(t, srv, ctx, cmdCreateTask, taskB, "Task B", PriorityMedium)
 	dispatch(t, srv, ctx, cmdCreateTask, taskC, "Task C", PriorityHigh)
 
 	waitForCounter(t, srv, "pending", 3)
-	// The auto-assign deriver writes task.assigned to these SAME streams
-	// from the durable work queue. Until those writes land, every command
-	// below races an invisible concurrent writer and can lose its
-	// optimistic-concurrency window (observed as version conflicts on
-	// loaded CI runners). Wait for all three assignments to settle first.
 	waitForAssignees(t, srv, taskA, taskB, taskC)
+
+	return taskA, taskB, taskC
+}
+
+// advanceLifecycle starts A and B, then completes and archives A, asserting
+// the counts after every step: pending 3 -> 2 -> 1, active 1 -> 2 -> 1,
+// completed 1 -> 0, archived 1. On return C is pending, B is active and A
+// is archived.
+func advanceLifecycle(
+	t *testing.T,
+	srv *Server,
+	ctx context.Context,
+	taskA, taskB id.StreamID,
+) {
+	t.Helper()
 
 	dispatch(t, srv, ctx, cmdStartTask, taskA, "", "")
 	waitForCounter(t, srv, "pending", 2)
@@ -52,8 +81,6 @@ func TestMetaEngine_TaskCountsByStatus(t *testing.T) {
 	waitForCounter(t, srv, "completed", 0)
 	waitForCounter(t, srv, "archived", 1)
 }
-
-// ─── helpers ───
 
 func dispatch(
 	t *testing.T,
@@ -95,15 +122,15 @@ func dispatch(
 	}
 }
 
+// waitForCounter polls the task_status_by_id grouped count until the given
+// status holds want tasks or the deadline passes.
 func waitForCounter(t *testing.T, srv *Server, status string, want int64) {
 	t.Helper()
 
 	deadline := time.Now().Add(5 * time.Second)
 
 	for time.Now().Before(deadline) {
-		counts, err := metaengine.ExecuteTyped[taskCountsInput, map[string]int64](
-			context.Background(), srv.MetaEngine, taskCountsInput{},
-		)
+		counts, err := taskStatusCounts(context.Background(), srv.MetaEngine)
 		if err == nil && counts[status] == want {
 			return
 		}
@@ -111,7 +138,7 @@ func waitForCounter(t *testing.T, srv *Server, status string, want int64) {
 		time.Sleep(10 * time.Millisecond) //go-sleep:accept bounded poll cadence in a deadline loop (counter eventually)
 	}
 
-	t.Fatalf("timed out waiting for counter %q = %d", status, want)
+	t.Fatalf("timed out waiting for status count %q = %d", status, want)
 }
 
 // waitForAssignees polls the task_views read model until every given task
