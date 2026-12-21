@@ -12,16 +12,14 @@ import (
 	"github.com/larsartmann/go-cqrs-lite/cmd/cqrs-lint/v4/pkg/analyzer"
 )
 
-// C045: non-idempotent fold in a metaengine.Query declaration.
-// Event-sourced projections are re-applied (replay, catch-up, rebuild), so a
-// fold must be idempotent: applying the same event twice must yield the same
-// state. Two shapes break that: (1, confidence high) the handler returns the
-// RELATIVE types metaengine.Delta (counter increment) or metaengine.Append
-// (log append), so replay counts twice or duplicates a log entry; (2,
+// C045: non-idempotent fold in a metaengine.Query declaration. Projections
+// are re-applied (replay, catch-up, rebuild), so a fold must be idempotent.
+// Flagged: (1, confidence high) the handler returns the RELATIVE types
+// metaengine.Delta (counter) or metaengine.Append (log append); (2,
 // confidence medium) the handler increments or decrements non-local state
-// (s.Count++, s.Count += 1, s.Count = s.Count + 1) instead of assigning an
-// absolute value. One finding per declaration, anchored at the first
-// offending fold arm; local accumulators (total := 0; total++) never flag.
+// (s.Count++, s.Count += 1, s.Count = s.Count + 1). One finding per
+// declaration, anchored at the first offending arm; body-declared local
+// accumulators (total := 0; total++) never flag.
 //
 //nolint:ireturn // factory returns public interface
 func NewC045Detector(ctx *analyzer.AnalysisContext) finding.Detector {
@@ -278,7 +276,6 @@ func relativeRhs(stmt *ast.AssignStmt, lhs ast.Expr) bool {
 	if stmt.Tok == token.ADD_ASSIGN || stmt.Tok == token.SUB_ASSIGN {
 		return true
 	}
-
 	if stmt.Tok != token.ASSIGN || len(stmt.Rhs) != 1 {
 		return false
 	}
@@ -317,7 +314,6 @@ func queryCollectionName(call *ast.CallExpr) string {
 	if name := analyzer.ExprIdentName(call.Args[0]); name != "" {
 		return name
 	}
-
 	return "(unnamed)"
 }
 
