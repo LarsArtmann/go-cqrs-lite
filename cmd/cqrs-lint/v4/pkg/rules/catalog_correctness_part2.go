@@ -209,5 +209,14 @@ func correctnessRulesPart2() []RuleInfo {
 			Description: "branded-ID .String() renders the PREFIXED display form — use .Get()/the typed value for keys, SQL args, cursors, and wire payloads (display contexts whitelisted at any nesting depth: logging, fmt formatting, slog/otel attributes, Parse*ID round-trips; marker-less cbid instances and id passthroughs stay silent; ActorID/StreamRef get boundary-specific guidance)",
 			AutoFix:     false,
 		},
+		{
+			ID:          "C045",
+			Name:        "non-idempotent-fold",
+			Category:    "correctness",
+			Severity:    "warning",
+			Confidence:  "high",
+			Description: "metaengine.Query fold returns the RELATIVE types Delta/Append or increments non-local state — replay/catch-up re-applies every event, so counters double-count and logs duplicate; return absolute state keyed by entity ID (read it back with GroupedCount) or key log entries by event ID",
+			AutoFix:     false,
+		},
 	}
 }
