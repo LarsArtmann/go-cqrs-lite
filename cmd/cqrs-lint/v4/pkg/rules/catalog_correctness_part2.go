@@ -215,7 +215,7 @@ func correctnessRulesPart2() []RuleInfo {
 			Category:    "correctness",
 			Severity:    "warning",
 			Confidence:  "high",
-			Description: "metaengine.Query fold returns the RELATIVE types Delta/Append or increments non-local state — replay/catch-up re-applies every event, so counters double-count and logs duplicate; return absolute state keyed by entity ID (read it back with GroupedCount) or key log entries by event ID",
+			Description: "metaengine.Query fold returns the RELATIVE types Delta/Append or increments non-local state; replay/catch-up re-applies every event, so counters double-count and logs duplicate; return absolute state keyed by entity ID (read it back with GroupedCount) or key log entries by event ID",
 			AutoFix:     false,
 		},
 	}
