@@ -226,10 +226,13 @@ func relativeResultKind(gf *analyzer.GoFile, handler *ast.FuncLit) string {
 // Body) stay non-local; index/pointer targets are conservatively ignored.
 func hasNonLocalMutation(gf *analyzer.GoFile, handler *ast.FuncLit) bool {
 	locals := make(map[string]bool)
+
 	ast.Inspect(handler.Body, func(n ast.Node) {
 		if ident, ok := n.(*ast.Ident); ok && gf.Pkg.TypesInfo.Defs[ident] != nil {
 			locals[ident.Name] = true
 		}
+
+		return
 	})
 
 	found := false
