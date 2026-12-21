@@ -52,8 +52,7 @@ type foldRisk struct {
 	mutations int // in-place inc/dec on non-local state
 }
 
-// detectNonIdempotentFolds scans one file for metaengine.Query declarations
-// whose fold arms break replay idempotence; one finding per declaration.
+// detectNonIdempotentFolds scans one file, one finding per Query declaration.
 func detectNonIdempotentFolds(ctx *analyzer.AnalysisContext, gf *analyzer.GoFile) []finding.Finding {
 	var findings []finding.Finding
 
@@ -147,8 +146,7 @@ func c045Finding(ctx *analyzer.AnalysisContext, gf *analyzer.GoFile, call *ast.C
 	return f, true
 }
 
-// scanFoldArms classifies every fold arm of a Query declaration, recording
-// the per-kind counts and the first offending arm (argument order).
+// scanFoldArms classifies each fold arm (kind counts + first offending arm).
 func scanFoldArms(gf *analyzer.GoFile, call *ast.CallExpr) (foldRisk, *ast.CallExpr) {
 	var risk foldRisk
 
@@ -197,9 +195,9 @@ func applyArmRisk(gf *analyzer.GoFile, arm *ast.CallExpr, risk *foldRisk) bool {
 }
 
 // relativeResultKind reports the metaengine relative-return type a fold
-// handler declares: "Delta" (relative counter) or "Append" (log append),
-// or "" for absolute state. Both the qualified form (metaengine.Delta)
-// and a bare Delta/Append identifier in a file linked to metaengine match.
+// handler declares: "Delta" (relative counter), "Append" (log append), or
+// "" for absolute state. The qualified form (metaengine.Delta) and a bare
+// Delta/Append identifier in a file importing metaengine both match.
 func relativeResultKind(gf *analyzer.GoFile, handler *ast.FuncLit) string {
 	if handler.Type.Results == nil {
 		return ""
