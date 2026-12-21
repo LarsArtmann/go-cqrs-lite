@@ -286,7 +286,35 @@ var Foreign = metaengine.Query[Input, foreign.Delta]("foreign",
 	ruletest.AssertRule(t, findings, "C045", 0)
 }
 
-func TestC045_MutationShapesFireOncePerDeclaration(t *testing.T) {
+func TestC045_CompoundAssignOnTypedArmFiresOnce(t *testing.T) {
+	t.Parallel()
+
+	findings := runC045(t, map[string]string{
+		"stub/go-cqrs-lite/metaengine/metaengine.go": stubMetaenginePkg,
+		"proj.go": `package main
+
+import "test.example/stub/go-cqrs-lite/metaengine"
+
+type Input struct{ ID string }
+type State struct{ Count int }
+type UserCreated struct{ ID string }
+
+var TypedCounter = metaengine.Query[Input, State]("typed_counter",
+	metaengine.OnRecordTyped("user.created", UserCreated{}, func(s State, e UserCreated) State {
+		s.Count += 1
+		return s
+	}),
+)
+`,
+	})
+	ruletest.AssertRule(t, findings, "C045", 1)
+
+	if !strings.Contains(findings[0].Message, "typed_counter") {
+		t.Fatalf("finding should name the collection: %s", findings[0].Message)
+	}
+}
+
+func TestC045_SelfRefAssignAndCapturedVarFireOnce(t *testing.T) {
 	t.Parallel()
 
 	findings := runC045(t, map[string]string{
@@ -300,14 +328,9 @@ var total int
 type Input struct{ ID string }
 type State struct{ Count int }
 type UserCreated struct{ ID string }
-type UserRemoved struct{ ID string }
 
-var TypedCounter = metaengine.Query[Input, State]("typed_counter",
-	metaengine.OnRecordTyped("user.created", UserCreated{}, func(s State, e UserCreated) State {
-		s.Count += 1
-		return s
-	}),
-	metaengine.On(UserRemoved{}, func(s State, e UserRemoved) State {
+var Mixed = metaengine.Query[Input, State]("mixed_mutation",
+	metaengine.On(UserCreated{}, func(s State, e UserCreated) State {
 		s.Count = s.Count - 1
 		return s
 	}),
@@ -319,8 +342,4 @@ var TypedCounter = metaengine.Query[Input, State]("typed_counter",
 `,
 	})
 	ruletest.AssertRule(t, findings, "C045", 1)
-
-	if !strings.Contains(findings[0].Message, "typed_counter") {
-		t.Fatalf("finding should name the collection: %s", findings[0].Message)
-	}
 }
