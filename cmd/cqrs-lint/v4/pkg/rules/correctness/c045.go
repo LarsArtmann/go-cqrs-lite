@@ -6,7 +6,6 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
-	"strconv"
 	"strings"
 
 	"github.com/larsartmann/go-finding"
@@ -17,20 +16,13 @@ import (
 // C045: non-idempotent fold in a metaengine.Query declaration.
 // Event-sourced projections are re-applied (replay, catch-up, rebuild), so a
 // fold must be idempotent: applying the same event twice must yield the same
-// state. Two shapes break that and are invisible to the other rules:
-//
-//  1. (confidence high) the fold handler returns the RELATIVE types
-//     metaengine.Delta (a counter increment) or metaengine.Append (a log
-//     append); under replay the counter counts twice and the log gets a
-//     duplicate entry.
-//  2. (confidence medium) the fold handler increments or decrements a field
-//     of its input state (or a captured non-local value) instead of
-//     assigning an absolute value: s.Count++, s.Count--, s.Count += 1,
-//     s.Count = s.Count + 1.
-//
-// One finding per metaengine.Query declaration, anchored at the first
-// offending fold arm. Local accumulators declared inside the handler
-// (total := 0; total++) are replay-safe and never flagged.
+// state. Two shapes break that: (1, confidence high) the handler returns the
+// RELATIVE types metaengine.Delta (counter increment) or metaengine.Append
+// (log append), so replay counts twice or duplicates a log entry; (2,
+// confidence medium) the handler increments or decrements non-local state
+// (s.Count++, s.Count += 1, s.Count = s.Count + 1) instead of assigning an
+// absolute value. One finding per declaration, anchored at the first
+// offending fold arm; local accumulators (total := 0; total++) never flag.
 //
 //nolint:ireturn // factory returns public interface
 func NewC045Detector(ctx *analyzer.AnalysisContext) finding.Detector {
@@ -64,10 +56,6 @@ type foldRisk struct {
 	mutations int // in-place inc/dec on non-local state
 }
 
-func (r foldRisk) total() int {
-	return r.deltas + r.appends + r.mutations
-}
-
 // detectNonIdempotentFolds scans one file for metaengine.Query declarations
 // whose fold arms break replay idempotence; one finding per declaration.
 func detectNonIdempotentFolds(
@@ -81,7 +69,6 @@ func detectNonIdempotentFolds(
 		if !ok || !isMetaengineQueryDecl(gf, call) {
 			return true
 		}
-
 		if f, ok := c045Finding(ctx, gf, call); ok {
 			findings = append(findings, f)
 		}
@@ -94,8 +81,8 @@ func detectNonIdempotentFolds(
 
 // isMetaengineQueryDecl reports whether call is a metaengine.Query[Q, R]
 // generic instantiation. The instantiation's Fun is an *ast.IndexListExpr,
-// which the plain selector-based call walk cannot see, hence this dedicated
-// shape check (same pattern as the Query-decl registry scanner).
+// which a plain selector call walk cannot see (same shape as the
+// Query-decl registry scanner).
 func isMetaengineQueryDecl(gf *analyzer.GoFile, call *ast.CallExpr) bool {
 	idxList, ok := call.Fun.(*ast.IndexListExpr)
 	if !ok || len(idxList.Indices) != 2 {
@@ -118,8 +105,8 @@ func isMetaengineFoldArm(gf *analyzer.GoFile, arg ast.Expr) (*ast.CallExpr, bool
 		return nil, false
 	}
 
-	sel, ok := analyzer.SelectorFromExpr(call.Fun)
-	if !ok {
+	sel, _ := analyzer.SelectorFromExpr(call.Fun)
+	if sel == nil {
 		return nil, false
 	}
 
@@ -133,21 +120,6 @@ func isMetaengineFoldArm(gf *analyzer.GoFile, arg ast.Expr) (*ast.CallExpr, bool
 	return nil, false
 }
 
-// armHandler extracts the last argument of a fold arm: the handler func
-// literal (all four arm constructors pass the handler last).
-func armHandler(arm *ast.CallExpr) *ast.FuncLit {
-	if len(arm.Args) == 0 {
-		return nil
-	}
-
-	lit, ok := arm.Args[len(arm.Args)-1].(*ast.FuncLit)
-	if !ok {
-		return nil
-	}
-
-	return lit
-}
-
 // c045Finding inspects every fold arm of one Query declaration and builds a
 // single finding anchored at the first offending arm, when any.
 func c045Finding(
@@ -156,7 +128,7 @@ func c045Finding(
 	call *ast.CallExpr,
 ) (finding.Finding, bool) {
 	risk, firstArm := scanFoldArms(gf, call)
-	if risk.total() == 0 {
+	if risk.deltas+risk.appends+risk.mutations == 0 {
 		return finding.Finding{}, false
 	}
 
@@ -186,7 +158,7 @@ func buildC045Finding(
 
 	return findingTemplate.Builder(
 		"C045",
-		c045Message(collectionName(call), risk),
+		c045Message(queryCollectionName(call), risk),
 		finding.SeverityWarning,
 		finding.Pos(finding.FilePath(pos.Filename), pos.Line, pos.Column),
 	).
@@ -210,7 +182,6 @@ func scanFoldArms(gf *analyzer.GoFile, call *ast.CallExpr) (foldRisk, *ast.CallE
 		if !ok {
 			continue
 		}
-
 		if applyArmRisk(gf, arm, &risk) && firstArm == nil {
 			firstArm = arm
 		}
@@ -219,10 +190,14 @@ func scanFoldArms(gf *analyzer.GoFile, call *ast.CallExpr) (foldRisk, *ast.CallE
 	return risk, firstArm
 }
 
-// applyArmRisk classifies one fold arm into the per-kind counters and
-// reports whether the arm offended at all.
+// applyArmRisk classifies one fold arm (the handler is its last argument, a
+// func literal) into the per-kind counters; it reports whether it offended.
 func applyArmRisk(gf *analyzer.GoFile, arm *ast.CallExpr, risk *foldRisk) bool {
-	handler := armHandler(arm)
+	if len(arm.Args) == 0 {
+		return false
+	}
+
+	handler, _ := arm.Args[len(arm.Args)-1].(*ast.FuncLit)
 	if handler == nil {
 		return false
 	}
@@ -248,17 +223,14 @@ func applyArmRisk(gf *analyzer.GoFile, arm *ast.CallExpr, risk *foldRisk) bool {
 
 // relativeResultKind reports the metaengine relative-return type a fold
 // handler declares: "Delta" (relative counter) or "Append" (log append),
-// or "" when the handler returns absolute state. Both the qualified form
-// (metaengine.Delta) and a bare Delta identifier in a file linked to the
-// metaengine package resolve.
+// or "" for absolute state.
 func relativeResultKind(gf *analyzer.GoFile, handler *ast.FuncLit) string {
-	results := handler.Type.Results
-	if results == nil {
+	if handler.Type.Results == nil {
 		return ""
 	}
 
-	for _, field := range results.List {
-		if name, ok := relativeTypeName(gf, field.Type); ok {
+	for _, field := range handler.Type.Results.List {
+		if name, ok := relativeResultName(gf, field.Type); ok {
 			return name
 		}
 	}
@@ -266,11 +238,11 @@ func relativeResultKind(gf *analyzer.GoFile, handler *ast.FuncLit) string {
 	return ""
 }
 
-// relativeTypeName reports whether a result-type expression denotes the
-// metaengine Delta/Append types: a selector qualified by the metaengine
-// package, or a bare identifier whose type object lives in metaengine
-// (falling back to a file-level metaengine link when types are silent).
-func relativeTypeName(gf *analyzer.GoFile, expr ast.Expr) (string, bool) {
+// relativeResultName classifies one result-type expression: the qualified
+// metaengine form checks the package qualifier; a bare identifier resolves
+// through its type object, falling back to a file-level metaengine link
+// when types are silent.
+func relativeResultName(gf *analyzer.GoFile, expr ast.Expr) (string, bool) {
 	if sel, ok := expr.(*ast.SelectorExpr); ok &&
 		(sel.Sel.Name == "Delta" || sel.Sel.Name == "Append") &&
 		analyzer.IsQualifierFor(gf, sel, "go-cqrs-lite/metaengine") {
@@ -290,10 +262,17 @@ func relativeTypeName(gf *analyzer.GoFile, expr ast.Expr) (string, bool) {
 }
 
 // hasNonLocalMutation reports whether the handler increments or decrements
-// non-local state: an IncDecStmt or a relative assignment (+=, -=, or
-// x = x + n) whose target escapes the handler's local scope.
+// non-local state (IncDecStmt, or +=/-=/x = x + n assignment): targets
+// rooted in a body-declared local accumulator are replay-safe; handler
+// parameters (declared in Type, not Body) stay non-local.
 func hasNonLocalMutation(gf *analyzer.GoFile, handler *ast.FuncLit) bool {
-	locals := collectLocalIdents(gf, handler)
+	locals := make(map[string]bool)
+
+	ast.Inspect(handler.Body, func(n ast.Node) {
+		if ident, ok := n.(*ast.Ident); ok && gf.Pkg.TypesInfo.Defs[ident] != nil {
+			locals[ident.Name] = true
+		}
+	})
 
 	found := false
 
@@ -302,7 +281,7 @@ func hasNonLocalMutation(gf *analyzer.GoFile, handler *ast.FuncLit) bool {
 		case *ast.IncDecStmt:
 			found = found || isNonLocalTarget(locals, stmt.X)
 		case *ast.AssignStmt:
-			found = found || nonLocalAssignTarget(locals, stmt)
+			found = found || relativeAssign(locals, stmt)
 		}
 
 		return true
@@ -311,89 +290,46 @@ func hasNonLocalMutation(gf *analyzer.GoFile, handler *ast.FuncLit) bool {
 	return found
 }
 
-// collectLocalIdents gathers the names of every variable declared inside
-// the handler body (:=, var, range vars, nested literals): the accumulators
-// whose updates are replay-safe and must never flag. Handler parameters are
-// declared in the literal's Type, not its Body, so they stay out.
-func collectLocalIdents(gf *analyzer.GoFile, handler *ast.FuncLit) map[string]bool {
-	locals := make(map[string]bool)
-
-	ast.Inspect(handler.Body, func(n ast.Node) {
-		ident, ok := n.(*ast.Ident)
-		if !ok {
-			return
-		}
-
-		if gf.Pkg.TypesInfo.Defs[ident] != nil {
-			locals[ident.Name] = true
-		}
-	})
-
-	return locals
-}
-
 // isNonLocalTarget reports whether a mutation target escapes the handler's
-// local scope: a selector rooted outside the handler (s.Count, a field of
-// the input state) or a bare identifier not declared inside the handler
-// (a captured non-local). Non-selector, non-identifier shapes (index
-// expressions, pointers) are conservatively ignored.
+// local scope: a selector chain rooted outside the handler (s.Count, a
+// field of the input state) or a bare captured identifier. Index and
+// pointer targets are conservatively ignored.
 func isNonLocalTarget(locals map[string]bool, expr ast.Expr) bool {
-	switch e := expr.(type) {
-	case *ast.SelectorExpr:
-		return !rootedInLocal(locals, e)
-	case *ast.Ident:
-		return !locals[e.Name]
-	default:
-		return false
-	}
-}
+	e := expr
 
-// rootedInLocal reports whether a selector chain bottoms out at an
-// identifier declared inside the handler (a local accumulator).
-func rootedInLocal(locals map[string]bool, expr ast.Expr) bool {
-	switch e := expr.(type) {
-	case *ast.Ident:
-		return locals[e.Name]
-	case *ast.SelectorExpr:
-		return rootedInLocal(locals, e.X)
-	default:
-		return false
-	}
-}
-
-// nonLocalAssignTarget reports whether an assignment mutates non-local state
-// relative-style: +=, -=, or x = x ± n on a target outside the handler.
-func nonLocalAssignTarget(locals map[string]bool, stmt *ast.AssignStmt) bool {
-	switch stmt.Tok {
-	case token.ADD_ASSIGN, token.SUB_ASSIGN:
-		for _, lhs := range stmt.Lhs {
-			if isNonLocalTarget(locals, lhs) {
-				return true
-			}
+	for {
+		sel, ok := e.(*ast.SelectorExpr)
+		if !ok {
+			break
 		}
 
-		return false
-	case token.ASSIGN:
-		return selfReferentialAssign(locals, stmt)
-	default:
-		return false
+		e = sel.X
 	}
+
+	ident, ok := e.(*ast.Ident)
+
+	return ok && !locals[ident.Name]
 }
 
-// selfReferentialAssign reports an x = x ± n assignment: the target and one
-// operand of the RHS binary expression name the same non-local state.
-func selfReferentialAssign(locals map[string]bool, stmt *ast.AssignStmt) bool {
-	if len(stmt.Rhs) != 1 {
+// relativeAssign reports whether an assignment updates a non-local target
+// relative-style: +=, -=, or x = x ± n. For plain = the RHS must be a
+// +/- binary expression naming the target as an operand.
+func relativeAssign(locals map[string]bool, stmt *ast.AssignStmt) bool {
+	if stmt.Tok != token.ADD_ASSIGN && stmt.Tok != token.SUB_ASSIGN && stmt.Tok != token.ASSIGN {
 		return false
 	}
 
-	bin, ok := stmt.Rhs[0].(*ast.BinaryExpr)
-	if !ok || (bin.Op != token.ADD && bin.Op != token.SUB) {
-		return false
+	var bin *ast.BinaryExpr
+
+	if len(stmt.Rhs) == 1 {
+		bin, _ = stmt.Rhs[0].(*ast.BinaryExpr)
 	}
 
 	for _, lhs := range stmt.Lhs {
-		if isNonLocalTarget(locals, lhs) && (exprsEqual(lhs, bin.X) || exprsEqual(lhs, bin.Y)) {
+		if !isNonLocalTarget(locals, lhs) {
+			continue
+		}
+		if stmt.Tok != token.ASSIGN || operandMatches(bin, lhs) {
 			return true
 		}
 	}
@@ -401,35 +337,41 @@ func selfReferentialAssign(locals map[string]bool, stmt *ast.AssignStmt) bool {
 	return false
 }
 
-// exprsEqual reports whether two expressions name the same state:
-// identifiers by name, selectors by (base, field) pair.
-func exprsEqual(a, b ast.Expr) bool {
-	if ai, ok := a.(*ast.Ident); ok {
-		bi, ok := b.(*ast.Ident)
-		return ok && ai.Name == bi.Name
+// operandMatches reports whether lhs appears as an operand of the RHS
+// +/- binary expression (same identifier, or same selector base and field).
+func operandMatches(bin *ast.BinaryExpr, lhs ast.Expr) bool {
+	if bin == nil || (bin.Op != token.ADD && bin.Op != token.SUB) {
+		return false
 	}
 
-	if as, ok := a.(*ast.SelectorExpr); ok {
-		bs, ok := b.(*ast.SelectorExpr)
-		return ok && as.Sel.Name == bs.Sel.Name && exprsEqual(as.X, bs.X)
-	}
-
-	return false
+	return exprsEqual(lhs, bin.X) || exprsEqual(lhs, bin.Y)
 }
 
-// collectionName resolves the Query declaration's collection literal (the
-// first argument), falling back to an identifier name, then "(unnamed)".
-func collectionName(call *ast.CallExpr) string {
-	if len(call.Args) == 0 {
-		return "(unnamed)"
+// exprsEqual reports whether two expressions name the same state:
+// identifiers by name, selectors by base and field name.
+func exprsEqual(a, b ast.Expr) bool {
+	ai, aIdent := a.(*ast.Ident)
+	bi, bIdent := b.(*ast.Ident)
+	if aIdent && bIdent {
+		return ai.Name == bi.Name
 	}
 
-	if lit := analyzer.StringLit(call.Args[0]); lit != "" {
-		return lit
-	}
+	as, aSel := a.(*ast.SelectorExpr)
+	bs, bSel := b.(*ast.SelectorExpr)
 
-	if name := analyzer.ExprIdentName(call.Args[0]); name != "" {
-		return name
+	return aSel && bSel && as.Sel.Name == bs.Sel.Name && exprsEqual(as.X, bs.X)
+}
+
+// queryCollectionName extracts the collection argument of a Query call
+// (string literal or identifier), falling back to "(unnamed)".
+func queryCollectionName(call *ast.CallExpr) string {
+	if len(call.Args) > 0 {
+		if lit := analyzer.StringLit(call.Args[0]); lit != "" {
+			return lit
+		}
+		if name := analyzer.ExprIdentName(call.Args[0]); name != "" {
+			return name
+		}
 	}
 
 	return "(unnamed)"
@@ -439,49 +381,35 @@ func collectionName(call *ast.CallExpr) string {
 // counts, the replay consequence, and the absolute-value remedy.
 func c045Message(name string, risk foldRisk) string {
 	var kinds []string
-
 	if risk.deltas > 0 {
-		kinds = append(kinds, plural(risk.deltas, "Delta counter return"))
+		kinds = append(kinds, fmt.Sprintf("%d Delta counter return(s)", risk.deltas))
 	}
-
 	if risk.appends > 0 {
-		kinds = append(kinds, plural(risk.appends, "Append log return"))
+		kinds = append(kinds, fmt.Sprintf("%d Append log return(s)", risk.appends))
 	}
-
 	if risk.mutations > 0 {
-		kinds = append(kinds, plural(risk.mutations, "relative state update"))
+		kinds = append(kinds, fmt.Sprintf("%d relative state update(s)", risk.mutations))
 	}
 
 	return fmt.Sprintf(
-		"collection %q: %d non-idempotent fold arm(s) (%s) under replay: projections are "+
-			"re-applied on replay, catch-up, and rebuild, so each relative update applies twice; "+
-			"return an absolute value: one row per entity keyed by entity ID (read it back with "+
+		"collection %q: %d non-idempotent fold arm(s) (%s): projections are re-applied on "+
+			"replay, catch-up, and rebuild, so each relative update applies twice; return an "+
+			"absolute value: one row per entity keyed by entity ID (read it back with "+
 			"GroupedCount), or key log entries by event ID",
-		name, risk.total(), strings.Join(kinds, ", "),
+		name, risk.deltas+risk.appends+risk.mutations, strings.Join(kinds, ", "),
 	)
 }
 
-// plural renders a count with a pluralized noun when the count exceeds one.
-func plural(n int, noun string) string {
-	if n == 1 {
-		return fmt.Sprintf("%d %s", n, noun)
-	}
-
-	return fmt.Sprintf("%d %ss", n, noun)
-}
-
-// fileHasMetaengineLink reports whether the file plausibly references the
-// metaengine package: it either lives inside a go-cqrs-lite/metaengine
-// package or imports one. Syntactic fallback for a bare Delta/Append result
-// identifier when the type object cannot resolve the origin package.
+// fileHasMetaengineLink reports whether the file imports (or lives inside)
+// a go-cqrs-lite/metaengine package: the syntactic fallback for a bare
+// Delta/Append result identifier whose type object cannot resolve.
 func fileHasMetaengineLink(gf *analyzer.GoFile) bool {
 	if gf.Pkg != nil && analyzer.PathContainsFragment(gf.Pkg.PkgPath, "go-cqrs-lite/metaengine") {
 		return true
 	}
 
 	for _, imp := range gf.AST.Imports {
-		path, err := strconv.Unquote(imp.Path.Value)
-		if err == nil && analyzer.PathContainsFragment(path, "go-cqrs-lite/metaengine") {
+		if analyzer.PathContainsFragment(analyzer.StringLit(imp.Path), "go-cqrs-lite/metaengine") {
 			return true
 		}
 	}
