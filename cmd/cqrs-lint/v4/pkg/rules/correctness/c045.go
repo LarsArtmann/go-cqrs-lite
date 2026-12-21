@@ -225,12 +225,12 @@ func relativeResultKind(gf *analyzer.GoFile, handler *ast.FuncLit) string {
 }
 
 // hasNonLocalMutation reports whether the handler increments or decrements
-// non-local state (IncDecStmt, or +=/-=/x = x + n assignment): targets
-// rooted in a body-declared local accumulator are replay-safe; handler
-// parameters (declared in Type, not Body) stay non-local.
+// non-local state: IncDecStmt, or +=/-=/x = x + n assignment. Targets rooted
+// in a body-declared local accumulator are replay-safe; handler parameters
+// (declared in Type, not Body) stay non-local; index and pointer targets
+// are conservatively ignored.
 func hasNonLocalMutation(gf *analyzer.GoFile, handler *ast.FuncLit) bool {
 	locals := make(map[string]bool)
-
 	ast.Inspect(handler.Body, func(n ast.Node) {
 		if ident, ok := n.(*ast.Ident); ok && gf.Pkg.TypesInfo.Defs[ident] != nil {
 			locals[ident.Name] = true
@@ -242,9 +242,11 @@ func hasNonLocalMutation(gf *analyzer.GoFile, handler *ast.FuncLit) bool {
 	ast.Inspect(handler.Body, func(n ast.Node) bool {
 		switch stmt := n.(type) {
 		case *ast.IncDecStmt:
-			found = found || isNonLocalTarget(locals, stmt.X)
+			found = found || nonLocal(locals, stmt.X)
 		case *ast.AssignStmt:
-			found = found || relativeAssign(locals, stmt)
+			for _, lhs := range stmt.Lhs {
+				found = found || (nonLocal(locals, lhs) && relativeRhs(stmt, lhs))
+			}
 		}
 
 		return true
@@ -253,56 +255,35 @@ func hasNonLocalMutation(gf *analyzer.GoFile, handler *ast.FuncLit) bool {
 	return found
 }
 
-// isNonLocalTarget reports whether a mutation target escapes the handler's
-// local scope: a selector chain rooted outside the handler (s.Count, a
-// field of the input state) or a bare captured identifier. Index and
-// pointer targets are conservatively ignored.
-func isNonLocalTarget(locals map[string]bool, expr ast.Expr) bool {
-	e := expr
-
+// nonLocal reports whether a mutation target escapes the handler's local
+// scope: a selector chain rooted outside the handler (s.Count, a field of
+// the input state) or a bare captured identifier.
+func nonLocal(locals map[string]bool, expr ast.Expr) bool {
 	for {
-		sel, ok := e.(*ast.SelectorExpr)
+		sel, ok := expr.(*ast.SelectorExpr)
 		if !ok {
 			break
 		}
-
-		e = sel.X
+		expr = sel.X
 	}
 
-	ident, ok := e.(*ast.Ident)
+	ident, ok := expr.(*ast.Ident)
 	return ok && !locals[ident.Name]
 }
 
-// relativeAssign reports whether an assignment updates a non-local target
-// relative-style: +=, -=, or x = x + n. For plain = the RHS must be a
-// +/- binary expression naming the target as an operand.
-func relativeAssign(locals map[string]bool, stmt *ast.AssignStmt) bool {
-	if stmt.Tok != token.ADD_ASSIGN && stmt.Tok != token.SUB_ASSIGN && stmt.Tok != token.ASSIGN {
+// relativeRhs reports whether an assignment updates lhs relative-style:
+// += or -=, or a plain = whose RHS is an x +/- n binary naming lhs as an
+// operand (identifiers and selector paths compare by name).
+func relativeRhs(stmt *ast.AssignStmt, lhs ast.Expr) bool {
+	if stmt.Tok == token.ADD_ASSIGN || stmt.Tok == token.SUB_ASSIGN {
+		return true
+	}
+
+	if stmt.Tok != token.ASSIGN || len(stmt.Rhs) != 1 {
 		return false
 	}
 
-	var bin *ast.BinaryExpr
-
-	if len(stmt.Rhs) == 1 {
-		bin, _ = stmt.Rhs[0].(*ast.BinaryExpr)
-	}
-
-	for _, lhs := range stmt.Lhs {
-		if !isNonLocalTarget(locals, lhs) {
-			continue
-		}
-
-		if stmt.Tok != token.ASSIGN || sameOperand(bin, lhs) {
-			return true
-		}
-	}
-
-	return false
-}
-
-// sameOperand reports whether lhs appears as an operand of the RHS
-// +/- binary expression (same identifier, or same selector path).
-func sameOperand(bin *ast.BinaryExpr, lhs ast.Expr) bool {
+	bin, _ := stmt.Rhs[0].(*ast.BinaryExpr)
 	if bin == nil || (bin.Op != token.ADD && bin.Op != token.SUB) {
 		return false
 	}
@@ -327,13 +308,14 @@ func sameState(a, b ast.Expr) bool {
 // queryCollectionName extracts the collection argument of a Query call
 // (string literal or identifier), falling back to "(unnamed)".
 func queryCollectionName(call *ast.CallExpr) string {
-	if len(call.Args) > 0 {
-		if lit := analyzer.StringLit(call.Args[0]); lit != "" {
-			return lit
-		}
-		if name := analyzer.ExprIdentName(call.Args[0]); name != "" {
-			return name
-		}
+	if len(call.Args) == 0 {
+		return "(unnamed)"
+	}
+	if lit := analyzer.StringLit(call.Args[0]); lit != "" {
+		return lit
+	}
+	if name := analyzer.ExprIdentName(call.Args[0]); name != "" {
+		return name
 	}
 
 	return "(unnamed)"
@@ -362,14 +344,10 @@ func c045Message(name string, risk foldRisk) string {
 	)
 }
 
-// fileHasMetaengineLink reports whether the file imports (or lives inside)
-// a go-cqrs-lite/metaengine package: the syntactic fallback for a bare
-// Delta/Append result identifier whose type object cannot resolve.
+// fileHasMetaengineLink reports whether the file imports a package whose
+// path contains go-cqrs-lite/metaengine: the syntactic fallback for a bare
+// Delta/Append result identifier.
 func fileHasMetaengineLink(gf *analyzer.GoFile) bool {
-	if gf.Pkg != nil && analyzer.PathContainsFragment(gf.Pkg.PkgPath, "go-cqrs-lite/metaengine") {
-		return true
-	}
-
 	for _, imp := range gf.AST.Imports {
 		if analyzer.PathContainsFragment(analyzer.StringLit(imp.Path), "go-cqrs-lite/metaengine") {
 			return true
