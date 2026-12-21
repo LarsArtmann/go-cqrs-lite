@@ -222,11 +222,9 @@ func relativeResultKind(gf *analyzer.GoFile, handler *ast.FuncLit) string {
 
 // hasNonLocalMutation reports whether the handler increments or decrements
 // non-local state: IncDecStmt, or +=/-=/x = x + n assignment. Body-declared
-// accumulators are replay-safe; handler parameters (declared in Type, not
-// Body) stay non-local; index/pointer targets are conservatively ignored.
+// accumulators stay replay-safe; index/pointer targets are ignored.
 func hasNonLocalMutation(gf *analyzer.GoFile, handler *ast.FuncLit) bool {
 	locals := make(map[string]bool)
-
 	ast.Inspect(handler.Body, func(n ast.Node) bool {
 		ident, ok := n.(*ast.Ident)
 		if ok && gf.Pkg.TypesInfo.Defs[ident] != nil {
