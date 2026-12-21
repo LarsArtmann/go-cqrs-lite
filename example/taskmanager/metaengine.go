@@ -232,9 +232,10 @@ func buildProjections() ([]system.ProjectionDeclaration, *projectionadapter.Type
 }
 
 // taskStatusCounts returns the number of tasks per lifecycle status: a
-// grouped count over the one-row-per-task task_status_by_id collection,
-// pushed down to SQL GROUP BY when the engine supports it. WithLimit(0)
-// keeps the Go-side fallback from counting only the first 100 rows.
+// grouped count over the one-row-per-task task_status_by_id collection. The
+// engine answers it with one SQL GROUP BY (no row loaded into Go) when it
+// can; WithLimit(0) keeps the Go-side fallback from counting only the first
+// 100 rows.
 func taskStatusCounts(ctx context.Context, store *metaengine.Store) (map[string]int64, error) {
 	reader := metaengine.NewReader[TaskStatusRow](store, taskStatusCollection)
 
