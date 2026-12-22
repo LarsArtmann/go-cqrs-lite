@@ -143,28 +143,27 @@ type IncrementCmd struct {
 ### 2. Declare the read model — one fold per event type
 
 ```go
+type CounterRow struct {
+	Counter string `json:"counter"` // stream ID this row belongs to
+	Value   int    `json:"value"`   // the amount this one event added
+}
+
 type CounterView struct {
 	Value int `json:"value"`
 }
 
-type counterLookup struct{} // query-input type; reads key by fold-returned stream ID
+type counterLookup struct{} // query-input type; reads are grouped sums over the rows
 
-counterViews := metaengine.Query[counterLookup, CounterView]("counter_views",
-	// first event creates the view …
+counterIncrements := metaengine.Query[counterLookup, CounterRow]("counter_increments",
 	metaengine.OnRecordTyped("counter.incremented",
 		projectionadapter.EventWithID[Incremented]{},
-		func(_ record.Record, e projectionadapter.EventWithID[Incremented]) (string, CounterView) {
-			return e.ID, CounterView{Value: e.Payload.Amount}
-		}),
-	// … later events update it
-	metaengine.OnRecordTyped("counter.incremented",
-		projectionadapter.EventWithID[Incremented]{},
-		func(_ record.Record, e projectionadapter.EventWithID[Incremented], prev CounterView) CounterView {
-			prev.Value += e.Payload.Amount
-			return prev
+		func(r record.Record, e projectionadapter.EventWithID[Incremented]) (string, CounterRow) {
+			return r.ID, CounterRow{Counter: e.ID, Value: e.Payload.Amount}
 		}),
 )
 ```
+
+Each event writes its own absolute row and the total is derived at read time as a grouped sum over the rows. A relative fold (`prev.Value += …`) is not safe here: projections re-apply events on replay, catch-up, and rebuild, so a re-delivered event would count twice.
 
 ### 3. Boot the system — and never touch infrastructure again
 
@@ -189,7 +188,7 @@ sys, err := system.New(ctx,
 						})
 				})
 		},
-		Projections: []system.ProjectionDeclaration{system.RawQuery(counterViews)},
+		Projections: []system.ProjectionDeclaration{system.RawQuery(counterIncrements)},
 	},
 	system.DeploymentConfig{ // what the operator picks
 		Engines: map[string]system.EngineConfig{
@@ -204,15 +203,17 @@ sys, err := system.New(ctx,
 )
 ```
 
-Dispatch a command, read the projected view:
+Dispatch a command, read the total as a grouped sum over the rows:
 
 ```go
 basic, _ := command.New("counter.increment", counterID)
 _ = sys.CommandDispatcher().Dispatch(ctx,
 	IncrementCmd{BasicCommand: basic, Amount: 5})
 
-reader := metaengine.NewReader[CounterView](sys.MetaEngine(), "counter_views")
-view, found, _ := reader.Get(ctx, counterID.Get()) // projection catches up async
+reader := metaengine.NewReader[CounterRow](sys.MetaEngine(), "counter_increments")
+sums, err := reader.GroupedSum(ctx, "value", "counter", metaengine.WithLimit(0))
+sum, found := sums[counterID.Get()] // empty until the projection catches up
+view := CounterView{Value: int(sum)}
 ```
 
 **That is the whole mental model.** Store, bus, projection host (replay + live tail + crash-restart + dead-letter), engine registration, health, and shutdown are wired by `system.New`. Run the full example:
