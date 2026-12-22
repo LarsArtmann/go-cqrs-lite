@@ -32,6 +32,10 @@ type counterKeyCountIn struct{}
 // seed+transition pair (net "api|pending"=0, "api|running"=1) and a
 // from-only delta on a second project (net "solo|pending"=-1).
 //
+// The countsQuery folds return relative Delta values on purpose: this is an
+// engine contract probe for Delta keys, not a read model, so replay
+// idempotence does not apply here.
+//
 // Engines that do not implement [metaengine.CounterBackend] skip before any
 // fold runs: a counter query on a non-CounterBackend engine errors by
 // design, so the capability assertion must precede Plan/ApplyRecord. The
@@ -72,6 +76,7 @@ func RunCounterKeyCompositeTest(t *testing.T, eng metaengine.Engine) {
 
 	countsQuery := metaengine.Query[counterKeyCountIn, map[string]int64](
 		countsName,
+		//cqrs-lint:ignore(C045) engine contract probe for Delta keys, not a read model
 		metaengine.OnRecordTyped("seed", counterKeyEvent{}, func(_ record.Record, e counterKeyEvent) metaengine.Delta {
 			return metaengine.Delta{e.Project + "|pending": 1}
 		}),
