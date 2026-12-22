@@ -220,5 +220,14 @@ func architectureRules() []RuleInfo {
 			Description: "A write path decides from a projection before it dispatches: a read whose result selects between refusing and continuing, or a uniqueness scan over its rows, guards a dispatch that follows it; projections are eventually consistent, so decide from the journal instead by folding the invariant in the decider (StateFromJournal), claiming the unique key through the engine (DedupCheckAndRecord or a unique-key insert), letting the domain decide in the command handler, or accepting the race as a documented convergence check",
 			AutoFix:     false,
 		},
+		{
+			ID:          "E025",
+			Name:        "whole-state-command-from-read",
+			Category:    "architecture",
+			Severity:    "warning",
+			Confidence:  "high",
+			Description: "A write path builds a command from a projection read: fields of a read's result are copied into a command literal (a type named ...Cmd or ...Input) before a dispatch, so the command carries a projection snapshot and a concurrent write that landed between the read and the dispatch is silently overwritten; send the intent instead (a narrow command with only the fields the caller changes, which the decider applies to journal truth) or fold the current state in the decider (a StateFromJournal load, which is exempt); three or more copied fields report with high confidence, one or two with medium",
+			AutoFix:     false,
+		},
 	}
 }
