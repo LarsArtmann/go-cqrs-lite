@@ -145,10 +145,10 @@ func TestWritePath_ConcurrentFirstCallsAgree(t *testing.T) {
 
 	sources := map[string]string{
 		"stub/go-cqrs-lite/system/system.go":              stubSystemPkg,
-		"stub/go-cqrs-lite/metaengine/metaengine.go":       stubMetaenginePkg,
+		"stub/go-cqrs-lite/metaengine/metaengine.go":      stubMetaenginePkg,
 		"stub/go-error-family/errorfamily/errorfamily.go": stubErrorFamilyPkg,
-		"sys.go":                                          supportSrc,
-		"guard.go":                                        guardSrc,
+		"sys.go":   supportSrc,
+		"guard.go": guardSrc,
 	}
 
 	ctx, cleanup := analyzer.BuildContextWithTypes(t, "1.26", sources)

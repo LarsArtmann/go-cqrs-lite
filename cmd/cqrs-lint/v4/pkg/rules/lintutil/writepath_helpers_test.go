@@ -27,7 +27,7 @@ func buildWritePaths(t *testing.T, appFiles map[string]string) writePathFixture 
 
 	sources := map[string]string{
 		"stub/go-cqrs-lite/system/system.go":              stubSystemPkg,
-		"stub/go-cqrs-lite/metaengine/metaengine.go":       stubMetaenginePkg,
+		"stub/go-cqrs-lite/metaengine/metaengine.go":      stubMetaenginePkg,
 		"stub/go-error-family/errorfamily/errorfamily.go": stubErrorFamilyPkg,
 	}
 	maps.Copy(sources, appFiles)
