@@ -100,9 +100,23 @@ func TestE026_FiresOnTwoDirectDispatches(t *testing.T) {
 	if strings.Contains(findings[0].Message, "inside a loop") {
 		t.Errorf("no loop is involved, so the message must not name one: %s", findings[0].Message)
 	}
+}
 
-	if !strings.Contains(findings[0].Suggestion, "application process") {
-		t.Errorf("suggestion must name the application process: %s", findings[0].Suggestion)
+// e026AssertShape fails when the finding does not carry the rule's fixed
+// metadata: warning severity, high confidence, the process suggestion.
+func e026AssertShape(t *testing.T, f finding.Finding) {
+	t.Helper()
+
+	if f.Severity != finding.SeverityWarning {
+		t.Errorf("severity is %s, want warning", f.Severity)
+	}
+
+	if f.Confidence != finding.ConfidenceHigh {
+		t.Errorf("confidence is %s, want high", f.Confidence)
+	}
+
+	if !strings.Contains(f.Suggestion, "application process") {
+		t.Errorf("suggestion must name the application process: %s", f.Suggestion)
 	}
 }
 
