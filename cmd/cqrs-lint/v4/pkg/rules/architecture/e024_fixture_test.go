@@ -183,9 +183,8 @@ func (a *API) createContact(w http.ResponseWriter, r *http.Request) {
 `
 
 // e024ScanBreakSrc is the uniqueness scan in its break form: the loop only
-// marks the match, and the refusal follows it. The read's result never
-// selects between refusing and continuing by itself, so only the scan
-// shape can report it.
+// marks the match and the refusal follows it. The read's result never
+// selects between refusing and continuing, so only the scan shape reports.
 const e024ScanBreakSrc = `package main
 
 import (
