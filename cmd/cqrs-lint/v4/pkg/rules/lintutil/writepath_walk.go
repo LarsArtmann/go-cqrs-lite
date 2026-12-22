@@ -22,6 +22,7 @@ func (r *writePathResolver) analyzeFunc(unit funcUnit) WritePath {
 	path := WritePath{
 		Name:       unit.name,
 		IsHandler:  isHTTPHandlerParams(r.gf, unit.params),
+		Body:       unit.body,
 		Dispatches: walk.dispatches,
 		Pos:        unit.pos,
 	}

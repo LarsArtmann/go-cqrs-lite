@@ -54,6 +54,7 @@ type FindArgs struct {
 type WritePath struct {
 	Name       string         // function name ("" for a function literal)
 	IsHandler  bool           // has a parameter of type *http.Request or http.ResponseWriter
+	Body       *ast.BlockStmt // the function's body; nil for a declaration without one
 	Dispatches []DispatchSite // in source order
 	Reads      []ReadSite     // in source order
 	Pos        token.Pos      // position of the function
