@@ -239,8 +239,12 @@ func TestP016_NoFindingForNonGenericFind(t *testing.T) {
 
 	findings := runP016(t, map[string]string{
 		"stub/go-cqrs-lite/system/system.go": stubSystemPkg,
-		"page.go": p016Main(`func page(ctx context.Context, sys *system.System) ([]Task, error) {
-	return system.Find(ctx, sys, "tasks")
+		"page.go": p016Main(`func logTasks(tasks []Task, err error) {
+	_, _ = tasks, err
+}
+
+func page(ctx context.Context, sys *system.System) {
+	logTasks(system.Find(ctx, sys, "tasks"))
 }
 `),
 	})
