@@ -233,21 +233,23 @@ func page(ctx context.Context, c *cache.Cache) ([]Task, error) {
 	ruletest.AssertRule(t, findings, "P016", 0)
 }
 
-// NP: a plain Find call without a type argument is not the generic read.
+// NP: a plain Find call without a type argument is not the generic read
+// shape. A result-only type parameter can never be inferred, so this shape
+// cannot type-check: the syntax-only builder keeps it a parse-level fixture
+// while still proving the instantiation wrapper is required.
 func TestP016_NoFindingForNonGenericFind(t *testing.T) {
 	t.Parallel()
 
-	findings := runP016(t, map[string]string{
-		"stub/go-cqrs-lite/system/system.go": stubSystemPkg,
-		"page.go": p016Main(`func logTasks(tasks []Task, err error) {
-	_, _ = tasks, err
-}
+	ctx := analyzer.BuildContextFromSource(t, map[string]string{
+		"page.go": `package main
 
-func page(ctx context.Context, sys *system.System) {
-	logTasks(system.Find(ctx, sys, "tasks"))
+func page(ctx context.Context, sys *System) ([]Task, error) {
+	return system.Find(ctx, sys, "tasks")
 }
-`),
+`,
 	})
+
+	findings := ruletest.RunDetector(t, performance.NewP016Detector(ctx))
 	ruletest.AssertRule(t, findings, "P016", 0)
 }
 
