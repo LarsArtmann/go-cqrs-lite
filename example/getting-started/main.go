@@ -32,9 +32,14 @@ const (
 	streamType     = "Counter"
 
 	primaryEngine            = "primary"
-	counterCollection        = "counter_views"
+	counterCollection        = "counter_increments"
 	projectionSettleDeadline = 5 * time.Second
 	projectionPollInterval   = 20 * time.Millisecond
+
+	// jsonKeyCounter and jsonKeyValue name the CounterRow fields the read
+	// refers to by string: the total is the sum of value per counter.
+	jsonKeyCounter = "counter"
+	jsonKeyValue   = "value"
 )
 
 var errProjectionConvergence = errors.New("projection did not converge")
@@ -82,30 +87,36 @@ type IncrementCmd struct {
 	Amount int
 }
 
-// CounterView is the read model: a metaengine Map query folded from events.
+// CounterRow is ONE row of the read model: the amount a single
+// counter.incremented event added (Value), tagged with the counter it
+// belongs to (Counter, the stream ID). The row is ABSOLUTE: it states the
+// event's own amount, never a running total, so the same key always carries
+// the same value.
+type CounterRow struct {
+	Counter string `json:"counter"`
+	Value   int    `json:"value"`
+}
+
+// CounterView is what callers read: the counter's value, derived by a
+// grouped sum over its CounterRow (see counterTotal). The total is never
+// stored, so a replayed event cannot inflate it.
 type CounterView struct {
 	Value int `json:"value"`
 }
 
-// counterProjection declares the read model as folds over the event types.
-// The first fold creates a view on the stream's first event; the second
-// updates existing views. metaengine picks the right one per event.
+// counterProjection declares the read model as ONE fold over the event
+// type. Each event writes its own absolute row, keyed by the EVENT's ID
+// (r.ID, stamped by the projection adapter); e.ID is the counter's stream
+// ID, kept in the row so reads can group by it. metaengine upserts, so
+// re-applying an event (replay, catch-up, rebuild) rewrites the same row
+// instead of adding its amount a second time.
 func counterProjection() ([]system.ProjectionDeclaration, *projectionadapter.TypeDecoder) {
-	query := metaengine.Query[counterLookup, CounterView](counterCollection,
+	query := metaengine.Query[counterLookup, CounterRow](counterCollection,
 		metaengine.OnRecordTyped(
 			string(evtIncremented),
 			projectionadapter.EventWithID[IncrementedPayload]{},
-			func(_ record.Record, e projectionadapter.EventWithID[IncrementedPayload]) (string, CounterView) {
-				return e.ID, CounterView{Value: e.Payload.Amount}
-			},
-		),
-		metaengine.OnRecordTyped(
-			string(evtIncremented),
-			projectionadapter.EventWithID[IncrementedPayload]{},
-			func(_ record.Record, e projectionadapter.EventWithID[IncrementedPayload], prev CounterView) CounterView {
-				prev.Value += e.Payload.Amount
-
-				return prev
+			func(r record.Record, e projectionadapter.EventWithID[IncrementedPayload]) (string, CounterRow) {
+				return r.ID, CounterRow{Counter: e.ID, Value: e.Payload.Amount}
 			},
 		),
 	)
@@ -118,7 +129,7 @@ func counterProjection() ([]system.ProjectionDeclaration, *projectionadapter.Typ
 }
 
 // counterLookup is the (unused) query-input type; reads go through
-// metaengine.NewReader.Get keyed by the fold-returned stream ID.
+// counterTotal, a grouped sum over the rows of one counter.
 type counterLookup struct{}
 
 // buildSystem wires the composition root. dsn == "" selects the in-memory
@@ -167,8 +178,30 @@ func buildSystem(ctx context.Context, dsn string) (*system.System, error) {
 	return system.New(ctx, domain, deployment)
 }
 
+// counterTotal returns the counter's value: a grouped sum over the
+// counter_increments rows, grouped by the counter field. The engine answers
+// it with one SQL GROUP BY when it can; WithLimit(0) keeps the Go-side
+// fallback from summing only the first 100 rows. found is false until the
+// projection has delivered at least one event of that counter.
+func counterTotal(
+	ctx context.Context,
+	store *metaengine.Store,
+	counterID id.StreamID,
+) (CounterView, bool, error) {
+	reader := metaengine.NewReader[CounterRow](store, counterCollection)
+
+	sums, err := reader.GroupedSum(ctx, jsonKeyValue, jsonKeyCounter, metaengine.WithLimit(0))
+	if err != nil {
+		return CounterView{}, false, err
+	}
+
+	sum, found := sums[counterID.Get()]
+
+	return CounterView{Value: int(sum)}, found, nil
+}
+
 // runPipeline starts the projection host (it replays the journal, then
-// follows live), dispatches the increments, and reads the projected view,
+// follows live), dispatches the increments, and reads the projected total,
 // polling until the projection catches up.
 func runPipeline(
 	ctx context.Context,
@@ -180,24 +213,43 @@ func runPipeline(
 
 	go func() { _ = sys.ProjectionHost().Start(hostCtx) }()
 
+	if err := dispatchIncrements(ctx, sys, counterID); err != nil {
+		return CounterView{}, err
+	}
+
+	return awaitCounterTotal(ctx, sys.MetaEngine(), counterID)
+}
+
+// dispatchIncrements appends the example's three increments (+5, +3, +2)
+// to the counter's stream through the command dispatcher.
+func dispatchIncrements(ctx context.Context, sys *system.System, counterID id.StreamID) error {
 	for _, amt := range []int{5, 3, 2} {
 		bc, err := command.New(cmdIncrement, counterID)
 		if err != nil {
-			return CounterView{}, err
+			return err
 		}
 
 		if err := sys.CommandDispatcher().
 			Dispatch(ctx, IncrementCmd{BasicCommand: bc, Amount: amt}); err != nil {
-			return CounterView{}, err
+			return err
 		}
 	}
 
-	reader := metaengine.NewReader[CounterView](sys.MetaEngine(), counterCollection)
+	return nil
+}
 
+// awaitCounterTotal polls counterTotal until the read model holds the
+// expected value; past the deadline it names the seams that could have
+// stalled it instead of returning a bare timeout.
+func awaitCounterTotal(
+	ctx context.Context,
+	store *metaengine.Store,
+	counterID id.StreamID,
+) (CounterView, error) {
 	deadline := time.Now().Add(projectionSettleDeadline)
 
 	for {
-		view, found, err := reader.Get(ctx, counterID.Get())
+		view, found, err := counterTotal(ctx, store, counterID)
 		if err != nil {
 			return CounterView{}, err
 		}
@@ -207,19 +259,24 @@ func runPipeline(
 		}
 
 		if time.Now().After(deadline) {
-			return CounterView{}, fmt.Errorf(
-				"%w: got %+v (found=%t) — name the seam before touching margins: "+
-					"(a) drain/live overlap double-apply (idempotency: the fold must dedup), "+
-					"(b) pin drift (engine pin predates the fix; cqrs-upgrade --strict), "+
-					"(c) load (host saturated; re-run quiet)",
-				errProjectionConvergence,
-				view,
-				found,
-			)
+			return CounterView{}, convergenceError(view, found)
 		}
 
 		time.Sleep(projectionPollInterval)
 	}
+}
+
+// convergenceError reports a total that never settled and names the seams.
+func convergenceError(view CounterView, found bool) error {
+	return fmt.Errorf(
+		"%w: got %+v (found=%t); name the seam before touching margins: "+
+			"(a) a non-idempotent fold (each event must rewrite its own row: see counterProjection), "+
+			"(b) pin drift (engine pin predates the fix; cqrs-upgrade --strict), "+
+			"(c) load (host saturated; re-run quiet)",
+		errProjectionConvergence,
+		view,
+		found,
+	)
 }
 
 func main() {
