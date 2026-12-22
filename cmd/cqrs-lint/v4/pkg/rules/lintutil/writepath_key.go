@@ -37,10 +37,20 @@ func (k funcKey) pkgName() pkgNameKey {
 // or a selection the checker could not place) and the bare name is the last
 // resort. iface marks a method selected through an interface type: the
 // checker names the interface, never the type implementing it at run time.
+//
+// notFunc marks a callee the checker placed as something that is not a
+// function declaration: a builtin, a type used as a conversion, or a value
+// with a function type (a closure variable, a function-typed field). Such a
+// call records no edge and never matches as a read or a wrapper, so calls
+// through a value are untracked: what the value holds at run time is not
+// known here, and that is the intended conservative behavior. The zero value
+// keeps its meaning of "no type information", whose bare-name fallback is
+// unchanged.
 type callRef struct {
-	key   funcKey
-	known bool
-	iface bool
+	key     funcKey
+	known   bool
+	iface   bool
+	notFunc bool
 }
 
 // resolveCall identifies the function that call invokes.
@@ -57,19 +67,16 @@ func resolveCall(gf *analyzer.GoFile, call *ast.CallExpr) callRef {
 
 // identCallRef resolves a plain call: to the function the checker bound the
 // name to when it is one (a dot import), else to a function of the file's
-// own package. A name the checker bound to anything else, a closure
-// variable for instance, is known by its name only.
+// own package. A name the checker bound to something that is not a function
+// (a builtin, a conversion, a closure variable) is no call to any function
+// of the module.
 func identCallRef(gf *analyzer.GoFile, ident *ast.Ident) callRef {
 	obj := usesObject(gf, ident)
 	if obj == nil {
 		return callRef{key: funcKey{pkg: filePkgPath(gf), name: ident.Name}, known: true}
 	}
 
-	if ref, found := funcRef(obj); found {
-		return ref
-	}
-
-	return callRef{key: funcKey{name: ident.Name}}
+	return boundRef(obj, ident.Name)
 }
 
 // usesObject returns the object the type checker bound ident to, or nil
@@ -102,11 +109,29 @@ func typedSelectorRef(gf *analyzer.GoFile, sel *ast.SelectorExpr) (callRef, bool
 		return callRef{}, false
 	}
 
-	if selection, ok := info.Selections[sel]; ok {
-		return funcRef(selection.Obj())
+	if selection, ok := info.Selections[sel]; ok && selection.Obj() != nil {
+		return boundRef(selection.Obj(), sel.Sel.Name), true
 	}
 
-	return funcRef(info.ObjectOf(sel.Sel))
+	obj := info.ObjectOf(sel.Sel)
+	if obj == nil {
+		return callRef{}, false
+	}
+
+	return boundRef(obj, sel.Sel.Name), true
+}
+
+// boundRef returns the ref of a callee the checker bound to obj: the key of
+// a declared function or method, else notFunc. The checker's verdict is
+// final, so nothing falls back to a name: a conversion to a type, a builtin
+// or a call through a value is never a call to a function of the module,
+// whatever function shares the name.
+func boundRef(obj types.Object, name string) callRef {
+	if ref, found := funcRef(obj); found {
+		return ref
+	}
+
+	return callRef{key: funcKey{name: name}, notFunc: true}
 }
 
 // funcRef returns the key of the function obj denotes, when obj is a placed

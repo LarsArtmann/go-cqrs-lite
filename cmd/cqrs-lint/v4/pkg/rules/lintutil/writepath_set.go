@@ -42,8 +42,14 @@ func newFuncSet(keys map[funcKey]bool) funcSet {
 // A callee that could not be placed (no type information) matches by bare
 // name only, and never under an excluded name: a Dispatch or a New
 // elsewhere is no evidence of a read.
+//
+// A callee the checker placed as something that is not a function (a
+// conversion, a builtin, a call through a value) never matches, whatever
+// function shares its name.
 func (s funcSet) holds(ref callRef) bool {
 	switch {
+	case ref.notFunc:
+		return false
 	case !ref.known:
 		return !fallbackExcluded(ref.key.name) && s.names[ref.key.name]
 	case s.keys[ref.key]:

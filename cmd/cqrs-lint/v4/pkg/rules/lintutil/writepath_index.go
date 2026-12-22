@@ -217,9 +217,15 @@ func summarizeBody(
 
 // summarizeCallee records the edge from a call to its callee: by key when
 // the callee is placed, else by bare name, and never under an excluded
-// name (a Dispatch or a New elsewhere is no evidence of a read).
+// name (a Dispatch or a New elsewhere is no evidence of a read). A callee
+// the checker placed as something that is not a function (a conversion, a
+// builtin, a call through a value) is no edge at all.
 func summarizeCallee(gf *analyzer.GoFile, call *ast.CallExpr, name string, summary *callReach) {
 	ref := resolveCall(gf, call)
+	if ref.notFunc {
+		return
+	}
+
 	if ref.known {
 		summary.callees[ref.key] = true
 
