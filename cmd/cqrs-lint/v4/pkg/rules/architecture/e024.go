@@ -15,17 +15,9 @@ import (
 	"github.com/larsartmann/go-cqrs-lite/cmd/cqrs-lint/v4/pkg/rules/lintutil"
 )
 
-// e024JournalFoldFragments are callee-name fragments that mark a journal
-// fold: the sanctioned way for a write path to decide.
-var e024JournalFoldFragments = []string{"StateFromJournal", "FromJournal"} //nolint:gochecknoglobals // read-only vocabulary
-
 // e024RefusalFragments are substrings (matched case-insensitively) of the
 // names of functions that answer a request with a refusal.
 var e024RefusalFragments = []string{"fail", "writeerror", "responderror", "respond"} //nolint:gochecknoglobals // read-only vocabulary
-
-// e024ErrorFamilyRefusals are the go-error-family constructors that express
-// a refusal to the requester.
-var e024ErrorFamilyRefusals = []string{"NewConflict", "NewRejection"} //nolint:gochecknoglobals // read-only vocabulary
 
 // e024MessageFormat is the finding message; its verbs name the function and
 // the projection read.
@@ -72,34 +64,31 @@ func NewE024Detector(ctx *analyzer.AnalysisContext) finding.Detector {
 	)
 }
 
-// e024ReportFile appends the findings of the write paths of one file.
+// e024ReportFile appends the findings of the write paths of one file: one
+// per guarding read of a path that dispatches.
 func e024ReportFile(ctx *analyzer.AnalysisContext, gf *analyzer.GoFile, findings *[]finding.Finding) {
 	for _, path := range lintutil.AnalyzeWritePaths(ctx, gf) {
-		if len(path.Dispatches) == 0 {
-			continue
-		}
-
 		for _, read := range path.Reads {
 			e024ReportRead(ctx, gf, path, read, findings)
 		}
 	}
 }
 
-// e024ReportRead appends the finding for one read site when it guards a
-// dispatch that follows it.
-func e024ReportRead(
-	ctx *analyzer.AnalysisContext,
-	gf *analyzer.GoFile,
-	path lintutil.WritePath,
-	read lintutil.ReadSite,
-	findings *[]finding.Finding,
+// e024ReportRead appends the finding for one read site when it is a guard
+// of a write path that dispatches after it.
+func e024ReportRead(ctx *analyzer.AnalysisContext, gf *analyzer.GoFile, path lintutil.WritePath,
+	read lintutil.ReadSite, findings *[]finding.Finding,
 ) {
-	scan := e024IsUniquenessScan(gf, path.Body, read)
+	if len(path.Dispatches) == 0 {
+		return
+	}
+
+	scan := e024ScanLoop(gf, path.Body, read) != nil
 	if !scan && !e024HasGuardUse(read) {
 		return
 	}
 
-	if e024IsJournalFold(read.Callee) || !e024HasDispatchAfter(path, read.Pos) {
+	if strings.Contains(read.Callee, "FromJournal") || !e024HasDispatchAfter(path, read.Pos) {
 		return
 	}
 
@@ -110,30 +99,6 @@ func e024ReportRead(
 
 	f, err := e024Finding(ctx, gf, path, read, confidence)
 	lintutil.AppendBuild(findings, f, err)
-}
-
-// e024Finding builds the finding for one guarding read, anchored at the
-// read site.
-func e024Finding(
-	ctx *analyzer.AnalysisContext,
-	gf *analyzer.GoFile,
-	path lintutil.WritePath,
-	read lintutil.ReadSite,
-	confidence finding.Confidence,
-) (finding.Finding, error) {
-	pos := ctx.Fset.Position(read.Pos)
-
-	return findingTemplate.Builder(
-		"E024",
-		fmt.Sprintf(e024MessageFormat, path.Name, read.Callee),
-		finding.SeverityWarning,
-		finding.Pos(finding.FilePath(gf.Path), pos.Line, pos.Column),
-	).
-		WithCategory(finding.CategoryStructure).
-		WithConfidence(confidence).
-		WithSuggestion(e024Suggestion).
-		WithSnippet(ctx.SourceLine(gf.Path, pos.Line)).
-		Build()
 }
 
 // e024HasGuardUse reports whether the read's result selects between
@@ -151,49 +116,37 @@ func e024HasDispatchAfter(path lintutil.WritePath, pos token.Pos) bool {
 	})
 }
 
-// e024IsJournalFold reports whether the read's name marks a journal fold.
-func e024IsJournalFold(callee string) bool {
-	return slices.ContainsFunc(e024JournalFoldFragments, func(fragment string) bool {
-		return strings.Contains(callee, fragment)
-	})
-}
-
-// e024IsUniquenessScan reports whether the function ranges over the read's
-// result and exits or refuses inside the loop once a field of a row matches.
-func e024IsUniquenessScan(gf *analyzer.GoFile, body *ast.BlockStmt, read lintutil.ReadSite) bool {
+// e024ScanLoop returns the range statement that scans the read's result for
+// a matching row and exits or refuses once it finds one, or nil.
+func e024ScanLoop(gf *analyzer.GoFile, body *ast.BlockStmt, read lintutil.ReadSite) *ast.RangeStmt {
 	if body == nil {
-		return false
+		return nil
 	}
 
-	results := e024ReadResults(body, read.Pos)
-	if len(results) == 0 {
-		return false
-	}
+	var results []*ast.Ident
 
-	return slices.ContainsFunc(e024RangeStmts(body), func(loop *ast.RangeStmt) bool {
-		return e024RangesOver(gf, loop.X, results) && e024LoopRefuses(gf, loop)
-	})
-}
-
-// e024ReadResults returns the variables the call at pos assigns: the names
-// on the left of the := or var that receives it.
-func e024ReadResults(body *ast.BlockStmt, pos token.Pos) []*ast.Ident {
-	var idents []*ast.Ident
+	var loops []*ast.RangeStmt
 
 	ast.Inspect(body, func(n ast.Node) bool {
 		switch node := n.(type) {
 		case *ast.FuncLit:
 			return false
 		case *ast.AssignStmt:
-			idents = append(idents, e024Assigned(node.Lhs, node.Rhs, pos)...)
-		case *ast.ValueSpec:
-			idents = append(idents, e024Assigned(e024Exprs(node.Names), node.Values, pos)...)
+			results = append(results, e024Assigned(node.Lhs, node.Rhs, read.Pos)...)
+		case *ast.RangeStmt:
+			loops = append(loops, node)
 		}
 
 		return true
 	})
 
-	return idents
+	for _, loop := range loops {
+		if e024RangesOver(gf, loop.X, results) && e024LoopRefuses(gf, loop) {
+			return loop
+		}
+	}
+
+	return nil
 }
 
 // e024Assigned returns the left-hand identifiers that receive the call at
@@ -220,36 +173,6 @@ func e024Assigned(lhs, rhs []ast.Expr, pos token.Pos) []*ast.Ident {
 	return idents
 }
 
-// e024Exprs wraps identifiers as expressions.
-func e024Exprs(idents []*ast.Ident) []ast.Expr {
-	exprs := make([]ast.Expr, 0, len(idents))
-
-	for _, ident := range idents {
-		exprs = append(exprs, ident)
-	}
-
-	return exprs
-}
-
-// e024RangeStmts returns the range statements of the body, closures
-// excluded.
-func e024RangeStmts(body *ast.BlockStmt) []*ast.RangeStmt {
-	var loops []*ast.RangeStmt
-
-	ast.Inspect(body, func(n ast.Node) bool {
-		switch node := n.(type) {
-		case *ast.FuncLit:
-			return false
-		case *ast.RangeStmt:
-			loops = append(loops, node)
-		}
-
-		return true
-	})
-
-	return loops
-}
-
 // e024RangesOver reports whether the range expression is one of the result
 // variables, or a field chain rooted at one.
 func e024RangesOver(gf *analyzer.GoFile, expr ast.Expr, results []*ast.Ident) bool {
@@ -269,8 +192,6 @@ func e024RootIdent(expr ast.Expr) *ast.Ident {
 	case *ast.Ident:
 		return e
 	case *ast.SelectorExpr:
-		return e024RootIdent(e.X)
-	case *ast.ParenExpr:
 		return e024RootIdent(e.X)
 	}
 
@@ -313,49 +234,34 @@ func e024LoopRefuses(gf *analyzer.GoFile, loop *ast.RangeStmt) bool {
 		return false
 	}
 
-	found := false
+	refuses := false
 
 	ast.Inspect(loop.Body, func(n ast.Node) bool {
-		if found {
+		switch node := n.(type) {
+		case *ast.FuncLit:
 			return false
+		case *ast.IfStmt:
+			if !refuses && e024ReadsFieldOf(node.Cond, row) {
+				refuses = e024ExitsOrRefuses(gf, node.Body)
+			}
 		}
 
-		if _, isClosure := n.(*ast.FuncLit); isClosure {
-			return false
-		}
-
-		ifStmt, ok := n.(*ast.IfStmt)
-		if !ok {
-			return true
-		}
-
-		found = e024ReadsFieldOf(ifStmt.Cond, row) && e024ExitsOrRefuses(gf, ifStmt.Body)
-
-		return !found
+		return !refuses
 	})
 
-	return found
+	return refuses
 }
 
 // e024RowVariable returns the variable bound to each row of the range: the
 // value variable, or the key when the range binds one only.
 func e024RowVariable(loop *ast.RangeStmt) *ast.Ident {
-	if value := e024NamedIdent(loop.Value); value != nil {
-		return value
+	for _, expr := range []ast.Expr{loop.Value, loop.Key} {
+		if ident, ok := expr.(*ast.Ident); ok && ident.Name != "_" {
+			return ident
+		}
 	}
 
-	return e024NamedIdent(loop.Key)
-}
-
-// e024NamedIdent returns expr as an identifier that names a variable (the
-// blank identifier names none).
-func e024NamedIdent(expr ast.Expr) *ast.Ident {
-	ident, ok := expr.(*ast.Ident)
-	if !ok || ident.Name == "_" {
-		return nil
-	}
-
-	return ident
+	return nil
 }
 
 // e024ReadsFieldOf reports whether the condition reads a field of the row
@@ -365,12 +271,10 @@ func e024ReadsFieldOf(cond ast.Expr, row *ast.Ident) bool {
 
 	ast.Inspect(cond, func(n ast.Node) bool {
 		sel, ok := n.(*ast.SelectorExpr)
-		if !ok {
-			return true
+		if ok {
+			ident, isIdent := sel.X.(*ast.Ident)
+			found = isIdent && ident.Name == row.Name
 		}
-
-		ident, isIdent := sel.X.(*ast.Ident)
-		found = isIdent && ident.Name == row.Name
 
 		return !found
 	})
@@ -415,12 +319,13 @@ func e024IsRefusalCall(gf *analyzer.GoFile, call *ast.CallExpr) bool {
 		return false
 	}
 
-	if e024HasRefusalFragment(name) {
-		return true
-	}
+	lower := strings.ToLower(name)
+	refuses := slices.ContainsFunc(e024RefusalFragments, func(fragment string) bool {
+		return strings.Contains(lower, fragment)
+	})
 
-	if sel == nil {
-		return false
+	if refuses || sel == nil {
+		return refuses
 	}
 
 	qualifier, isIdent := sel.X.(*ast.Ident)
@@ -428,31 +333,20 @@ func e024IsRefusalCall(gf *analyzer.GoFile, call *ast.CallExpr) bool {
 		return false
 	}
 
-	switch {
-	case slices.Contains(e024ErrorFamilyRefusals, name):
+	switch name {
+	case "NewConflict", "NewRejection":
 		return lintutil.QualifierTargetsModule(gf, qualifier, "go-error-family")
-	case name == "Error":
+	case "Error":
 		return lintutil.QualifierTargetsModule(gf, qualifier, "net/http")
 	}
 
 	return false
 }
 
-// e024HasRefusalFragment reports whether the callee name contains one of
-// the refusal fragments, case-insensitively.
-func e024HasRefusalFragment(name string) bool {
-	lower := strings.ToLower(name)
-
-	return slices.ContainsFunc(e024RefusalFragments, func(fragment string) bool {
-		return strings.Contains(lower, fragment)
-	})
-}
-
 // e024Callee returns the name of the function a call invokes and its
-// selector expression (nil for a plain identifier call). Generic
-// instantiation and parentheses around the callee are unwrapped.
-func e024Callee(call *ast.CallExpr) (name string, sel *ast.SelectorExpr, ok bool) {
-	switch target := e024Unwrap(call.Fun).(type) {
+// selector expression (nil for a plain identifier call).
+func e024Callee(call *ast.CallExpr) (string, *ast.SelectorExpr, bool) {
+	switch target := call.Fun.(type) {
 	case *ast.Ident:
 		return target.Name, nil, true
 	case *ast.SelectorExpr:
@@ -462,19 +356,22 @@ func e024Callee(call *ast.CallExpr) (name string, sel *ast.SelectorExpr, ok bool
 	return "", nil, false
 }
 
-// e024Unwrap strips the parentheses and type-argument wrappers around an
-// expression.
-func e024Unwrap(expr ast.Expr) ast.Expr {
-	for {
-		switch e := expr.(type) {
-		case *ast.ParenExpr:
-			expr = e.X
-		case *ast.IndexExpr:
-			expr = e.X
-		case *ast.IndexListExpr:
-			expr = e.X
-		default:
-			return expr
-		}
-	}
+// e024Finding builds the finding for one guarding read, anchored at the
+// read site.
+func e024Finding(ctx *analyzer.AnalysisContext, gf *analyzer.GoFile, path lintutil.WritePath,
+	read lintutil.ReadSite, confidence finding.Confidence,
+) (finding.Finding, error) {
+	pos := ctx.Fset.Position(read.Pos)
+
+	return findingTemplate.Builder(
+		"E024",
+		fmt.Sprintf(e024MessageFormat, path.Name, read.Callee),
+		finding.SeverityWarning,
+		finding.Pos(finding.FilePath(gf.Path), pos.Line, pos.Column),
+	).
+		WithCategory(finding.CategoryStructure).
+		WithConfidence(confidence).
+		WithSuggestion(e024Suggestion).
+		WithSnippet(ctx.SourceLine(gf.Path, pos.Line)).
+		Build()
 }
