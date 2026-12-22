@@ -76,7 +76,7 @@ func AnalyzeWritePaths(ctx *analyzer.AnalysisContext, gf *analyzer.GoFile) []Wri
 	index := contextIndex(ctx)
 	resolver := &writePathResolver{
 		gf:        gf,
-		wrappers:  index.dispatchWrappers(gf),
+		wrappers:  index.dispatchWrappers(ctx, gf),
 		accessors: index.accessorNames(ctx),
 	}
 
