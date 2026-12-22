@@ -132,6 +132,15 @@ func TestWritePath_Positions(t *testing.T) {
 	fixture.assertLine(t, "read", "guard.go", "contact, err := a.sys.GetContact(", path.Reads[0].Pos)
 	fixture.assertLine(t, "guard use", "guard.go", "if err != nil {", path.Reads[0].Uses[0].Pos)
 	fixture.assertLine(t, "other use", "guard.go", "_ = contact", path.Reads[0].Uses[1].Pos)
+
+	// The path carries the function's body, and its sites sit inside it.
+	if path.Body == nil {
+		t.Fatal("a function with a body must yield a write path that carries it")
+	}
+
+	if path.Body.Pos() > path.Reads[0].Pos || path.Reads[0].Pos >= path.Body.End() {
+		t.Error("the read site must sit inside the body the path carries")
+	}
 }
 
 func TestWritePath_TestFileAndNilArgumentsYieldNil(t *testing.T) {
