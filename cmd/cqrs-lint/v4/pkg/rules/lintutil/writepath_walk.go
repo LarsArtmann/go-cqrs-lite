@@ -9,11 +9,11 @@ import (
 )
 
 // writePathResolver analyses the functions of one file against the cached
-// dispatch-wrapper and read-accessor name sets.
+// dispatch-wrapper and read-accessor sets.
 type writePathResolver struct {
 	gf        *analyzer.GoFile
-	wrappers  map[string]bool
-	accessors map[string]bool
+	wrappers  funcSet
+	accessors funcSet
 }
 
 // analyzeFunc computes the write path of one function or function literal.
@@ -52,8 +52,8 @@ func (r *writePathResolver) walk(body *ast.BlockStmt) *bodyWalk {
 // are not exits of it.
 type bodyWalk struct {
 	gf          *analyzer.GoFile
-	wrappers    map[string]bool
-	accessors   map[string]bool
+	wrappers    funcSet
+	accessors   funcSet
 	ancestors   []ast.Node
 	loopDepth   int
 	cmdDepth    int
@@ -140,14 +140,15 @@ func (w *bodyWalk) visitCall(call *ast.CallExpr) {
 }
 
 // bindRead recognises call as a read site, a direct read API call or a call
-// to a read accessor by name, and records the variables it assigns.
+// to a read accessor by qualified identity, and records the variables it
+// assigns.
 func (w *bodyWalk) bindRead(call *ast.CallExpr) (*readBinding, bool) {
 	name, sel, ok := callCallee(call)
 	if !ok {
 		return nil, false
 	}
 
-	if !isDirectReadCall(w.gf, call) && !w.accessors[name] {
+	if !isDirectReadCall(w.gf, call) && !w.readsThroughAccessor(call) {
 		return nil, false
 	}
 
@@ -159,6 +160,17 @@ func (w *bodyWalk) bindRead(call *ast.CallExpr) (*readBinding, bool) {
 	w.bindResults(call, binding)
 
 	return binding, true
+}
+
+// readsThroughAccessor reports whether call invokes a read accessor of the
+// module. A dispatch method never does, whatever a same-named function
+// does elsewhere: Dispatch hands a command over.
+func (w *bodyWalk) readsThroughAccessor(call *ast.CallExpr) bool {
+	if isDispatchMethodCall(call) {
+		return false
+	}
+
+	return w.accessors.holds(resolveCall(w.gf, call))
 }
 
 // bindResults records the variables the assignment around call receives,
