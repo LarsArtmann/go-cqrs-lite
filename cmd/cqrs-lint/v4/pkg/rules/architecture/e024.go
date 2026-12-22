@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"go/ast"
 	"go/token"
-	"go/types"
 	"slices"
 	"strings"
 
@@ -141,7 +140,8 @@ func e024ScanLoop(gf *analyzer.GoFile, body *ast.BlockStmt, read lintutil.ReadSi
 	})
 
 	for _, loop := range loops {
-		if e024RangesOver(gf, loop.X, results) && e024LoopRefuses(gf, loop) {
+		// The scan must follow the read to see its rows.
+		if loop.Pos() > read.Pos && e024RangesOver(loop.X, results) && e024LoopRefuses(gf, loop) {
 			return loop
 		}
 	}
@@ -174,15 +174,12 @@ func e024Assigned(lhs, rhs []ast.Expr, pos token.Pos) []*ast.Ident {
 }
 
 // e024RangesOver reports whether the range expression is one of the result
-// variables, or a field chain rooted at one.
-func e024RangesOver(gf *analyzer.GoFile, expr ast.Expr, results []*ast.Ident) bool {
+// variables, or a field chain rooted at one. Variables are matched by name.
+func e024RangesOver(expr ast.Expr, results []*ast.Ident) bool {
 	root := e024RootIdent(expr)
-	if root == nil {
-		return false
-	}
 
-	return slices.ContainsFunc(results, func(result *ast.Ident) bool {
-		return e024SameVariable(gf, result, root)
+	return root != nil && slices.ContainsFunc(results, func(result *ast.Ident) bool {
+		return result.Name == root.Name
 	})
 }
 
@@ -196,34 +193,6 @@ func e024RootIdent(expr ast.Expr) *ast.Ident {
 	}
 
 	return nil
-}
-
-// e024SameVariable reports whether a and b denote the same variable: by the
-// type checker's object when both resolve, else by name.
-func e024SameVariable(gf *analyzer.GoFile, a, b *ast.Ident) bool {
-	oa, ob := e024Variable(gf, a), e024Variable(gf, b)
-	if oa != nil && ob != nil {
-		return oa == ob
-	}
-
-	return a.Name == b.Name
-}
-
-// e024Variable returns the variable ident denotes, or nil when the type
-// checker did not resolve it to one.
-func e024Variable(gf *analyzer.GoFile, ident *ast.Ident) *types.Var {
-	if gf == nil || gf.Pkg == nil || gf.Pkg.TypesInfo == nil {
-		return nil
-	}
-
-	obj := gf.Pkg.TypesInfo.Defs[ident]
-	if obj == nil {
-		obj = gf.Pkg.TypesInfo.Uses[ident]
-	}
-
-	v, _ := obj.(*types.Var)
-
-	return v
 }
 
 // e024LoopRefuses reports whether the loop body holds an if that reads a
