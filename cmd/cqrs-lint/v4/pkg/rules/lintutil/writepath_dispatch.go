@@ -17,7 +17,7 @@ const (
 )
 
 // dispatchMethodNames are the method names that hand a command to the
-// system; they are matched on any receiver.
+// system; they are matched on any receiver, and never taken for a read.
 var dispatchMethodNames = []string{ //nolint:gochecknoglobals // read-only vocabulary
 	"Dispatch", "DispatchTyped", "ExecuteCommand",
 }
@@ -54,24 +54,39 @@ func unwrapCallee(expr ast.Expr) ast.Expr {
 }
 
 // isDirectDispatchCall reports whether call hands a command straight to the
-// system: a selector named Dispatch, DispatchTyped or ExecuteCommand on any
-// receiver, or Execute off the metaengine qualifier.
+// system: a dispatch method on any receiver (see isDispatchMethodCall), or
+// Execute off the metaengine qualifier.
 func isDirectDispatchCall(gf *analyzer.GoFile, call *ast.CallExpr) bool {
 	_, sel, ok := callCallee(call)
 	if !ok || sel == nil {
 		return false
 	}
 
-	if slices.Contains(dispatchMethodNames, sel.Sel.Name) {
+	if isDispatchMethod(sel) {
 		return true
 	}
 
 	return sel.Sel.Name == "Execute" && analyzer.IsQualifierFor(gf, sel, metaenginePath)
 }
 
+// isDispatchMethodCall reports whether call is a selector named Dispatch,
+// DispatchTyped or ExecuteCommand on any receiver. Such a call hands a
+// command over; whatever a same-named function does elsewhere, it is never
+// a projection read.
+func isDispatchMethodCall(call *ast.CallExpr) bool {
+	_, sel, ok := callCallee(call)
+
+	return ok && sel != nil && isDispatchMethod(sel)
+}
+
+// isDispatchMethod reports whether sel names a dispatch method.
+func isDispatchMethod(sel *ast.SelectorExpr) bool {
+	return slices.Contains(dispatchMethodNames, sel.Sel.Name)
+}
+
 // dispatchSite classifies call as a dispatch site of the analyzed function:
-// a direct dispatch, or a call to a same-package wrapper (by name; the
-// receiver is not resolved).
+// a direct dispatch, or a call to a wrapper of the package by qualified
+// identity (a bare name only when the callee cannot be placed).
 func (w *bodyWalk) dispatchSite(call *ast.CallExpr) (DispatchSite, bool) {
 	name, _, ok := callCallee(call)
 	if !ok {
@@ -79,7 +94,7 @@ func (w *bodyWalk) dispatchSite(call *ast.CallExpr) (DispatchSite, bool) {
 	}
 
 	direct := isDirectDispatchCall(w.gf, call)
-	if !direct && !w.wrappers[name] {
+	if !direct && !w.wrappers.holds(resolveCall(w.gf, call)) {
 		return DispatchSite{}, false
 	}
 
