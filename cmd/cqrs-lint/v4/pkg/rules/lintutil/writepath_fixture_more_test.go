@@ -86,6 +86,17 @@ func (a *API) forward(w http.ResponseWriter, r *http.Request) {
 func (a *API) outermost(w http.ResponseWriter, r *http.Request) {
 	a.forward(w, r)
 }
+
+// forwardPlain is a plain function one call away from the dispatch.
+func forwardPlain(w http.ResponseWriter, r *http.Request, cmd any) {
+	api := &API{sys: &Sys{}}
+	api.dispatch(w, r, cmd)
+}
+
+// usePlain reaches the dispatch through the plain function wrapper.
+func usePlain(w http.ResponseWriter, r *http.Request) {
+	forwardPlain(w, r, DealAddContactCmd{})
+}
 `
 
 // guardVariantsSrc guards on the read's value (a nil row, an empty scan)
@@ -185,5 +196,32 @@ func (a *API) lookupPlain(ctx context.Context) error {
 // lookupHandler has the net/http parameter pair.
 func (a *API) lookupHandler(w http.ResponseWriter, r *http.Request) {
 	_ = a.sys.Dispatch(r.Context(), DealAddContactCmd{})
+}
+`
+
+// literalSrc declares a handler as a package-level function literal and
+// another one as a closure inside a method (which is not walked).
+const literalSrc = `package main
+
+import "net/http"
+
+// routes maps paths to handlers declared as function literals.
+var routes = map[string]http.HandlerFunc{
+	"/contacts": func(w http.ResponseWriter, r *http.Request) {
+		sys := &Sys{}
+		contact, err := sys.GetContact(r.Context(), "c1")
+		if err != nil {
+			return
+		}
+
+		_ = contact
+	},
+}
+
+// register mounts a closure: a closure inside a method is not walked.
+func (a *API) register(mux *http.ServeMux) {
+	mux.HandleFunc("/deals", func(w http.ResponseWriter, r *http.Request) {
+		a.dispatch(w, r, DealAddContactCmd{})
+	})
 }
 `
