@@ -122,11 +122,21 @@ func TestWritePath_FallbackWithoutTypeInformation(t *testing.T) {
 				reads:      []readShape{{"GetContact", nil, lintutil.FindArgs{}}},
 			})
 
-			// A New in another package does read: the constructor exclusion
-			// is what keeps deals.New a non-read.
+			// A New and a Dispatch in another package do read: the exclusions
+			// are what keep deals.New and deals.Dispatch non-reads.
+			fixture.assertPath(t, pathShape{
+				name:       "handOverDeals",
+				handler:    false,
+				dispatches: []dispatchShape{{"Dispatch", true, false}},
+			})
+
 			fixture.assertPathIn(t, "decoy.go", pathShape{
 				name:  "New",
 				reads: []readShape{{"Get", nil, lintutil.FindArgs{}}},
+			})
+			fixture.assertPathIn(t, "decoy.go", pathShape{
+				name:  "Dispatch",
+				reads: []readShape{{"Find", nil, lintutil.FindArgs{}}},
 			})
 		})
 	}
