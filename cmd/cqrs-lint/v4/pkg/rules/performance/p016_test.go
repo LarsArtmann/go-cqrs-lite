@@ -240,14 +240,7 @@ func TestP016_NoFindingForNonGenericFind(t *testing.T) {
 	findings := runP016(t, map[string]string{
 		"stub/go-cqrs-lite/system/system.go": stubSystemPkg,
 		"page.go": p016Main(`func page(ctx context.Context, sys *system.System) ([]Task, error) {
-	var tasks []Task
-
-	tasks, err := system.Find(ctx, sys, "tasks")
-	if err != nil {
-		return nil, err
-	}
-
-	return tasks, nil
+	return system.Find(ctx, sys, "tasks")
 }
 `),
 	})
@@ -262,12 +255,12 @@ func TestP016_NoFindingForMethodFind(t *testing.T) {
 		"stub/go-cqrs-lite/system/system.go": stubSystemPkg,
 		"page.go": p016Main(`type Store struct{}
 
-func (s *Store) Find(name string, opts ...system.FindOption) ([]Task, error) {
+func (s *Store) Find(ctx context.Context, name string, opts ...system.FindOption) ([]Task, error) {
 	return nil, nil
 }
 
-func page(s *Store) ([]Task, error) {
-	return s.Find("tasks", system.Limit(10))
+func page(ctx context.Context, s *Store) ([]Task, error) {
+	return s.Find(ctx, "tasks", system.Limit(10))
 }
 `),
 	})

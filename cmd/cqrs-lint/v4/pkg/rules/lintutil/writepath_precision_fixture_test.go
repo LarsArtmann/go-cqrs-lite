@@ -265,10 +265,10 @@ type checked struct {
 	sys    *system.System
 }
 
-// Dispatch reads the outbox projection, then hands the command over: an
+// Dispatch reads the deals projection, then hands the command over: an
 // accessor and a wrapper at once.
 func (c *checked) Dispatch(ctx context.Context, cmd any) error {
-	if _, err := decoy.Dispatch(ctx, c.sys); err != nil {
+	if _, err := decoy.Load(ctx, c.sys, "d1"); err != nil {
 		return err
 	}
 

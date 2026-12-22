@@ -63,11 +63,12 @@ func TestWritePath_SameNameElsewhereIsNotARead(t *testing.T) {
 	fixture.assertNoPathIn(t, "handover.go", "dealState")
 
 	// Even a Dispatch that reads a projection before it hands over is no
-	// read at the call site: the read is the facade's own.
+	// read at the call site: the read is the facade's own, and the facade
+	// is an accessor like any other.
 	fixture.assertPathIn(t, "checked.go", pathShape{
 		name:       "Dispatch",
 		dispatches: []dispatchShape{{"Dispatch", true, false}},
-		reads:      []readShape{{"Dispatch", nil, lintutil.FindArgs{}}},
+		reads:      []readShape{{"Load", nil, lintutil.FindArgs{}}},
 	})
 	fixture.assertPath(t, pathShape{
 		name:       "handOverChecked",
