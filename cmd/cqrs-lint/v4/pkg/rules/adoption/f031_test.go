@@ -204,3 +204,133 @@ func readFiltered(ctx context.Context, r *metaengine.TypedReader[int]) {
 	findings := ruletest.RunDetector(t, adoption.NewF031Detector(ctx))
 	ruletest.AssertRule(t, findings, "F031", 0)
 }
+
+// systemFindFixtureSource renders a main.go importing both stubs F031 gates
+// on: metaengine (scope activation) and system (the canonical Find read).
+// The first body line lands on fixture line 10.
+func systemFindFixtureSource(body string) map[string]string {
+	return map[string]string{"main.go": `package main
+
+import (
+	"context"
+
+	"github.com/larsartmann/go-cqrs-lite/metaengine/v4"
+	"github.com/larsartmann/go-cqrs-lite/system/v4"
+)
+
+` + body}
+}
+
+func TestF031_SystemFindWithoutLimitFires(t *testing.T) {
+	t.Parallel()
+
+	ctx := analyzer.BuildContextFromSource(t, systemFindFixtureSource(
+		`func findTasks(ctx context.Context, sys *system.System) {
+	_, _ = system.Find[int](ctx, sys, "tasks")
+}
+`,
+	))
+
+	findings := ruletest.RunDetector(t, adoption.NewF031Detector(ctx))
+	ruletest.AssertRule(t, findings, "F031", 1)
+
+	if want := 11; findings[0].Position.Line != want {
+		t.Errorf("finding anchored at line %d, want %d (the system.Find call)",
+			findings[0].Position.Line, want)
+	}
+}
+
+func TestF031_SystemFindWithLimitStaysSilent(t *testing.T) {
+	t.Parallel()
+
+	ctx := analyzer.BuildContextFromSource(t, systemFindFixtureSource(
+		`func findTasks(ctx context.Context, sys *system.System) {
+	_, _ = system.Find[int](ctx, sys, "tasks", system.Limit(10))
+}
+`,
+	))
+
+	findings := ruletest.RunDetector(t, adoption.NewF031Detector(ctx))
+	ruletest.AssertRule(t, findings, "F031", 0)
+}
+
+func TestF031_SystemFindUnlimitedStaysSilent(t *testing.T) {
+	t.Parallel()
+
+	ctx := analyzer.BuildContextFromSource(t, systemFindFixtureSource(
+		`func findAllTasks(ctx context.Context, sys *system.System) {
+	_, _ = system.Find[int](ctx, sys, "tasks", system.Unlimited())
+}
+`,
+	))
+
+	findings := ruletest.RunDetector(t, adoption.NewF031Detector(ctx))
+	ruletest.AssertRule(t, findings, "F031", 0)
+}
+
+func TestF031_SystemFindExactStaysSilent(t *testing.T) {
+	t.Parallel()
+
+	ctx := analyzer.BuildContextFromSource(t, systemFindFixtureSource(
+		`func findExactly(ctx context.Context, sys *system.System) {
+	_, _ = system.Find[int](ctx, sys, "tasks", system.Exact())
+}
+`,
+	))
+
+	findings := ruletest.RunDetector(t, adoption.NewF031Detector(ctx))
+	ruletest.AssertRule(t, findings, "F031", 0)
+}
+
+func TestF031_OtherPackageFindDoesNotFire(t *testing.T) {
+	t.Parallel()
+
+	ctx := analyzer.BuildContextFromSource(t, systemFindFixtureSource(
+		`func findCached(ctx context.Context, c *cache.Cache, k string) {
+	_, _ = cache.Find[int](ctx, c, k)
+}
+`,
+	))
+
+	findings := ruletest.RunDetector(t, adoption.NewF031Detector(ctx))
+	ruletest.AssertRule(t, findings, "F031", 0)
+}
+
+func TestF031_SystemFindOptionSpreadStaysSilent(t *testing.T) {
+	t.Parallel()
+
+	ctx := analyzer.BuildContextFromSource(t, systemFindFixtureSource(
+		`func findTasks(ctx context.Context, sys *system.System, opts ...system.FindOption) {
+	_, _ = system.Find[int](ctx, sys, "tasks", opts...)
+}
+`,
+	))
+
+	findings := ruletest.RunDetector(t, adoption.NewF031Detector(ctx))
+	ruletest.AssertRule(t, findings, "F031", 0)
+}
+
+func TestF031_ReportsOnlyFirstUncappedReadPerScope(t *testing.T) {
+	t.Parallel()
+
+	// The detector reports the FIRST hit per module scope: the Scan fires,
+	// the system.Find after it stays unreported (both are uncapped).
+	ctx := analyzer.BuildContextFromSource(t, systemFindFixtureSource(
+		`func readAll(ctx context.Context, r *metaengine.TypedReader[int]) {
+	_, _ = r.Scan(ctx)
+}
+
+func findTasks(ctx context.Context, sys *system.System) {
+	_, _ = system.Find[int](ctx, sys, "tasks")
+}
+`,
+	))
+
+	findings := ruletest.RunDetector(t, adoption.NewF031Detector(ctx))
+	ruletest.AssertRule(t, findings, "F031", 1)
+
+	if want := 11; findings[0].Position.Line != want {
+		t.Errorf("finding anchored at line %d, want %d (the first hit, the Scan)",
+			findings[0].Position.Line, want)
+	}
+}
