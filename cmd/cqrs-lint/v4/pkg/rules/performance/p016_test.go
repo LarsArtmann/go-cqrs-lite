@@ -281,7 +281,18 @@ func TestP016_DetectsSortAfterTruncation(t *testing.T) {
 
 	findings := runP016(t, map[string]string{
 		"stub/go-cqrs-lite/system/system.go": stubSystemPkg,
-		"page.go": p016Main(`func page(ctx context.Context, sys *system.System) ([]Task, error) {
+		"page.go": `package main
+
+import (
+	"context"
+	"slices"
+
+	"test.example/stub/go-cqrs-lite/system"
+)
+
+type Task struct{ Priority int }
+
+func page(ctx context.Context, sys *system.System) ([]Task, error) {
 	tasks, err := system.Find[Task](ctx, sys, "tasks", system.Limit(10))
 	if err != nil {
 		return nil, err
@@ -291,7 +302,7 @@ func TestP016_DetectsSortAfterTruncation(t *testing.T) {
 
 	return tasks, nil
 }
-`),
+`,
 	})
 	ruletest.AssertRule(t, findings, "P016", 1)
 
