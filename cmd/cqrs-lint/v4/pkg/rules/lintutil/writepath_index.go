@@ -18,22 +18,26 @@ const (
 	maxAccessorDepth = 3
 )
 
-// callReach summarises the declarations that share one name: whether one of
-// them calls the target API itself, and which names those declarations call.
-// Matching is by name; receiver types are not resolved.
+// callReach summarises one declaration: whether it calls the target API
+// itself, which functions it calls by qualified identity, and which names
+// it calls without the type checker placing them.
 type callReach struct {
 	direct  bool
-	callees map[string]bool
+	callees map[funcKey]bool
+	loose   map[string]bool
 }
 
-// writePathIndex caches the two name fixpoints that every write-path
-// analysis of one AnalysisContext shares: the read accessors (whole module)
-// and, per package, the dispatch wrappers. Computing them per function would
-// walk the module once per function and per detector; this way once.
+// writePathIndex caches the two fixpoints that every write-path analysis of
+// one AnalysisContext shares: the read accessors (whole module) and, per
+// package, the dispatch wrappers. Both are sets of functions keyed by
+// qualified identity (declaring package, receiver type, name). Computing
+// them per function would walk the module once per function and per
+// detector; this way once.
 type writePathIndex struct {
-	mu        sync.Mutex
-	accessors map[string]bool
-	wrappers  map[string]map[string]bool
+	mu             sync.Mutex
+	accessors      funcSet
+	accessorsBuilt bool
+	wrappers       map[string]funcSet
 }
 
 // writePathIndexes memoizes one writePathIndex per AnalysisContext. The keys
@@ -50,10 +54,10 @@ func contextIndex(ctx *analyzer.AnalysisContext) *writePathIndex {
 			return index
 		}
 
-		return &writePathIndex{wrappers: map[string]map[string]bool{}}
+		return &writePathIndex{wrappers: map[string]funcSet{}}
 	}
 
-	created := &writePathIndex{wrappers: map[string]map[string]bool{}}
+	created := &writePathIndex{wrappers: map[string]funcSet{}}
 	actual, loaded := writePathIndexes.LoadOrStore(key, created)
 	if loaded {
 		return actual.(*writePathIndex) //nolint:forcetypeassert // only this function stores into the map
@@ -69,38 +73,42 @@ func dropWritePathIndex(key weak.Pointer[analyzer.AnalysisContext]) {
 	writePathIndexes.Delete(key)
 }
 
-// accessorNames returns the module-wide read-accessor names: every function
-// or method of a non-test file whose body reaches a read API within
+// accessorSet returns the module-wide read accessors: every function or
+// method of a non-test file whose body reaches a read API within
 // maxAccessorDepth calls.
-func (x *writePathIndex) accessorNames(ctx *analyzer.AnalysisContext) map[string]bool {
+func (x *writePathIndex) accessorSet(ctx *analyzer.AnalysisContext) funcSet {
 	x.mu.Lock()
 	defer x.mu.Unlock()
 
-	if x.accessors == nil {
-		x.accessors = reachWithin(ctx.GoFiles, isDirectReadCall, maxAccessorDepth)
+	if !x.accessorsBuilt {
+		x.accessors = newFuncSet(reachWithin(ctx.GoFiles, isDirectReadCall, maxAccessorDepth))
+		x.accessorsBuilt = true
 	}
 
 	return x.accessors
 }
 
-// dispatchWrappers returns the dispatch-wrapper names of gf's package: every
-// function or method of the package whose body reaches a dispatch call
-// within maxWrapperDepth calls, including the functions that dispatch
-// directly (a call to those is a wrapper site too).
-func (x *writePathIndex) dispatchWrappers(ctx *analyzer.AnalysisContext, gf *analyzer.GoFile) map[string]bool {
+// wrapperSet returns the dispatch wrappers of gf's package: every function
+// or method of the package whose body reaches a dispatch call within
+// maxWrapperDepth calls, including the functions that dispatch directly (a
+// call to those is a wrapper site too).
+func (x *writePathIndex) wrapperSet(ctx *analyzer.AnalysisContext, gf *analyzer.GoFile) funcSet {
 	if gf.Pkg == nil {
-		return nil
+		return funcSet{}
 	}
 
 	x.mu.Lock()
 	defer x.mu.Unlock()
 
 	pkgPath := gf.Pkg.PkgPath
-	if x.wrappers[pkgPath] == nil {
-		x.wrappers[pkgPath] = reachWithin(packageFiles(ctx, pkgPath), isDirectDispatchCall, maxWrapperDepth)
+	if set, built := x.wrappers[pkgPath]; built {
+		return set
 	}
 
-	return x.wrappers[pkgPath]
+	set := newFuncSet(reachWithin(packageFiles(ctx, pkgPath), isDirectDispatchCall, maxWrapperDepth))
+	x.wrappers[pkgPath] = set
+
+	return set
 }
 
 // packageFiles returns the non-test files of one package.
@@ -117,43 +125,44 @@ func packageFiles(ctx *analyzer.AnalysisContext, pkgPath string) []*analyzer.GoF
 }
 
 // reachWithin runs the bounded reachability fixpoint over the non-test
-// functions of files. A name reaches the target API at depth 0 when a
-// declaration carrying it calls the API directly, and at 1 + the smallest
-// depth of its callees otherwise; names deeper than maxDepth are left out.
+// functions of files. A function reaches the target API at depth 0 when its
+// declaration calls the API directly, and at 1 + the smallest depth of its
+// callees otherwise; functions deeper than maxDepth are left out.
 func reachWithin(
 	files []*analyzer.GoFile,
 	isTarget func(*analyzer.GoFile, *ast.CallExpr) bool,
 	maxDepth int,
-) map[string]bool {
+) map[funcKey]bool {
 	reach := callReachOf(files, isTarget)
-	depth := map[string]int{}
+	depth := map[funcKey]int{}
+	byName := map[string]int{}
 
-	for name, summary := range reach {
+	for key, summary := range reach {
 		if summary.direct {
-			depth[name] = 0
+			assignDepth(depth, byName, key, 0)
 		}
 	}
 
 	for changed := true; changed; {
-		changed = deepen(reach, depth, maxDepth)
+		changed = deepen(reach, depth, byName, maxDepth)
 	}
 
-	names := make(map[string]bool, len(depth))
-	for name := range depth {
-		names[name] = true
+	keys := make(map[funcKey]bool, len(depth))
+	for key := range depth {
+		keys[key] = true
 	}
 
-	return names
+	return keys
 }
 
 // callReachOf summarises every function declaration with a body in files,
-// merged by name. Bodies are walked whole, closures included: a function
-// reaches a target API through its closures as much as directly.
+// keyed by qualified identity. Bodies are walked whole, closures included:
+// a function reaches a target API through its closures as much as directly.
 func callReachOf(
 	files []*analyzer.GoFile,
 	isTarget func(*analyzer.GoFile, *ast.CallExpr) bool,
-) map[string]*callReach {
-	reach := map[string]*callReach{}
+) map[funcKey]*callReach {
+	reach := map[funcKey]*callReach{}
 
 	for _, gf := range files {
 		if gf.IsTest || gf.AST == nil {
@@ -166,10 +175,11 @@ func callReachOf(
 				continue
 			}
 
-			summary := reach[fn.Name.Name]
+			key := declKey(gf, fn)
+			summary := reach[key]
 			if summary == nil {
-				summary = &callReach{callees: map[string]bool{}}
-				reach[fn.Name.Name] = summary
+				summary = &callReach{callees: map[funcKey]bool{}, loose: map[string]bool{}}
+				reach[key] = summary
 			}
 
 			summarizeBody(gf, fn.Body, summary, isTarget)
@@ -179,7 +189,8 @@ func callReachOf(
 	return reach
 }
 
-// summarizeBody adds the calls of one function body to its name's summary.
+// summarizeBody adds the calls of one function body to its declaration's
+// summary.
 func summarizeBody(
 	gf *analyzer.GoFile,
 	body *ast.BlockStmt,
@@ -193,7 +204,7 @@ func summarizeBody(
 		}
 
 		if name, _, called := callCallee(call); called {
-			summary.callees[name] = true
+			summarizeCallee(gf, call, name, summary)
 		}
 
 		if isTarget(gf, call) {
@@ -204,17 +215,40 @@ func summarizeBody(
 	})
 }
 
+// summarizeCallee records the edge from a call to its callee: by key when
+// the callee is placed, else by bare name, and never under an excluded
+// name (a Dispatch or a New elsewhere is no evidence of a read).
+func summarizeCallee(gf *analyzer.GoFile, call *ast.CallExpr, name string, summary *callReach) {
+	ref := resolveCall(gf, call)
+	if ref.known {
+		summary.callees[ref.key] = true
+
+		return
+	}
+
+	if !fallbackExcluded(name) {
+		summary.loose[name] = true
+	}
+}
+
 // deepen runs one fixpoint round and reports whether it assigned a depth.
-func deepen(reach map[string]*callReach, depth map[string]int, maxDepth int) bool {
+// A placed callee counts at its own depth; a bare name counts at the
+// smallest depth of any function so named.
+func deepen(reach map[funcKey]*callReach, depth map[funcKey]int, byName map[string]int, maxDepth int) bool {
 	changed := false
 
-	for name, summary := range reach {
-		if _, known := depth[name]; known {
+	for key, summary := range reach {
+		if _, known := depth[key]; known {
 			continue
 		}
 
-		if d, found := smallestDepth(summary.callees, depth); found && d < maxDepth {
-			depth[name] = d + 1
+		d, found := smallestDepth(summary.callees, depth)
+		if !found {
+			d, found = smallestDepth(summary.loose, byName)
+		}
+
+		if found && d < maxDepth {
+			assignDepth(depth, byName, key, d+1)
 			changed = true
 		}
 	}
@@ -222,8 +256,18 @@ func deepen(reach map[string]*callReach, depth map[string]int, maxDepth int) boo
 	return changed
 }
 
+// assignDepth records d as the function's depth and keeps the smallest
+// depth per bare name for the calls that could not be placed.
+func assignDepth(depth map[funcKey]int, byName map[string]int, key funcKey, d int) {
+	depth[key] = d
+
+	if known, found := byName[key.name]; !found || d < known {
+		byName[key.name] = d
+	}
+}
+
 // smallestDepth returns the smallest depth the callees are already at.
-func smallestDepth(callees map[string]bool, depth map[string]int) (int, bool) {
+func smallestDepth[K comparable](callees map[K]bool, depth map[K]int) (int, bool) {
 	best, found := 0, false
 
 	for callee := range callees {
