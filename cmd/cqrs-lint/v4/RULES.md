@@ -12,7 +12,7 @@ Detectors per category (severities: `error` blocks CI, `warning` reports, `info`
 | [Boilerplate](#boilerplate) | 33 | B001–B033 |
 | [Performance](#performance) | 11 | P001–P015 |
 | [Consistency](#consistency) | 18 | D001–D019 |
-| [Architecture](#architecture) | 23 | E001–E023 |
+| [Architecture](#architecture) | 24 | E001–E024 |
 | [Security](#security) | 10 | S001–S011 |
 | [Testing](#testing) | 9 | T001–T009 |
 | [Version](#version) | 7 | V001–V007 |
@@ -1330,6 +1330,14 @@ Declared event version ladder has a missing rung: current version N with no op f
 Severity: `info` · Confidence: `high` · Auto-fix: no · Category: `architecture`
 
 Package mixes go-cqrs-lite usage with satellite-owned database/sql (or a SQL driver) — the all-I/O-through-metaengine rule (ADR-0142) makes engines the only storage layer; advisory: route durable state through metaengine engines or the system composition root, engine-tier modules are exempt, non-CQRS tables may dismiss
+
+<a id="e024"></a>
+
+#### E024 — `write-guard-reads-projection`
+
+Severity: `warning` · Confidence: `high` · Auto-fix: no · Category: `architecture`
+
+A write path decides from a projection before it dispatches: a read whose result selects between refusing and continuing, or a uniqueness scan over its rows, guards a dispatch that follows it; projections are eventually consistent, so decide from the journal instead by folding the invariant in the decider (StateFromJournal), claiming the unique key through the engine (DedupCheckAndRecord or a unique-key insert), letting the domain decide in the command handler, or accepting the race as a documented convergence check
 
 
 ## Security
