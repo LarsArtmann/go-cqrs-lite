@@ -122,6 +122,22 @@ func (s *Sys) ImportDeals(ctx context.Context, rows []string) error {
 	return nil
 }`
 
+// e026ProcessRouteSrc is the shape the suggestion prescribes: the handler
+// parses the request and calls the application process once.
+const e026ProcessRouteSrc = `package main
+
+import (
+	"net/http"
+	"strings"
+)
+
+// importDealsThroughProcess parses the rows and hands them to the process.
+func (a *API) importDealsThroughProcess(w http.ResponseWriter, r *http.Request) {
+	if err := a.sys.ImportDeals(r.Context(), strings.Split(r.FormValue("rows"), ",")); err != nil {
+		a.fail(w, r, err)
+	}
+}`
+
 // e026LiteralSrc registers the handler as a closure: a top-level function
 // literal with handler parameters.
 const e026LiteralSrc = `package main
