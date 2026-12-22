@@ -65,7 +65,7 @@ func contextIndex(ctx *analyzer.AnalysisContext) *writePathIndex {
 }
 
 // dropWritePathIndex forgets the index of a collected analysis context.
-func dropWritePathIndex(key weak.Pointer[*analyzer.AnalysisContext]) {
+func dropWritePathIndex(key weak.Pointer[analyzer.AnalysisContext]) {
 	writePathIndexes.Delete(key)
 }
 

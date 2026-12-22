@@ -10,9 +10,9 @@ import (
 	"github.com/larsartmann/go-cqrs-lite/cmd/cqrs-lint/v4/pkg/analyzer"
 )
 
-// errorInterface is the universe's error type, used to recognise error
+// errorInterface is the universe's error interface, used to recognise error
 // variables through the type checker.
-var errorInterface = types.Universe.Lookup("error").Type() //nolint:gochecknoglobals // immutable universe type
+var errorInterface = types.Universe.Lookup("error").Type().Underlying().(*types.Interface) //nolint:gochecknoglobals,forcetypeassert // the universe's error is always an interface
 
 // varKey identifies a local variable across its occurrences: by the type
 // checker's object when available, else by name.
@@ -135,13 +135,13 @@ func looksLikeErrorName(name string) bool {
 func isWriteIdent(parent ast.Node, ident *ast.Ident) bool {
 	switch p := parent.(type) {
 	case *ast.AssignStmt:
-		return slices.Contains(p.Lhs, ident)
+		return slices.Contains(p.Lhs, ast.Expr(ident))
 	case *ast.RangeStmt:
-		return p.Key == ident || p.Value == ident
+		return p.Key == ast.Expr(ident) || p.Value == ast.Expr(ident)
 	case *ast.ValueSpec:
 		return slices.Contains(p.Names, ident)
 	case *ast.IncDecStmt:
-		return p.X == ident
+		return p.X == ast.Expr(ident)
 	}
 
 	return false

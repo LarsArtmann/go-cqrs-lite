@@ -227,7 +227,7 @@ func (w *bodyWalk) bindAliases(node *ast.RangeStmt) {
 		return
 	}
 
-	for _, ident := range []*ast.Ident{node.Key, node.Value} {
+	for _, ident := range rangeVars(node) {
 		if ident == nil || ident.Name == "_" {
 			continue
 		}
@@ -236,6 +236,12 @@ func (w *bodyWalk) bindAliases(node *ast.RangeStmt) {
 			w.aliases = append(w.aliases, varAlias{key: key, root: root, pos: ident.Pos()})
 		}
 	}
+}
+
+// rangeVars returns the key and value variables of a range statement that
+// are plain identifiers.
+func rangeVars(node *ast.RangeStmt) []*ast.Ident {
+	return lhsIdents([]ast.Expr{node.Key, node.Value})
 }
 
 // rangeRoot returns the variable at the root of a range expression.

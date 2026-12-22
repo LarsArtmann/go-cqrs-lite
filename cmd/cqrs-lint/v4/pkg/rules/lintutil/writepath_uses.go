@@ -56,8 +56,8 @@ func (w *bodyWalk) refusalGuards(binding *readBinding) []ReadUse {
 	var uses []ReadUse
 
 	for _, check := range w.errChecks {
-		if sameVar(check.key, binding.errKey) && check.condPos > binding.site.Pos() &&
-			w.chainIntact(binding.errKey, binding.site.Pos(), check.condPos) &&
+		if sameVar(check.key, binding.errKey) && check.condPos > binding.site.Pos &&
+			w.chainIntact(binding.errKey, binding.site.Pos, check.condPos) &&
 			w.listRefuses(check.stmt.Body.List) {
 			uses = append(uses, ReadUse{Kind: ReadUseGuard, Pos: check.stmt.Pos()})
 		}
@@ -72,7 +72,7 @@ func (w *bodyWalk) trackedKeys(binding *readBinding) []trackedKey {
 	tracked := make([]trackedKey, 0, len(binding.results)+len(w.aliases))
 
 	for _, key := range binding.results {
-		tracked = append(tracked, trackedKey{key: key, since: binding.site.Pos()})
+		tracked = append(tracked, trackedKey{key: key, since: binding.site.Pos})
 	}
 
 	for added := true; added; {
