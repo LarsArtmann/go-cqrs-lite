@@ -37,58 +37,6 @@ func TestWritePath_AccessorResolvedByPackage(t *testing.T) {
 	}
 }
 
-func TestWritePath_SameNameElsewhereIsNotARead(t *testing.T) {
-	t.Parallel()
-
-	fixture := buildWritePaths(t, precisionSources())
-
-	// The decoy package reads projections under the very names the root
-	// package uses to hand a command over, to fold the journal and to parse
-	// a line. None of those calls is a read site.
-	fixture.assertPath(t, pathShape{
-		name:       "handOver",
-		dispatches: []dispatchShape{{"Dispatch", true, false}},
-	})
-	fixture.assertPath(t, pathShape{
-		name:       "renameDeal",
-		dispatches: []dispatchShape{{"Dispatch", true, false}},
-	})
-	fixture.assertPath(t, pathShape{
-		name:       "parseThenDispatch",
-		dispatches: []dispatchShape{{"Dispatch", true, false}},
-	})
-
-	// The journal fold reaches no projection read API: it is no accessor,
-	// so its call is no read and it yields no write path of its own.
-	fixture.assertNoPathIn(t, "handover.go", "dealState")
-
-	// Even a Dispatch that reads a projection before it hands over is no
-	// read at the call site: the read is the facade's own, and the facade
-	// is an accessor like any other.
-	fixture.assertPathIn(t, "checked.go", pathShape{
-		name:       "Dispatch",
-		dispatches: []dispatchShape{{"Dispatch", true, false}},
-		reads:      []readShape{{"Load", nil, lintutil.FindArgs{}}},
-	})
-	fixture.assertPath(t, pathShape{
-		name:       "handOverChecked",
-		dispatches: []dispatchShape{{"Dispatch", true, false}},
-	})
-
-	// The decoys themselves do read: matched by name alone, they would
-	// have turned every call above into a read site.
-	for _, decoy := range []struct{ name, read string }{
-		{"Dispatch", "Find"},
-		{"dealState", "Get"},
-		{"ParseVerdict", "Get"},
-	} {
-		fixture.assertPathIn(t, "decoy.go", pathShape{
-			name:  decoy.name,
-			reads: []readShape{{decoy.read, nil, lintutil.FindArgs{}}},
-		})
-	}
-}
-
 func TestWritePath_AccessorResolvedByReceiver(t *testing.T) {
 	t.Parallel()
 
@@ -105,6 +53,68 @@ func TestWritePath_AccessorResolvedByReceiver(t *testing.T) {
 
 	read := fixture.path(t, "readThrough").Reads[0]
 	fixture.assertLine(t, "read", "handover.go", `_, err = contacts.GetContact(ctx, "c1")`, read.Pos)
+}
+
+func TestWritePath_HandOverIsNeverARead(t *testing.T) {
+	t.Parallel()
+
+	fixture := buildWritePaths(t, precisionSources())
+
+	// Another package has a projection reader named Dispatch; the facade's
+	// Dispatch hands a command over and reads nothing.
+	fixture.assertPath(t, pathShape{
+		name:       "handOver",
+		dispatches: []dispatchShape{{"Dispatch", true, false}},
+	})
+
+	// Even a Dispatch that reads a projection before it hands over is no
+	// read at the call site: the read is the facade's own, and the facade
+	// is an accessor like any other.
+	fixture.assertPathIn(t, "checked.go", pathShape{
+		name:       "Dispatch",
+		dispatches: []dispatchShape{{"Dispatch", true, false}},
+		reads:      []readShape{{"Load", nil, lintutil.FindArgs{}}},
+	})
+	fixture.assertPath(t, pathShape{
+		name:       "handOverChecked",
+		dispatches: []dispatchShape{{"Dispatch", true, false}},
+	})
+
+	// The decoy reads, so its name alone would have matched both calls.
+	fixture.assertPathIn(t, "decoy.go", pathShape{
+		name:  "Dispatch",
+		reads: []readShape{{"Find", nil, lintutil.FindArgs{}}},
+	})
+}
+
+func TestWritePath_JournalFoldAndParserAreNoReads(t *testing.T) {
+	t.Parallel()
+
+	fixture := buildWritePaths(t, precisionSources())
+
+	// Another package reads projections under the names of the journal
+	// fold and of the parser. Neither call is a read site.
+	fixture.assertPath(t, pathShape{
+		name:       "renameDeal",
+		dispatches: []dispatchShape{{"Dispatch", true, false}},
+	})
+	fixture.assertPath(t, pathShape{
+		name:       "parseThenDispatch",
+		dispatches: []dispatchShape{{"Dispatch", true, false}},
+	})
+
+	// The journal fold reaches no projection read API (a journal Load and
+	// a loop): it is no accessor, so it yields no write path of its own.
+	fixture.assertNoPathIn(t, "handover.go", "dealState")
+
+	// The decoys do read: matched by name alone, they would have turned
+	// both calls above into read sites.
+	for _, decoy := range []string{"dealState", "ParseVerdict"} {
+		fixture.assertPathIn(t, "decoy.go", pathShape{
+			name:  decoy,
+			reads: []readShape{{"Get", nil, lintutil.FindArgs{}}},
+		})
+	}
 }
 
 func TestWritePath_FallbackWithoutTypeInformation(t *testing.T) {
@@ -125,34 +135,42 @@ func TestWritePath_FallbackWithoutTypeInformation(t *testing.T) {
 				"pkg/decoy/decoy.go": decoyPkg,
 			})
 
-			// The deals value cannot be placed: the accessor's name still
-			// reads, the constructor's name never does, and the same-file
-			// wrapper is still found by name.
-			fixture.assertPath(t, pathShape{
-				name:       "importDeal",
-				handler:    false,
-				dispatches: []dispatchShape{{"dispatch", false, false}},
-				reads:      []readShape{{"GetContact", nil, lintutil.FindArgs{}}},
-			})
-
-			// A New and a Dispatch in another package do read: the exclusions
-			// are what keep deals.New and deals.Dispatch non-reads.
-			fixture.assertPath(t, pathShape{
-				name:       "handOverDeals",
-				handler:    false,
-				dispatches: []dispatchShape{{"Dispatch", true, false}},
-			})
-
-			fixture.assertPathIn(t, "decoy.go", pathShape{
-				name:  "New",
-				reads: []readShape{{"Get", nil, lintutil.FindArgs{}}},
-			})
-			fixture.assertPathIn(t, "decoy.go", pathShape{
-				name:  "Dispatch",
-				reads: []readShape{{"Find", nil, lintutil.FindArgs{}}},
-			})
+			assertUntypedFallback(t, fixture)
 		})
 	}
+}
+
+// assertUntypedFallback checks the shapes of the untyped fixture: a callee
+// the checker cannot place reads by its name only, and never under an
+// excluded name.
+func assertUntypedFallback(t *testing.T, fixture writePathFixture) {
+	t.Helper()
+
+	// The deals value cannot be placed: the accessor's name still reads,
+	// and the same-file wrapper is still found by name.
+	fixture.assertPath(t, pathShape{
+		name:       "importDeal",
+		handler:    false,
+		dispatches: []dispatchShape{{"dispatch", false, false}},
+		reads:      []readShape{{"GetContact", nil, lintutil.FindArgs{}}},
+	})
+
+	// A constructor and a dispatch surface are never matched by name,
+	// though another package reads under both names.
+	fixture.assertPath(t, pathShape{
+		name:       "handOverDeals",
+		handler:    false,
+		dispatches: []dispatchShape{{"Dispatch", true, false}},
+	})
+
+	fixture.assertPathIn(t, "decoy.go", pathShape{
+		name:  "New",
+		reads: []readShape{{"Get", nil, lintutil.FindArgs{}}},
+	})
+	fixture.assertPathIn(t, "decoy.go", pathShape{
+		name:  "Dispatch",
+		reads: []readShape{{"Find", nil, lintutil.FindArgs{}}},
+	})
 }
 
 // buildWritePathsUntyped analyses the stub packages plus the given files
