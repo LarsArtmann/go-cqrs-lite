@@ -7,7 +7,7 @@ Detectors per category (severities: `error` blocks CI, `warning` reports, `info`
 
 | Category | Rules | Section |
 |---|---|---|
-| [Correctness](#correctness) | 44 | C001–C044 |
+| [Correctness](#correctness) | 45 | C001–C045 |
 | [API](#api) | 32 | A001–A034 |
 | [Boilerplate](#boilerplate) | 33 | B001–B033 |
 | [Performance](#performance) | 11 | P001–P015 |
@@ -371,6 +371,14 @@ Named []byte type passed as event.New payload — codec-encoded instead of used 
 Severity: `warning` · Confidence: `high` · Auto-fix: no · Category: `correctness`
 
 branded-ID .String() renders the PREFIXED display form — use .Get()/the typed value for keys, SQL args, cursors, and wire payloads (display contexts whitelisted at any nesting depth: logging, fmt formatting, slog/otel attributes, Parse*ID round-trips; marker-less cbid instances and id passthroughs stay silent; ActorID/StreamRef get boundary-specific guidance)
+
+<a id="c045"></a>
+
+#### C045 — `non-idempotent-fold`
+
+Severity: `warning` · Confidence: `high` · Auto-fix: no · Category: `correctness`
+
+metaengine.Query fold returns the RELATIVE types Delta/Append or increments non-local state; replay/catch-up re-applies every event, so counters double-count and logs duplicate; return absolute state keyed by entity ID (read it back with GroupedCount) or key log entries by event ID
 
 
 ## API
