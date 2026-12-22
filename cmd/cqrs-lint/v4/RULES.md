@@ -12,7 +12,7 @@ Detectors per category (severities: `error` blocks CI, `warning` reports, `info`
 | [Boilerplate](#boilerplate) | 33 | B001–B033 |
 | [Performance](#performance) | 12 | P001–P016 |
 | [Consistency](#consistency) | 18 | D001–D019 |
-| [Architecture](#architecture) | 25 | E001–E025 |
+| [Architecture](#architecture) | 26 | E001–E026 |
 | [Security](#security) | 10 | S001–S011 |
 | [Testing](#testing) | 9 | T001–T009 |
 | [Version](#version) | 7 | V001–V007 |
@@ -1354,6 +1354,14 @@ A write path decides from a projection before it dispatches: a read whose result
 Severity: `warning` · Confidence: `high` · Auto-fix: no · Category: `architecture`
 
 A write path builds a command from a projection read: fields of a read's result are copied into a command literal (a type named ...Cmd or ...Input) before a dispatch, so the command carries a projection snapshot and a concurrent write that landed between the read and the dispatch is silently overwritten; send the intent instead (a narrow command with only the fields the caller changes, which the decider applies to journal truth) or fold the current state in the decider (a StateFromJournal load, which is exempt); three or more copied fields report with high confidence, one or two with medium
+
+<a id="e026"></a>
+
+#### E026 — `process-in-delivery-layer`
+
+Severity: `warning` · Confidence: `high` · Auto-fix: no · Category: `architecture`
+
+A multi-command process lives in the delivery layer: an HTTP handler (a function with a *http.Request or http.ResponseWriter parameter) has two or more dispatch sites, direct or through a same-package dispatch wrapper, or a dispatch inside a for statement, so the sequence exists once per delivery channel (a CLI, a job or an import cannot reuse it) and every step is dispatched on its own; move the sequence into an application process that the handler only parses and calls, and prefer a saga (deriver) for multi-step rules
 
 
 ## Security
