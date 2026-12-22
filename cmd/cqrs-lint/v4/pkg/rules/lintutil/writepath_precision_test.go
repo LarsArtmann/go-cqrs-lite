@@ -64,10 +64,14 @@ func TestWritePath_SameNameElsewhereIsNotARead(t *testing.T) {
 
 	// The decoys themselves do read: matched by name alone, they would
 	// have turned every call above into a read site.
-	for _, name := range []string{"Dispatch", "dealState", "ParseVerdict"} {
+	for _, decoy := range []struct{ name, read string }{
+		{"Dispatch", "Find"},
+		{"dealState", "Get"},
+		{"ParseVerdict", "Get"},
+	} {
 		fixture.assertPathIn(t, "decoy.go", pathShape{
-			name:  name,
-			reads: []readShape{{"Get", nil, lintutil.FindArgs{}}},
+			name:  decoy.name,
+			reads: []readShape{{decoy.read, nil, lintutil.FindArgs{}}},
 		})
 	}
 }
