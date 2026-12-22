@@ -23,14 +23,7 @@ func TestGettingStarted_CounterSurvivesReplay(t *testing.T) {
 	t.Parallel()
 
 	ctx := context.Background()
-	dbPath := filepath.Join(t.TempDir(), "counter-replay.db")
-
-	sys, err := buildSystem(ctx, dbPath)
-	if err != nil {
-		t.Fatalf("buildSystem: %v", err)
-	}
-
-	defer func() { _ = sys.Close() }()
+	sys := bootSystem(t, ctx)
 
 	counterID := id.NewStreamID()
 
@@ -52,6 +45,23 @@ func TestGettingStarted_CounterSurvivesReplay(t *testing.T) {
 	assertOneRowPerEvent(t, sys, ctx, counterID, len(replay))
 }
 
+// bootSystem builds the example system on a fresh SQLite file and closes
+// it when the test ends.
+func bootSystem(t *testing.T, ctx context.Context) *system.System {
+	t.Helper()
+
+	dbPath := filepath.Join(t.TempDir(), "counter-replay.db")
+
+	sys, err := buildSystem(ctx, dbPath)
+	if err != nil {
+		t.Fatalf("buildSystem: %v", err)
+	}
+
+	t.Cleanup(func() { _ = sys.Close() })
+
+	return sys
+}
+
 // journalReplay loads the counter's persisted events and shapes each as the
 // EventInput the projection adapter builds (event.AsRecord plus the
 // TypeDecoder of counterProjection), so ApplyBatch runs the very folds a
@@ -66,16 +76,7 @@ func journalReplay(
 
 	_, decoder := counterProjection()
 
-	events, err := sys.EventStore().Load(ctx, id.NewStreamRef(streamType, counterID))
-	if err != nil {
-		t.Fatalf("load events: %v", err)
-	}
-
-	// +5, +3, +2: the three increments runPipeline dispatched. A shorter
-	// replay would make the no-doubling assertion vacuous.
-	if len(events) != 3 {
-		t.Fatalf("journal replay: got %d events, want 3", len(events))
-	}
+	events := loadCounterEvents(t, sys, ctx, counterID)
 
 	inputs := make([]metaengine.EventInput, 0, len(events))
 
@@ -93,6 +94,29 @@ func journalReplay(
 	}
 
 	return inputs
+}
+
+// loadCounterEvents returns the counter's persisted events: the three
+// increments runPipeline dispatched (+5, +3, +2). A shorter replay would
+// make the no-doubling assertion vacuous.
+func loadCounterEvents(
+	t *testing.T,
+	sys *system.System,
+	ctx context.Context,
+	counterID id.StreamID,
+) []event.Event {
+	t.Helper()
+
+	events, err := sys.EventStore().Load(ctx, id.NewStreamRef(streamType, counterID))
+	if err != nil {
+		t.Fatalf("load events: %v", err)
+	}
+
+	if len(events) != 3 {
+		t.Fatalf("journal replay: got %d events, want 3", len(events))
+	}
+
+	return events
 }
 
 // assertCounterTotal fails unless the counter still reads 10.
