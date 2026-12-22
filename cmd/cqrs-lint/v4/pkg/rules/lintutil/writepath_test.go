@@ -89,7 +89,11 @@ func TestWritePath_AccessorFixpoint(t *testing.T) {
 	fixture.assertPath(t, pathShape{
 		name:    "showCompany",
 		handler: true,
-		reads:   []readShape{{"companyByID", []useShape{{lintutil.ReadUseGuard}, {lintutil.ReadUseOther}}, lintutil.FindArgs{}}},
+		reads: []readShape{{
+			"companyByID",
+			[]useShape{{lintutil.ReadUseGuard}, {lintutil.ReadUseOther}},
+			lintutil.FindArgs{},
+		}},
 	})
 }
 

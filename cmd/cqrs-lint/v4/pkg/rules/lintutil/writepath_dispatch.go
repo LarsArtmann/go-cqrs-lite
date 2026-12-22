@@ -18,7 +18,9 @@ const (
 
 // dispatchMethodNames are the method names that hand a command to the
 // system; they are matched on any receiver.
-var dispatchMethodNames = []string{"Dispatch", "DispatchTyped", "ExecuteCommand"} //nolint:gochecknoglobals // read-only vocabulary
+var dispatchMethodNames = []string{ //nolint:gochecknoglobals // read-only vocabulary
+	"Dispatch", "DispatchTyped", "ExecuteCommand",
+}
 
 // callCallee returns the name of the function a call invokes and its selector
 // expression (nil for a plain identifier call). Generic instantiation

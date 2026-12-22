@@ -267,8 +267,8 @@ func (w *bodyWalk) parent() ast.Node {
 
 // condOwner returns the if statement whose condition holds ident, if any.
 func condOwner(ancestors []ast.Node, ident *ast.Ident) *ast.IfStmt {
-	for i := len(ancestors) - 1; i >= 0; i-- {
-		ifStmt, ok := ancestors[i].(*ast.IfStmt)
+	for _, node := range slices.Backward(ancestors) {
+		ifStmt, ok := node.(*ast.IfStmt)
 		if !ok {
 			continue
 		}

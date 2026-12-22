@@ -11,7 +11,9 @@ import (
 
 // refusalNameFragments are substrings (matched case-insensitively) of the
 // names of functions that answer a request with a refusal.
-var refusalNameFragments = []string{"fail", "writeerror", "responderror", "respond"} //nolint:gochecknoglobals // read-only vocabulary
+var refusalNameFragments = []string{ //nolint:gochecknoglobals // read-only vocabulary
+	"fail", "writeerror", "responderror", "respond",
+}
 
 // refusalNamePrefixes mark helper functions that refuse a request outright.
 var refusalNamePrefixes = []string{"fail", "reject", "refuse"} //nolint:gochecknoglobals // read-only vocabulary

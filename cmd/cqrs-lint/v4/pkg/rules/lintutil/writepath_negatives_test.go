@@ -28,8 +28,8 @@ func TestWritePath_Negatives(t *testing.T) {
 
 	addThenShow := fixture.path(t, "addThenShow")
 
-	if !(addThenShow.Dispatches[0].Pos < addThenShow.Reads[0].Pos) {
-		t.Error("the dispatch precedes the read in source order")
+	if addThenShow.Dispatches[0].Pos >= addThenShow.Reads[0].Pos {
+		t.Error("the dispatch must precede the read in source order")
 	}
 
 	// A method named Execute on a non-metaengine receiver is not a dispatch.
@@ -44,17 +44,37 @@ func TestWritePath_WrapperHops(t *testing.T) {
 
 	fixture := buildWritePaths(t, map[string]string{"sys.go": supportSrc, "wrapper.go": wrapperSrc})
 
-	fixture.assertPath(t, pathShape{name: "send", handler: true, dispatches: []dispatchShape{{"dispatch", false, false}}})
-	fixture.assertPath(t, pathShape{name: "submit", handler: true, dispatches: []dispatchShape{{"send", false, false}}})
-	fixture.assertPath(t, pathShape{name: "forward", handler: true, dispatches: []dispatchShape{{"submit", false, false}}})
+	fixture.assertPath(t, pathShape{
+		name:       "send",
+		handler:    true,
+		dispatches: []dispatchShape{{"dispatch", false, false}},
+	})
+	fixture.assertPath(t, pathShape{
+		name:       "submit",
+		handler:    true,
+		dispatches: []dispatchShape{{"send", false, false}},
+	})
+	fixture.assertPath(t, pathShape{
+		name:       "forward",
+		handler:    true,
+		dispatches: []dispatchShape{{"submit", false, false}},
+	})
 
 	// forward is three wrapper calls below the dispatcher: calling it
 	// reaches no dispatch site within two hops.
 	fixture.assertNoPath(t, "outermost")
 
 	// A plain same-package function is matched as a wrapper by name too.
-	fixture.assertPath(t, pathShape{name: "forwardPlain", handler: true, dispatches: []dispatchShape{{"dispatch", false, false}}})
-	fixture.assertPath(t, pathShape{name: "usePlain", handler: true, dispatches: []dispatchShape{{"forwardPlain", false, false}}})
+	fixture.assertPath(t, pathShape{
+		name:       "forwardPlain",
+		handler:    true,
+		dispatches: []dispatchShape{{"dispatch", false, false}},
+	})
+	fixture.assertPath(t, pathShape{
+		name:       "usePlain",
+		handler:    true,
+		dispatches: []dispatchShape{{"forwardPlain", false, false}},
+	})
 }
 
 func TestWritePath_ValueGuards(t *testing.T) {

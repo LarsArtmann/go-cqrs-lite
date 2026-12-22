@@ -12,7 +12,9 @@ var systemReadNames = []string{"Get", "Find", "GetCount"} //nolint:gochecknoglob
 
 // metaengineReadNames are the package-level query functions of the
 // metaengine package; they execute a registered query, so they read.
-var metaengineReadNames = []string{"ExecuteTyped", "Execute", "ExecuteRaw"} //nolint:gochecknoglobals // read-only vocabulary
+var metaengineReadNames = []string{ //nolint:gochecknoglobals // read-only vocabulary
+	"ExecuteTyped", "Execute", "ExecuteRaw",
+}
 
 // isDirectReadCall reports whether call is a projection read API called
 // package-qualified: system.Get, system.Find, system.GetCount, or
