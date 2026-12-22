@@ -90,14 +90,7 @@ func TestE026_FiresOnTwoDirectDispatches(t *testing.T) {
 
 	// One finding per handler, anchored at the first dispatch site.
 	e026AssertAnchor(t, findings[0], e026TwoDirectSrc, "a.sys.Dispatch(r.Context(), CreateDealCmd{")
-
-	if findings[0].Severity != finding.SeverityWarning {
-		t.Errorf("severity is %s, want warning", findings[0].Severity)
-	}
-
-	if findings[0].Confidence != finding.ConfidenceHigh {
-		t.Errorf("confidence is %s, want high", findings[0].Confidence)
-	}
+	e026AssertShape(t, findings[0])
 
 	e026AssertMessage(t, findings[0],
 		`write path "createDeal" runs a multi-command process in the delivery layer (2 dispatch sites): `+
