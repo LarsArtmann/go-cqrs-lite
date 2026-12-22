@@ -137,6 +137,19 @@ func TestE024_SilentOnGuardWithoutDispatchAfter(t *testing.T) {
 	ruletest.AssertRule(t, e024Findings(t, map[string]string{"show.go": e024ShowSrc}), "E024", 0)
 }
 
+// A value guard outside a handler is neither a scan nor a handler shape:
+// it is reported, with medium confidence.
+func TestE024_MediumConfidenceOutsideHandler(t *testing.T) {
+	t.Parallel()
+
+	findings := e024Findings(t, map[string]string{"ensure.go": e024ValueGuardSrc})
+	ruletest.AssertRule(t, findings, "E024", 1)
+
+	if len(findings) == 1 && findings[0].Confidence != finding.ConfidenceMedium {
+		t.Errorf("non-handler guard confidence is %s, want medium", findings[0].Confidence)
+	}
+}
+
 func TestE024_FiresPerGuardRead(t *testing.T) {
 	t.Parallel()
 
