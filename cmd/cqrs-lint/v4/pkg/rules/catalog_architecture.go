@@ -229,5 +229,14 @@ func architectureRules() []RuleInfo {
 			Description: "A write path builds a command from a projection read: fields of a read's result are copied into a command literal (a type named ...Cmd or ...Input) before a dispatch, so the command carries a projection snapshot and a concurrent write that landed between the read and the dispatch is silently overwritten; send the intent instead (a narrow command with only the fields the caller changes, which the decider applies to journal truth) or fold the current state in the decider (a StateFromJournal load, which is exempt); three or more copied fields report with high confidence, one or two with medium",
 			AutoFix:     false,
 		},
+		{
+			ID:          "E026",
+			Name:        "process-in-delivery-layer",
+			Category:    "architecture",
+			Severity:    "warning",
+			Confidence:  "high",
+			Description: "A multi-command process lives in the delivery layer: an HTTP handler (a function with a *http.Request or http.ResponseWriter parameter) has two or more dispatch sites, direct or through a same-package dispatch wrapper, or a dispatch inside a for statement, so the sequence exists once per delivery channel (a CLI, a job or an import cannot reuse it) and every step is dispatched on its own; move the sequence into an application process that the handler only parses and calls, and prefer a saga (deriver) for multi-step rules",
+			AutoFix:     false,
+		},
 	}
 }
