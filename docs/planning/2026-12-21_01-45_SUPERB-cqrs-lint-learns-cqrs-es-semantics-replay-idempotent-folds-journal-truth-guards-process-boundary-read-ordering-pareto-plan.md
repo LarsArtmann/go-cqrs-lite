@@ -663,8 +663,12 @@ module proxy.
 
 | Task | State | Receipt                                                         |
 | ---- | ----- | --------------------------------------------------------------- |
-| L00  | done  | this file; gates and commit recorded in the revision line below |
+| L00 | done | this file; gates and commit recorded in the revision line below |
+| L02 | done 2026-12-21 | `C045` detector with 10 tests, catalog row, register entry; pins 220 to 221 in six places (`meta_test.go`, linter README twice, root README, `FEATURES.md`, `docs/DOMAIN_LANGUAGE.md`); RULES.md and the taskmanager golden regenerated |
+| L03 | partial | taskmanager converted (replay test added); commandlifecycle replay caveats and three ignores; open: getting-started example, benchkit and enginetest ignores, recipe caveats |
+| L04 | done 2026-12-22 | `lintutil.AnalyzeWritePaths` in 14 files (8 source, 6 test), 14 tests green, vet clean; the agent was cut off by the provider limit before reporting, so the manager ran its verification commands |
 
 | Revision | Date                 | Change                                                                                                                             |
 | -------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| v1       | 2026-12-21 01:45 CET | 26 medium tasks, 208 micro tasks, 1,850 minutes; founded on the crm review and plan, two linter runs and the library facts of §1.3 |
+| v1 | 2026-12-21 01:45 CET | 26 medium tasks, 208 micro tasks, 1,850 minutes; founded on the crm review and plan, two linter runs and the library facts of §1.3 |
+| v2 | 2026-12-22 11:30 CET | execution started (owner order of 2026-12-21): L02 and L04 done, L03 partial; three more library-owned relative folds found (getting-started example, benchkit, enginetest); `register.go` split into `register_filters.go` to stay under the file cap; the z.ai subagent limit interrupted three items, resumed after each reset |
