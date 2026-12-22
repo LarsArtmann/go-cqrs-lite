@@ -248,6 +248,40 @@ func readThrough(ctx context.Context, contacts Contacts, cache *Cache) error {
 }
 `
 
+// checkedSrc is the stronger hand-over: a facade whose Dispatch reads a
+// projection before it hands the command over.
+const checkedSrc = `package main
+
+import (
+	"context"
+
+	"test.example/pkg/decoy"
+	"test.example/stub/go-cqrs-lite/system"
+)
+
+// checked fronts the dispatcher and consults a projection first.
+type checked struct {
+	engine *Dispatcher
+	sys    *system.System
+}
+
+// Dispatch reads the outbox projection, then hands the command over: an
+// accessor and a wrapper at once.
+func (c *checked) Dispatch(ctx context.Context, cmd any) error {
+	if _, err := decoy.Dispatch(ctx, c.sys); err != nil {
+		return err
+	}
+
+	return c.engine.Dispatch(ctx, cmd)
+}
+
+// handOverChecked dispatches through the checking facade: the projection
+// read is the facade's, and the call itself is never a read site.
+func handOverChecked(ctx context.Context, sys *checked, cmd RenameDealCmd) error {
+	return sys.Dispatch(ctx, cmd)
+}
+`
+
 // untypedSrc is analysed without type information: the deals value is an
 // interface, so neither of its methods can be placed without the checker.
 const untypedSrc = `package main
@@ -298,10 +332,17 @@ type DealAddContactCmd struct {
 	ContactID string
 }
 
-// Deals is anything that builds and reads deals.
+// Deals is anything that builds, reads and commands deals.
 type Deals interface {
 	New(id string) *ContactView
 	GetContact(ctx context.Context, id string) (*ContactView, error)
+	Dispatch(ctx context.Context, cmd any) error
+}
+
+// handOverDeals hands a command to the deals value: a hand-over, never a
+// read, though a same-named function elsewhere reads a projection.
+func handOverDeals(ctx context.Context, deals Deals, cmd DealAddContactCmd) error {
+	return deals.Dispatch(ctx, cmd)
 }
 
 // importDeal builds a contact and reads one through the deals value.
@@ -322,6 +363,7 @@ func precisionSources() map[string]string {
 		"sys.go":             supportSrc,
 		"assemble.go":        assembleSrc,
 		"handover.go":        handOverSrc,
+		"checked.go":         checkedSrc,
 		"pkg/a/a.go":         accessorPkgA,
 		"pkg/b/b.go":         constructorPkgB,
 		"pkg/decoy/decoy.go": decoyPkg,
