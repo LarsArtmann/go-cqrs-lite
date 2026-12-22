@@ -75,12 +75,24 @@ func apply(s CounterState, evt event.Event) (CounterState, error) {
     return s, nil
 }
 
+// CounterRow is ONE ABSOLUTE row per counter.incremented event: the amount
+// that ONE event added (Value), tagged with the counter it belongs to
+// (Counter, the stream ID). Keyed by the event's record ID, it is never a
+// running total, so a replayed event rewrites its row instead of adding its
+// amount twice (rule C045).
+type CounterRow struct {
+    Counter string `json:"counter"`
+    Value   int    `json:"value"`
+}
+
+type counterLookup struct{} // query-input type; reads go through GroupedSum
+
 // 2. Declare the read model as folds over events (metaengine Map query)
-query := metaengine.Query[counterLookup, CounterView]("counter_views",
+query := metaengine.Query[counterLookup, CounterRow]("counter_increments",
     metaengine.OnRecordTyped("counter.incremented",
         projectionadapter.EventWithID[Incremented]{},
-        func(_ record.Record, e projectionadapter.EventWithID[Incremented]) (string, CounterView) {
-            return e.ID, CounterView{Value: e.Payload.Amount}
+        func(r record.Record, e projectionadapter.EventWithID[Incremented]) (string, CounterRow) {
+            return r.ID, CounterRow{Counter: e.ID, Value: e.Payload.Amount}
         }),
 )
 decoder := projectionadapter.NewTypeDecoder(
@@ -118,9 +130,11 @@ defer sys.Close()
 _ = sys.Start(ctx)
 _ = sys.CommandDispatcher().Dispatch(ctx, cmd)
 
-// 5. Query the read model (typed reader over the metaengine collection)
-reader := metaengine.NewReader[CounterView](sys.MetaEngine(), "counter_views")
-view, found, _ := reader.Get(ctx, counterID.String()) // Value: 5
+// 5. Query the read model (grouped sum over the absolute rows; the total is
+// derived, never stored, so a replay cannot inflate it)
+reader := metaengine.NewReader[CounterRow](sys.MetaEngine(), "counter_increments")
+sums, _ := reader.GroupedSum(ctx, "value", "counter", metaengine.WithLimit(0))
+value, found := sums[counterID.Get()] // 10 after +5, +3, +2
 ```
 
 `sys.Start(ctx)` is the canonical one-call lifecycle: it starts the projection
@@ -261,6 +275,8 @@ on a typo'd driver.
 ## 3. Critical Conventions (AI gets these wrong)
 
 These are **non-negotiable** rules. Violating them breaks the library's contracts.
+
+- Projection folds are replay-idempotent: return an absolute value (one row per entity or per event, keyed by a stable ID) and read aggregates back with `GroupedCount`/`GroupedSum`; never return `metaengine.Delta`/`metaengine.Append` or mutate the previous state (rule C045).
 
 ### 3.0 Non-negotiable defaults (owner policy, 2026-11-28)
 
