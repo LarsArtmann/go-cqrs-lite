@@ -88,7 +88,7 @@ func journalReplay(
 		inputs = append(inputs, metaengine.EventInput{
 			Type:    string(evt.Type()),
 			Payload: payload,
-			Record: event.AsRecord(evt),
+			Record:  event.AsRecord(evt),
 		})
 	}
 
