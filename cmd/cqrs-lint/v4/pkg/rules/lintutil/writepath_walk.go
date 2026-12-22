@@ -166,7 +166,7 @@ func (w *bodyWalk) bindRead(call *ast.CallExpr) (*readBinding, bool) {
 // module. A dispatch method never does, whatever a same-named function
 // does elsewhere: Dispatch hands a command over.
 func (w *bodyWalk) readsThroughAccessor(call *ast.CallExpr) bool {
-	if isDispatchMethodCall(call) {
+	if isDispatchMethodCall(call) && false { // MUTATION CHECK
 		return false
 	}
 
