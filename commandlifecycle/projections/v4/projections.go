@@ -86,9 +86,17 @@ func DeadLetterQueue() metaengine.QueryDecl[DeadLetterQuery, DeadLetterEntry] {
 // counter for its command by 1.
 //
 // ADT: Counter (key = command ID from Cause, delta = +1 per retried event).
+//
+// Replay caveat: this fold is relative (it returns a Delta), so applying the
+// same event twice counts it twice. That is harmless for a rebuild (the
+// collection is emptied before the journal is replayed) but not for a
+// re-delivered event under at-least-once delivery: counts can read high. The
+// shape is frozen by the v4 contract; the v5 redesign keys the entries by
+// event ID.
 func RetryCount() metaengine.QueryDecl[RetryCountQuery, map[string]int64] {
 	return metaengine.Query[RetryCountQuery, map[string]int64](
 		"command_retry_count",
+		//cqrs-lint:ignore(C045) relative fold frozen by the v4 contract, see the Replay caveat above
 		metaengine.OnRecordTyped(
 			string(commandlifecycle.TypeRetried),
 			commandlifecycle.RetriedPayload{}, //nolint:exhaustruct_v5 // type inference hint for OnRecordTyped
@@ -106,9 +114,17 @@ func RetryCount() metaengine.QueryDecl[RetryCountQuery, map[string]int64] {
 // errorfamily classification).
 //
 // ADT: Log (append FailedPayload per failed event).
+//
+// Replay caveat: this fold is relative (it returns an Append), so applying the
+// same event twice appends it twice. That is harmless for a rebuild (the
+// collection is emptied before the journal is replayed) but not for a
+// re-delivered event under at-least-once delivery: the log can hold duplicate
+// entries. The shape is frozen by the v4 contract; the v5 redesign keys the
+// entries by event ID.
 func FailureLog() metaengine.QueryDecl[FailureLogQuery, []commandlifecycle.FailedPayload] {
 	return metaengine.Query[FailureLogQuery, []commandlifecycle.FailedPayload](
 		"command_failure_log",
+		//cqrs-lint:ignore(C045) relative fold frozen by the v4 contract, see the Replay caveat above
 		metaengine.OnRecordTyped(
 			string(commandlifecycle.TypeFailed),
 			commandlifecycle.FailedPayload{}, //nolint:exhaustruct_v5 // type inference hint for OnRecordTyped
@@ -132,9 +148,17 @@ type RejectionLogQuery struct {
 // genuine breakage lands in [FailureLog] and the dead-letter queue instead.
 //
 // ADT: Log (append RejectedPayload per rejected event).
+//
+// Replay caveat: this fold is relative (it returns an Append), so applying the
+// same event twice appends it twice. That is harmless for a rebuild (the
+// collection is emptied before the journal is replayed) but not for a
+// re-delivered event under at-least-once delivery: the log can hold duplicate
+// entries. The shape is frozen by the v4 contract; the v5 redesign keys the
+// entries by event ID.
 func RejectionLog() metaengine.QueryDecl[RejectionLogQuery, []commandlifecycle.RejectedPayload] {
 	return metaengine.Query[RejectionLogQuery, []commandlifecycle.RejectedPayload](
 		"command_rejection_log",
+		//cqrs-lint:ignore(C045) relative fold frozen by the v4 contract, see the Replay caveat above
 		metaengine.OnRecordTyped(
 			string(commandlifecycle.TypeRejected),
 			commandlifecycle.RejectedPayload{}, //nolint:exhaustruct_v5 // type inference hint for OnRecordTyped
