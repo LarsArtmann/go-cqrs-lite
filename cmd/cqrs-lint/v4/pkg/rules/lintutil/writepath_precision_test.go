@@ -62,6 +62,18 @@ func TestWritePath_SameNameElsewhereIsNotARead(t *testing.T) {
 	// so its call is no read and it yields no write path of its own.
 	fixture.assertNoPathIn(t, "handover.go", "dealState")
 
+	// Even a Dispatch that reads a projection before it hands over is no
+	// read at the call site: the read is the facade's own.
+	fixture.assertPathIn(t, "checked.go", pathShape{
+		name:       "Dispatch",
+		dispatches: []dispatchShape{{"Dispatch", true, false}},
+		reads:      []readShape{{"Dispatch", nil, lintutil.FindArgs{}}},
+	})
+	fixture.assertPath(t, pathShape{
+		name:       "handOverChecked",
+		dispatches: []dispatchShape{{"Dispatch", true, false}},
+	})
+
 	// The decoys themselves do read: matched by name alone, they would
 	// have turned every call above into a read site.
 	for _, decoy := range []struct{ name, read string }{
