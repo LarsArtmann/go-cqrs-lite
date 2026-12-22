@@ -106,6 +106,21 @@ func (s *Sys) FindContacts(ctx context.Context, ownerID string) ([]ContactView, 
 	return metaengine.ExecuteTyped[ContactQuery, []ContactView](ctx, s.store, ContactQuery{OwnerID: ownerID})
 }
 
+// DealView is a projection row.
+type DealView struct {
+	ID string
+}
+
+// DealQuery is the query input of the deal projection.
+type DealQuery struct {
+	ID string
+}
+
+// GetDeal reads the deal projection (wraps metaengine.ExecuteTyped).
+func (s *Sys) GetDeal(ctx context.Context, id string) (*DealView, error) {
+	return metaengine.ExecuteTyped[DealQuery, *DealView](ctx, s.store, DealQuery{ID: id})
+}
+
 // Dispatch hands a command to the system.
 func (s *Sys) Dispatch(ctx context.Context, cmd any) error {
 	return nil
@@ -174,6 +189,7 @@ const e024ScanSrc = `package main
 
 import (
 	"net/http"
+	"strings"
 
 	"test.example/stub/go-error-family/errorfamily"
 )
