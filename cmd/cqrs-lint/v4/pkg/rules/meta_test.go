@@ -23,8 +23,8 @@ func TestAllDetectorsInstantiate(t *testing.T) {
 	ctx := &analyzer.AnalysisContext{}
 	detectors := RegisterAll(ctx)
 
-	if len(detectors) != 222 {
-		t.Fatalf("expected 222 detectors, got %d", len(detectors))
+	if len(detectors) != 223 {
+		t.Fatalf("expected 223 detectors, got %d", len(detectors))
 	}
 
 	for _, d := range detectors {

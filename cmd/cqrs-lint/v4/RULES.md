@@ -12,7 +12,7 @@ Detectors per category (severities: `error` blocks CI, `warning` reports, `info`
 | [Boilerplate](#boilerplate) | 33 | B001–B033 |
 | [Performance](#performance) | 11 | P001–P015 |
 | [Consistency](#consistency) | 18 | D001–D019 |
-| [Architecture](#architecture) | 24 | E001–E024 |
+| [Architecture](#architecture) | 25 | E001–E025 |
 | [Security](#security) | 10 | S001–S011 |
 | [Testing](#testing) | 9 | T001–T009 |
 | [Version](#version) | 7 | V001–V007 |
@@ -1338,6 +1338,14 @@ Package mixes go-cqrs-lite usage with satellite-owned database/sql (or a SQL dri
 Severity: `warning` · Confidence: `high` · Auto-fix: no · Category: `architecture`
 
 A write path decides from a projection before it dispatches: a read whose result selects between refusing and continuing, or a uniqueness scan over its rows, guards a dispatch that follows it; projections are eventually consistent, so decide from the journal instead by folding the invariant in the decider (StateFromJournal), claiming the unique key through the engine (DedupCheckAndRecord or a unique-key insert), letting the domain decide in the command handler, or accepting the race as a documented convergence check
+
+<a id="e025"></a>
+
+#### E025 — `whole-state-command-from-read`
+
+Severity: `warning` · Confidence: `high` · Auto-fix: no · Category: `architecture`
+
+A write path builds a command from a projection read: fields of a read's result are copied into a command literal (a type named ...Cmd or ...Input) before a dispatch, so the command carries a projection snapshot and a concurrent write that landed between the read and the dispatch is silently overwritten; send the intent instead (a narrow command with only the fields the caller changes, which the decider applies to journal truth) or fold the current state in the decider (a StateFromJournal load, which is exempt); three or more copied fields report with high confidence, one or two with medium
 
 
 ## Security
