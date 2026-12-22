@@ -31,13 +31,14 @@ func TestGettingStarted_CounterValue(t *testing.T) {
 		t.Fatalf("runPipeline: %v", err)
 	}
 
-	// The at-least-once canary (see README): delivery is at-least-once, so a
-	// correct projection must dedup the drain/live overlap. The two wrong
-	// directions name different seams.
+	// The at-least-once canary (see README): delivery is at-least-once, so the
+	// read model keeps one absolute row per event and a re-delivered event
+	// rewrites that same row instead of adding up. The two wrong directions
+	// name different seams.
 	switch {
 	case view.Value > 10:
 		t.Errorf(
-			"counter value: got %d, want 10 — events applied more than once: the projection double-applied the drain/live overlap (delivery is at-least-once BY DESIGN; the fold layer must be idempotent or the checkpoint store must dedup — this is a library bug, not flakiness)",
+			"counter value: got %d, want 10: the read model holds more rows than the 3 events, so rows are keyed by anything but the event's ID and a re-delivery could add up (see counterProjection in main.go)",
 			view.Value,
 		)
 	case view.Value < 10:

@@ -40,22 +40,27 @@ Counter <ulid>: value=10 (expected 10)
 2. **Consumer registers the decider + command**: `system.RegisterDecider`
    wires the fold; `system.RegisterCommand` maps `IncrementCmd` to a
    `system.Execute` Op. The dispatcher routes by command type.
-3. **Consumer declares the read model as folds**: `metaengine.Query` with
-   create/update folds per event type, registered via
-   `system.DomainConfig.Projections`.
+3. **Consumer declares the read model as a fold**: `metaengine.Query` with
+   ONE absolute row per event, keyed by the event's ID (`counter_increments`),
+   registered via `system.DomainConfig.Projections`.
 4. **Projection host applies events**: started explicitly, it replays the
    journal and then follows live events into the metaengine store.
-5. **Query the view**: `metaengine.NewReader.Get(ctx, streamID)` returns the
-   materialized `CounterView` once the projection converges.
+5. **Query the total**: `TypedReader.GroupedSum(ctx, "value", "counter")`
+   sums the rows per counter (the total is derived, never stored), so the
+   example reads its counter's entry once the projection converges.
 
 > **The counter test is the at-least-once canary.** Event delivery to
 > projections is at-least-once BY DESIGN (the journal replay and the live
-> subscription overlap; a crash can reprocess the last checkpoint window) —
-> so a projection must never double-count. `TestGettingStarted_CounterValue`
-> pins exactly that: `value > 10` means the drain/live overlap was
-> double-applied (a library dedup bug — file it), `value < 10` means events
-> were lost between journal and projection (pin drift / replay gap). Neither
-> is flakiness; the failure message names the seam.
+> subscription overlap; a crash can reprocess the last checkpoint window).
+> That is why the read model keeps one absolute row per event instead of a
+> running total: a re-delivered event rewrites the same row and cannot add
+> up. `TestGettingStarted_CounterValue` pins the outcome: `value > 10` means
+> the read model holds more rows than events (rows keyed by anything but the
+> event's ID), `value < 10` means events were lost between journal and
+> projection (pin drift / replay gap). Neither is flakiness; the failure
+> message names the seam. `TestGettingStarted_CounterSurvivesReplay` replays
+> the same events twice on top of the live read model and pins that the
+> total stays 10 with still one row per event.
 
 ## Swap to Persistent Storage
 
