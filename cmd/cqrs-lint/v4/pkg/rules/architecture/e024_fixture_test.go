@@ -1,58 +1,9 @@
 package architecture_test
 
-// Fixtures of the E024 tests, in the style of a consumer application: the
-// stub packages, a system facade whose accessors wrap
-// metaengine.ExecuteTyped, a dispatch wrapper, and the handlers that guard,
-// scan, or merely forward.
-
-// Stub packages of the typed fixtures. Each import path contains the
-// fragment its qualifier check matches on ("go-cqrs-lite/system",
-// "go-cqrs-lite/metaengine", "go-error-family").
-
-const e024SystemStub = `package system
-
-import "context"
-
-// System mirrors the system handle the read functions take.
-type System struct{}
-
-// Get mirrors system.Get: a point lookup on a Lookup projection.
-func Get[R any](ctx context.Context, sys *System, name, key string) (R, error) {
-	var zero R
-
-	return zero, nil
-}
-`
-
-const e024MetaengineStub = `package metaengine
-
-import "context"
-
-// Store mirrors the metaengine store handle.
-type Store struct{}
-
-// ExecuteTyped mirrors metaengine.ExecuteTyped: the typed query execution.
-func ExecuteTyped[Q any, R any](ctx context.Context, store *Store, input Q) (R, error) {
-	var zero R
-
-	return zero, nil
-}
-`
-
-const e024ErrorFamilyStub = `package errorfamily
-
-// Error mirrors the go-error-family error type.
-type Error struct{}
-
-// Error implements error.
-func (e *Error) Error() string { return "stub error" }
-
-// NewConflict mirrors errorfamily.NewConflict.
-func NewConflict(code, message string) *Error { return &Error{} }
-
-// NewRejection mirrors errorfamily.NewRejection.
-func NewRejection(code, message string) *Error { return &Error{} }
-`
+// Application fixtures of the E024 tests, in the style of a consumer
+// application: a system facade whose accessors wrap metaengine.ExecuteTyped,
+// a dispatch wrapper around Dispatch, and handlers that guard, scan, or
+// merely forward.
 
 // e024SupportSrc declares the facade every handler fixture builds on: a
 // system with read accessors and Dispatch, and an API with a refusal
@@ -233,6 +184,30 @@ func (a *API) copyContact(ctx context.Context) error {
 	}
 
 	return a.sys.Dispatch(ctx, CreateContactCmd{Email: view.Email})
+}
+`
+
+// e024ValueGuardSrc guards on the read's value outside a handler: neither
+// a scan nor a handler shape, so the finding carries medium confidence.
+const e024ValueGuardSrc = `package main
+
+import (
+	"context"
+	"errors"
+)
+
+// ensureContact refuses when the row is missing, then dispatches.
+func (a *API) ensureContact(ctx context.Context) error {
+	view, err := a.sys.GetContact(ctx, "c1")
+	if err != nil {
+		return err
+	}
+
+	if view == nil {
+		return errors.New("contact missing")
+	}
+
+	return a.sys.Dispatch(ctx, DealAddContactCmd{DealID: "d1", ContactID: view.ID})
 }
 `
 
