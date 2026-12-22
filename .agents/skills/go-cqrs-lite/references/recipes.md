@@ -1624,6 +1624,16 @@ adapter := projectionadapter.New("task_counts", store, payloadDecoder)
 host.Register(adapter)
 ```
 
+> **Pitfall (C045 non-idempotent-fold):** the Counter folds above are RELATIVE
+> folds (`metaengine.Delta`, `metaengine.Append`, or a mutating `prev.X += n`), so
+> they are not replay-idempotent: projections are re-applied on replay, catch-up,
+> and rebuild, and a re-delivered event then counts twice. `cqrs-lint` reports such
+> folds as `C045`. When counts must be exact, store one absolute row per entity
+> (keyed by entity ID) or per event (keyed by event ID) and read the rows back with
+> `GroupedCount` / `GroupedSum`. Reference shapes: `example/taskmanager` (collection
+> `task_status_by_id`, one absolute row per task) and `example/getting-started`
+> (collection `counter_increments`, one absolute row per event).
+
 Key points:
 
 - `stackmeta.WithStore(store)` registers the Store for `Bundle.Close()` — no manual cleanup (the untyped `stack.WithMetaEngine` forwarder is deprecated, v5 removes it)
@@ -1905,6 +1915,16 @@ store, _ := metaengine.Plan(
 )
 // Requires CGo (DuckDB C++ runtime, statically linked)
 ```
+
+> **Pitfall (C045 non-idempotent-fold):** the Counter fold above is a RELATIVE
+> fold (`metaengine.Delta`, `metaengine.Append`, or a mutating `prev.X += n`), so
+> it is not replay-idempotent: projections are re-applied on replay, catch-up,
+> and rebuild, and a re-delivered event then counts twice. `cqrs-lint` reports such
+> folds as `C045`. When counts must be exact, store one absolute row per entity
+> (keyed by entity ID) or per event (keyed by event ID) and read the rows back with
+> `GroupedCount` / `GroupedSum`. Reference shapes: `example/taskmanager` (collection
+> `task_status_by_id`, one absolute row per task) and `example/getting-started`
+> (collection `counter_increments`, one absolute row per event).
 
 #### Postgres Engine — Production Durability
 
@@ -2416,6 +2436,17 @@ domain := system.DomainConfig{
     },
 }
 ```
+
+> **Pitfall (C045 non-idempotent-fold):** the mutating fold above (`r.Count++`,
+> `r.Sum += ...`) is a RELATIVE fold, in the same family as `metaengine.Delta` and
+> `metaengine.Append`, so it is not replay-idempotent: projections are re-applied
+> on replay, catch-up, and rebuild, and a re-delivered event then counts twice.
+> `cqrs-lint` reports such folds as `C045`. When counts must be exact, store one
+> absolute row per entity (keyed by entity ID) or per event (keyed by event ID) and
+> read the rows back with `GroupedCount` / `GroupedSum`. Reference shapes:
+> `example/taskmanager` (collection `task_status_by_id`, one absolute row per task)
+> and `example/getting-started` (collection `counter_increments`, one absolute row
+> per event).
 
 Zero fold funcs (`OnEvolution` without the closure) selects the convention
 fold: the result struct mirrors the event payload field-by-field.
