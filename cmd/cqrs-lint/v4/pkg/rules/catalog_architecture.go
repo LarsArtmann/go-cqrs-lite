@@ -211,5 +211,14 @@ func architectureRules() []RuleInfo {
 			Description: "Package mixes go-cqrs-lite usage with satellite-owned database/sql (or a SQL driver) — the all-I/O-through-metaengine rule (ADR-0142) makes engines the only storage layer; advisory: route durable state through metaengine engines or the system composition root, engine-tier modules are exempt, non-CQRS tables may dismiss",
 			AutoFix:     false,
 		},
+		{
+			ID:          "E024",
+			Name:        "write-guard-reads-projection",
+			Category:    "architecture",
+			Severity:    "warning",
+			Confidence:  "high",
+			Description: "A write path decides from a projection before it dispatches: a read whose result selects between refusing and continuing, or a uniqueness scan over its rows, guards a dispatch that follows it; projections are eventually consistent, so decide from the journal instead by folding the invariant in the decider (StateFromJournal), claiming the unique key through the engine (DedupCheckAndRecord or a unique-key insert), letting the domain decide in the command handler, or accepting the race as a documented convergence check",
+			AutoFix:     false,
+		},
 	}
 }
