@@ -192,7 +192,8 @@ func TestWritePath_ConcurrentFirstCallsAgree(t *testing.T) {
 		}
 	}
 
-	if len(results[0]) != 2 {
-		t.Fatalf("expected the handler and its wrapper as write paths, got %#v", results[0])
+	// guard.go holds one write path: the handler (its wrapper lives in sys.go).
+	if len(results[0]) != 1 || results[0][0].Name != "addContact" {
+		t.Fatalf("expected the handler as the only write path, got %#v", results[0])
 	}
 }
