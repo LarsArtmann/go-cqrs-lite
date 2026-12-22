@@ -10,7 +10,7 @@ Detectors per category (severities: `error` blocks CI, `warning` reports, `info`
 | [Correctness](#correctness) | 45 | C001–C045 |
 | [API](#api) | 32 | A001–A034 |
 | [Boilerplate](#boilerplate) | 33 | B001–B033 |
-| [Performance](#performance) | 11 | P001–P015 |
+| [Performance](#performance) | 12 | P001–P016 |
 | [Consistency](#consistency) | 18 | D001–D019 |
 | [Architecture](#architecture) | 25 | E001–E025 |
 | [Security](#security) | 10 | S001–S011 |
@@ -996,6 +996,14 @@ ApplyLayout on an engine that also implements ApplyLayoutPlan — bypasses type-
 Severity: `warning` · Confidence: `medium` · Auto-fix: no · Category: `performance`
 
 journal.ReadAll reachable from a query handler — folds the entire journal per query (O(journal) on the request path)
+
+<a id="p016"></a>
+
+#### P016 — `limit-without-order`
+
+Severity: `warning` · Confidence: `high` · Auto-fix: no · Category: `performance`
+
+system.Limit without system.OrderBy: the engine returns an arbitrary subset, so the page content is not stable across runs or engines
 
 
 ## Consistency

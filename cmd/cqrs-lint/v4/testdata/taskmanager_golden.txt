@@ -36,6 +36,6 @@ F013 Manual HTTP handlers for dispatch but no delivery module is used — hand-r
 F021 metaengine query <unknown> has 11 fold declarations — high write amplification may degrade ingest throughput (each event triggers multiple engine writes)
 F021 metaengine query <unknown> has 4 fold declarations — high write amplification may degrade ingest throughput (each event triggers multiple engine writes)
 F028 Project uses slog but never calls slog.SetDefault — the default logger is unconfigured (Text to stderr)
-F031 Scan without WithLimit silently truncates at 100 rows — larger collections return wrong (partial) results
+F031 Uncapped read (a metaengine Scan without WithLimit or a system.Find without Limit/Unlimited/Exact) silently truncates at 100 rows; larger collections return wrong (partial) results
 F032 Project uses go-cqrs-lite but never imports go-cqrs-lite/catalog — catalog-driven documentation is not wired
 S010 Bus has encryption/signing middleware but store is not wrapped — events stored in cleartext
