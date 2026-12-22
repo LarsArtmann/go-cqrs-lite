@@ -98,9 +98,15 @@ func e025ReportRead(ctx *analyzer.AnalysisContext, gf *analyzer.GoFile, path lin
 // inside a command literal (a type named ...Cmd or ...Input), and the shape
 // Field: view.Field yields exactly one per field.
 func e025CopiedFields(read lintutil.ReadSite) int {
-	return slices.CountFunc(read.Uses, func(use lintutil.ReadUse) bool {
-		return use.Kind == lintutil.ReadUseCmdField
-	})
+	count := 0
+
+	for _, use := range read.Uses {
+		if use.Kind == lintutil.ReadUseCmdField {
+			count++
+		}
+	}
+
+	return count
 }
 
 // e025IsJournalFold reports whether the read's callee is a journal fold
