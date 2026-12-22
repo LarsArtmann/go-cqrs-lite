@@ -10,6 +10,7 @@ import (
 
 	"github.com/larsartmann/go-cqrs-lite/cmd/cqrs-lint/v4/pkg/analyzer"
 	"github.com/larsartmann/go-cqrs-lite/cmd/cqrs-lint/v4/pkg/rules/architecture"
+	"github.com/larsartmann/go-cqrs-lite/cmd/cqrs-lint/v4/pkg/rules/lintutil"
 	"github.com/larsartmann/go-cqrs-lite/cmd/cqrs-lint/v4/pkg/ruletest"
 )
 
@@ -61,6 +62,20 @@ func e026AssertAnchor(t *testing.T, f finding.Finding, src, site string) {
 	if got, want := f.Position.Line, e024Line(src, site); got != want {
 		t.Errorf("finding is anchored at line %d, want the dispatch site at line %d", got, want)
 	}
+}
+
+// e026DispatchSites returns the dispatch sites of the write paths of the
+// loaded file name.
+func e026DispatchSites(t *testing.T, ctx *analyzer.AnalysisContext, name string) []lintutil.DispatchSite {
+	t.Helper()
+
+	var sites []lintutil.DispatchSite
+
+	for _, path := range lintutil.AnalyzeWritePaths(ctx, e024File(t, ctx, name)) {
+		sites = append(sites, path.Dispatches...)
+	}
+
+	return sites
 }
 
 func TestE026_FiresOnTwoDirectDispatches(t *testing.T) {
@@ -154,8 +169,16 @@ func TestE026_SilentOnApplicationProcess(t *testing.T) {
 func TestE026_SilentWhenHandlerCallsProcessOnce(t *testing.T) {
 	t.Parallel()
 
-	findings := e026Findings(t, map[string]string{"process.go": e026ProcessSrc, "routes.go": e026ProcessRouteSrc})
-	ruletest.AssertRule(t, findings, "E026", 0)
+	ctx := e026Context(t, map[string]string{"process.go": e026ProcessSrc, "routes.go": e026ProcessRouteSrc})
+
+	// Not vacuous: the process call is a dispatch site reached through the
+	// wrapper, exactly one, and outside any loop.
+	sites := e026DispatchSites(t, ctx, "routes.go")
+	if len(sites) != 1 || sites[0].Direct || sites[0].InLoop || sites[0].Callee != "ImportDeals" {
+		t.Errorf("the process call must be one indirect dispatch site outside a loop, got %+v", sites)
+	}
+
+	ruletest.AssertRule(t, ruletest.RunDetector(t, architecture.NewE026Detector(ctx)), "E026", 0)
 }
 
 // A top-level function literal with handler parameters is a handler too.
