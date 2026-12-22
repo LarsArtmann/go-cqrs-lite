@@ -65,10 +65,15 @@ type WritePath struct {
 // literal, that has at least one dispatch site or read site, in source order.
 // Test files and nil arguments yield nil.
 //
-// Dispatch wrappers are resolved per package and read accessors per module;
-// both name sets are computed once per AnalysisContext and shared between
-// calls, so detectors that ask for the same file pay for them once. The
-// function is safe for concurrent detectors.
+// Read accessors and dispatch wrappers are functions identified by qualified
+// identity (declaring package, receiver type, name), and a call site names
+// its callee through the type checker; a function that merely shares the
+// name elsewhere is never mistaken for it. Without type information the
+// bare name is the last resort, never for a dispatch surface or a
+// constructor. Dispatch wrappers are resolved per package and read
+// accessors per module; both sets are computed once per AnalysisContext and
+// shared between calls, so detectors that ask for the same file pay for
+// them once. The function is safe for concurrent detectors.
 func AnalyzeWritePaths(ctx *analyzer.AnalysisContext, gf *analyzer.GoFile) []WritePath {
 	if ctx == nil || gf == nil || gf.IsTest || gf.AST == nil {
 		return nil
@@ -77,8 +82,8 @@ func AnalyzeWritePaths(ctx *analyzer.AnalysisContext, gf *analyzer.GoFile) []Wri
 	index := contextIndex(ctx)
 	resolver := &writePathResolver{
 		gf:        gf,
-		wrappers:  index.dispatchWrappers(ctx, gf),
-		accessors: index.accessorNames(ctx),
+		wrappers:  index.wrapperSet(ctx, gf),
+		accessors: index.accessorSet(ctx),
 	}
 
 	var paths []WritePath
