@@ -102,5 +102,14 @@ func performanceRules() []RuleInfo {
 			Description: "journal.ReadAll reachable from a query handler — folds the entire journal per query (O(journal) on the request path)",
 			AutoFix:     false,
 		},
+		{
+			ID:          "P016",
+			Name:        "limit-without-order",
+			Category:    "performance",
+			Severity:    "warning",
+			Confidence:  "high",
+			Description: "system.Limit without system.OrderBy: the engine returns an arbitrary subset, so the page content is not stable across runs or engines",
+			AutoFix:     false,
+		},
 	}
 }
