@@ -20,21 +20,32 @@ type writePathFixture struct {
 	paths   map[string][]lintutil.WritePath
 }
 
+// stubSources returns the stub packages every fixture builds on.
+func stubSources() map[string]string {
+	return map[string]string{
+		"stub/go-cqrs-lite/system/system.go":              stubSystemPkg,
+		"stub/go-cqrs-lite/metaengine/metaengine.go":      stubMetaenginePkg,
+		"stub/go-error-family/errorfamily/errorfamily.go": stubErrorFamilyPkg,
+	}
+}
+
 // buildWritePaths analyses the stub packages plus the given application
 // files and indexes the result by file name.
 func buildWritePaths(t *testing.T, appFiles map[string]string) writePathFixture {
 	t.Helper()
 
-	sources := map[string]string{
-		"stub/go-cqrs-lite/system/system.go":              stubSystemPkg,
-		"stub/go-cqrs-lite/metaengine/metaengine.go":      stubMetaenginePkg,
-		"stub/go-error-family/errorfamily/errorfamily.go": stubErrorFamilyPkg,
-	}
+	sources := stubSources()
 	maps.Copy(sources, appFiles)
 
 	ctx, cleanup := analyzer.BuildContextWithTypes(t, "1.26", sources)
 	t.Cleanup(cleanup)
 
+	return indexWritePaths(ctx, sources)
+}
+
+// indexWritePaths analyses every non-test file of ctx and indexes the write
+// paths by file name.
+func indexWritePaths(ctx *analyzer.AnalysisContext, sources map[string]string) writePathFixture {
 	paths := map[string][]lintutil.WritePath{}
 
 	for _, gf := range ctx.GoFiles {
@@ -162,5 +173,43 @@ func (f writePathFixture) assertNoPath(t *testing.T, name string) {
 
 	if f.hasPath(name) {
 		t.Errorf("function %q must yield no write path, got %#v", name, shapeOf(f.path(t, name)))
+	}
+}
+
+// pathInFile returns the write path of the named function in one file, so
+// that functions of the same name in other packages stay apart.
+func (f writePathFixture) pathInFile(t *testing.T, file, name string) lintutil.WritePath {
+	t.Helper()
+
+	for _, path := range f.paths[file] {
+		if path.Name == name {
+			return path
+		}
+	}
+
+	t.Fatalf("no write path named %q in %s", name, file)
+
+	return lintutil.WritePath{}
+}
+
+// assertPathIn fails the test unless the named function of one file has the
+// shape.
+func (f writePathFixture) assertPathIn(t *testing.T, file string, want pathShape) {
+	t.Helper()
+
+	got := shapeOf(f.pathInFile(t, file, want.name))
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("%s (%s):\n got %#v\nwant %#v", want.name, file, got, want)
+	}
+}
+
+// assertNoPathIn fails the test when one file has a write path with the name.
+func (f writePathFixture) assertNoPathIn(t *testing.T, file, name string) {
+	t.Helper()
+
+	for _, path := range f.paths[file] {
+		if path.Name == name {
+			t.Errorf("function %q in %s must yield no write path, got %#v", name, file, shapeOf(path))
+		}
 	}
 }
