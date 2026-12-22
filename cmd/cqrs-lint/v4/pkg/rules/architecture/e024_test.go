@@ -67,7 +67,7 @@ func NewRejection(code, message string) *Error { return &Error{} }
 `
 
 // e024SupportSrc declares the facade every handler fixture builds on: a
-// system with two read accessors and Dispatch, and an API with a refusal
+// system with read accessors and Dispatch, and an API with a refusal
 // helper and a dispatch wrapper.
 const e024SupportSrc = `package main
 
