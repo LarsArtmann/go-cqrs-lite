@@ -53,9 +53,13 @@ type meBenchIncrementEvent struct {
 	Status string
 }
 
+// meBenchCounterQuery declares the bench_counter collection. Its fold returns
+// a relative Delta on purpose: the benchmark measures that engine path itself,
+// it is not a read model, so replay idempotence does not apply here.
 func meBenchCounterQuery() metaengine.QueryDecl[meBenchCounterInput, map[string]int64] {
 	return metaengine.Query[meBenchCounterInput, map[string]int64](
 		"bench_counter",
+		//cqrs-lint:ignore(C045) benchmark of the relative fold path itself, not a read model
 		metaengine.OnRecord(
 			meBenchIncrementEvent{},
 			func(_ record.Record, e meBenchIncrementEvent) metaengine.Delta {
@@ -101,7 +105,9 @@ func (r *runner) metaEnginePhase(ctx context.Context) error {
 
 // metaEngineCounterWorkload measures planner write overhead with a simple
 // counter (Delta map[string]int64 increment). This isolates the fold dispatch
-// + engine write path from any scan or materialization cost.
+// + engine write path from any scan or materialization cost. The fold returns
+// a relative Delta on purpose because the benchmark measures that engine path
+// itself; it is not a read model, so replay idempotence does not apply here.
 func (r *runner) metaEngineCounterWorkload(ctx context.Context) error {
 	store, sampleCount, err := r.setupMemoryMetaEngineStore(meBenchCounterQuery())
 	if err != nil {
