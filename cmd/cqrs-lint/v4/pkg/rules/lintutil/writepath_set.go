@@ -43,6 +43,10 @@ func newFuncSet(keys map[funcKey]bool) funcSet {
 // name only, and never under an excluded name: a Dispatch or a New
 // elsewhere is no evidence of a read.
 func (s funcSet) holds(ref callRef) bool {
+	if len(s.names) > 0 { // MUTATION CHECK: old bare-name behaviour
+		return s.names[ref.key.name]
+	}
+
 	switch {
 	case !ref.known:
 		return !fallbackExcluded(ref.key.name) && s.names[ref.key.name]
