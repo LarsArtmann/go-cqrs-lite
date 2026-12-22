@@ -227,20 +227,21 @@ func filePkgPath(gf *analyzer.GoFile) string {
 	return gf.Pkg.PkgPath
 }
 
-// dispatchFallbackNames are the names that are never matched without type
-// information: whatever a same-named function does elsewhere, a call to
-// Dispatch, DispatchTyped, ExecuteCommand or Execute is neither a projection
-// read nor a wrapper call.
-var dispatchFallbackNames = []string{ //nolint:gochecknoglobals // read-only vocabulary
-	"Dispatch", "DispatchTyped", "ExecuteCommand", "Execute",
+// fallbackExcluded reports whether a call to name must not be matched by
+// bare name: the dispatch surfaces (whatever a same-named function does
+// elsewhere, a Dispatch or an Execute is neither a projection read nor a
+// wrapper call), and constructors (New, or New followed by an uppercase
+// letter), which are many in a module and rarely read a projection
+// themselves.
+func fallbackExcluded(name string) bool {
+	return isDispatchSurfaceName(name) || isConstructorName(name)
 }
 
-// fallbackExcluded reports whether a call to name must not be matched by
-// bare name: the dispatch surfaces, and constructors (New, or New followed
-// by an uppercase letter), which are many in a module and rarely read a
-// projection themselves.
-func fallbackExcluded(name string) bool {
-	return slices.Contains(dispatchFallbackNames, name) || isConstructorName(name)
+// isDispatchSurfaceName reports whether name is one of the names a
+// dispatch call carries: a dispatch method on some receiver, or the
+// metaengine Execute.
+func isDispatchSurfaceName(name string) bool {
+	return name == "Execute" || slices.Contains(dispatchMethodNames, name)
 }
 
 // isConstructorName reports whether name is New or New followed by an
