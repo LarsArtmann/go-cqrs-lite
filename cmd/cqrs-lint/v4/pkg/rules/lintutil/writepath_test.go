@@ -136,3 +136,21 @@ func TestWritePath_IsHandler(t *testing.T) {
 		t.Error("(w http.ResponseWriter, r *http.Request) must mark a function as handler")
 	}
 }
+
+func TestWritePath_TopLevelFunctionLiteral(t *testing.T) {
+	t.Parallel()
+
+	fixture := buildWritePaths(t, map[string]string{"sys.go": supportSrc, "literal.go": literalSrc})
+
+	// A package-level function literal is a write path of its own, with an
+	// empty name; a bare return on the read's error is no refusal.
+	fixture.assertPath(t, pathShape{
+		name:    "",
+		handler: true,
+		reads:   []readShape{{"GetContact", []useShape{{lintutil.ReadUseOther}}, lintutil.FindArgs{}}},
+	})
+
+	// The closure mounted by register() belongs to no walked function, so
+	// register reaches neither a read nor a dispatch.
+	fixture.assertNoPath(t, "register")
+}

@@ -51,6 +51,10 @@ func TestWritePath_WrapperHops(t *testing.T) {
 	// forward is three wrapper calls below the dispatcher: calling it
 	// reaches no dispatch site within two hops.
 	fixture.assertNoPath(t, "outermost")
+
+	// A plain same-package function is matched as a wrapper by name too.
+	fixture.assertPath(t, pathShape{name: "forwardPlain", handler: true, dispatches: []dispatchShape{{"dispatch", false, false}}})
+	fixture.assertPath(t, pathShape{name: "usePlain", handler: true, dispatches: []dispatchShape{{"forwardPlain", false, false}}})
 }
 
 func TestWritePath_ValueGuards(t *testing.T) {
