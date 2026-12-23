@@ -219,7 +219,7 @@ type QueryDeclInfo struct {
 	// nothing about which event type the arm handles.
 	SampleTypes []string
 	File        string
-	Line       int
+	Line        int
 
 	// foldArms carries each arm's classified event-type argument for
 	// ResolveMetaengineFoldArms; nil once that post-pass has run.
