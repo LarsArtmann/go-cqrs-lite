@@ -13,7 +13,9 @@ import (
 // arms (see scanMetaengineFoldArms). The utilization rules (F022/F023) coach
 // Go-side sort/filter call sites over a registered R type whose declaration
 // lacks them (nsfw-classifier feedback, 2026-10-03); the arms feed the
-// coeffect rules through Registry.MetaengineProjections.
+// coeffect rules through Registry.MetaengineProjections. The collection is
+// also kept as a pushdown key, so a read of its constant's value is matched
+// to the declaration (CQRSRegistry.HasAppliedPushdownRead).
 //
 // The generic instantiation's Fun is an *ast.IndexListExpr, which the
 // SelectorExpr-based call scanner cannot see — hence this dedicated walk.
@@ -38,6 +40,7 @@ func scanMetaengineQueryDecl(ctx *AnalysisContext, gf *GoFile, call *ast.CallExp
 	}
 
 	info.Collection = queryCollectionName(call.Args)
+	info.collectionKey = declarationCollectionKey(gf, call.Args)
 	info.applyPushdownOptions(call.Args)
 	scanMetaengineFoldArms(gf, call, &info)
 
