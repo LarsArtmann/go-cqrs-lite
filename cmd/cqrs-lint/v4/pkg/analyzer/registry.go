@@ -1,6 +1,9 @@
 package analyzer
 
-import "go/ast"
+import (
+	"go/ast"
+	"go/token"
+)
 
 // CQRSRegistry holds the cross-referenced analysis of all CQRS constructs
 // found in the analyzed project.
@@ -157,6 +160,16 @@ type CQRSRegistry struct {
 	// feedback, 2026-10-03).
 	MetaengineQueries []QueryDeclInfo
 
+	// MetaengineProjections records every metaengine.Query declaration that
+	// has at least one fold arm (a metaengine.On / OnTyped / OnRecord /
+	// OnRecordTyped argument) as the projection it is: Name is the collection,
+	// EventTypes the resolved event type of each arm. Fold arms name the
+	// handled event types directly, but nothing else records them, so the
+	// coeffect rules (E006/E018) saw none of them. Kept apart from
+	// Projections on purpose: its readers must not change behavior. Populated
+	// by ResolveMetaengineFoldArms after the scan.
+	MetaengineProjections []ProjectionInfo
+
 	// DataProducts records every catalog.AddDataProduct declaration site
 	// with its contract completeness, for the E019 advisory.
 	DataProducts []DataProductInfo
@@ -172,8 +185,24 @@ type QueryDeclInfo struct {
 	// the declaration.
 	HasFilterOnField bool
 	HasSortOnField   bool
-	File             string
-	Line             int
+	// FoldArms counts the declaration's fold-constructor arguments (calls to
+	// metaengine.On / OnTyped / OnRecord / OnRecordTyped).
+	FoldArms int
+	// EventTypes lists the event type each fold arm handles, in source
+	// order. Only the arms that resolve are listed: a string literal, a
+	// constant reference, or a struct sample (recorded as its type name).
+	// Filled by ResolveMetaengineFoldArms once every constant declaration is
+	// scanned.
+	EventTypes []string
+	File       string
+	Line       int
+
+	// foldArms carries each arm's classified event-type argument for
+	// ResolveMetaengineFoldArms; nil once that post-pass has run.
+	foldArms []metaengineFoldArm
+	// pkgPath and pos locate the declaration for MetaengineProjections.
+	pkgPath string
+	pos     token.Position
 }
 
 // DataProductInfo is one catalog data-product declaration as seen at its
