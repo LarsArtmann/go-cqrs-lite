@@ -104,7 +104,7 @@ func f034Finding(ctx *analyzer.AnalysisContext, query analyzer.QueryDeclInfo) (f
 // the registry recorded, plus the column of the Query call on that line when
 // the parsed file is at hand (0 otherwise: a line-anchored position).
 func f034Position(ctx *analyzer.AnalysisContext, query analyzer.QueryDeclInfo) finding.Position {
-	return finding.Pos(finding.FilePath(query.File), query.Line, 0)
+	return finding.Pos(finding.FilePath(query.File), query.Line, f034Column(ctx, query))
 }
 
 // f034Column returns the column of the metaengine.Query call declared on
