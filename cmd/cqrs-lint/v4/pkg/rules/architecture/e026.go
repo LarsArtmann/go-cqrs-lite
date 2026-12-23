@@ -49,7 +49,6 @@ const e026Suggestion = "Move the sequence into an application process (a method 
 func NewE026Detector(ctx *analyzer.AnalysisContext) finding.Detector {
 	return finding.NamedDetectorFunc(
 		"E026-process-in-delivery-layer",
-		42,
 		func(_ context.Context) ([]finding.Finding, error) {
 			var findings []finding.Finding
 
