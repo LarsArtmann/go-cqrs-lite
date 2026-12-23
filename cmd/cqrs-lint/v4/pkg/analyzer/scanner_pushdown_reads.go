@@ -67,7 +67,7 @@ func scanAppliedPushdownRead(ctx *AnalysisContext, gf *GoFile, call *ast.CallExp
 // collection the call site does not name (a variable, a call) yields no key.
 func appliedFindRead(gf *GoFile, call *ast.CallExpr) (pushdownKey, bool) {
 	if !isSystemFindCall(gf, call) || len(call.Args) <= findCollectionArgIndex ||
-		!appliesFindPushdown(call.Args[findOptionArgStart:]) {
+		!appliesFindPushdown(gf, call.Args[findOptionArgStart:]) {
 		return pushdownKey{}, false
 	}
 
@@ -94,21 +94,27 @@ func isSystemFindCall(gf *GoFile, call *ast.CallExpr) bool {
 }
 
 // appliesFindPushdown reports whether one of the Find options is a call to
-// OrderBy or Where. Only the system package builds a FindOption, so the
-// option is matched by name; a spread (opts...) names none.
-func appliesFindPushdown(opts []ast.Expr) bool {
+// OrderBy or Where: passed directly, or spread in from a slice the
+// enclosing function builds itself (opts...). Only the system package
+// builds a FindOption, so the option is matched by name; a spread of
+// anything but a plain local slice names none.
+func appliesFindPushdown(gf *GoFile, opts []ast.Expr) bool {
 	for _, opt := range opts {
-		call, ok := opt.(*ast.CallExpr)
-		if !ok {
-			continue
-		}
-
-		if sel, ok := SelectorFromExpr(call.Fun); ok && findPushdownOptionName(sel.Sel.Name) {
+		if optionArgOrSpread(gf, opt, findOptionCall) {
 			return true
 		}
 	}
 
 	return false
+}
+
+// findOptionCall reports whether call builds a Find option that applies a
+// pushdown: an OrderBy or a Where. Only the system package builds a
+// FindOption, so the option is matched by name alone.
+func findOptionCall(_ *GoFile, call *ast.CallExpr) bool {
+	sel, ok := SelectorFromExpr(call.Fun)
+
+	return ok && findPushdownOptionName(sel.Sel.Name)
 }
 
 // findPushdownOptionName reports whether name is a Find option that applies
@@ -193,24 +199,28 @@ func typedReaderReadName(name string) bool {
 }
 
 // appliesReaderPushdown reports whether one of the call's arguments is a
-// call to metaengine.WithSort, WithSortColumns or WithFilter. An option
-// built elsewhere and spread in (opts...) is not an argument and does not
+// call to metaengine.WithSort, WithSortColumns or WithFilter: passed
+// directly, or spread in from a slice the enclosing function builds itself
+// (opts...). A spread of anything else (a parameter, a field, a
+// package-level variable, a call result) is not an argument and does not
 // count.
 func appliesReaderPushdown(gf *GoFile, args []ast.Expr) bool {
 	for _, arg := range args {
-		call, ok := arg.(*ast.CallExpr)
-		if !ok {
-			continue
-		}
-
-		sel, ok := SelectorFromExpr(call.Fun)
-		if ok && readerPushdownOptionName(sel.Sel.Name) &&
-			IsQualifierFor(gf, sel, "go-cqrs-lite/metaengine") {
+		if optionArgOrSpread(gf, arg, readerOptionCall) {
 			return true
 		}
 	}
 
 	return false
+}
+
+// readerOptionCall reports whether call builds a scan option that applies a
+// pushdown: a metaengine WithSort, WithSortColumns or WithFilter.
+func readerOptionCall(gf *GoFile, call *ast.CallExpr) bool {
+	sel, ok := SelectorFromExpr(call.Fun)
+
+	return ok && readerPushdownOptionName(sel.Sel.Name) &&
+		IsQualifierFor(gf, sel, "go-cqrs-lite/metaengine")
 }
 
 // readerPushdownOptionName reports whether name is a scan option that
