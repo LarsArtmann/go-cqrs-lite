@@ -38,7 +38,6 @@ func tasks(ctx context.Context, sys *system.System) ([]TaskView, error) {
 `
 }
 
-
 // typedPushdownContext builds a typed context over the stub packages plus the
 // given app sources.
 func typedPushdownContext(t *testing.T, sources map[string]string) *analyzer.AnalysisContext {
