@@ -230,3 +230,96 @@ func TestAppliedPushdownReads_DetachedWithSortKeysNothing(t *testing.T) {
 	assertSoleQueryApplied(t, ctx, false)
 	assertPushdownCredit(t, ctx, false)
 }
+
+// TestAppliedPushdownReads_SpreadOfLocalSliceKeysTheValueType: a reader read
+// whose options arrive as a spread of a slice the same function builds
+// itself is keyed like a direct option argument.
+func TestAppliedPushdownReads_SpreadOfLocalSliceKeysTheValueType(t *testing.T) {
+	t.Parallel()
+
+	ctx := typedPushdownContext(t, map[string]string{
+		"app/tasks.go": spreadReaderSrc("",
+			`opts := []metaengine.ScanOption{metaengine.WithSort("score", false)}`),
+	})
+
+	assertAppliedKeys(t, ctx, "TaskView")
+	assertSoleQueryApplied(t, ctx, true)
+	assertPushdownCredit(t, ctx, true)
+}
+
+// TestAppliedPushdownReads_SpreadOfVarSliceKeysTheValueType: the same
+// resolution through a var declaration of the option slice.
+func TestAppliedPushdownReads_SpreadOfVarSliceKeysTheValueType(t *testing.T) {
+	t.Parallel()
+
+	ctx := typedPushdownContext(t, map[string]string{
+		"app/tasks.go": spreadReaderSrc("",
+			`var opts = []metaengine.ScanOption{metaengine.WithFilter("room_id", "eq", "x")}`),
+	})
+
+	assertAppliedKeys(t, ctx, "TaskView")
+	assertSoleQueryApplied(t, ctx, true)
+	assertPushdownCredit(t, ctx, true)
+}
+
+// TestAppliedPushdownReads_FindSpreadOfLocalSliceKeysTheCollection: a
+// system.Find whose options arrive as a spread of a locally built slice is
+// keyed by its collection like a direct OrderBy.
+func TestAppliedPushdownReads_FindSpreadOfLocalSliceKeysTheCollection(t *testing.T) {
+	t.Parallel()
+
+	ctx := typedPushdownContext(t, map[string]string{
+		"app/tasks.go": spreadFindSrc,
+	})
+
+	assertAppliedKeys(t, ctx, "items")
+	assertSoleQueryApplied(t, ctx, true)
+	assertPushdownCredit(t, ctx, true)
+}
+
+// TestAppliedPushdownReads_SpreadOfLocalSliceWithoutPushdownKeysNothing: a
+// locally built slice whose options apply no sort or filter keys nothing,
+// resolved or not.
+func TestAppliedPushdownReads_SpreadOfLocalSliceWithoutPushdownKeysNothing(t *testing.T) {
+	t.Parallel()
+
+	ctx := typedPushdownContext(t, map[string]string{
+		"app/tasks.go": spreadReaderSrc("",
+			`opts := []metaengine.ScanOption{metaengine.WithLimit(10)}`),
+	})
+
+	assertAppliedKeys(t, ctx)
+	assertSoleQueryApplied(t, ctx, false)
+	assertPushdownCredit(t, ctx, false)
+}
+
+// TestAppliedPushdownReads_SpreadOfParameterKeysNothing: a spread of the
+// enclosing function's parameter stays unknown; only the body's own slice
+// resolves.
+func TestAppliedPushdownReads_SpreadOfParameterKeysNothing(t *testing.T) {
+	t.Parallel()
+
+	ctx := typedPushdownContext(t, map[string]string{
+		"app/tasks.go": spreadReaderSrc(", opts ...metaengine.ScanOption", ""),
+	})
+
+	assertAppliedKeys(t, ctx)
+	assertSoleQueryApplied(t, ctx, false)
+	assertPushdownCredit(t, ctx, false)
+}
+
+// TestAppliedPushdownReads_AppendChainKeysTheValueType: an append on the
+// spread slice counts like the literal's own elements.
+func TestAppliedPushdownReads_AppendChainKeysTheValueType(t *testing.T) {
+	t.Parallel()
+
+	ctx := typedPushdownContext(t, map[string]string{
+		"app/tasks.go": spreadReaderSrc("",
+			`opts := []metaengine.ScanOption{metaengine.WithLimit(10)}
+	opts = append(opts, metaengine.WithSort("score", false))`),
+	})
+
+	assertAppliedKeys(t, ctx, "TaskView")
+	assertSoleQueryApplied(t, ctx, true)
+	assertPushdownCredit(t, ctx, true)
+}
