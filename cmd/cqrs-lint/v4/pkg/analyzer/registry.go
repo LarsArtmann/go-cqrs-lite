@@ -207,12 +207,18 @@ type QueryDeclInfo struct {
 	// metaengine.On / OnTyped / OnRecord / OnRecordTyped).
 	FoldArms int
 	// EventTypes lists the event type each fold arm handles, in source
-	// order. Only the arms that resolve are listed: a string literal, a
-	// constant reference, or a struct sample (recorded as its type name).
-	// Filled by ResolveMetaengineFoldArms once every constant declaration is
-	// scanned.
+	// order. Only the arms that resolve are listed: a string literal or a
+	// constant reference; a struct sample is not an event-type string and
+	// goes to SampleTypes. Filled by ResolveMetaengineFoldArms once every
+	// constant declaration is scanned.
 	EventTypes []string
-	File       string
+	// SampleTypes lists the Go type names of the struct-sample arms, not
+	// event-type strings: metaengine.OnRecord(TaskDone{}, ...) records
+	// "TaskDone", in source order. The mapping from that type to the
+	// event-type string is not visible to the scanner, so a sample says
+	// nothing about which event type the arm handles.
+	SampleTypes []string
+	File        string
 	Line       int
 
 	// foldArms carries each arm's classified event-type argument for
