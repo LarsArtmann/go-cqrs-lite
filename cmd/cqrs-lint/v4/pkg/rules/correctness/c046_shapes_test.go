@@ -174,6 +174,7 @@ var handler = func(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	seen[r.Header.Get("Idempotency-Key")] = true
 	w.WriteHeader(http.StatusAccepted)
 }
 `,
