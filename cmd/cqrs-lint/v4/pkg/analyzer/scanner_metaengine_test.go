@@ -277,8 +277,8 @@ func TestMetaengineFoldArms_VariableEventTypeIsCountedButNotResolved(t *testing.
 
 	ctx, cleanup := analyzer.BuildContextWithTypes(t, "1.26", map[string]string{
 		"go-cqrs-lite/metaengine/fold.go": metaengineStubSrc,
-		"go-cqrs-lite/event/event.go":    eventStubSrc,
-		"app/projections.go":            variableEventTypeSrc,
+		"go-cqrs-lite/event/event.go":     eventStubSrc,
+		"app/projections.go":              variableEventTypeSrc,
 	})
 	defer cleanup()
 
