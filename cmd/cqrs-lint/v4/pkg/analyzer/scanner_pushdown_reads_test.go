@@ -282,7 +282,8 @@ func assertAppliedKeys(t *testing.T, ctx *analyzer.AnalysisContext, want ...stri
 	t.Helper()
 
 	got := slices.Sorted(maps.Keys(ctx.Registry.AppliedPushdownKeys))
-	if !slices.Equal(got, slices.Sorted(slices.Clone(want))) {
+	slices.Sort(want)
+	if !slices.Equal(got, want) {
 		t.Errorf("AppliedPushdownKeys = %v, want exactly %v", got, want)
 	}
 }
