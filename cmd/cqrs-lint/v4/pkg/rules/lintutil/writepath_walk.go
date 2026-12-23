@@ -163,10 +163,12 @@ func (w *bodyWalk) bindRead(call *ast.CallExpr) (*readBinding, bool) {
 }
 
 // readsThroughAccessor reports whether call invokes a read accessor of the
-// module. A dispatch method never does, whatever a same-named function
-// does elsewhere: Dispatch hands a command over.
+// module. A call named after a dispatch method never does, whatever a
+// same-named function does elsewhere and whichever dispatcher takes it: a
+// command Dispatch hands a command over, and a query Dispatch is a read,
+// but not a projection read (see isQueryDispatchCall).
 func (w *bodyWalk) readsThroughAccessor(call *ast.CallExpr) bool {
-	if isDispatchMethodCall(call) {
+	if isQueryDispatchCall(w.gf, call) || isDispatchMethodCall(w.gf, call) {
 		return false
 	}
 

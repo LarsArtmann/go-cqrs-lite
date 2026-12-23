@@ -70,7 +70,9 @@ type WritePath struct {
 // its callee through the type checker; a function that merely shares the
 // name elsewhere is never mistaken for it. Without type information the
 // bare name is the last resort, never for a dispatch surface or a
-// constructor. Dispatch wrappers are resolved per package and read
+// constructor. A Dispatch, DispatchTyped or ExecuteCommand on a query
+// dispatcher runs a query: it is neither a dispatch site nor a wrapper, nor
+// a projection read. Dispatch wrappers are resolved per package and read
 // accessors per module; both sets are computed once per AnalysisContext and
 // shared between calls, so detectors that ask for the same file pay for
 // them once. The function is safe for concurrent detectors.
