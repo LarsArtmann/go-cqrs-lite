@@ -209,3 +209,126 @@ func c046NameLooksLikeSeenSet(name string) bool {
 	return strings.Contains(lower, "seen") || strings.Contains(lower, "dedup") ||
 		strings.Contains(lower, "idempot")
 }
+
+// c046WrittenSets indexes every set the module's non-test code writes: an
+// index assignment, a delete call, or a mutating map helper (maps.Copy,
+// maps.Insert) with the set as its first argument. A seen-keys guard is
+// always written, because the handler records the key it admits; a set the
+// module only reads is a lookup table, not a guard. The index is a
+// module-level fact: build it once per AnalysisContext, not once per file.
+func c046WrittenSets(ctx *analyzer.AnalysisContext) map[c046WrittenSet]struct{} {
+	written := make(map[c046WrittenSet]struct{})
+
+	for _, gf := range ctx.GoFiles {
+		if gf.IsTest || gf.AST == nil {
+			continue
+		}
+
+		c046IndexWrittenFile(written, gf)
+	}
+
+	return written
+}
+
+// c046IndexWrittenFile adds one file's written sets to the index, keyed by
+// the writing file's package path.
+func c046IndexWrittenFile(written map[c046WrittenSet]struct{}, gf *analyzer.GoFile) {
+	pkg := c046FilePkgPath(gf)
+
+	ast.Inspect(gf.AST, func(n ast.Node) bool {
+		switch t := n.(type) {
+		case *ast.AssignStmt:
+			for _, lhs := range t.Lhs {
+				c046MarkWritten(written, pkg, c046WrittenMapExpr(lhs))
+			}
+		case *ast.IncDecStmt:
+			c046MarkWritten(written, pkg, c046WrittenMapExpr(t.X))
+		case *ast.CallExpr:
+			c046MarkWritten(written, pkg, c046HelperWrittenExpr(t))
+		}
+
+		return true
+	})
+}
+
+// c046WrittenMapExpr returns the map an assignment or increment target
+// writes: the base of m[k], when the base names a map object directly.
+func c046WrittenMapExpr(target ast.Expr) ast.Expr {
+	idx, ok := ast.Unparen(target).(*ast.IndexExpr)
+	if !ok {
+		return nil
+	}
+
+	base := ast.Unparen(idx.X)
+
+	switch base.(type) {
+	case *ast.Ident, *ast.SelectorExpr:
+		return base
+	}
+
+	return nil
+}
+
+// c046HelperWrittenExpr returns the map a call writes: the first argument of
+// the delete builtin, or of a mutating map helper (maps.Copy, maps.Insert).
+func c046HelperWrittenExpr(call *ast.CallExpr) ast.Expr {
+	if ident, ok := call.Fun.(*ast.Ident); ok && ident.Name == "delete" && len(call.Args) > 0 {
+		return ast.Unparen(call.Args[0])
+	}
+
+	sel, ok := call.Fun.(*ast.SelectorExpr)
+	if !ok || len(call.Args) == 0 || (sel.Sel.Name != "Copy" && sel.Sel.Name != "Insert") {
+		return nil
+	}
+
+	qual, ok := sel.X.(*ast.Ident)
+	if !ok || qual.Name != "maps" {
+		return nil
+	}
+
+	return ast.Unparen(call.Args[0])
+}
+
+// c046MarkWritten records expr's map object in the index, when expr names
+// one by field or variable name.
+func c046MarkWritten(written map[c046WrittenSet]struct{}, pkg string, expr ast.Expr) {
+	if expr == nil {
+		return
+	}
+
+	var name string
+
+	switch e := expr.(type) {
+	case *ast.Ident:
+		name = e.Name
+	case *ast.SelectorExpr:
+		name = e.Sel.Name
+	default:
+		return
+	}
+
+	written[c046WrittenSet{pkg: pkg, name: name}] = struct{}{}
+}
+
+// c046IsWritten reports whether the module writes the set a lookup consults.
+func c046IsWritten(written map[c046WrittenSet]struct{}, set c046WrittenSet) bool {
+	_, ok := written[set]
+
+	return ok
+}
+
+// c046FilePkgPath returns the package path a file's objects live in, empty
+// when the loader did not place the file in a package.
+func c046FilePkgPath(gf *analyzer.GoFile) string {
+	if gf.Pkg == nil {
+		return ""
+	}
+
+	return gf.Pkg.PkgPath
+}
+
+// c046SetKey returns the identity a set is indexed under at its lookup site:
+// the name it is read by, in the reading file's package.
+func c046SetKey(gf *analyzer.GoFile, name string) c046WrittenSet {
+	return c046WrittenSet{pkg: c046FilePkgPath(gf), name: name}
+}
