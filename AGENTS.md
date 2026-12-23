@@ -284,19 +284,42 @@ marker edit alone fails CI; the ritual is ONE edit window covering all of:
 Learned 2026-10-24 shipping E023 — three test failures before the full pin
 set was known. One edit window covering ALL of:
 
-1. Detector: `cmd/cqrs-lint/pkg/rules/architecture/eNNN.go` (+ tests:
+1. Detector: `cmd/cqrs-lint/v4/pkg/rules/<category>/eNNN.go` (+ tests:
    `eNNN_test.go` behavior fixtures, `eNNN_internal_test.go` for exemption
    tables). Test-infra trap: `analyzer.BuildContextFromSource` fabricates a
    UNIQUE `PkgPath` PER FILE (`test.example/<filename>`) — package-level
-   signals must pin `gf.Pkg.PkgPath` to one value manually.
-2. `pkg/rules/register.go` — register after the previous rule.
-3. `pkg/rules/catalog_architecture.go` (or sibling catalog) — ID, name,
-   severity, confidence, short+long description.
-4. Regen docs: `cd cmd/cqrs-lint && GOWORK=off go run . rules --markdown > RULES.md`.
-5. Count pins: `cmd/cqrs-lint/README.md` rule counts AND
-   `pkg/rules/meta_test.go` detector-count (both drift-gated).
-6. `cd cmd/api-stability && GOWORK=off go run . --update` (new exports).
-7. Full suite: `cd cmd/cqrs-lint && GOWORK=off go test ./... -count=1`.
+   signals must pin `gf.Pkg.PkgPath` to one value manually. For rules that
+   need a typed view (a rule keyed on a package qualifier, a receiver type
+   or a declared map type) use `analyzer.BuildContextWithTypes(t, "1.26",
+   map[string]string{...})` with stub packages whose import path contains
+   `go-cqrs-lite/<pkg>` (the pattern of `c043_test.go`): no PkgPath pin is
+   needed there.
+2. `pkg/rules/register.go` — register after the previous rule (the file is
+   at the 350-line cap, filters live in `register_filters.go`).
+3. The category's catalog file (`pkg/rules/catalog_architecture.go`,
+   `catalog_correctness_part2.go`, `catalog_performance.go`,
+   `catalog_adoption.go`, ...) — ID, name, severity, confidence,
+   short+long description. RULES.md is generated from it, so a rule whose
+   scope changes needs its Description edited too.
+4. Regen docs: `cd cmd/cqrs-lint/v4 && GOWORK=off go run . rules --markdown > RULES.md`.
+5. Count pins, SIX locations (learned 2026-12-22): `cmd/cqrs-lint/v4/README.md`
+   rule counts (line ~447 headline AND "all NNN rules" near line 1030), the
+   ROOT `README.md` (`**NNN rules**`; `TestReadmeRuleCountMatchesCatalog`
+   reads it), `FEATURES.md` ("NNN-rule domain-aware linter"),
+   `docs/DOMAIN_LANGUAGE.md` ("NNN rules across 10 categories"), and
+   `pkg/rules/meta_test.go` detector-count.
+6. Two goldens, both exercised only by a wider test run (learned 2026-12-23):
+   `cmd/cqrs-lint/v4/testdata/taskmanager_golden.txt`
+   (`cd cmd/cqrs-lint/v4 && GOWORK=off CQRS_LINT_UPDATE_GOLDEN=1 go test . -run TestLintExampleTaskmanager`)
+   and the inline `taskmanagerGoldenProfile` map in
+   `pkg/rules/integration_test.go` (the env var only PRINTS the new profile;
+   paste it in by hand, zero-fire rules cannot be rows).
+7. `cd cmd/api-stability/v4 && GOWORK=off go run . --update` (new exports).
+8. Full suite: `cd cmd/cqrs-lint/v4 && GOWORK=off go test ./... -count=1`.
+9. Measure before shipping: build the linter and run it on a real consumer
+   (`cqrs-lint . --only <rule> --min-confidence low`); triage every finding
+   of the new rule as real or false positive. The 2026-12 wave cut E024 from
+   67 to 20 and E025 from 108 to 0 findings on crm only through such reads.
 
 ### Close a Wave / Feature Session
 
