@@ -494,6 +494,8 @@ are not detectors; listing one in `rules.disable` is a silent no-op.
 | C041 | save-ignores-expectedversion              | Warning  | Store.Save called without checking expected version — optimistic concurrency violation                 |
 | C042 | save-with-literal-zero-version            | Warning  | Store.Save with literal 0 as expected version — bypasses concurrency check                             |
 | C043 | named-byte-slice-payload                  | Warning  | Named []byte passed as event.New payload — codec-encoded instead of used directly                      |
+| C045 | non-idempotent-fold                       | Warning  | metaengine.Query fold returns the RELATIVE types Delta/Append or increments non-local state; replay/catch-up re-applies every event, so counters double-count and logs duplicate; return absolute state keyed by entity ID (read it back with GroupedCount) or key log entries by event ID |
+| C046 | memory-only-replay-guard                  | Warning  | Request path guards a write with an in-memory seen-keys set (map[string]struct{} or map[string]bool): the set is lost on restart and not shared between replicas, so a replayed request is applied again; claim the key durably first (metaengine.DedupCheckAndRecord or idempotency.CheckAndRecord) and keep the map only as a cache in front of it |
 
 ## API Misuse Rules
 
@@ -577,13 +579,16 @@ are not detectors; listing one in `rules.disable` is a silent no-op.
 | E003 | missing-module-boundary            | Warning  | All CQRS code in one package                                                             |
 | E004 | event-not-in-catalog               | Info     | Event type emitted but not in catalog                                                    |
 | E005 | command-without-handler            | Warning  | Command type defined but never registered                                                |
-| E006 | event-without-projection           | Info     | Event emitted but no projection handles it                                               |
+| E006 | event-without-projection           | Info     | Event type emitted but no projection handles it; also reads metaengine fold arms       |
 | E007 | query-without-handler              | Info     | Query type defined but never registered                                                  |
-| E018 | projection-without-emitter         | Warning  | Projection handles an event nothing emits or catalogs — typo class                       |
+| E018 | projection-without-emitter         | Warning  | Projection handles an event type nothing emits or catalogs: typo class, mirror of E006; fold-side twin: C040; also reads metaengine fold arms |
 | E019 | data-product-without-contract      | Info     | Declared data product serves outputs without a data contract                             |
 | E020 | handrolled-system-boot-in-test     | Info     | Test file boots `system.New` without adopting the systemscenario harness                 |
 | E021 | emitted-without-schema-declaration | Warning  | Emitted event type carries no schema declaration — upcasting and typed decoding skip it  |
 | E022 | schema-ladder-gap                  | Warning  | Declared event version ladder misses a rung — stored events at that version never upcast |
+| E024 | write-guard-reads-projection       | Warning  | A write path decides from a projection before it dispatches: a read whose result selects between refusing and continuing, or a uniqueness scan over its rows, guards a dispatch that follows it; projections are eventually consistent, so decide from the journal instead by folding the invariant in the decider (StateFromJournal), claiming the unique key through the engine (DedupCheckAndRecord or a unique-key insert), letting the domain decide in the command handler, or accepting the race as a documented convergence check |
+| E025 | whole-state-command-from-read      | Warning  | A write path builds a command from a projection read: fields of a read's result are copied into a command literal (a type named ...Cmd or ...Input) before a dispatch, so the command carries a projection snapshot and a concurrent write that landed between the read and the dispatch is silently overwritten; send the intent instead (a narrow command with only the fields the caller changes, which the decider applies to journal truth) or fold the current state in the decider (a StateFromJournal load, which is exempt). Three or more copied fields report with high confidence and two with medium, while a single copied field is reference resolution (an ID the command needs) and is not reported. A read that is also a guard (its result selects between refusing and continuing) stays silent: rule E024 owns that read, and the two rules report one finding per read site. |
+| E026 | process-in-delivery-layer          | Warning  | A multi-command process lives in the delivery layer: an HTTP handler (a function with a *http.Request or http.ResponseWriter parameter) has two or more dispatch sites on one execution path, direct or through a same-package dispatch wrapper, so the sequence exists once per delivery channel (a CLI, a job or an import cannot reuse it) and every step is dispatched on its own; the count follows one path, so sibling branches (a switch that picks one helper per request) do not add up and a loop counts one iteration, which makes a loop of independent single commands a batch, not a process; move the sequence into an application process that the handler only parses and calls, and prefer a saga (deriver) for multi-step rules |
 
 ## Security Rules
 
@@ -607,6 +612,7 @@ are not detectors; listing one in `rules.disable` is a silent no-op.
 | P009 | json-codec-large-payloads        | Info     | Large event payload using JSON codec — CBOR is ~35% smaller                                                          |
 | P010 | no-snapshot-large-aggregate      | Warning  | Collection-type state without snapshot strategy or cache — expensive reloads                                         |
 | P015 | journal-readall-in-query-handler | Warning  | journal.ReadAll reachable from a query handler — folds the entire journal per query (O(journal) on the request path) |
+| P016 | limit-without-order              | Warning  | system.Limit without system.OrderBy: the engine returns an arbitrary subset, so the page content is not stable across runs or engines |
 | P006 | polling-loop-short-interval      | Info     | time.Sleep <100ms inside a for-loop — busy-poll pattern                                                              |
 
 ## Version Rules
@@ -673,9 +679,10 @@ The scorecard that grades these uses the same rule: importing IS adoption — in
 | F028 | missing-slog-setdefault               | Info     | Server-mode project using slog without slog.SetDefault — default logger has no structured output                                            |
 | F029 | missing-span-creation                 | Info     | OTel import but no span creation in handlers — distributed traces are empty                                                                 |
 | F030 | deleted-module-import                 | Warning  | Import of a deleted module whose tags still resolve — transport/* (ADR-0127), idempotency/* (ADR-0128/0152/0167)                            |
-| F031 | scan-without-limit                    | Warning  | Reader Scan without WithLimit silently truncates at 100 rows — pass WithLimit or set WithDefaultLimit (G-T14)                               |
+| F031 | scan-without-limit                    | Warning  | Reader Scan without WithLimit, or system.Find without Limit/Unlimited/Exact, silently truncates at 100 rows; pass WithLimit(n)/WithLimit(0) or system.Limit(n)/Unlimited/Exact, or set the WithDefaultLimit operator ceiling (G-T14) |
 | F032 | no-catalog-import                     | Error    | Project uses go-cqrs-lite but never imports go-cqrs-lite/catalog — catalog documentation not wired (systemcatalog satisfies)                |
 | F033 | hand-registered-catalog-beside-system | Warning  | Hand catalog/simple import or catalog.NewBuilder call beside a system import with no systemcatalog — derive it via systemcatalog.DeriveInto |
+| F034 | declared-sort-never-applied           | Info     | metaengine.Query declares SortOnField/FilterOnField but no read applies it (no system.OrderBy/Where on the system.Find of the collection, no WithSort/WithFilter on the typed reader): the planned index or ordering is unused; pass the option at the read or drop the declaration (spread options opts... are invisible: //cqrs-lint:ignore(F034) with a reason) |
 
 ## CLI
 
