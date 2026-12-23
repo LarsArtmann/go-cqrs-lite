@@ -153,10 +153,10 @@ func NewE002Detector(ctx *analyzer.AnalysisContext) finding.Detector {
 // OnRecord, OnRecordTyped; Registry.MetaengineProjections) are handlers too:
 // every event type an arm names marks that type as handled, like a classic
 // projection's subscription. An arm written as a struct sample
-// (metaengine.OnRecord(TaskDone{}, ...)) is recorded under its Go type name
-// ("TaskDone"), which cannot be matched against the event-type strings the
-// emission scanner registers ("task.done"): such an arm neither silences this
-// rule nor triggers anything, and no behavior is possible there.
+// (metaengine.OnRecord(TaskDone{}, ...)) names a Go type, not an event-type
+// string; the scanner lists it in QueryDeclInfo.SampleTypes, so this rule
+// never sees it: such an arm neither silences this rule nor triggers
+// anything, and no behavior is possible there.
 //
 //nolint:ireturn // factory returns public interface
 func NewE006Detector(ctx *analyzer.AnalysisContext) finding.Detector {
