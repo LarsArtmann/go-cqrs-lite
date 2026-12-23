@@ -170,6 +170,24 @@ type CQRSRegistry struct {
 	// by ResolveMetaengineFoldArms after the scan.
 	MetaengineProjections []ProjectionInfo
 
+	// AppliedPushdownKeys records the keys that have at least one APPLIED
+	// pushdown read: a collection read through system.Find with
+	// system.OrderBy/system.Where (keyed by the resolved collection), or a
+	// metaengine.TypedReader[V] method call with metaengine.WithSort /
+	// WithSortColumns / WithFilter (keyed by the type name of V). A Query
+	// declaration's SortOnField/FilterOnField only pays off when a read
+	// applies the sort or filter, so the pushdown credit
+	// (FeatureProfile.MetaenginePushdown) requires a key that belongs to a
+	// declared query: ask HasAppliedPushdownRead, never the map alone. Filled
+	// by ResolveAppliedPushdownReads after the scan.
+	AppliedPushdownKeys map[string]bool
+
+	// pendingAppliedPushdownReads records the applied pushdown read sites
+	// whose collection is a constant reference; drained by
+	// ResolveAppliedPushdownReads once every constant declaration is scanned
+	// (the constant may live in another file or package).
+	pendingAppliedPushdownReads []pushdownKey
+
 	// DataProducts records every catalog.AddDataProduct declaration site
 	// with its contract completeness, for the E019 advisory.
 	DataProducts []DataProductInfo
