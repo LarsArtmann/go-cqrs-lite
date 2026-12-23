@@ -53,6 +53,7 @@ func RunCounterKeyCompositeTest(t *testing.T, eng metaengine.Engine) {
 
 	countsName := ScopedCollection("counterkey-counts-" + engineName(eng))
 
+	//cqrs-lint:ignore(E018) engine contract probe: the arm's event type is a fixture string that no emission produces
 	tasksQuery := metaengine.Query[counterKeyListIn, counterKeyRow](
 		ScopedCollection("counterkey-tasks-"+engineName(eng)),
 		metaengine.OnRecordTyped(
