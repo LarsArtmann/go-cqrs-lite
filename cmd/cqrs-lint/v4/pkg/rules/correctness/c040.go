@@ -46,9 +46,9 @@ func NewC040Detector(ctx *analyzer.AnalysisContext) finding.Detector {
 				return nil, nil
 			}
 
-				return c040SwitchFoldFindings(ctx, emitted), nil
-			},
-		)
+			return c040SwitchFoldFindings(ctx, emitted), nil
+		},
+	)
 	}
 
 	// c040SwitchFoldFindings reports the dead cases among the switch-statement
