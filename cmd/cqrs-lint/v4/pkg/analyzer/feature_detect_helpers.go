@@ -147,8 +147,9 @@ type astCallSignals struct {
 }
 
 // scanASTCalls inspects AST call expressions for server detection, command-flow
-// signals, snapshot usage, tracing wiring, store-backend refinement, and
-// ServerLocal signals. Also scans for health endpoint string literals.
+// signals, snapshot usage, tracing wiring, store-backend refinement,
+// declarative pushdown options, and ServerLocal signals. Also scans for health
+// endpoint string literals.
 func scanASTCalls(
 	gofiles []*GoFile,
 	fp *FeatureProfile,
