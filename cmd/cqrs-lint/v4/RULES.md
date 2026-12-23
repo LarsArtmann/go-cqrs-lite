@@ -338,7 +338,7 @@ Unmanaged goroutine inside event/command handler — resource leak and ordering 
 
 Severity: `warning` · Confidence: `medium` · Auto-fix: no · Category: `correctness`
 
-Fold switch case handles an event type never emitted and not in the catalog — dead code or a typo; provider parity with E018, fires beside a handled near-miss twin
+Fold switch case handles an event type never emitted and not in the catalog — dead code or a typo; provider parity with E018, fires beside a handled near-miss twin; also reads metaengine fold arms
 
 <a id="c041"></a>
 
@@ -1209,7 +1209,7 @@ Command type defined but never registered
 
 Severity: `info` · Confidence: `low` · Auto-fix: no · Category: `architecture`
 
-Event type emitted but no projection handles it
+Event type emitted but no projection handles it; also reads metaengine fold arms
 
 <a id="e007"></a>
 
@@ -1305,7 +1305,7 @@ signal.Notify without GracefulClose/Stop — in-flight events lost on SIGTERM
 
 Severity: `warning` · Confidence: `medium` · Auto-fix: no · Category: `architecture`
 
-Projection handles an event type nothing emits or catalogs — typo class, mirror of E006; fold-side twin: C040
+Projection handles an event type nothing emits or catalogs — typo class, mirror of E006; fold-side twin: C040; also reads metaengine fold arms
 
 <a id="e019"></a>
 

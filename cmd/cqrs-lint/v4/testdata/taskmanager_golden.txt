@@ -1,176 +1,43 @@
-cqrs-lint: warning: config was bound from the process cwd (/home/lars/projects/go-cqrs-lite/cmd/cqrs-lint/v4), not from --path (/home/lars/projects/go-cqrs-lite/example/taskmanager).
-The cwd's project keys (preset "local-cli", features, rules, health, scorecard) would have silently
-applied to a directory outside it. Re-bound to the target's own .cqrs-lint.json instead. Re-run from /home/lars/projects/go-cqrs-lite/example/taskmanager
-(or pass --config /home/lars/projects/go-cqrs-lite/example/taskmanager/.cqrs-lint.json) for fully native behavior.
-Analyzed 15 files in 983ms
-11 finding(s) suppressed by inline comments
-
-warning: stale suppression at deriver.go:29 — rule C004 does not fire here; safe to remove
-warning: stale suppression at handlers.go:86 — rule E007 does not fire here; safe to remove
-warning: stale suppression at handlers.go:97 — rule E007 does not fire here; safe to remove
-warning: stale suppression at workqueue.go:105 — rule C023 does not fire here (fires at setup.go:117); safe to remove or move
-WARNING /home/lars/projects/go-cqrs-lite/example/taskmanager/must.go:23:3 panic() in production code — use error returns instead
-  [C009]
-  Suggestion: Return an error instead of panicking. Panics crash the process and bypass error handling middleware.
-  |> panic(err)
-
-WARNING /home/lars/projects/go-cqrs-lite/example/taskmanager/setup.go:344:7 unchecked Close() at setup.go:344:7 — error is discarded, resource leak risk
-  [C015]
-  Suggestion: Handle the error: if err := x.Close(); err != nil { return ... }, or defer func() { _ = x.Close() }() if truly ignorable with a comment explaining why.
-  |> _ = s.dlqDB.Close()
-
-INFO /home/lars/projects/go-cqrs-lite/example/taskmanager/decider.go:151:1 Project creates 11 events without explicit event.WithSchemaVersion — constructors default schemaVersion to 1, so stamp a version BEFORE the first schema change (upcasting cannot be added retroactively once v2 events exist)
-  [D013]
-  Suggestion: Add event.WithSchemaVersion(1) to new event constructors now (the implicit default) so the first real schema change can bump it and register an upcaster without breaking stored events
-  |> evt, err := event.New(evtTaskCreated, cmd.ID, streamType, v.Increment(),
-
-WARNING /home/lars/projects/go-cqrs-lite/example/taskmanager/setup.go:117:3 Close() error ignored — pending events or resources may be lost
-  [C023]
-  Suggestion: Check the error from Close() and log/handle failures during shutdown
-  |> _ = dlqDB.Close()
-
-WARNING /home/lars/projects/go-cqrs-lite/example/taskmanager/setup.go:128:3 Idempotency TTL mismatch — literal TTL passed but a TTL constant (projectionSettleMs) is defined and not used here
-  [C026]
-  Suggestion: Use the defined TTL constant instead of a bare literal, or remove the dead constant if the literal is intentional
-  |> middleware.CommandIdempotency(idempotency.NewMemoryStore(0), idempotencyTTL, nil),
-
-WARNING /home/lars/projects/go-cqrs-lite/example/taskmanager/setup.go:128:33 Idempotency TTL mismatch — literal TTL passed but a TTL constant (projectionSettleMs) is defined and not used here
-  [C026]
-  Suggestion: Use the defined TTL constant instead of a bare literal, or remove the dead constant if the literal is intentional
-  |> middleware.CommandIdempotency(idempotency.NewMemoryStore(0), idempotencyTTL, nil),
-
-WARNING /home/lars/projects/go-cqrs-lite/example/taskmanager/http.go:128:22 command built without tracing metadata — audit panels render zero Correlation/Causation/Request IDs (&{command New})
-  [B032]
-  Suggestion: pass command.WithCorrelationID (and WithRequestID), or WithCommandMetadata carrying them
-  |> BasicCommand: Must(command.New(cmdCreateTask, taskID)),
-
-WARNING /home/lars/projects/go-cqrs-lite/example/taskmanager/http.go:194:38 command built without tracing metadata — audit panels render zero Correlation/Causation/Request IDs (&{command New})
-  [B032]
-  Suggestion: pass command.WithCorrelationID (and WithRequestID), or WithCommandMetadata carrying them
-  |> DeleteTaskCmd{BasicCommand: Must(command.New(cmdDeleteTask, taskID))},
-
-WARNING /home/lars/projects/go-cqrs-lite/example/taskmanager/http.go:222:5 command built without tracing metadata — audit panels render zero Correlation/Causation/Request IDs (&{command New})
-  [B032]
-  Suggestion: pass command.WithCorrelationID (and WithRequestID), or WithCommandMetadata carrying them
-  |> command.New(cmdAssignTask, taskID),
-
-WARNING /home/lars/projects/go-cqrs-lite/example/taskmanager/http.go:232:36 command built without tracing metadata — audit panels render zero Correlation/Causation/Request IDs (&{command New})
-  [B032]
-  Suggestion: pass command.WithCorrelationID (and WithRequestID), or WithCommandMetadata carrying them
-  |> StartTaskCmd{BasicCommand: Must(command.New(cmdStartTask, taskID))},
-
-WARNING /home/lars/projects/go-cqrs-lite/example/taskmanager/http.go:240:39 command built without tracing metadata — audit panels render zero Correlation/Causation/Request IDs (&{command New})
-  [B032]
-  Suggestion: pass command.WithCorrelationID (and WithRequestID), or WithCommandMetadata carrying them
-  |> CompleteTaskCmd{BasicCommand: Must(command.New(cmdCompleteTask, taskID))},
-
-WARNING /home/lars/projects/go-cqrs-lite/example/taskmanager/http.go:248:38 command built without tracing metadata — audit panels render zero Correlation/Causation/Request IDs (&{command New})
-  [B032]
-  Suggestion: pass command.WithCorrelationID (and WithRequestID), or WithCommandMetadata carrying them
-  |> ArchiveTaskCmd{BasicCommand: Must(command.New(cmdArchiveTask, taskID))},
-
-WARNING /home/lars/projects/go-cqrs-lite/example/taskmanager/http.go:270:24 command built without tracing metadata — audit panels render zero Correlation/Causation/Request IDs (&{command New})
-  [B032]
-  Suggestion: pass command.WithCorrelationID (and WithRequestID), or WithCommandMetadata carrying them
-  |> BasicCommand: Must(command.New(cmdAddBlocker, taskID)), DependencyID: depID,
-
-WARNING /home/lars/projects/go-cqrs-lite/example/taskmanager/http.go:311:23 command built without tracing metadata — audit panels render zero Correlation/Causation/Request IDs (&{command New})
-  [B032]
-  Suggestion: pass command.WithCorrelationID (and WithRequestID), or WithCommandMetadata carrying them
-  |> BasicCommand: Must(command.New(cmdUpdateTitle, taskID)), Title: body.Title,
-
-WARNING /home/lars/projects/go-cqrs-lite/example/taskmanager/http.go:321:23 command built without tracing metadata — audit panels render zero Correlation/Causation/Request IDs (&{command New})
-  [B032]
-  Suggestion: pass command.WithCorrelationID (and WithRequestID), or WithCommandMetadata carrying them
-  |> BasicCommand: Must(command.New(cmdChangePrio, taskID)), Priority: body.Priority,
-
-WARNING /home/lars/projects/go-cqrs-lite/example/taskmanager/http.go:338:23 command built without tracing metadata — audit panels render zero Correlation/Causation/Request IDs (&{command New})
-  [B032]
-  Suggestion: pass command.WithCorrelationID (and WithRequestID), or WithCommandMetadata carrying them
-  |> BasicCommand: Must(command.New(cmdSetDueDate, taskID)), DueDate: &dueDate,
-
-WARNING /home/lars/projects/go-cqrs-lite/example/taskmanager/setup.go:355:22 command built without tracing metadata — audit panels render zero Correlation/Causation/Request IDs (&{command New})
-  [B032]
-  Suggestion: pass command.WithCorrelationID (and WithRequestID), or WithCommandMetadata carrying them
-  |> BasicCommand: Must(command.New(cmdCreateTask, taskID)),
-
-WARNING /home/lars/projects/go-cqrs-lite/example/taskmanager/workqueue.go:154:15 command built without tracing metadata — audit panels render zero Correlation/Causation/Request IDs (&{command New})
-  [B032]
-  Suggestion: pass command.WithCorrelationID (and WithRequestID), or WithCommandMetadata carrying them
-  |> base, err := command.New(cmdAssignTask, streamID)
-
-INFO /home/lars/projects/go-cqrs-lite/example/taskmanager/codec_init.go:1:1 Project uses projectionhost or system but never checks projection staleness nor waits for projections to settle: projections catch up asynchronously, so the read model may be stale when the command handler returns
-  [E014]
-  Suggestion: Make read-after-write explicit: guard read-model reads with host.CheckStaleness(maxStaleness) (or host.CheckProjectionStaleness) and answer 503 or stale data on ErrProjectionStale, poll system.WorkerStatus() until every worker is idle before the first read, or respond from the command's own state instead of the read model
-  |> package main
-
-INFO /home/lars/projects/go-cqrs-lite/example/taskmanager/codec_init.go:1:1 Server-mode project has no Prometheus metrics — runtime observability is unavailable
-  [F004]
-  Suggestion: Import the prometheus module and call cqrsprometheus.Setup() to expose a /metrics endpoint with CQRS-specific histograms and counters.
-  |> package main
-
-WARNING /home/lars/projects/go-cqrs-lite/example/taskmanager/workqueue.go:41:2 Field AssignmentJob.TaskID is string/int — use id.Of[T] branded ID for type safety
-  [A032]
-  Suggestion: Use `type UserID = id.Of[id.UserMarker]` and type the field as UserID
-  |> TaskID     string `json:"task_id"`
-
-WARNING /home/lars/projects/go-cqrs-lite/example/taskmanager/workqueue.go:42:2 Field AssignmentJob.AssigneeID is string/int — use id.Of[T] branded ID for type safety
-  [A032]
-  Suggestion: Use `type UserID = id.Of[id.UserMarker]` and type the field as UserID
-  |> AssigneeID string `json:"assignee_id"`
-
-INFO /home/lars/projects/go-cqrs-lite/example/taskmanager/workqueue.go:187:11 Time-based patterns detected (timers, deadlines, expirations) but scheduling module is not used — hand-rolled timers are fragile and not crash-safe
-  [F009]
-  Suggestion: Import the scheduling module and use scheduling.Scheduler with a TimerStore for durable, idempotent deadline management. Example: scheduling.New(store, dispatchFn) for 'cancel order after 30 min' patterns.
-  |> timer := time.NewTimer(d)
-
-INFO /home/lars/projects/go-cqrs-lite/example/taskmanager/http.go:42:2 Manual HTTP handlers for dispatch but no delivery module is used — hand-rolled HTTP lacks broker fanout, SSE delivery, and trace-context propagation
-  [F013]
-  Suggestion: Use the watermill/ bridge (NewEventPublisher/WithBackend) for broker-backed dispatch, go-sse for SSE streams, or cqrs-htmx. The transport/* modules are deprecated.
-  |> mux.HandleFunc("GET /health", httputil.HealthHandler())
-
-INFO /home/lars/projects/go-cqrs-lite/example/taskmanager/metaengine.go:58:9 metaengine query <unknown> has 4 fold declarations — high write amplification may degrade ingest throughput (each event triggers multiple engine writes)
-  [F021]
-  Suggestion: Consider batching related folds into a single handler, or using WithLatencyBudget to let the planner coalesce writes. Each fold maps to a separate engine operation (MapSet, CounterIncrement, etc.); 3+ folds on a single query suggest the projection model may be over-decomposed.
-  |> return metaengine.Query[taskCountsInput, TaskStatusRow](
-
-INFO /home/lars/projects/go-cqrs-lite/example/taskmanager/metaengine.go:104:15 metaengine query <unknown> has 11 fold declarations — high write amplification may degrade ingest throughput (each event triggers multiple engine writes)
-  [F021]
-  Suggestion: Consider batching related folds into a single handler, or using WithLatencyBudget to let the planner coalesce writes. Each fold maps to a separate engine operation (MapSet, CounterIncrement, etc.); 3+ folds on a single query suggest the projection model may be over-decomposed.
-  |> taskViews := metaengine.Query[listTasksInput, TaskView](
-
-INFO /home/lars/projects/go-cqrs-lite/example/taskmanager/codec_init.go:1:1 Project uses slog but never calls slog.SetDefault — the default logger is unconfigured (Text to stderr)
-  [F028]
-  Suggestion: Call slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil))) at startup for structured JSON logging to stdout
-  |> package main
-
-WARNING /home/lars/projects/go-cqrs-lite/example/taskmanager/setup.go:157:20 Uncapped read (a metaengine Scan without WithLimit or a system.Find without Limit/Unlimited/Exact) silently truncates at 100 rows; larger collections return wrong (partial) results
-  [F031]
-  Suggestion: Pass metaengine.WithLimit(n) with the page size you want (WithLimit(0) for intentionally unbounded), or system.Limit(n) on a system.Find; make the full read explicit with system.Unlimited when the whole collection is really wanted (or system.Exact to turn truncation into an error), or set the store-wide operator ceiling metaengine.WithDefaultLimit(n) at Plan time
-  |> tasks, err := reader.Scan(ctx, opts...)
-
-ERROR /home/lars/projects/go-cqrs-lite/example/taskmanager/codec_init.go:6:2 Project uses go-cqrs-lite but never imports go-cqrs-lite/catalog — catalog-driven documentation is not wired
-  [F032]
-  Suggestion: Import github.com/larsartmann/go-cqrs-lite/systemcatalog/v4 and derive the whole catalog from declared truth: systemcatalog.FromDomainConfig boots an ephemeral System, DeriveInto feeds a booted one into a catalog.Builder, and the exports (AsyncAPI, OpenAPI, D2, EventCatalog) come from the same inventory the System runs on. Without a System, import github.com/larsartmann/go-cqrs-lite/catalog/v4 instead: catalog.NewBuilder() (or the catalog/simple.New wrapper) declares commands/events/queries by hand.
-  |> "github.com/larsartmann/go-cqrs-lite/event/v4"
-
-WARNING /home/lars/projects/go-cqrs-lite/example/taskmanager/handlers.go:78:6 Package github.com/larsartmann/go-cqrs-lite/example/taskmanager mixes 4 CQRS concerns (command, event, fold, projection) — split into domain/infrastructure boundaries
-  [E003]
-  Suggestion: Separate commands/events (domain) from projections/handlers (infrastructure) into distinct packages
-
-WARNING /home/lars/projects/go-cqrs-lite/example/taskmanager/http.go:188:4 write path "handleTaskSubresource" runs a multi-command process in the delivery layer (7 dispatch sites): the rule lives in an HTTP handler, so a CLI, a job or an import cannot reuse it
-  [E026]
-  Suggestion: Move the sequence into an application process (a method on the application system that takes the intent and performs the dispatches) and let the handler only parse and call it; for multi-step rules prefer a saga (deriver) so every step is an event reaction.
-  |> s.handlePatchTask(w, r, taskID)
-
-WARNING /home/lars/projects/go-cqrs-lite/example/taskmanager/http.go:310:13 write path "handlePatchTask" runs a multi-command process in the delivery layer (3 dispatch sites): the rule lives in an HTTP handler, so a CLI, a job or an import cannot reuse it
-  [E026]
-  Suggestion: Move the sequence into an application process (a method on the application system that takes the intent and performs the dispatches) and let the handler only parse and call it; for multi-step rules prefer a saga (deriver) so every step is an event reaction.
-  |> if err := s.CmdDisp.Dispatch(r.Context(), UpdateTitleCmd{
-
-          
-   ERROR  
-          
-  [Rejection:cqrs_lint.findings_with_errors] findings with error severity.                                            
-
-exit status 1
+A032 Field AssignmentJob.AssigneeID is string/int — use id.Of[T] branded ID for type safety
+A032 Field AssignmentJob.TaskID is string/int — use id.Of[T] branded ID for type safety
+B004 Command CreateTaskCmd has 4 fields and no constructor: mark it with //cqrs:command and run cqrs-gen
+B005 Fold applyTask uses a switch statement — consider decider.StrictApply for compile-time exhaustiveness
+B032 command built without tracing metadata — audit panels render zero Correlation/Causation/Request IDs (&{command New})
+B032 command built without tracing metadata — audit panels render zero Correlation/Causation/Request IDs (&{command New})
+B032 command built without tracing metadata — audit panels render zero Correlation/Causation/Request IDs (&{command New})
+B032 command built without tracing metadata — audit panels render zero Correlation/Causation/Request IDs (&{command New})
+B032 command built without tracing metadata — audit panels render zero Correlation/Causation/Request IDs (&{command New})
+B032 command built without tracing metadata — audit panels render zero Correlation/Causation/Request IDs (&{command New})
+B032 command built without tracing metadata — audit panels render zero Correlation/Causation/Request IDs (&{command New})
+B032 command built without tracing metadata — audit panels render zero Correlation/Causation/Request IDs (&{command New})
+B032 command built without tracing metadata — audit panels render zero Correlation/Causation/Request IDs (&{command New})
+B032 command built without tracing metadata — audit panels render zero Correlation/Causation/Request IDs (&{command New})
+B032 command built without tracing metadata — audit panels render zero Correlation/Causation/Request IDs (&{command New})
+B032 command built without tracing metadata — audit panels render zero Correlation/Causation/Request IDs (&{command New})
+C009 panic() in production code — use error returns instead
+C009 panic() in production code — use error returns instead
+C009 panic() in production code — use error returns instead
+C013 Struct TaskDueDateSetPayload has DueDate of type time.Time — timezone info is lost via CBOR epoch encoding
+C015 unchecked Close() at setup.go:344:7 — error is discarded, resource leak risk
+C023 Close() error ignored — pending events or resources may be lost
+C023 Close() error ignored — pending events or resources may be lost
+C023 Shutdown() error ignored — pending events or resources may be lost
+C023 Shutdown() error ignored — pending events or resources may be lost
+C023 Stop() error ignored — pending events or resources may be lost
+C023 Stop() error ignored — pending events or resources may be lost
+C026 Idempotency TTL mismatch — literal TTL passed but a TTL constant (projectionSettleMs) is defined and not used here
+C026 Idempotency TTL mismatch — literal TTL passed but a TTL constant (projectionSettleMs) is defined and not used here
+D013 Project creates 11 events without explicit event.WithSchemaVersion — constructors default schemaVersion to 1, so stamp a version BEFORE the first schema change (upcasting cannot be added retroactively once v2 events exist)
+E003 Package github.com/larsartmann/go-cqrs-lite/example/taskmanager mixes 4 CQRS concerns (command, event, fold, projection) — split into domain/infrastructure boundaries
+E014 Project uses projectionhost or system but never checks projection staleness nor waits for projections to settle: projections catch up asynchronously, so the read model may be stale when the command handler returns
+E026 write path "handlePatchTask" runs a multi-command process in the delivery layer (3 dispatch sites): the rule lives in an HTTP handler, so a CLI, a job or an import cannot reuse it
+E026 write path "handleTaskSubresource" runs a multi-command process in the delivery layer (7 dispatch sites): the rule lives in an HTTP handler, so a CLI, a job or an import cannot reuse it
+F004 Server-mode project has no Prometheus metrics — runtime observability is unavailable
+F009 Time-based patterns detected (timers, deadlines, expirations) but scheduling module is not used — hand-rolled timers are fragile and not crash-safe
+F013 Manual HTTP handlers for dispatch but no delivery module is used — hand-rolled HTTP lacks broker fanout, SSE delivery, and trace-context propagation
+F021 metaengine query <unknown> has 11 fold declarations — high write amplification may degrade ingest throughput (each event triggers multiple engine writes)
+F021 metaengine query <unknown> has 4 fold declarations — high write amplification may degrade ingest throughput (each event triggers multiple engine writes)
+F028 Project uses slog but never calls slog.SetDefault — the default logger is unconfigured (Text to stderr)
+F031 Uncapped read (a metaengine Scan without WithLimit or a system.Find without Limit/Unlimited/Exact) silently truncates at 100 rows; larger collections return wrong (partial) results
+F032 Project uses go-cqrs-lite but never imports go-cqrs-lite/catalog — catalog-driven documentation is not wired
+S010 Bus has encryption/signing middleware but store is not wrapped — events stored in cleartext
