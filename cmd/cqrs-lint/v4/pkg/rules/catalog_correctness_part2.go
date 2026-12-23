@@ -218,5 +218,14 @@ func correctnessRulesPart2() []RuleInfo {
 			Description: "metaengine.Query fold returns the RELATIVE types Delta/Append or increments non-local state; replay/catch-up re-applies every event, so counters double-count and logs duplicate; return absolute state keyed by entity ID (read it back with GroupedCount) or key log entries by event ID",
 			AutoFix:     false,
 		},
+		{
+			ID:          "C046",
+			Name:        "memory-only-replay-guard",
+			Category:    "correctness",
+			Severity:    "warning",
+			Confidence:  "medium",
+			Description: "Request path guards a write with an in-memory seen-keys set (map[string]struct{} or map[string]bool): the set is lost on restart and not shared between replicas, so a replayed request is applied again; claim the key durably first (metaengine.DedupCheckAndRecord or idempotency.CheckAndRecord) and keep the map only as a cache in front of it",
+			AutoFix:     false,
+		},
 	}
 }
