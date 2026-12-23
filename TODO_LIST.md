@@ -120,7 +120,7 @@ The Declined section at the bottom is a do-not-re-litigate guard, not a backlog.
 - [ ] **sl5**: write-path resolver blind spots (`cmd/cqrs-lint/v4/pkg/rules/lintutil/writepath*.go`): a read value routed through an intermediate local before it lands in a command literal is not a tracked use (E025 silent); calls through a function-typed field or a method value are untracked; wrappers are followed within the caller's package only; `WritePath.Name` is empty for a top-level function literal, so E024, E025 and E026 print `write path ""` for closure-registered handlers.
 - [ ] **sl6**: scanner gap: an emission hidden behind a helper that takes the event type as a VARIABLE is invisible to E006, E018, C038 and C040 (see `cmd/cqrs-lint/v4/IMPROVEMENT_IDEAS.md` item 136); a struct-sample fold arm is unknown to E006 and E018 (the Go type to event-type mapping is not visible).
 - [ ] **sl7**: rule F031 scope gate: a project that reads only through `system.Find` and never imports metaengine is not scanned by F031 (the gate requires the metaengine import or `HasMetaengine`).
-- [ ] **sl8**: owner decisions D53 to D57 of the plan are unanswered; the wave shipped under the defaults (rule and docs only, severity warning, nothing locked, ordering lint-only). Decide them, or close them as settled by the default.
+- [ ] **sl8**: owner decisions D53 to D57 of the plan are unanswered (decision sheet rows D53 to D57 above); the wave shipped under the defaults (rule and docs only, severity warning, nothing locked, ordering lint-only). Decide them, or close them as settled by the default.
 
 ## Harvest — 2026-12-01 NATS JetStream research close-out (docs-health HARVEST)
 
