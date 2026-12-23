@@ -31,13 +31,10 @@ import (
 //
 // The fold arms of a metaengine.Query declaration (the metaengine.On /
 // OnTyped / OnRecord / OnRecordTyped arguments, published as
-// Registry.MetaengineProjections) are fold cases too. An arm is dead when
-// its event type is neither emitted nor catalog-declared and it is not a
-// struct-sample name that event.New uses as a payload
-// (Registry.EventPayloadTypes: a sample names a Go type, not an
-// event-type string). Arms are reported at their Query declaration, the
-// position the registry carries; the near-miss deferral above stays a
-// switch-case rule.
+// Registry.MetaengineProjections) are not this rule's: an arm is both a
+// subscription and a fold case, and E018 owns it (one finding per ghost
+// arm), so C040 reports switch cases only and never fires beside E018 at
+// the same position.
 //
 //nolint:ireturn // factory returns public interface
 func NewC040Detector(ctx *analyzer.AnalysisContext) finding.Detector {
@@ -49,13 +46,10 @@ func NewC040Detector(ctx *analyzer.AnalysisContext) finding.Detector {
 				return nil, nil
 			}
 
-			findings := c040SwitchFoldFindings(ctx, emitted)
-			findings = append(findings, c040MetaengineArmFindings(ctx)...)
-
-			return findings, nil
-		},
-	)
-}
+				return c040SwitchFoldFindings(ctx, emitted), nil
+			},
+		)
+	}
 
 // c040SwitchFoldFindings reports the dead cases among the switch-statement
 // fold cases.
@@ -121,38 +115,7 @@ func c040HandledSet(foldCases []analyzer.FoldCaseInfo) map[string]bool {
 	return handledSet
 }
 
-// c040MetaengineArmFindings reports each metaengine fold arm whose event
-// type nothing provides (see c040ArmProvided).
-func c040MetaengineArmFindings(ctx *analyzer.AnalysisContext) []finding.Finding {
-	var findings []finding.Finding
-
-	for _, proj := range ctx.Registry.MetaengineProjections {
-		for _, evtType := range proj.EventTypes {
-			if c040ArmProvided(ctx, evtType) {
-				continue
-			}
-
-			f, err := c040ArmFinding(ctx, proj, evtType)
-			lintutil.AppendBuild(&findings, f, err)
-		}
-	}
-
-	return findings
-}
-
-// c040ArmProvided reports whether anything provides a metaengine arm's event
-// type: an emission, a catalog declaration, or a struct-sample name that
-// event.New uses as a payload.
-func c040ArmProvided(ctx *analyzer.AnalysisContext, evtType string) bool {
-	if _, ok := ctx.Registry.EventTypesEmitted[evtType]; ok {
-		return true
-	}
-
-	return ctx.Registry.IsEventInCatalog(evtType) || ctx.Registry.EventPayloadTypes[evtType]
-}
-
-// c040Suggestion is the remediation both C040 findings share; the event type
-// is formatted in.
+// c040Suggestion is C040's remediation; the event type is formatted in.
 const c040Suggestion = "Remove the case for %q, fix the typo, or catalog.Event it when imported from another service; " +
 	"system.New's coeffect gate (DomainConfig.Events) enforces the same contract at runtime"
 
@@ -174,26 +137,6 @@ func c040FoldCaseFinding(ctx *analyzer.AnalysisContext, fc analyzer.FoldCaseInfo
 		WithFixStrategy(finding.FixStrategySuggest).
 		WithSuggestion(fmt.Sprintf(c040Suggestion, fc.Value)).
 		WithSnippet(ctx.SourceLine(fc.File, fc.Pos.Line)).
-		Build()
-}
-
-// c040ArmFinding builds the finding for one dead metaengine fold arm,
-// anchored at its metaengine.Query declaration.
-func c040ArmFinding(
-	ctx *analyzer.AnalysisContext,
-	proj analyzer.ProjectionInfo,
-	evtType string,
-) (finding.Finding, error) {
-	return findingTemplate.Builder(
-		"C040",
-		fmt.Sprintf("Dead metaengine fold arm in %q: event type %q is never emitted", proj.Name, evtType),
-		finding.SeverityWarning,
-		finding.Pos(finding.FilePath(proj.File), proj.Pos.Line, proj.Pos.Column),
-	).
-		WithConfidence(finding.ConfidenceMedium).
-		WithFixStrategy(finding.FixStrategySuggest).
-		WithSuggestion(fmt.Sprintf(c040Suggestion, evtType)).
-		WithSnippet(ctx.SourceLine(proj.File, proj.Pos.Line)).
 		Build()
 }
 
