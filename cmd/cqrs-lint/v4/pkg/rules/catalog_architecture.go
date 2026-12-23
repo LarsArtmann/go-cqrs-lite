@@ -235,7 +235,7 @@ func architectureRules() []RuleInfo {
 			Category:    "architecture",
 			Severity:    "warning",
 			Confidence:  "high",
-			Description: "A multi-command process lives in the delivery layer: an HTTP handler (a function with a *http.Request or http.ResponseWriter parameter) has two or more dispatch sites, direct or through a same-package dispatch wrapper, or a dispatch inside a for statement, so the sequence exists once per delivery channel (a CLI, a job or an import cannot reuse it) and every step is dispatched on its own; move the sequence into an application process that the handler only parses and calls, and prefer a saga (deriver) for multi-step rules",
+			Description: "A multi-command process lives in the delivery layer: an HTTP handler (a function with a *http.Request or http.ResponseWriter parameter) has two or more dispatch sites on one execution path, direct or through a same-package dispatch wrapper, so the sequence exists once per delivery channel (a CLI, a job or an import cannot reuse it) and every step is dispatched on its own; the count follows one path, so sibling branches (a switch that picks one helper per request) do not add up and a loop counts one iteration, which makes a loop of independent single commands a batch, not a process; move the sequence into an application process that the handler only parses and calls, and prefer a saga (deriver) for multi-step rules",
 			AutoFix:     false,
 		},
 	}

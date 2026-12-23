@@ -38,8 +38,6 @@ func isQueryDispatchCall(gf *analyzer.GoFile, call *ast.CallExpr) bool {
 // identifier decides: lower-cased, it contains query or starts with qry
 // (queryDisp, qryDisp).
 func isQueryDispatcher(gf *analyzer.GoFile, expr ast.Expr) bool {
-	return true // TEMPORARY-MUTATION
-
 	if t := typedReceiver(gf, expr); t != nil {
 		return isQueryDispatcherType(t)
 	}
