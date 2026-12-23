@@ -144,11 +144,9 @@ func TestMetaengineFoldArms_LiteralAndStructSampleArmsAreRecorded(t *testing.T) 
 	}
 }
 
-func TestMetaengineFoldArms_OnlyMetaengineQualifiedArmsCount(t *testing.T) {
-	t.Parallel()
-
-	ctx := analyzer.BuildContextFromSource(t, map[string]string{
-		"app/projections.go": `package app
+// otherPackageArmsSrc declares one real arm next to two look-alikes: another
+// package's OnRecord and an unqualified OnRecord.
+const otherPackageArmsSrc = `package app
 
 import (
 	projections "example.com/projections/v4"
@@ -165,20 +163,10 @@ func taskStatusByID() metaengine.QueryDecl[any, TaskRow] {
 		metaengine.OnRecordTyped("task.done", TaskDone{}, nil),
 	)
 }
-`,
-	})
+`
 
-	// Another package's OnRecord and the unqualified call are not arms:
-	// neither is counted nor resolved.
-	assertFoldArms(t, soleMetaengineQuery(t, ctx), 1, []string{"task.done"})
-	soleMetaengineProjection(t, ctx)
-}
-
-func TestMetaengineFoldArms_QueryWithoutArmsYieldsNoEntry(t *testing.T) {
-	t.Parallel()
-
-	ctx := analyzer.BuildContextFromSource(t, map[string]string{
-		"app/projections.go": `package app
+// twoQueriesSrc declares an option-only Query before an armed one.
+const twoQueriesSrc = `package app
 
 import metaengine "github.com/larsartmann/go-cqrs-lite/metaengine/v4"
 
@@ -195,7 +183,26 @@ func taskTitles() metaengine.QueryDecl[any, TaskTitleRow] {
 		metaengine.OnTyped("task.title_updated", TaskTitleRow{}, nil),
 	)
 }
-`,
+`
+
+func TestMetaengineFoldArms_OnlyMetaengineQualifiedArmsCount(t *testing.T) {
+	t.Parallel()
+
+	ctx := analyzer.BuildContextFromSource(t, map[string]string{
+		"app/projections.go": otherPackageArmsSrc,
+	})
+
+	// Another package's OnRecord and the unqualified call are not arms:
+	// neither is counted nor resolved.
+	assertFoldArms(t, soleMetaengineQuery(t, ctx), 1, []string{"task.done"})
+	soleMetaengineProjection(t, ctx)
+}
+
+func TestMetaengineFoldArms_QueryWithoutArmsYieldsNoEntry(t *testing.T) {
+	t.Parallel()
+
+	ctx := analyzer.BuildContextFromSource(t, map[string]string{
+		"app/projections.go": twoQueriesSrc,
 	})
 
 	if len(ctx.Registry.MetaengineQueries) != 2 {
@@ -210,14 +217,12 @@ func taskTitles() metaengine.QueryDecl[any, TaskTitleRow] {
 	}
 }
 
-func TestMetaengineFoldArms_VariableEventTypeIsCountedButNotResolved(t *testing.T) {
-	t.Parallel()
-
-	ctx, cleanup := analyzer.BuildContextWithTypes(t, "1.26", map[string]string{
-		// Stub packages under the temp module test.example: the full import
-		// paths contain their go-cqrs-lite fragment, so the typed qualifier
-		// resolution accepts them exactly as it accepts the real ones.
-		"go-cqrs-lite/metaengine/fold.go": `package metaengine
+// Stub packages for the typed fixture. BuildContextWithTypes writes them under
+// the temp module test.example, so their full import paths contain their
+// go-cqrs-lite fragment and the typed qualifier resolution accepts them
+// exactly as it accepts the real ones.
+const (
+	metaengineStubSrc = `package metaengine
 
 type QueryDecl[Q, R any] struct{}
 
@@ -234,12 +239,17 @@ func OnTyped[E any](eventType string, sample E, handler any) Fold { return Fold{
 func OnRecord[E any](sample E, handler any) Fold { return Fold{} }
 
 func OnRecordTyped[E any](eventType string, sample E, handler any) Fold { return Fold{} }
-`,
-		"go-cqrs-lite/event/event.go": `package event
+`
+	eventStubSrc = `package event
 
 type Type string
-`,
-		"app/projections.go": `package app
+`
+
+	// variableEventTypeSrc arms one Query with a PARAMETER (a variable, so
+	// the arm names no constant) and with the example apps' constant form: a
+	// call value the scanner's const table does not carry, so only the type
+	// checker knows it.
+	variableEventTypeSrc = `package app
 
 import (
 	"test.example/go-cqrs-lite/event"
@@ -248,12 +258,8 @@ import (
 
 type TaskRow struct{}
 
-// evtTaskDone is the example apps' constant form: a call value the scanner's
-// const table does not carry, so only the type checker knows its value.
 const evtTaskDone = event.Type("task.done")
 
-// declare receives an event type as a parameter, so the first arm's event
-// type is a variable and names no constant.
 func declare(eventType string) metaengine.QueryDecl[any, TaskRow] {
 	return metaengine.Query[any, TaskRow](
 		"task_status_by_id",
@@ -263,7 +269,16 @@ func declare(eventType string) metaengine.QueryDecl[any, TaskRow] {
 }
 
 var _ = declare
-`,
+`
+)
+
+func TestMetaengineFoldArms_VariableEventTypeIsCountedButNotResolved(t *testing.T) {
+	t.Parallel()
+
+	ctx, cleanup := analyzer.BuildContextWithTypes(t, "1.26", map[string]string{
+		"go-cqrs-lite/metaengine/fold.go": metaengineStubSrc,
+		"go-cqrs-lite/event/event.go":    eventStubSrc,
+		"app/projections.go":            variableEventTypeSrc,
 	})
 	defer cleanup()
 
