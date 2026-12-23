@@ -32,6 +32,13 @@ func readAll(ctx context.Context, r *metaengine.TypedReader[int]) {
 	_, _ = r.Scan(ctx)
 }
 
+// readDeclarative applies the declared sort: the applied read site that
+// earns declarativeItemsQuery its pushdown credit (a declaration alone is
+// not adoption).
+func readDeclarative(ctx context.Context, r *metaengine.TypedReader[declarativeItemView]) {
+	_, _ = r.Scan(ctx, metaengine.WithSort("score", false), metaengine.WithLimit(10))
+}
+
 // scanRows is the false-positive shape from the CV sqlite event store
 // (database/sql raw iteration): a *sql.Rows.Scan loop must not fire F031 —
 // WithLimit does not apply to raw SQL, only to metaengine reader reads.
