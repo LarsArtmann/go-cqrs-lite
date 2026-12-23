@@ -179,8 +179,7 @@ func reads(ctx context.Context, sys *cqrssystem.System, other *system.System) {
 
 // detachedWithSortSrc declares a sorted Query but never applies the option
 // at a read: the option is spread in from a parameter, called bare, or
-// passed to
-// a Scan whose receiver is not a metaengine.TypedReader.
+// passed to a Scan whose receiver is not a metaengine.TypedReader.
 const detachedWithSortSrc = `package app
 
 import (
