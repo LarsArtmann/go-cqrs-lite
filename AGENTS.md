@@ -246,7 +246,7 @@ Split by topic; edit the topic file, never inline here:
 8. Register the module in the three gates that otherwise only fail during an expensive `#verify` (all three were hit undocumented by the 2026-09-19 goal-shaped-app session):
    - `scripts/check-module-layers.sh` — add the module to its tier list (`LAYER=`) and dependency budget (`DEP_BUDGET=` with a one-line rationale)
    - `cmd/api-stability/main_test.go` — examples/tooling modules need entries in the exclusion maps (four maps recording WHY a module is excluded from the golden-compat scan)
-   - `cmd/cqrs-lint/pkg/analyzer/module_catalog_test.go` — the module catalog meta-test requires every workspace module to be known to the linter
+   - `cmd/cqrs-lint/v4/pkg/analyzer/module_catalog_test.go` — the module catalog meta-test requires every workspace module to be known to the linter
 
 ### Change an Exported Symbol
 
@@ -263,7 +263,7 @@ marker edit alone fails CI; the ritual is ONE edit window covering all of:
 
 1. `// Deprecated:` on every package-level symbol + the package doc, each
    pointing at the replacement AND naming the removal version (v5.0.0).
-2. **Same edit**: `cmd/cqrs-lint/pkg/rules/version/v007_tables.go` entry
+2. **Same edit**: `cmd/cqrs-lint/v4/pkg/rules/version/v007_tables.go` entry
    (whole-module row) — `TestV007_TablesCoverAllV5DeprecationMarkers` enforces
    bidirectional coverage; a marker without a table row fails the drift gate.
 3. Docs trail, same session: CHANGELOG `[Unreleased]` (cite `pkg.Symbol`s —
