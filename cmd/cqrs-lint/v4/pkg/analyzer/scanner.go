@@ -27,7 +27,7 @@ func scanFile(ctx *AnalysisContext, gf *GoFile) {
 		case *ast.CallExpr:
 			scanCallExpr(ctx, gf, node)
 			scanMetaengineQueryDecl(ctx, gf, node)
-			scanAppliedPushdownRead(ctx, gf, node)
+			// scanAppliedPushdownRead(ctx, gf, node)
 			capturePayloadTypeFromVar(ctx, gf, node, varAssigns)
 		case *ast.TypeAssertExpr:
 			scanTypeAssertion(ctx, node)

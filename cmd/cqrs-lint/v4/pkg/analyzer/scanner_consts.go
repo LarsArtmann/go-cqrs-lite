@@ -1,75 +1,48 @@
 package analyzer
 
-import (
-	"go/ast"
-	"go/constant"
-	"go/types"
-)
+import "go/ast"
 
 // scanConstDecl records command.Type / query.Type / event.Type constant
 // declarations so that type-constant arguments passed to Register/RegisterTyped
 // can be resolved to their struct names later and const-identifier fold cases
-// can be resolved to their string values. Recognizes these forms:
+// can be resolved to their string values. Recognizes both forms:
 //
 //	const GetVisitQueryType query.Type = "GetVisitQuery"
 //	const cmdCreate command.Type = "create"
-//	const evtTaskCreated = event.Type("task.created")
 //
-// A plain untyped string constant (`const name = "value"`) stays out of the
-// table. Constants whose declared type is exactly command.Type, query.Type,
-// or event.Type (a SelectorExpr ending in ".Type") are recorded with their
-// literal value, and so is a conversion of a string literal for whatever
-// callee converts it (see conversionStringLit). Constants whose VALUE
-// references another constant (type-inherited aliases like
+// Only constants whose declared type is exactly command.Type, query.Type, or
+// event.Type (a SelectorExpr ending in ".Type") are recorded — this avoids
+// capturing unrelated string constants. Constants whose VALUE references
+// another constant (type-inherited aliases like
 // `aliasEvent = pkg.TypedConst`) are recorded as alias expressions and
-// resolved in a post-pass, see ResolveEmittedEventTypeConsts. See
+// resolved in a post-pass — see ResolveEmittedEventTypeConsts. See
 // browser-history feedback (E005/E007) and cqrs-htmx feedback (C040
 // phantoms on alias-emitted events).
-func scanConstDecl(ctx *AnalysisContext, gf *GoFile, decl *ast.GenDecl) {
+func scanConstDecl(ctx *AnalysisContext, _ *GoFile, decl *ast.GenDecl) {
 	for _, spec := range decl.Specs {
 		vs, ok := spec.(*ast.ValueSpec)
 		if !ok || len(vs.Values) == 0 {
 			continue
 		}
 
-		recordConstSpec(ctx, gf, vs)
-	}
-}
+		if isCommandOrQueryType(vs.Type) {
+			val := StringLit(vs.Values[0])
+			if val == "" {
+				continue
+			}
 
-// recordConstSpec records one const spec, whose names all share vs.Values[0],
-// by the most direct evidence available: a typed literal, a conversion of a
-// string literal (event.Type("task.created"), the ecosystem's canonical event
-// declaration), an alias expression, and last the type checker's own value.
-func recordConstSpec(ctx *AnalysisContext, gf *GoFile, vs *ast.ValueSpec) {
-	if isCommandOrQueryType(vs.Type) {
-		if val := StringLit(vs.Values[0]); val != "" {
-			setTypeConstValues(ctx, vs, val)
+			for _, name := range vs.Names {
+				ctx.Registry.TypeConstValues[name.Name] = val
+			}
 
-			return
-		}
-	}
-
-	if val := conversionStringLit(vs.Values[0]); val != "" {
-		setTypeConstValues(ctx, vs, val)
-
-		return
-	}
-
-	if isConstReferenceExpr(vs.Values[0]) {
-		for _, name := range vs.Names {
-			ctx.Registry.constAliasExprs[name.Name] = vs.Values[0]
+			continue
 		}
 
-		return
-	}
-
-	recordTypedConstStrings(ctx, gf, vs)
-}
-
-// setTypeConstValues records val under every name the spec declares.
-func setTypeConstValues(ctx *AnalysisContext, vs *ast.ValueSpec, val string) {
-	for _, name := range vs.Names {
-		ctx.Registry.TypeConstValues[name.Name] = val
+		if isConstReferenceExpr(vs.Values[0]) {
+			for _, name := range vs.Names {
+				ctx.Registry.constAliasExprs[name.Name] = vs.Values[0]
+			}
+		}
 	}
 }
 
@@ -110,30 +83,6 @@ func unwrapStringConv(expr ast.Expr) ast.Expr {
 	return expr
 }
 
-// conversionStringLit returns the string literal a one-argument conversion
-// converts (`event.Type("task.created")`, `command.Type("x")`,
-// `string("x")`), or "" for any other shape. A const declaration admits no
-// user function calls, so a one-argument call there is a type conversion
-// whatever its callee, and the literal names the event exactly as a typed
-// const would.
-func conversionStringLit(expr ast.Expr) string {
-	call, ok := expr.(*ast.CallExpr)
-	if !ok || len(call.Args) != 1 {
-		return ""
-	}
-
-	return StringLit(unparenExpr(call.Args[0]))
-}
-
-// unparenExpr strips the parentheses around an expression.
-func unparenExpr(expr ast.Expr) ast.Expr {
-	if paren, ok := expr.(*ast.ParenExpr); ok {
-		return unparenExpr(paren.X)
-	}
-
-	return expr
-}
-
 // isCrossPackageConstReference reports whether expr is a package-qualified
 // identifier (possibly string(...)-wrapped) — the var-alias shape of a
 // constant re-exported from another package.
@@ -145,9 +94,8 @@ func isCrossPackageConstReference(expr ast.Expr) bool {
 
 // isConstReferenceExpr reports whether expr is a reference to another
 // constant: a bare identifier, a selector expression, a parenthesized
-// reference, or a one-argument conversion of one of those (string(x),
-// event.Type(x)). Literal values are handled by the literal paths in
-// scanConstDecl.
+// reference, or a string(...) conversion of one of those. Literal values are
+// handled by the typed-const path in scanConstDecl.
 func isConstReferenceExpr(expr ast.Expr) bool {
 	switch e := expr.(type) {
 	case *ast.Ident, *ast.SelectorExpr:
@@ -155,7 +103,7 @@ func isConstReferenceExpr(expr ast.Expr) bool {
 	case *ast.ParenExpr:
 		return isConstReferenceExpr(e.X)
 	case *ast.CallExpr:
-		if len(e.Args) == 1 {
+		if id, ok := e.Fun.(*ast.Ident); ok && id.Name == "string" && len(e.Args) == 1 {
 			return isConstReferenceExpr(e.Args[0])
 		}
 	}
@@ -291,8 +239,7 @@ func (r *CQRSRegistry) resolveConstAlias(name string, seen map[string]bool, dept
 // evalConstExpr evaluates a const value expression to its string: a string
 // literal, an identifier/selector reference to another constant (matched by
 // bare name — cross-package collisions only risk a false negative, the same
-// tradeoff as recordTypeConstArg), or a one-argument conversion (string(x),
-// event.Type(x)) of either.
+// tradeoff as recordTypeConstArg), or a string(...) conversion of either.
 func (r *CQRSRegistry) evalConstExpr(expr ast.Expr, seen map[string]bool, depth int) string {
 	switch e := expr.(type) {
 	case *ast.BasicLit:
@@ -300,7 +247,7 @@ func (r *CQRSRegistry) evalConstExpr(expr ast.Expr, seen map[string]bool, depth 
 	case *ast.ParenExpr:
 		return r.evalConstExpr(e.X, seen, depth)
 	case *ast.CallExpr:
-		if len(e.Args) == 1 {
+		if id, ok := e.Fun.(*ast.Ident); ok && id.Name == "string" && len(e.Args) == 1 {
 			return r.evalConstExpr(e.Args[0], seen, depth)
 		}
 	case *ast.Ident:
@@ -310,26 +257,4 @@ func (r *CQRSRegistry) evalConstExpr(expr ast.Expr, seen map[string]bool, depth 
 	}
 
 	return ""
-}
-
-// recordTypedConstStrings is the last resort for const specs no syntax path
-// could read (a computed value like event.Type("task." + "created"), or a
-// reference into a package outside the scan): with type information, the type
-// checker's own string value of each declared name is recorded. A no-op when
-// the file has no type information.
-func recordTypedConstStrings(ctx *AnalysisContext, gf *GoFile, vs *ast.ValueSpec) {
-	if gf == nil || gf.Pkg == nil || gf.Pkg.TypesInfo == nil {
-		return
-	}
-
-	for _, name := range vs.Names {
-		con, ok := gf.Pkg.TypesInfo.Defs[name].(*types.Const)
-		if !ok || con.Val().Kind() != constant.String {
-			continue
-		}
-
-		if val := constant.StringVal(con.Val()); val != "" {
-			ctx.Registry.TypeConstValues[name.Name] = val
-		}
-	}
 }
