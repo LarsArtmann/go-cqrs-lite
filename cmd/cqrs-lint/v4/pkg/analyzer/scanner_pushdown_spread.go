@@ -10,19 +10,30 @@ import (
 // supply their own verdicts.
 type spreadOptionCheck func(gf *GoFile, call *ast.CallExpr) bool
 
-// spreadPushdown reports whether the read's argument is a spread (opts...)
-// of a plain identifier whose option slice the enclosing function body
-// builds itself: the slice literal's elements and every append chained onto
-// the identifier count like direct arguments. A spread of anything else (a
-// function parameter, a field, a package-level variable, a call result, a
-// slice built in another function) stays unknown and applies nothing.
-func spreadPushdown(gf *GoFile, arg ast.Expr, applies spreadOptionCheck) bool {
-	ell, ok := arg.(*ast.Ellipsis)
-	if !ok {
+// optionArgOrSpread reports whether the read's argument i applies a
+// pushdown: an option call passed directly, or a locally built option slice
+// spread in (opts...).
+func optionArgOrSpread(gf *GoFile, call *ast.CallExpr, i int, applies spreadOptionCheck) bool {
+	if direct, ok := call.Args[i].(*ast.CallExpr); ok && applies(gf, direct) {
+		return true
+	}
+
+	return spreadPushdown(gf, call, i, applies)
+}
+
+// spreadPushdown reports whether the read's trailing argument is a spread
+// (opts...) of a plain identifier whose option slice the enclosing function
+// body builds itself: the slice literal's elements and every append chained
+// onto the identifier count like direct arguments. A spread of anything
+// else (a function parameter, a field, a package-level variable, a call
+// result, a slice built in another function) stays unknown and applies
+// nothing.
+func spreadPushdown(gf *GoFile, call *ast.CallExpr, i int, applies spreadOptionCheck) bool {
+	if i != len(call.Args)-1 || call.Ellipsis == token.NoPos {
 		return false
 	}
 
-	ident, ok := ell.Elt.(*ast.Ident)
+	ident, ok := call.Args[i].(*ast.Ident)
 	if !ok {
 		return false
 	}
@@ -44,6 +55,17 @@ func optionArgOrSpread(gf *GoFile, arg ast.Expr, applies spreadOptionCheck) bool
 	}
 
 	return spreadPushdown(gf, arg, applies)
+}
+
+// optionArgOrSpread reports whether the read's argument i applies a
+// pushdown: an option call passed directly, or a locally built option slice
+// spread in (opts...).
+func optionArgOrSpread(gf *GoFile, call *ast.CallExpr, i int, applies spreadOptionCheck) bool {
+	if direct, ok := call.Args[i].(*ast.CallExpr); ok && applies(gf, direct) {
+		return true
+	}
+
+	return spreadPushdown(gf, call, i, applies)
 }
 
 // enclosingBody returns the function body containing pos: the innermost of
