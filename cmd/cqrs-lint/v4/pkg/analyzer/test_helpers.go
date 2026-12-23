@@ -124,7 +124,7 @@ func BuildContextFromTempFiles(
 		}
 	}
 
-	ctx.FeatureProfile = DetectFeatures(ctx)
+	ctx.FeatureProfile = detectFeaturesForTest(ctx)
 	ResolveRegisteredTypeConsts(ctx.Registry)
 	ResolveConverterRoutedEventIDs(ctx)
 	ResolveEmittedEventTypeConsts(ctx.Registry)
@@ -134,6 +134,18 @@ func BuildContextFromTempFiles(
 	ResolveTransportAdapters(ctx)
 
 	return ctx, func() {}
+}
+
+// detectFeaturesForTest resolves the applied pushdown reads and then detects
+// features: the pushdown credit reads Registry.AppliedPushdownKeys, so that
+// post-pass must run first. The real loader resolves everything before
+// detection; the test builders detect before the other post-passes for legacy
+// reasons, so ResolveAppliedPushdownReads cannot sit next to
+// ResolveMetaengineFoldArms here.
+func detectFeaturesForTest(ctx *AnalysisContext) FeatureProfile {
+	ResolveAppliedPushdownReads(ctx.Registry)
+
+	return DetectFeatures(ctx)
 }
 
 // BuildContextWithTypes creates an AnalysisContext with REAL type information.
@@ -220,7 +232,7 @@ func BuildContextWithTypes(
 		}
 	}
 
-	ctx.FeatureProfile = DetectFeatures(ctx)
+	ctx.FeatureProfile = detectFeaturesForTest(ctx)
 	ResolveRegisteredTypeConsts(ctx.Registry)
 	ResolveConverterRoutedEventIDs(ctx)
 	ResolveEmittedEventTypeConsts(ctx.Registry)
