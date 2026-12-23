@@ -244,7 +244,8 @@ func main() { fmt.Println("hello") }
 
 // TestScorecard_E2E_MetaengineDetected verifies that a project importing the
 // metaengine module with pushdown usage triggers the METAENGINE section in
-// the scorecard.
+// the scorecard. The credit needs an APPLIED read (a system.Find with a
+// sort or filter over the declared collection), not the declaration alone.
 func TestScorecard_E2E_MetaengineDetected(t *testing.T) {
 	t.Parallel()
 
@@ -252,10 +253,22 @@ func TestScorecard_E2E_MetaengineDetected(t *testing.T) {
 		"main.go": `package main
 
 import (
+	"context"
+
 	"github.com/larsartmann/go-cqrs-lite/event/v4"
 	"github.com/larsartmann/go-cqrs-lite/decider/v4"
 	"github.com/larsartmann/go-cqrs-lite/metaengine/v4"
+	"github.com/larsartmann/go-cqrs-lite/system/v4"
 )
+
+type itemRow struct{}
+
+var itemsQuery = metaengine.Query[any, itemRow]("items",
+	metaengine.FilterOnField[itemRow]("status", metaengine.FilterEq))
+
+func load(ctx context.Context, sys *system.System) {
+	_, _ = system.Find[itemRow](ctx, sys, "items", system.Where("status", system.WhereEq, "open"))
+}
 
 func main() {
 	_ = metaengine.FilterOnField[any]("status", metaengine.FilterEq)
