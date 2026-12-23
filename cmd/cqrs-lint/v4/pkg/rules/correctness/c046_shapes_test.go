@@ -120,6 +120,42 @@ func (s *Server) handleCreate(w http.ResponseWriter, r *http.Request) {
 	ruletest.AssertRule(t, findings, "C046", 1)
 }
 
+// A lookup outside a request path is out of scope even when a handler
+// calls the function holding it: the handler itself never consults the set.
+func TestC046_NonRequestFunctionStaysSilent(t *testing.T) {
+	t.Parallel()
+
+	findings := runC046(t, c046Scoped(map[string]string{
+		"server.go": c046ServerFile,
+		"handler.go": `package main
+
+import "net/http"
+
+func (s *Server) remember(key string) bool {
+	if _, ok := s.seen[key]; ok {
+		return true
+	}
+
+	s.seen[key] = struct{}{}
+
+	return false
+}
+
+func (s *Server) handleCreate(w http.ResponseWriter, r *http.Request) {
+	key := r.Header.Get("Idempotency-Key")
+
+	if s.remember(key) {
+		http.Error(w, "duplicate", http.StatusConflict)
+		return
+	}
+
+	w.WriteHeader(http.StatusCreated)
+}
+`,
+	}))
+	ruletest.AssertRule(t, findings, "C046", 0)
+}
+
 // A top-level function literal is a request path too; its finding is named
 // after the variable it is bound to.
 func TestC046_TopLevelHandlerLiteralFiresOnce(t *testing.T) {

@@ -281,40 +281,6 @@ func (s *Server) handleCreate(w http.ResponseWriter, r *http.Request) {
 	ruletest.AssertRule(t, findings, "C046", 0)
 }
 
-func TestC046_NonRequestFunctionStaysSilent(t *testing.T) {
-	t.Parallel()
-
-	findings := runC046(t, c046Scoped(map[string]string{
-		"server.go": c046ServerFile,
-		"handler.go": `package main
-
-import "net/http"
-
-func (s *Server) remember(key string) bool {
-	if _, ok := s.seen[key]; ok {
-		return true
-	}
-
-	s.seen[key] = struct{}{}
-
-	return false
-}
-
-func (s *Server) handleCreate(w http.ResponseWriter, r *http.Request) {
-	key := r.Header.Get("Idempotency-Key")
-
-	if s.remember(key) {
-		http.Error(w, "duplicate", http.StatusConflict)
-		return
-	}
-
-	w.WriteHeader(http.StatusCreated)
-}
-`,
-	}))
-	ruletest.AssertRule(t, findings, "C046", 0)
-}
-
 func TestC046_ModuleWithoutPersistentStoreStaysSilent(t *testing.T) {
 	t.Parallel()
 
