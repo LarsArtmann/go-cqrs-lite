@@ -214,7 +214,7 @@ func TestMetaengineFoldArms_VariableEventTypeIsCountedButNotResolved(t *testing.
 	t.Parallel()
 
 	ctx, cleanup := analyzer.BuildContextWithTypes(t, "1.26", map[string]string{
-		// Stub packages under the temp module test.example: both import
+		// Stub packages under the temp module test.example: the full import
 		// paths contain their go-cqrs-lite fragment, so the typed qualifier
 		// resolution accepts them exactly as it accepts the real ones.
 		"go-cqrs-lite/metaengine/fold.go": `package metaengine
@@ -242,8 +242,8 @@ type Type string
 		"app/projections.go": `package app
 
 import (
-	"go-cqrs-lite/event"
-	"go-cqrs-lite/metaengine"
+	"test.example/go-cqrs-lite/event"
+	"test.example/go-cqrs-lite/metaengine"
 )
 
 type TaskRow struct{}
