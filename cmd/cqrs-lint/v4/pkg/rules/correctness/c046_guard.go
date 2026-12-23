@@ -4,17 +4,9 @@ import (
 	"go/ast"
 	"go/token"
 	"slices"
-	"strings"
 
 	"github.com/larsartmann/go-cqrs-lite/cmd/cqrs-lint/v4/pkg/analyzer"
 )
-
-// c046DurableNames are the call-name fragments of a durable replay guard.
-// A function that reaches one of them claims the key in the store, so its
-// map is only a cache in front of it.
-var c046DurableNames = []string{ //nolint:gochecknoglobals // read-only vocabulary
-	"DedupCheckAndRecord", "CheckAndRecord", "Record", "Seen", "Idempotent", "Idempotency", "Dedup",
-}
 
 // c046LookupGuards reports whether the lookup's result selects between
 // continuing and refusing: it feeds the condition of an if or switch whose
