@@ -47,37 +47,39 @@ import (
 //
 //nolint:ireturn // factory returns public interface
 func NewC046Detector(ctx *analyzer.AnalysisContext) finding.Detector {
-	// The written-set index is a module-level fact: built once here, not
-	// once per scanned file, and shared by every file below.
+	// The written-set index is a module-level fact: built once per
+	// AnalysisContext here, not once per scanned file.
 	written := c046WrittenSets(ctx)
 
 	return finding.NamedDetectorFunc(
 		"C046-memory-only-replay-guard",
 		func(_ context.Context) ([]finding.Finding, error) {
-			var findings []finding.Finding
-
-			for _, gf := range ctx.GoFiles {
-				if gf.IsTest {
-					continue
-				}
-
-				if gf.Pkg == nil || gf.Pkg.TypesInfo == nil || gf.AST == nil {
-					continue
-				}
-
-				// An in-memory set is only the odd state out when the
-				// rest of this module survives a restart (the C017/C036 scope).
-				profile := ctx.ProfileForFile(gf.Path)
-				if !profile.AnyStorePersistent() {
-					continue
-				}
-
-				findings = append(findings, detectMemoryReplayGuards(ctx, gf, written)...)
-			}
-
-			return findings, nil
+			return c046ScanFiles(ctx, written), nil
 		},
 	)
+}
+
+// c046ScanFiles runs the request-path scan over every typed non-test file
+// of a module with a persistent store.
+func c046ScanFiles(ctx *analyzer.AnalysisContext, written map[c046WrittenSet]struct{}) []finding.Finding {
+	var findings []finding.Finding
+
+	for _, gf := range ctx.GoFiles {
+		if gf.IsTest || gf.Pkg == nil || gf.Pkg.TypesInfo == nil || gf.AST == nil {
+			continue
+		}
+
+		// An in-memory set is only the odd state out when the rest of this
+		// module survives a restart (the C017/C036 scope).
+		profile := ctx.ProfileForFile(gf.Path)
+		if !profile.AnyStorePersistent() {
+			continue
+		}
+
+		findings = append(findings, detectMemoryReplayGuards(ctx, gf, written)...)
+	}
+
+	return findings
 }
 
 // c046Unit is one request path: a function declaration or a top-level
