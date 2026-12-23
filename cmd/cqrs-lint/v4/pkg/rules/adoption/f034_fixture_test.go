@@ -187,3 +187,81 @@ func viaRealSystem(ctx context.Context, sys *cqrssystem.System) {
 	_, _ = cqrssystem.Find[TaskView](ctx, sys, "tasks", cqrssystem.Where("status", "open"))
 }
 `
+
+// f034SortDecl is the declaration option under test: SortOnField on the
+// collection's result type.
+const f034SortDecl = "\t\tmetaengine.SortOnField[TaskView](\"priority\", false),\n"
+
+// f034SyntaxSrc declares a Query over "tasks" with declOptions and, when
+// readOptions is not empty, reads the collection through system.Find with
+// those options. The qualifiers are literally `metaengine`/`system` because
+// BuildContextFromSource has no type information: the package match falls
+// back to the name. That builder never type-checks, so the system import is
+// harmless in the variant that reads nothing.
+func f034SyntaxSrc(declOptions, readOptions string) string {
+	src := `package app
+
+import (
+	"context"
+
+	metaengine "github.com/larsartmann/go-cqrs-lite/metaengine/v4"
+	system "github.com/larsartmann/go-cqrs-lite/system/v4"
+)
+
+type findTasks struct{}
+type TaskView struct{}
+
+func tasksQuery() metaengine.QueryDecl[findTasks, TaskView] {
+	return metaengine.Query[findTasks, TaskView](
+		"tasks",
+` + declOptions + `	)
+}
+`
+	if readOptions == "" {
+		return src
+	}
+
+	return src + `
+func tasks(ctx context.Context, sys *system.System) ([]TaskView, error) {
+	return system.Find[TaskView](ctx, sys, "tasks", ` + readOptions + `)
+}
+`
+}
+
+// f034TwoCollectionsSrc declares a sorted "tasks" Query nobody applies and a
+// filtered "notes" Query whose read passes system.Where.
+func f034TwoCollectionsSrc() string {
+	return `package app
+
+import (
+	"context"
+
+	metaengine "github.com/larsartmann/go-cqrs-lite/metaengine/v4"
+	system "github.com/larsartmann/go-cqrs-lite/system/v4"
+)
+
+type findTasks struct{}
+type findNotes struct{}
+type TaskView struct{}
+type NoteView struct{}
+
+func tasksQuery() metaengine.QueryDecl[findTasks, TaskView] {
+	return metaengine.Query[findTasks, TaskView](
+		"tasks",
+		metaengine.SortOnField[TaskView]("priority", false),
+	)
+}
+
+func notesQuery() metaengine.QueryDecl[findNotes, NoteView] {
+	return metaengine.Query[findNotes, NoteView](
+		"notes",
+		metaengine.FilterOnField[NoteView]("status", metaengine.FilterEq),
+	)
+}
+
+func read(ctx context.Context, sys *system.System) {
+	_, _ = system.Find[TaskView](ctx, sys, "tasks", system.Limit(10))
+	_, _ = system.Find[NoteView](ctx, sys, "notes", system.Where("status", "open"))
+}
+`
+}
