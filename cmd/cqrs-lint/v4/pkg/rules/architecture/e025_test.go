@@ -66,7 +66,8 @@ func (a *API) updateContact(ctx context.Context, id string) error {
 }
 `
 
-// e025OneFieldSrc copies a single field of the view into the command.
+// e025OneFieldSrc copies a single field of the view into the command: one
+// copied field is reference resolution, so the rule stays silent.
 const e025OneFieldSrc = `package main
 
 import "context"
@@ -79,6 +80,49 @@ func (a *API) setContactEmail(ctx context.Context, id string) error {
 	}
 
 	return a.sys.Dispatch(ctx, UpdateContactCmd{ID: id, Email: view.Email})
+}
+`
+
+// e025TwoFieldSrc copies two fields of the view into the command: the
+// smallest reported snapshot, with medium confidence.
+const e025TwoFieldSrc = `package main
+
+import "context"
+
+// setContactDetails copies two fields of the view into the command.
+func (a *API) setContactDetails(ctx context.Context, id string) error {
+	view, err := a.sys.GetContactDetail(ctx, id)
+	if err != nil {
+		return err
+	}
+
+	return a.sys.Dispatch(ctx, UpdateContactCmd{ID: id, Email: view.Email, Phone: view.Phone})
+}
+`
+
+// e025GuardedWholeStateSrc is a guard and a snapshot source at once: the
+// existence check refuses before the dispatch, so E024 owns the read and
+// E025 stays silent (one finding per read site across the two rules).
+const e025GuardedWholeStateSrc = `package main
+
+import (
+	"context"
+	"errors"
+)
+
+// updateCheckedContact refuses when the row is missing, then dispatches the
+// view back.
+func (a *API) updateCheckedContact(ctx context.Context, id string) error {
+	view, err := a.sys.GetContactDetail(ctx, id)
+	if err != nil {
+		return err
+	}
+
+	if view == nil {
+		return errors.New("contact missing")
+	}
+
+	return a.sys.Dispatch(ctx, UpdateContactCmd{ID: id, Email: view.Email, Phone: view.Phone, Name: view.Name})
 }
 `
 
@@ -204,25 +248,41 @@ func TestE025_FiresOnWholeStateCommand(t *testing.T) {
 	}
 }
 
-func TestE025_FiresOnSingleFieldCommand(t *testing.T) {
+func TestE025_SilentOnSingleFieldCommand(t *testing.T) {
 	t.Parallel()
 
-	findings := e025Findings(t, map[string]string{"email.go": e025OneFieldSrc})
+	// One copied field is reference resolution (an ID the command needs),
+	// not a snapshot: the rule stays silent.
+	ruletest.AssertRule(t, e025Findings(t, map[string]string{"email.go": e025OneFieldSrc}), "E025", 0)
+}
+
+func TestE025_MediumConfidenceOnTwoFields(t *testing.T) {
+	t.Parallel()
+
+	findings := e025Findings(t, map[string]string{"details.go": e025TwoFieldSrc})
 	ruletest.AssertRule(t, findings, "E025", 1)
 
 	if len(findings) != 1 {
 		return
 	}
 
-	// One copied field is still projection state in the command, reported
-	// with medium confidence.
+	// Two copied fields are the smallest reported snapshot, with medium
+	// confidence.
 	if findings[0].Confidence != finding.ConfidenceMedium {
-		t.Errorf("one-field snapshot confidence is %s, want medium", findings[0].Confidence)
+		t.Errorf("two-field snapshot confidence is %s, want medium", findings[0].Confidence)
 	}
 
-	if !strings.Contains(findings[0].Message, `write path "setContactEmail" builds a command from projection "GetContactDetail" (1 field(s) copied)`) {
+	if !strings.Contains(findings[0].Message, `write path "setContactDetails" builds a command from projection "GetContactDetail" (2 field(s) copied)`) {
 		t.Errorf("message must name the function, the projection and the field count: %s", findings[0].Message)
 	}
+}
+
+func TestE025_SilentOnGuardRead(t *testing.T) {
+	t.Parallel()
+
+	// The read is also a guard (an existence check that refuses before the
+	// dispatch): E024 owns it, so E025 stays silent.
+	ruletest.AssertRule(t, e025Findings(t, map[string]string{"checked.go": e025GuardedWholeStateSrc}), "E025", 0)
 }
 
 func TestE025_SilentOnIntentOnlyCommand(t *testing.T) {
