@@ -9,17 +9,20 @@ import (
 // scanConstDecl records command.Type / query.Type / event.Type constant
 // declarations so that type-constant arguments passed to Register/RegisterTyped
 // can be resolved to their struct names later and const-identifier fold cases
-// can be resolved to their string values. Recognizes both forms:
+// can be resolved to their string values. Recognizes these forms:
 //
 //	const GetVisitQueryType query.Type = "GetVisitQuery"
 //	const cmdCreate command.Type = "create"
+//	const evtTaskCreated = event.Type("task.created")
 //
-// Only constants whose declared type is exactly command.Type, query.Type, or
-// event.Type (a SelectorExpr ending in ".Type") are recorded — this avoids
-// capturing unrelated string constants. Constants whose VALUE references
-// another constant (type-inherited aliases like
+// A plain untyped string constant (`const name = "value"`) stays out of the
+// table. Constants whose declared type is exactly command.Type, query.Type,
+// or event.Type (a SelectorExpr ending in ".Type") are recorded with their
+// literal value, and so is a conversion of a string literal for whatever
+// callee converts it (see conversionStringLit). Constants whose VALUE
+// references another constant (type-inherited aliases like
 // `aliasEvent = pkg.TypedConst`) are recorded as alias expressions and
-// resolved in a post-pass — see ResolveEmittedEventTypeConsts. See
+// resolved in a post-pass, see ResolveEmittedEventTypeConsts. See
 // browser-history feedback (E005/E007) and cqrs-htmx feedback (C040
 // phantoms on alias-emitted events).
 func scanConstDecl(ctx *AnalysisContext, gf *GoFile, decl *ast.GenDecl) {
