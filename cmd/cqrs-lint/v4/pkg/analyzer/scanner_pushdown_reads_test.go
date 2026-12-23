@@ -293,9 +293,8 @@ func assertSoleQueryApplied(t *testing.T, ctx *analyzer.AnalysisContext, want bo
 	t.Helper()
 
 	query := soleMetaengineQuery(t, ctx)
-	if ctx.Registry.HasAppliedPushdownRead(query) != want {
-		t.Errorf("HasAppliedPushdownRead(%s) = %t, want %t",
-			query.Collection, !want, want)
+	if got := ctx.Registry.HasAppliedPushdownRead(query); got != want {
+		t.Errorf("HasAppliedPushdownRead(%s) = %t, want %t", query.Collection, got, want)
 	}
 }
 
