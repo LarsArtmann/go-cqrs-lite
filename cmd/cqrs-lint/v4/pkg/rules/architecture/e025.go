@@ -23,8 +23,13 @@ const e025Suggestion = "Send the intent, not the snapshot: a narrow command with
 	"(the decider applies them to journal truth), or fold the current state in the decider (a StateFromJournal load)."
 
 // e025HighConfidenceFields is the number of command fields one read sources
-// at which the finding is reported with high confidence; fewer report medium.
+// at which the finding is reported with high confidence; two report medium.
 const e025HighConfidenceFields = 3
+
+// e025MinCopiedFields is the smallest number of command fields one read
+// sources at which the finding is reported; a single field is reference
+// resolution (an ID the command needs), not a snapshot.
+const e025MinCopiedFields = 2
 
 // E025: a write path builds a whole-state command from a projection read.
 // A command is an intent: it carries the fields the caller wants to change,
@@ -35,10 +40,15 @@ const e025HighConfidenceFields = 3
 // The rule reads lintutil's write-path picture of every non-test function: a
 // read whose result fields are copied into a command literal is a snapshot
 // source when a dispatch follows it in source order, and it reports one
-// finding per such read, anchored at the read site. Three shapes stay
-// silent: a journal fold (a read named ...FromJournal; the folded state is
-// truth), a read that no dispatch follows (the command is built after the
-// write), and a read whose result reaches no command literal.
+// finding per such read, anchored at the read site. A read that is also a
+// guard (its result selects between refusing and continuing) stays silent:
+// rule E024 owns that read, and the two rules report one finding per read
+// site. A read that sources a single command field stays silent: one copied
+// field is reference resolution (an ID the command needs), not a snapshot.
+// Three further shapes stay silent: a journal fold (a read named
+// ...FromJournal; the folded state is truth), a read that no dispatch
+// follows (the command is built after the write), and a read whose result
+// reaches no command literal.
 //
 //nolint:ireturn // factory returns public interface
 func NewE025Detector(ctx *analyzer.AnalysisContext) finding.Detector {
@@ -74,13 +84,17 @@ func e025ReportFile(ctx *analyzer.AnalysisContext, gf *analyzer.GoFile, findings
 	}
 }
 
-// e025ReportRead appends the finding for one read site when it sources
-// command fields and a dispatch site follows it.
+// e025ReportRead appends the finding for one read site when it is no guard,
+// sources at least two command fields and a dispatch site follows it.
 func e025ReportRead(ctx *analyzer.AnalysisContext, gf *analyzer.GoFile, path lintutil.WritePath,
 	read lintutil.ReadSite, findings *[]finding.Finding,
 ) {
 	copied := e025CopiedFields(read)
-	if copied == 0 || e025IsJournalFold(read.Callee) || !e025HasDispatchAfter(path, read.Pos) {
+	if copied < e025MinCopiedFields || e025IsGuard(read) {
+		return
+	}
+
+	if e025IsJournalFold(read.Callee) || !e025HasDispatchAfter(path, read.Pos) {
 		return
 	}
 
@@ -107,6 +121,15 @@ func e025CopiedFields(read lintutil.ReadSite) int {
 	}
 
 	return count
+}
+
+// e025IsGuard reports whether the read is a guard: its result selects
+// between refusing and continuing. Rule E024 owns that read and reports it,
+// so E025 skips it and the two rules keep one finding per read site.
+func e025IsGuard(read lintutil.ReadSite) bool {
+	return slices.ContainsFunc(read.Uses, func(use lintutil.ReadUse) bool {
+		return use.Kind == lintutil.ReadUseGuard
+	})
 }
 
 // e025IsJournalFold reports whether the read's callee is a journal fold
