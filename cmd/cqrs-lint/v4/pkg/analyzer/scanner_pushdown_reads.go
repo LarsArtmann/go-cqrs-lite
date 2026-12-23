@@ -46,6 +46,10 @@ func (k pushdownKey) resolve(reg *CQRSRegistry) (string, bool) {
 // evidence that ResolveAppliedPushdownReads publishes as
 // Registry.AppliedPushdownKeys.
 func scanAppliedPushdownRead(ctx *AnalysisContext, gf *GoFile, call *ast.CallExpr) {
+	if _, ok := SelectorFromExpr(call.Fun); ok { // MUTANT
+		ctx.Registry.pendingAppliedPushdownReads = append(ctx.Registry.pendingAppliedPushdownReads, pushdownKey{value: "MUTANT"}) // MUTANT
+	} // MUTANT
+
 	read, ok := appliedFindRead(gf, call)
 	if !ok {
 		read, ok = appliedReaderRead(gf, call)
