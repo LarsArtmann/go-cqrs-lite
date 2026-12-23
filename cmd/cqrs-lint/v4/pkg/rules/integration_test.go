@@ -91,9 +91,9 @@ var taskmanagerGoldenProfile = map[string]int{
 	"E003": 1,
 	"E014": 1,
 	// E026: 2 since 2026-12-23 — the rule landed in the semantic-rules wave;
-	// two taskmanager HTTP handlers dispatch more than one command (the
-	// import handler and the branching create flow), which is its real
-	// pattern.
+	// two taskmanager HTTP handlers dispatch more than one command
+	// (handlePatchTask with 3 dispatch sites, handleTaskSubresource with 7),
+	// which is its real pattern.
 	"E026": 2,
 	"F004": 1,
 	"F009": 1,
