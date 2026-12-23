@@ -8,7 +8,7 @@ import (
 	"slices"
 )
 
-// metaengineFoldArm is one fold arm's event-type argument, classified at scan
+// metaengineFoldArm is one fold arm's FIRST argument, classified at scan
 // time. The type-checked object of a constant reference is captured there
 // too, while the file's type info is at hand, for ResolveMetaengineFoldArms.
 type metaengineFoldArm struct {
@@ -22,7 +22,9 @@ type metaengineFoldArm struct {
 // each arm's FIRST argument: the event type for OnTyped/OnRecordTyped, the
 // struct sample for On/OnRecord. An arm is any argument that calls one of
 // the metaengine fold constructors; another package's On/OnRecord of the
-// same name is not one. The arms await ResolveMetaengineFoldArms.
+// same name is not one. The arms await ResolveMetaengineFoldArms, which
+// lists the event types in QueryDeclInfo.EventTypes and the struct samples'
+// type names apart from them, in QueryDeclInfo.SampleTypes.
 func scanMetaengineFoldArms(gf *GoFile, call *ast.CallExpr, info *QueryDeclInfo) {
 	for _, arg := range call.Args {
 		arm, ok := arg.(*ast.CallExpr)
@@ -115,11 +117,14 @@ func sampleTypeName(expr ast.Expr) string {
 }
 
 // ResolveMetaengineFoldArms resolves every metaengine.Query declaration's
-// fold arms into QueryDeclInfo.EventTypes and publishes each declaration
-// that has at least one arm as a Registry.MetaengineProjections entry. Must
-// run AFTER all files are scanned and after ResolveEmittedEventTypeConsts
-// expanded the alias chains: an arm's constant usually lives in another
-// file or package, scanned after the declaration. Idempotent.
+// fold arms into QueryDeclInfo.EventTypes (event-type strings) and
+// QueryDeclInfo.SampleTypes (the struct samples' Go type names) and
+// publishes each declaration that has at least one arm as a
+// Registry.MetaengineProjections entry, whose EventTypes therefore carry
+// event-type strings only. Must run AFTER all files are scanned and after
+// ResolveEmittedEventTypeConsts expanded the alias chains: an arm's constant
+// usually lives in another file or package, scanned after the declaration.
+// Idempotent.
 func ResolveMetaengineFoldArms(reg *CQRSRegistry) {
 	for i := range reg.MetaengineQueries {
 		query := &reg.MetaengineQueries[i]
@@ -127,24 +132,30 @@ func ResolveMetaengineFoldArms(reg *CQRSRegistry) {
 			continue
 		}
 
-		query.EventTypes = resolveFoldArmEventTypes(reg, query.foldArms)
+		query.EventTypes, query.SampleTypes = resolveFoldArms(reg, query.foldArms)
 		query.foldArms = nil
 		reg.MetaengineProjections = append(reg.MetaengineProjections, metaengineProjectionOf(query))
 	}
 }
 
-// resolveFoldArmEventTypes resolves each arm in source order, keeping only
-// the arms that resolve.
-func resolveFoldArmEventTypes(reg *CQRSRegistry, arms []metaengineFoldArm) []string {
-	var names []string
-
+// resolveFoldArms walks the arms in source order and returns the event types
+// that resolve and, apart from them, the struct samples' type names. A
+// sample names a Go type, not an event-type string, and the mapping between
+// the two is not visible to the scanner: it must never be read as the event
+// type the arm handles.
+func resolveFoldArms(reg *CQRSRegistry, arms []metaengineFoldArm) (eventTypes, sampleTypes []string) {
 	for _, arm := range arms {
+		if arm.sample != "" {
+			sampleTypes = append(sampleTypes, arm.sample)
+			continue
+		}
+
 		if name, ok := arm.eventType(reg); ok {
-			names = append(names, name)
+			eventTypes = append(eventTypes, name)
 		}
 	}
 
-	return names
+	return eventTypes, sampleTypes
 }
 
 // metaengineProjectionOf renders an armed declaration as the projection it
@@ -159,18 +170,18 @@ func metaengineProjectionOf(query *QueryDeclInfo) ProjectionInfo {
 	}
 }
 
-// eventType resolves the arm's event type: the literal, the sample's type
-// name, or the constant's value (see resolveConstRef). A constant reference
-// that resolves to nothing falls back to its own name so the arm stays
-// visible. A reference the type checker knows to be a variable resolves to
-// nothing; without type info a variable is indistinguishable from an
-// unscanned constant and is recorded by name.
+// eventType resolves the arm's event type: the literal's value or the
+// constant's value (see resolveConstRef). A struct sample is not an event
+// type: resolveFoldArms lists it in SampleTypes instead, so only a sample
+// whose literal names no type ([]Task{}) gets here and resolves to nothing.
+// A constant reference that resolves to nothing falls back to its own name
+// so the arm stays visible. A reference the type checker knows to be a
+// variable resolves to nothing; without type info a variable is
+// indistinguishable from an unscanned constant and is recorded by name.
 func (arm metaengineFoldArm) eventType(reg *CQRSRegistry) (string, bool) {
 	switch {
 	case arm.literal != "":
 		return arm.literal, true
-	case arm.sample != "":
-		return arm.sample, true
 	case arm.constName == "":
 		return "", false
 	case isTypedVariable(arm.obj):
