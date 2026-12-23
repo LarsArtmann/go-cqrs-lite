@@ -145,6 +145,19 @@ func constReadKey(gf *GoFile, name string, ident *ast.Ident) pushdownKey {
 	return key
 }
 
+// declarationCollectionKey returns the pushdown key a Query declaration's
+// collection argument names (see collectionReadKey); a declaration without
+// arguments names none.
+func declarationCollectionKey(gf *GoFile, args []ast.Expr) pushdownKey {
+	if len(args) == 0 {
+		return pushdownKey{}
+	}
+
+	key, _ := collectionReadKey(gf, args[0])
+
+	return key
+}
+
 // appliedReaderRead classifies a metaengine.TypedReader[V] read method whose
 // arguments call metaengine.WithSort, WithSortColumns or WithFilter: an
 // applied pushdown read keyed by the type name of V, since a reader binds
