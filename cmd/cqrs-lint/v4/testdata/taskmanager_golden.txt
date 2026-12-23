@@ -42,8 +42,8 @@ E004 Event type "task.started" is emitted but not registered in catalog — cons
 E004 Event type "task.title_updated" is emitted but not registered in catalog — consumers cannot discover it
 E004 Event type "task.unblocked" is emitted but not registered in catalog — consumers cannot discover it
 E014 Project uses projectionhost or system but never checks projection staleness nor waits for projections to settle: projections catch up asynchronously, so the read model may be stale when the command handler returns
-E026 write path "handlePatchTask" runs a multi-command process in the delivery layer (3 dispatch sites): the rule lives in an HTTP handler, so a CLI, a job or an import cannot reuse it
-E026 write path "handleTaskSubresource" runs a multi-command process in the delivery layer (7 dispatch sites): the rule lives in an HTTP handler, so a CLI, a job or an import cannot reuse it
+E026 write path "handlePatchTask" runs a multi-command process in the delivery layer (up to 3 dispatches on one request path): the rule lives in an HTTP handler, so a CLI, a job or an import cannot reuse it
+E026 write path "handleTaskSubresource" runs a multi-command process in the delivery layer (up to 2 dispatches on one request path): the rule lives in an HTTP handler, so a CLI, a job or an import cannot reuse it
 F002 Project has 11 event types but no catalog.NewBuilder — event documentation is not generated
 F004 Server-mode project has no Prometheus metrics — runtime observability is unavailable
 F005 Project has evolving event schemas but no schema.NewUpcaster — schema migrations on load are not handled

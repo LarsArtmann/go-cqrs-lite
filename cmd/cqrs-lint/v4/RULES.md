@@ -16,7 +16,7 @@ Detectors per category (severities: `error` blocks CI, `warning` reports, `info`
 | [Security](#security) | 10 | S001–S011 |
 | [Testing](#testing) | 9 | T001–T009 |
 | [Version](#version) | 7 | V001–V007 |
-| [Adoption](#adoption) | 33 | F001–F033 |
+| [Adoption](#adoption) | 34 | F001–F034 |
 
 ## Correctness
 
@@ -338,7 +338,7 @@ Unmanaged goroutine inside event/command handler — resource leak and ordering 
 
 Severity: `warning` · Confidence: `medium` · Auto-fix: no · Category: `correctness`
 
-Fold switch case handles an event type never emitted and not in the catalog — dead code or a typo; provider parity with E018, fires beside a handled near-miss twin; also reads metaengine fold arms
+Fold switch case handles an event type never emitted and not in the catalog: dead code or a typo; provider parity with E018, fires beside a handled near-miss twin
 
 <a id="c041"></a>
 
@@ -1369,7 +1369,7 @@ A write path builds a command from a projection read: fields of a read's result 
 
 Severity: `warning` · Confidence: `high` · Auto-fix: no · Category: `architecture`
 
-A multi-command process lives in the delivery layer: an HTTP handler (a function with a *http.Request or http.ResponseWriter parameter) has two or more dispatch sites, direct or through a same-package dispatch wrapper, or a dispatch inside a for statement, so the sequence exists once per delivery channel (a CLI, a job or an import cannot reuse it) and every step is dispatched on its own; move the sequence into an application process that the handler only parses and calls, and prefer a saga (deriver) for multi-step rules
+A multi-command process lives in the delivery layer: an HTTP handler (a function with a *http.Request or http.ResponseWriter parameter) has two or more dispatch sites on one execution path, direct or through a same-package dispatch wrapper, so the sequence exists once per delivery channel (a CLI, a job or an import cannot reuse it) and every step is dispatched on its own; the count follows one path, so sibling branches (a switch that picks one helper per request) do not add up and a loop counts one iteration, which makes a loop of independent single commands a batch, not a process; move the sequence into an application process that the handler only parses and calls, and prefer a saga (deriver) for multi-step rules
 
 
 ## Security
@@ -1843,7 +1843,7 @@ Import of a deleted module whose tags still resolve — transport/* (ADR-0127), 
 
 Severity: `warning` · Confidence: `low` · Auto-fix: no · Category: `adoption`
 
-Reader Scan without WithLimit silently truncates at 100 rows — pass WithLimit(n)/WithLimit(0) or set the WithDefaultLimit operator ceiling (G-T14)
+Reader Scan without WithLimit, or system.Find without Limit/Unlimited/Exact, silently truncates at 100 rows; pass WithLimit(n)/WithLimit(0) or system.Limit(n)/Unlimited/Exact, or set the WithDefaultLimit operator ceiling (G-T14)
 
 <a id="f032"></a>
 
@@ -1860,4 +1860,12 @@ Project uses go-cqrs-lite but never imports go-cqrs-lite/catalog — catalog-dri
 Severity: `warning` · Confidence: `medium` · Auto-fix: no · Category: `adoption`
 
 Non-test catalog/simple import or catalog.NewBuilder call in a module that imports system but not systemcatalog — the hand-copied inventory drifts from the DomainConfig; derive it via systemcatalog.DeriveInto (baseline: //cqrs-lint:ignore(F033) or rules.disable with disable-reasons)
+
+<a id="f034"></a>
+
+#### F034 — `declared-sort-never-applied`
+
+Severity: `info` · Confidence: `medium` · Auto-fix: no · Category: `adoption`
+
+metaengine.Query declares SortOnField/FilterOnField but no read applies it (no system.OrderBy/Where on the system.Find of the collection, no WithSort/WithFilter on the typed reader): the planned index or ordering is unused; pass the option at the read or drop the declaration (spread options opts... are invisible: //cqrs-lint:ignore(F034) with a reason)
 
