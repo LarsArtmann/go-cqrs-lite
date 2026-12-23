@@ -67,7 +67,7 @@ func scanAppliedPushdownRead(ctx *AnalysisContext, gf *GoFile, call *ast.CallExp
 // collection the call site does not name (a variable, a call) yields no key.
 func appliedFindRead(gf *GoFile, call *ast.CallExpr) (pushdownKey, bool) {
 	if !isSystemFindCall(gf, call) || len(call.Args) <= findCollectionArgIndex ||
-		!appliesFindPushdown(gf, call.Args[findOptionArgStart:]) {
+		!appliesFindPushdown(gf, call) {
 		return pushdownKey{}, false
 	}
 
@@ -98,9 +98,9 @@ func isSystemFindCall(gf *GoFile, call *ast.CallExpr) bool {
 // enclosing function builds itself (opts...). Only the system package
 // builds a FindOption, so the option is matched by name; a spread of
 // anything but a plain local slice names none.
-func appliesFindPushdown(gf *GoFile, opts []ast.Expr) bool {
-	for _, opt := range opts {
-		if optionArgOrSpread(gf, opt, findOptionCall) {
+func appliesFindPushdown(gf *GoFile, call *ast.CallExpr) bool {
+	for i := findOptionArgStart; i < len(call.Args); i++ {
+		if optionArgOrSpread(gf, call, i, findOptionCall) {
 			return true
 		}
 	}
@@ -174,7 +174,7 @@ func declarationCollectionKey(gf *GoFile, args []ast.Expr) pushdownKey {
 // than guessed from the method name (rows.Scan and friends share it).
 func appliedReaderRead(gf *GoFile, call *ast.CallExpr) (pushdownKey, bool) {
 	sel, ok := call.Fun.(*ast.SelectorExpr)
-	if !ok || !typedReaderReadName(sel.Sel.Name) || !appliesReaderPushdown(gf, call.Args) {
+	if !ok || !typedReaderReadName(sel.Sel.Name) || !appliesReaderPushdown(gf, call) {
 		return pushdownKey{}, false
 	}
 
@@ -204,9 +204,9 @@ func typedReaderReadName(name string) bool {
 // (opts...). A spread of anything else (a parameter, a field, a
 // package-level variable, a call result) is not an argument and does not
 // count.
-func appliesReaderPushdown(gf *GoFile, args []ast.Expr) bool {
-	for _, arg := range args {
-		if optionArgOrSpread(gf, arg, readerOptionCall) {
+func appliesReaderPushdown(gf *GoFile, call *ast.CallExpr) bool {
+	for i := range call.Args {
+		if optionArgOrSpread(gf, call, i, readerOptionCall) {
 			return true
 		}
 	}
