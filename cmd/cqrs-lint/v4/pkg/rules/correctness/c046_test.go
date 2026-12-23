@@ -91,7 +91,7 @@ func (s *Server) handleCreate(w http.ResponseWriter, r *http.Request) {
 func c046Scoped(sources map[string]string) map[string]string {
 	scoped := map[string]string{
 		"stub/go-cqrs-lite/stack/sqlite/sqlite.go": stubSQLitePkg,
-		"scope.go":                                 c046ScopeFile,
+		"scope.go": c046ScopeFile,
 	}
 	maps.Copy(scoped, sources)
 
