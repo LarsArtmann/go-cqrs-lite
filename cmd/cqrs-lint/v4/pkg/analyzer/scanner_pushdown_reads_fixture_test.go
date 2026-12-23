@@ -49,6 +49,8 @@ func WithSortColumns(cols ...SortColumn) ScanOption { return nil }
 
 func WithFilter(column string, op string, value any) ScanOption { return nil }
 
+func WithLimit(n int) ScanOption { return nil }
+
 type SortColumn struct {
 	Column string
 	Desc   bool
@@ -176,7 +178,8 @@ func reads(ctx context.Context, sys *cqrssystem.System, other *system.System) {
 `
 
 // detachedWithSortSrc declares a sorted Query but never applies the option
-// at a read: the option is spread in from a slice, called bare, or passed to
+// at a read: the option is spread in from a parameter, called bare, or
+// passed to
 // a Scan whose receiver is not a metaengine.TypedReader.
 const detachedWithSortSrc = `package app
 
@@ -202,11 +205,13 @@ type fakeReader struct{}
 
 func (fakeReader) Scan(ctx context.Context, opts ...metaengine.ScanOption) {}
 
-func reads(ctx context.Context, store *metaengine.Store, other *findx.TypedReader[TaskView]) {
+func reads(ctx context.Context, store *metaengine.Store, other *findx.TypedReader[TaskView],
+	opts ...metaengine.ScanOption) {
 	reader := metaengine.NewReader[TaskView](store, "tasks")
 
-	// Options built elsewhere and spread in are not arguments of the read.
-	opts := []metaengine.ScanOption{metaengine.WithSort("priority", false)}
+	// Options spread in from a parameter are built elsewhere: the scan
+	// resolves only a slice the enclosing body builds itself, so these
+	// stay invisible.
 	_, _ = reader.Scan(ctx, opts...)
 
 	// A bare option call applies nothing.
@@ -217,5 +222,33 @@ func reads(ctx context.Context, store *metaengine.Store, other *findx.TypedReade
 
 	// Same method name and option, receiver that is no TypedReader at all.
 	fakeReader{}.Scan(ctx, metaengine.WithSort("priority", false))
+}
+`
+
+// spreadFindSrc spreads a locally built slice of FindOptions into a
+// system.Find: the literal's OrderBy counts like a direct argument, so the
+// collection "items" is keyed.
+const spreadFindSrc = `package app
+
+import (
+	"context"
+
+	"test.example/go-cqrs-lite/metaengine"
+	"test.example/go-cqrs-lite/system"
+)
+
+type findTasks struct{}
+type TaskView struct{}
+
+func itemsQuery() metaengine.QueryDecl[findTasks, TaskView] {
+	return metaengine.Query[findTasks, TaskView](
+		"items",
+		metaengine.SortOnField[TaskView]("priority", false),
+	)
+}
+
+func readItems(ctx context.Context, sys *system.System) {
+	opts := []system.FindOption{system.OrderBy("score", true)}
+	_, _ = system.Find[TaskView](ctx, sys, "items", opts...)
 }
 `
