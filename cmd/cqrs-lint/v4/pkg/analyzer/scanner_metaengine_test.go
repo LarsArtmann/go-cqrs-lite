@@ -154,9 +154,6 @@ func TestMetaengineFoldArms_StructSampleArmsAreRecordedApartFromEventTypes(t *te
 	query := soleMetaengineQuery(t, ctx)
 	assertFoldArms(t, query, 3, []string{"task.archived"}, "TaskDone", "TaskStarted")
 
-	// A Query whose arms are all samples is published with no event type.
-	// (checked by TestMetaengineFoldArms_OnlySampleArmsYieldNoEventType below)
-
 	proj := soleMetaengineProjection(t, ctx)
 	if !slices.Equal(proj.EventTypes, []string{"task.archived"}) {
 		t.Errorf("projection EventTypes = %v, want event-type strings only", proj.EventTypes)
