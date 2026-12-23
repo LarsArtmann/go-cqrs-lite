@@ -62,8 +62,10 @@ func soleMetaengineQuery(t *testing.T, ctx *analyzer.AnalysisContext) analyzer.Q
 	return ctx.Registry.MetaengineQueries[0]
 }
 
-// assertFoldArms checks a declaration's arm count and resolved event types.
-func assertFoldArms(t *testing.T, query analyzer.QueryDeclInfo, arms int, want []string) {
+// assertFoldArms checks a declaration's arm count, its resolved event types
+// and (samples, when given) its struct-sample type names. A sample names a
+// Go type, not an event-type string, so it must never be an event type.
+func assertFoldArms(t *testing.T, query analyzer.QueryDeclInfo, arms int, want []string, samples ...string) {
 	t.Helper()
 
 	if query.FoldArms != arms {
@@ -72,6 +74,16 @@ func assertFoldArms(t *testing.T, query analyzer.QueryDeclInfo, arms int, want [
 
 	if !slices.Equal(query.EventTypes, want) {
 		t.Errorf("EventTypes = %v, want %v", query.EventTypes, want)
+	}
+
+	if !slices.Equal(query.SampleTypes, samples) {
+		t.Errorf("SampleTypes = %v, want %v", query.SampleTypes, samples)
+	}
+
+	for _, sample := range query.SampleTypes {
+		if slices.Contains(query.EventTypes, sample) {
+			t.Errorf("EventTypes %v contains the sample type name %q", query.EventTypes, sample)
+		}
 	}
 }
 
@@ -123,7 +135,11 @@ func TestMetaengineFoldArms_ConstArmsResolveInSourceOrder(t *testing.T) {
 	}
 }
 
-func TestMetaengineFoldArms_LiteralAndStructSampleArmsAreRecorded(t *testing.T) {
+// A struct sample names a Go type, not an event-type string: the scanner
+// counts the arm and records the type name apart, in SampleTypes (pointer
+// form included), never in EventTypes. The MetaengineProjections entry
+// therefore carries event-type strings only.
+func TestMetaengineFoldArms_StructSampleArmsAreRecordedApartFromEventTypes(t *testing.T) {
 	t.Parallel()
 
 	ctx := analyzer.BuildContextFromSource(t, map[string]string{
@@ -135,12 +151,35 @@ func TestMetaengineFoldArms_LiteralAndStructSampleArmsAreRecorded(t *testing.T) 
 		metaengine.On(TaskStarted{}, nil),`),
 	})
 
-	// A struct sample records its type name, pointer form included.
-	want := []string{"TaskDone", "task.archived", "TaskStarted"}
-	assertFoldArms(t, soleMetaengineQuery(t, ctx), 3, want)
+	query := soleMetaengineQuery(t, ctx)
+	assertFoldArms(t, query, 3, []string{"task.archived"}, "TaskDone", "TaskStarted")
 
-	if proj := soleMetaengineProjection(t, ctx); !slices.Equal(proj.EventTypes, want) {
-		t.Errorf("projection EventTypes = %v, want %v", proj.EventTypes, want)
+	// A Query whose arms are all samples is published with no event type.
+	// (checked by TestMetaengineFoldArms_OnlySampleArmsYieldNoEventType below)
+
+	proj := soleMetaengineProjection(t, ctx)
+	if !slices.Equal(proj.EventTypes, []string{"task.archived"}) {
+		t.Errorf("projection EventTypes = %v, want event-type strings only", proj.EventTypes)
+	}
+}
+
+// A declaration whose arms are all samples is still published as a
+// projection (it has arms), with an empty event-type list: the samples say
+// nothing about which event types the arms handle.
+func TestMetaengineFoldArms_OnlySampleArmsYieldNoEventType(t *testing.T) {
+	t.Parallel()
+
+	ctx := analyzer.BuildContextFromSource(t, map[string]string{
+		"app/projections.go": queryWithArms(`
+		metaengine.OnRecord(TaskDone{}, nil),
+		metaengine.On(&TaskStarted{}, nil),`),
+	})
+
+	query := soleMetaengineQuery(t, ctx)
+	assertFoldArms(t, query, 2, nil, "TaskDone", "TaskStarted")
+
+	if proj := soleMetaengineProjection(t, ctx); len(proj.EventTypes) != 0 {
+		t.Errorf("projection EventTypes = %v, want none", proj.EventTypes)
 	}
 }
 
