@@ -95,6 +95,16 @@ var taskmanagerGoldenProfile = map[string]int{
 	// (handlePatchTask with 3 dispatch sites, handleTaskSubresource with 7),
 	// which is its real pattern.
 	"E026": 2,
+	// 2026-12-23, conversion-constant resolution: the scanner now resolves
+	// `const evt = event.Type("x")`, so taskmanager's eleven emissions are
+	// analyzed for the first time and the catalog coaching became visible
+	// (the example registers no catalog): E004 per emitted type, B026 (no
+	// catalog import), F002, F005, F008. All INFO and all true.
+	"B026": 1,
+	"E004": 11,
+	"F002": 1,
+	"F005": 1,
+	"F008": 1,
 	"F004": 1,
 	"F009": 1,
 	"F013": 1,
