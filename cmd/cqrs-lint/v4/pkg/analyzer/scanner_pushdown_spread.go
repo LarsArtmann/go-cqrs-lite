@@ -46,28 +46,6 @@ func spreadPushdown(gf *GoFile, call *ast.CallExpr, i int, applies spreadOptionC
 	return bodySpreadsPushdown(gf, body, ident.Name, applies)
 }
 
-// optionArgOrSpread reports whether the read's argument applies a pushdown:
-// an option call passed directly, or a locally built option slice spread in
-// (opts...).
-func optionArgOrSpread(gf *GoFile, arg ast.Expr, applies spreadOptionCheck) bool {
-	if call, ok := arg.(*ast.CallExpr); ok && applies(gf, call) {
-		return true
-	}
-
-	return spreadPushdown(gf, arg, applies)
-}
-
-// optionArgOrSpread reports whether the read's argument i applies a
-// pushdown: an option call passed directly, or a locally built option slice
-// spread in (opts...).
-func optionArgOrSpread(gf *GoFile, call *ast.CallExpr, i int, applies spreadOptionCheck) bool {
-	if direct, ok := call.Args[i].(*ast.CallExpr); ok && applies(gf, direct) {
-		return true
-	}
-
-	return spreadPushdown(gf, call, i, applies)
-}
-
 // enclosingBody returns the function body containing pos: the innermost of
 // the file's function declarations and function literals whose extent
 // covers it, so a read inside a closure resolves the closure's own locals.
