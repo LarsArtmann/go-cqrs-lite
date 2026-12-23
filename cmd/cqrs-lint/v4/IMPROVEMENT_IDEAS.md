@@ -432,7 +432,7 @@ at that point.
 
 135. ~~**Detect event type string typos** — If a fold function handles "UserCreated" but the emit code uses "user.created", the event is silently ignored. Cross-reference fold switch cases with `event.New` type strings.~~ **done** — C038 (`event-type-typo`) detects near-miss emit-side mismatches via Levenshtein distance + normalization (case/separator-insensitive). C040 (`dead-fold-case`) detects the reverse direction: fold cases that handle types nobody ever emits. C038 enhanced 2026-08-04 with `normalizeEventType()` that strips `.`, `_`, `-` separators before comparison, catching all naming-convention mismatches regardless of string length.
 
-136. **Detect orphaned event types** — Events emitted but never handled by any fold or projection. E006 exists but may miss events emitted through adapters/bridges (like KeyCountdown's BusAdapter).
+136. ~~**Detect orphaned event types** — Events emitted but never handled by any fold or projection. E006 exists but may miss events emitted through adapters/bridges (like KeyCountdown's BusAdapter).~~ done (2026-12-22 to 2026-12-23 semantic-rules wave, tasks L11/L12 and the follow-up fix, plan `docs/planning/2026-12-21_01-45_SUPERB-cqrs-lint-learns-cqrs-es-semantics-replay-idempotent-folds-journal-truth-guards-process-boundary-read-ordering-pareto-plan.md`): E006 now also reads the fold arms of `metaengine.Query` declarations (registry slice `MetaengineProjections`, post-pass `ResolveMetaengineFoldArms`), and the scanner resolves conversion-shaped constants (`const evt = event.Type("x")`), through which most real projects emit; before that fix every such emission was invisible to E006. Remainder: an emission hidden behind a helper that takes the event type as a VARIABLE is still invisible.
 
 137. **Detect orphaned commands** — Commands defined but never dispatched. E005 exists but may miss commands dispatched through cqrs-htmx's HTTP layer.
 
@@ -452,7 +452,7 @@ at that point.
 
 144. **Detect checkpoint store / event store backend mismatch** — SQLite event store with memory checkpoint store means checkpoints are lost on restart, causing full projection replay every time.
 
-145. **Detect idempotency store / event store backend mismatch** — Memory idempotency store with persistent event store means dedup state is lost on restart, allowing duplicate processing after restart.
+145. ~~**Detect idempotency store / event store backend mismatch** — Memory idempotency store with persistent event store means dedup state is lost on restart, allowing duplicate processing after restart.~~ done as C046 `memory-only-replay-guard` (2026-12-22 to 2026-12-23 semantic-rules wave, task L12 and the follow-up fix, same plan): detector `correctness.NewC046Detector` (registered, in the catalog) reports a request handler that guards a replayed or retried request with an in-memory seen-keys set (`map[string]struct{}` or `map[string]bool`) while the module has a persistent store and no durable claim (`metaengine.DedupCheckAndRecord`, `idempotency.CheckAndRecord`); a set the module only reads is a lookup table and is not reported. Scope note: C046 matches seen-keys SETS on a request path, not a `MemoryStore` passed as an idempotency backend.
 
 ### cqrs-htmx specific rules
 
@@ -610,7 +610,7 @@ at that point.
 
 207. **Shared fold-case collector dedup** — C038's `collectFoldCaseStrings` and C040's `collectFoldCasesWithPos` are ~90% identical. Extract a shared `collectFoldCases(ctx) []foldCaseInfo` that both rules consume. Effort: 15min.
 
-208. **Const-identifier event type resolution** — Both C038 and C040 only handle string-literal event types (`case "user.created":`). Const-identifier cases (`case UserTypeCreated:`) are silently skipped. Resolve via `TypeConstValues` map. Effort: 30min.
+208. ~~**Const-identifier event type resolution** — Both C038 and C040 only handle string-literal event types (`case "user.created":`). Const-identifier cases (`case UserTypeCreated:`) are silently skipped. Resolve via `TypeConstValues` map.~~ done (2026-12-22 to 2026-12-23 semantic-rules wave, same plan): the scanner records conversion-shaped constants and conversion-of-constant aliases in `Registry.TypeConstValues`, so const-identifier cases resolve for C038, C040, E006 and E018. What resolves now (through `caseLabelValue`): a string literal, `const X event.Type = "x"`, `const X = event.Type("x")`, and `const Alias = event.Type(X)` (alias chains resolve in a memoized fixpoint). What does not: a variable (a type-checked var resolves to nothing) and a function call in the case label. C038 collects labels via `ctx.CollectFoldCaseStrings()` (delegates to `CollectFoldCasesWithPos()`), C040 via `ctx.CollectFoldCasesWithPos()`.
 
 ---
 
@@ -638,6 +638,7 @@ at that point.
 | Extended Ideas        | N/A                                    | 34 items (134-179, 12 pruned, 13 done — incl. item 135 C038+C040)                                                                                                                |
 | Session 2026-08-04    | N/A                                    | 17 items (192-208): 5 aggregate follow-ups, 4 round-2 feedback, 2 pre-existing test failures (resolved), 4 new (206-208)                                                         |
 | Session 2026-11-20    | N/A                                    | 3 items (209-211), all moved to GitHub issues #147-#149: A016/F007 co-fire dedup; project-level anchors (claim corrected in the issue); stale-suppression findings behind config |
+| Session 2026-12-22/23 | N/A                                    | semantic-rules wave (plan `docs/planning/2026-12-21_01-45_SUPERB-cqrs-lint-learns-cqrs-es-semantics-replay-idempotent-folds-journal-truth-guards-process-boundary-read-ordering-pareto-plan.md`, tasks L11/L12 + follow-up) closed 3 items: 136 (E006 sees metaengine fold arms + conversion consts), 145 (new C046 memory-only-replay-guard), 208 (const-identifier event types resolve via TypeConstValues) |
 | **Total**             | **186 rules + `--group-by aggregate`** | ~61 open                                                                                                                                                                         |
 
 ---
