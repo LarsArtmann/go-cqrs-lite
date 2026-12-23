@@ -8,25 +8,18 @@ import (
 )
 
 // scanMetaengineQueryDecl records metaengine.Query[Q,R](collection, opts...)
-// declarations: the R type name, the Volume literal, and whether declarative
-// pushdown options (FilterOnField/SortOnField) are present. The utilization
-// rules (F022/F023) coach Go-side sort/filter call sites over a registered R
-// type whose declaration lacks them (nsfw-classifier feedback, 2026-10-03).
+// declarations: the R type name, the Volume literal, whether declarative
+// pushdown options (FilterOnField/SortOnField) are present, and the fold
+// arms (see scanMetaengineFoldArms). The utilization rules (F022/F023) coach
+// Go-side sort/filter call sites over a registered R type whose declaration
+// lacks them (nsfw-classifier feedback, 2026-10-03); the arms feed the
+// coeffect rules through Registry.MetaengineProjections.
 //
 // The generic instantiation's Fun is an *ast.IndexListExpr, which the
 // SelectorExpr-based call scanner cannot see — hence this dedicated walk.
 func scanMetaengineQueryDecl(ctx *AnalysisContext, gf *GoFile, call *ast.CallExpr) {
-	idxList, ok := call.Fun.(*ast.IndexListExpr)
-	if !ok || len(idxList.Indices) != 2 {
-		return
-	}
-
-	sel, ok := SelectorFromExpr(idxList.X)
-	if !ok || sel.Sel.Name != "Query" {
-		return
-	}
-
-	if !IsQualifierFor(gf, sel, "go-cqrs-lite/metaengine") {
+	idxList, ok := metaengineQueryInstantiation(gf, call)
+	if !ok {
 		return
 	}
 
@@ -35,21 +28,69 @@ func scanMetaengineQueryDecl(ctx *AnalysisContext, gf *GoFile, call *ast.CallExp
 		return
 	}
 
+	pos := ctx.Fset.Position(call.Pos())
 	info := QueryDeclInfo{
 		ResultType: resultType,
 		File:       gf.Path,
-		Line:       ctx.Fset.Position(call.Pos()).Line,
+		Line:       pos.Line,
+		pkgPath:    filePackagePath(gf),
+		pos:        pos,
 	}
 
-	if len(call.Args) > 0 {
-		if lit := StringLit(call.Args[0]); lit != "" {
-			info.Collection = lit
-		} else if name := ExprIdentName(call.Args[0]); name != "" {
-			info.Collection = name
-		}
+	info.Collection = queryCollectionName(call.Args)
+	info.applyPushdownOptions(call.Args)
+	scanMetaengineFoldArms(gf, call, &info)
+
+	ctx.Registry.MetaengineQueries = append(ctx.Registry.MetaengineQueries, info)
+}
+
+// metaengineQueryInstantiation returns the two-type generic instantiation
+// of a metaengine.Query call, or ok=false for any other call.
+func metaengineQueryInstantiation(gf *GoFile, call *ast.CallExpr) (*ast.IndexListExpr, bool) {
+	idxList, ok := call.Fun.(*ast.IndexListExpr)
+	if !ok || len(idxList.Indices) != 2 {
+		return nil, false
 	}
 
-	for _, arg := range call.Args {
+	sel, ok := SelectorFromExpr(idxList.X)
+	if !ok || sel.Sel.Name != "Query" {
+		return nil, false
+	}
+
+	if !IsQualifierFor(gf, sel, "go-cqrs-lite/metaengine") {
+		return nil, false
+	}
+
+	return idxList, true
+}
+
+// filePackagePath returns the file's package path, "" when it is unknown.
+func filePackagePath(gf *GoFile) string {
+	if gf.Pkg == nil {
+		return ""
+	}
+
+	return gf.Pkg.PkgPath
+}
+
+// queryCollectionName returns the declaration's collection: the first
+// argument as a string literal or as a bare/qualified identifier name.
+func queryCollectionName(args []ast.Expr) string {
+	if len(args) == 0 {
+		return ""
+	}
+
+	if lit := StringLit(args[0]); lit != "" {
+		return lit
+	}
+
+	return ExprIdentName(args[0])
+}
+
+// applyPushdownOptions records the declarative pushdown options among the
+// declaration's arguments.
+func (info *QueryDeclInfo) applyPushdownOptions(args []ast.Expr) {
+	for _, arg := range args {
 		opt, ok := arg.(*ast.CallExpr)
 		if !ok || len(opt.Args) == 0 {
 			continue
@@ -67,8 +108,6 @@ func scanMetaengineQueryDecl(ctx *AnalysisContext, gf *GoFile, call *ast.CallExp
 			info.HasSortOnField = true
 		}
 	}
-
-	ctx.Registry.MetaengineQueries = append(ctx.Registry.MetaengineQueries, info)
 }
 
 // optionName renders a Query option call's function name, unwrapping generic
