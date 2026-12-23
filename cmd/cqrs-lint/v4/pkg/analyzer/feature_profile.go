@@ -73,8 +73,12 @@ type FeatureProfile struct {
 	// (e.g. "sqlite", "pebble", "duckdb", "postgres", "memory").
 	// Detected from imports of metaengine/<engine>engine subpackages.
 	MetaengineEngines []string `json:"metaengineEngines"`
-	// MetaenginePushdown is true when the project uses FilterOnField or
-	// SortOnField — indicating it has adopted declarative pushdown.
+	// MetaenginePushdown is true when pushdown is ADOPTED: the project declares
+	// FilterOnField or SortOnField AND at least one of those Query declarations
+	// has an applied read site (a system.Find passing system.OrderBy or
+	// system.Where, or a metaengine.TypedReader method passing WithSort,
+	// WithSortColumns or WithFilter; see CQRSRegistry.AppliedPushdownKeys).
+	// A declaration no read applies is dead configuration and earns no credit.
 	MetaenginePushdown bool `json:"metaenginePushdown"`
 	// MetaengineQueryCount is the number of metaengine.Query declarations
 	// found; MetaengineDeclarativeQueries counts those carrying
@@ -132,19 +136,31 @@ func (fp *FeatureProfile) String() string {
 			)
 		}
 	}
-	if fp.MetaengineQueryCount > 0 {
-		if fp.MetaenginePushdown {
-			_, _ = fmt.Fprintf(&b, "  pushdown:    %t (%d/%d queries declarative)\n",
-				fp.MetaenginePushdown, fp.MetaengineDeclarativeQueries, fp.MetaengineQueryCount)
-		} else {
-			_, _ = fmt.Fprintf(&b, "  pushdown:    false (%d queries, 0 declarative — declare "+
-				"FilterOnField/SortOnField; free on the memory engine)\n", fp.MetaengineQueryCount)
-		}
-	} else {
-		_, _ = fmt.Fprintf(&b, "  pushdown:    %t\n", fp.MetaenginePushdown)
-	}
+	b.WriteString(fp.pushdownLine())
 	_, _ = fmt.Fprintf(&b, "monetary:      %s\n", fp.Monetary)
 	return b.String()
+}
+
+// pushdownLine renders the profile's pushdown line: a bare flag until a Query
+// is declared, then the query census, and for a declarative module without
+// the credit the step that is missing (no read applies the declaration).
+func (fp *FeatureProfile) pushdownLine() string {
+	if fp.MetaengineQueryCount == 0 {
+		return fmt.Sprintf("  pushdown:    %t\n", fp.MetaenginePushdown)
+	}
+
+	switch {
+	case fp.MetaenginePushdown:
+		return fmt.Sprintf("  pushdown:    %t (%d/%d queries declarative)\n",
+			fp.MetaenginePushdown, fp.MetaengineDeclarativeQueries, fp.MetaengineQueryCount)
+	case fp.MetaengineDeclarativeQueries > 0:
+		return fmt.Sprintf("  pushdown:    false (%d/%d queries declarative, no read applies them; pass "+
+			"system.OrderBy/system.Where or metaengine.WithSort/WithFilter at a read site)\n",
+			fp.MetaengineDeclarativeQueries, fp.MetaengineQueryCount)
+	default:
+		return fmt.Sprintf("  pushdown:    false (%d queries, 0 declarative; declare "+
+			"FilterOnField/SortOnField, free on the memory engine)\n", fp.MetaengineQueryCount)
+	}
 }
 
 // ResolveFeatureProfile merges auto-detected values with config overrides.
