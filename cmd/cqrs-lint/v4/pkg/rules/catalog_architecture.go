@@ -53,7 +53,7 @@ func architectureRules() []RuleInfo {
 			Category:    "architecture",
 			Severity:    "info",
 			Confidence:  "low",
-			Description: "Event type emitted but no projection handles it",
+			Description: "Event type emitted but no projection handles it; also reads metaengine fold arms",
 			AutoFix:     false,
 		},
 		{
@@ -163,7 +163,7 @@ func architectureRules() []RuleInfo {
 			Category:    "architecture",
 			Severity:    "warning",
 			Confidence:  "medium",
-			Description: "Projection handles an event type nothing emits or catalogs — typo class, mirror of E006; fold-side twin: C040",
+			Description: "Projection handles an event type nothing emits or catalogs — typo class, mirror of E006; fold-side twin: C040; also reads metaengine fold arms",
 			AutoFix:     false,
 		},
 		{
