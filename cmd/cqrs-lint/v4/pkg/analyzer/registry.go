@@ -218,6 +218,11 @@ type QueryDeclInfo struct {
 	// foldArms carries each arm's classified event-type argument for
 	// ResolveMetaengineFoldArms; nil once that post-pass has run.
 	foldArms []metaengineFoldArm
+	// collectionKey carries the collection argument as the applied-read
+	// scanner classifies it, so HasAppliedPushdownRead matches a read of the
+	// collection constant's VALUE against a declaration named by the constant
+	// (Collection keeps the constant's name).
+	collectionKey pushdownKey
 	// pkgPath and pos locate the declaration for MetaengineProjections.
 	pkgPath string
 	pos     token.Position
