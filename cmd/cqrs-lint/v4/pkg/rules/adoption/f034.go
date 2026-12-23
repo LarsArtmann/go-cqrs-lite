@@ -56,7 +56,7 @@ func f034Findings(ctx *analyzer.AnalysisContext) ([]finding.Finding, error) {
 	var out []finding.Finding
 
 	for _, query := range ctx.Registry.MetaengineQueries {
-		if !f034DeclaresPushdown(query) {
+		if !f034DeclaresPushdown(query) || ctx.Registry.HasAppliedPushdownRead(query) {
 			continue
 		}
 
@@ -74,7 +74,7 @@ func f034Findings(ctx *analyzer.AnalysisContext) ([]finding.Finding, error) {
 // f034DeclaresPushdown reports whether the declaration asks the planner for
 // a sort or a filter: only such a declaration can go unused.
 func f034DeclaresPushdown(query analyzer.QueryDeclInfo) bool {
-	return false
+	return query.HasSortOnField || query.HasFilterOnField
 }
 
 // f034Finding builds the finding for one unapplied declaration, anchored at
