@@ -102,7 +102,7 @@ func c046ConstInt(gf *analyzer.GoFile, expr ast.Expr) (int, bool) {
 		return 0, false
 	}
 
-	value, exact := constant.IntVal(tv.Value)
+	value, exact := constant.Int64Val(tv.Value)
 
 	return int(value), exact
 }

@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"go/ast"
-	"go/token"
 	"go/types"
 	"strings"
 
@@ -61,7 +60,8 @@ func NewC046Detector(ctx *analyzer.AnalysisContext) finding.Detector {
 
 				// An in-memory set is only the odd state out when the
 				// rest of this module survives a restart (the C017/C036 scope).
-				if !ctx.ProfileForFile(gf.Path).AnyStorePersistent() {
+				profile := ctx.ProfileForFile(gf.Path)
+				if !profile.AnyStorePersistent() {
 					continue
 				}
 
