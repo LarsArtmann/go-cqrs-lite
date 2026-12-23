@@ -916,3 +916,58 @@ metaengine has no embedding cache. Prefer deterministic offline embeddings
 (hash-provider semantics) for rebuild-cheap vectors, or accept the cost
 knowingly. Embedding dimension is pinned per collection — switching
 providers mid-life requires a new collection, not an in-place swap.
+
+## cqrs-lint findings: fold, write-path and read rules
+
+> The semantic-rules wave, one entry per rule: the finding text as the reader
+> sees it, the defect, and the fix (with the sanctioned exemption where one
+> exists). The `<...>` slots in each message are filled with your collection,
+> function and counts at the finding site.
+
+### "Why does cqrs-lint call my projection fold non-idempotent (C045)?"
+
+**C045 `non-idempotent-fold`** (high confidence for `metaengine.Delta`/`metaengine.Append` returns, medium for relative mutations alone): you see `collection "<name>": <N> non-idempotent fold arm(s) (<kinds>): replay, catch-up, and rebuild re-apply every event, so each relative update applies twice; return absolute state: one row per entity keyed by entity ID (read it back with GroupedCount), or key log entries by event ID`.
+
+**Cause:** a fold arm of a `metaengine.Query` declaration returns a relative type (`metaengine.Delta` counter, `metaengine.Append` log append) or increments non-local state, so a re-delivered event counts twice on every replay, catch-up and rebuild. **Fix:** return absolute state, one row per entity (keyed by entity ID) or per event (keyed by event ID), read back with the typed reader's GroupedCount. Sanctioned exemption: a documented frozen contract like the commandlifecycle projections, waived inline with `//cqrs-lint:ignore(C045)` plus that reason.
+
+### "Why does cqrs-lint flag my in-memory seen-keys guard (C046)?"
+
+**C046 `memory-only-replay-guard`** (medium confidence): you see `write path "<fn>" guards with an in-memory seen-keys set (<expr>): it is lost on restart and is not shared between replicas, so a replayed request is applied again`.
+
+**Cause:** a request path (a function taking `*http.Request` or `http.ResponseWriter`) guards its write with a process-local `map[string]struct{}` or `map[string]bool` of seen keys; the set dies with the process and is never shared between replicas, so after a restart or on a second instance the replayed request is applied again while the app looks guarded. **Fix:** claim the key durably before the write: `metaengine.DedupCheckAndRecord` over an engine collection, or the external go-idempotency module's CheckAndRecord; keep the map only as a cache in front of the durable claim.
+
+### "Why does cqrs-lint flag a projection read before my dispatch (E024)?"
+
+**E024 `write-guard-reads-projection`:** you see `write path "<fn>" decides from projection "<read>" before it dispatches: a projection is eventually consistent, so the guard can pass on stale data or refuse on data that is already there`.
+
+**Cause:** a write path guards its dispatch with a projection read (a result that selects between refusing and continuing, or a uniqueness scan over its rows); the projection lags the journal, so the guard passes on stale data or refuses data that is already there. **Fix:** decide from the journal instead: fold the invariant in the decider (a `...StateFromJournal` load), claim the unique key through the engine (`metaengine.DedupCheckAndRecord` or an insert with a unique key), or let the domain decide in the command handler. Sanctioned exemption: when the business accepts the race, document it as a deliberate convergence check with an inline `//cqrs-lint:ignore(E024) <reason>`.
+
+### "Why does cqrs-lint flag my read-then-dispatch command (E025)?"
+
+**E025 `whole-state-command-from-read`:** you see `write path "<fn>" builds a command from projection "<read>" (<N> field(s) copied): a snapshot command carries projection state, so a concurrent write between the read and the dispatch is silently overwritten`.
+
+**Cause:** the write path copies two or more fields of a projection read into the command literal (a type named `...Cmd` or `...Input`) it dispatches, so the command carries a projection snapshot and overwrites a concurrent write that landed between the read and the dispatch; one copied field is reference resolution (an ID) and stays silent. **Fix:** send the intent, not the snapshot: a narrow command with only the fields the caller changes (the decider applies them to journal truth), or fold the current state in the decider (a `...StateFromJournal` load).
+
+### "Why does cqrs-lint flag my multi-step HTTP handler (E026)?"
+
+**E026 `process-in-delivery-layer`** (high confidence): you see `write path "<fn>" runs a multi-command process in the delivery layer (up to <N> dispatches on one request path): the rule lives in an HTTP handler, so a CLI, a job or an import cannot reuse it` (the message appends `, <K> inside a loop` when loop dispatches chain commands per iteration).
+
+**Cause:** a handler dispatches two or more commands on one execution path, so the process exists once per delivery channel and every step is dispatched with no atomic boundary; sibling branches do not add up (a switch that picks one helper per request dispatches once) and a loop of independent single commands is a batch. **Fix:** move the sequence into an application process (a method on the application system that takes the intent and performs the dispatches) and let the handler only parse and call it; for multi-step rules prefer a saga (deriver) so every step is an event reaction.
+
+### "Why does cqrs-lint flag system.Limit without system.OrderBy (P016)?"
+
+**P016 `limit-without-order`** (high confidence): you see `capped read "<collection>" (system.Limit without system.OrderBy): the engine returns an arbitrary subset, so the page content is not stable across runs or engines` (when the result is sorted afterwards the message adds: `the result is sorted after truncation, so the sort only orders an arbitrary subset`).
+
+**Cause:** a capped `system.Find` carries no `system.OrderBy`, so which rows land in the page follows the engine's undefined row order and differs across runs and engines; `system.Unlimited` or `system.Exact` next to `system.Limit` does not silence the rule, while an opts... spread does (the option set is unknown at the call site). **Fix:** pass `system.OrderBy(field, system.Asc)` before `system.Limit`, or read the whole collection with `system.Unlimited` and sort in Go.
+
+### "Why does cqrs-lint now flag my system.Find as an uncapped read (F031)?"
+
+**F031 `scan-without-limit` extension** (one warning per module scope, the first uncapped read only): you see `Uncapped read (a metaengine Scan without WithLimit or a system.Find without Limit/Unlimited/Exact) silently truncates at 100 rows; larger collections return wrong (partial) results`.
+
+**Cause:** the nudge used to coach only metaengine reader Scans; it now also coaches a generic `system.Find` whose options carry no `system.Limit`, `system.Unlimited` or `system.Exact`, because an unbounded read silently truncates at 100 rows and page 101 never knows rows are missing. The rule stays silent once the operator sets the store-wide ceiling `metaengine.WithDefaultLimit`. **Fix:** pass `metaengine.WithLimit(n)` (WithLimit(0) for intentionally unbounded) or `system.Limit(n)`; make the full read explicit with `system.Unlimited`, or `system.Exact` to turn truncation into an error. The Scan half is the "Scan only returns 100 rows" pitfall above.
+
+### "Why does cqrs-lint call my SortOnField declaration dead (F034)?"
+
+**F034 `declared-sort-never-applied`** (severity info, medium confidence): you see `Declared sort/filter on "<collection>" is never applied: no read of the collection passes system.OrderBy/Where or a reader WithSort/WithFilter, so the planned index or ordering is unused`.
+
+**Cause:** a `metaengine.Query` declaration carries `metaengine.SortOnField` or `metaengine.FilterOnField` (which ask the planner for an ordered layout or an index) but no read applies the sort or filter, so the declaration is dead configuration and the planned index is never used; the code is correct, only the declaration is unused. **Fix:** pass `system.OrderBy`/`system.Where` on the `system.Find` that reads the collection, or `metaengine.WithSort`/`metaengine.WithFilter` on the typed reader, or drop the declaration and sort in Go. An option spread into a read (opts...) is invisible to the scan: waive that site with `//cqrs-lint:ignore(F034)` plus a reason.
