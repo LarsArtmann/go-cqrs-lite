@@ -172,6 +172,10 @@ func detectFeatureSignals(
 		}
 	}
 
+	// Metaengine pushdown adoption: a declaration earns the credit only when
+	// a read site applies its sort or filter (Registry.AppliedPushdownKeys).
+	fp.MetaenginePushdown = metaenginePushdownAdopted(sig.hasPushdownOption, registry)
+
 	// Resolve tracing. Absence of OTel evidence stays Unknown: only a config
 	// pin produces TracingOff, so "off" is always an explicit decline that
 	// adoption coaching (F003) honors — the same contract features.monetary

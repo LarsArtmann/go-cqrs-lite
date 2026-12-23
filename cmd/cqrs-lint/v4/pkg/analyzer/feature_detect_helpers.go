@@ -137,12 +137,13 @@ func isHTTPFrameworkImport(path string) bool {
 // astCallSignals collects the signals detected during AST call-expression
 // scanning (Pass 2 of detectFeatureSignals).
 type astCallSignals struct {
-	hasDispatcher    bool
-	hasDispatch      bool
-	hasSnapshotUsage bool
-	hasTLS           bool
-	hasShutdown      bool
-	hasHealthRoute   bool
+	hasDispatcher     bool
+	hasDispatch       bool
+	hasSnapshotUsage  bool
+	hasTLS            bool
+	hasShutdown       bool
+	hasHealthRoute    bool
+	hasPushdownOption bool
 }
 
 // scanASTCalls inspects AST call expressions for server detection, command-flow
@@ -250,10 +251,11 @@ func scanASTCalls(
 				}
 			}
 
-			// Metaengine pushdown detection: FilterOnField / SortOnField calls
-			// indicate declarative pushdown adoption.
+			// Metaengine pushdown declaration: FilterOnField / SortOnField calls.
+			// The adoption credit additionally needs an applied read site
+			// (metaenginePushdownAdopted).
 			if method == "FilterOnField" || method == "SortOnField" {
-				fp.MetaenginePushdown = true
+				sig.hasPushdownOption = true
 			}
 
 			// ServerLocal signals: detect production server indicators so
