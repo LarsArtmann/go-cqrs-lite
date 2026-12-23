@@ -233,6 +233,10 @@ const computedConversionSrc = `package app
 
 import "test.example/go-cqrs-lite/event"
 
+type createTaskCmd struct{ ID string }
+
+type Payload struct{}
+
 const evtJoined = event.Type("task." + "created")
 
 func emit(cmd createTaskCmd) error {
