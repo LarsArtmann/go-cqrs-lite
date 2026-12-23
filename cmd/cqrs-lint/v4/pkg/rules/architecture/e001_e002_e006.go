@@ -149,50 +149,33 @@ func NewE002Detector(ctx *analyzer.AnalysisContext) finding.Detector {
 // the handler. This rule only fires for truly orphaned events: emitted but
 // consumed by neither a fold nor a projection.
 //
+// The fold arms of a metaengine.Query declaration (metaengine.On, OnTyped,
+// OnRecord, OnRecordTyped; Registry.MetaengineProjections) are handlers too:
+// every event type an arm names marks that type as handled, like a classic
+// projection's subscription. An arm written as a struct sample
+// (metaengine.OnRecord(TaskDone{}, ...)) is recorded under its Go type name
+// ("TaskDone"), which cannot be matched against the event-type strings the
+// emission scanner registers ("task.done"): such an arm neither silences this
+// rule nor triggers anything, and no behavior is possible there.
+//
 //nolint:ireturn // factory returns public interface
 func NewE006Detector(ctx *analyzer.AnalysisContext) finding.Detector {
 	return finding.NamedDetectorFunc(
 		"E006-event-without-projection",
 		func(_ context.Context) ([]finding.Finding, error) {
-			var findings []finding.Finding
+			handledTypes := e006HandledTypes(ctx)
 
 			emittedTypes := make(map[string]analyzer.EventEmission)
-			handledTypes := make(map[string]bool)
-
 			maps.Copy(emittedTypes, ctx.Registry.EventTypesEmitted)
 
-			for _, proj := range ctx.Registry.Projections {
-				for _, t := range proj.EventTypes {
-					handledTypes[t] = true
-				}
-			}
-
-			for _, c := range ctx.CollectFoldCaseStrings() {
-				handledTypes[c] = true
-			}
+			var findings []finding.Finding
 
 			for evtType, emission := range emittedTypes {
 				if handledTypes[evtType] {
 					continue
 				}
 
-				pos := finding.Pos(finding.FilePath(emission.File), emission.Line, 1)
-				if emission.File == "" {
-					pos = finding.Pos(finding.FilePath(ctx.ProjectRoot+"/go.mod"), 1, 1)
-				}
-
-				f, err := findingTemplate.Builder(
-					"E006",
-					fmt.Sprintf("Event type %q is emitted but no projection or fold handles it", evtType),
-					finding.SeverityInfo,
-					pos,
-				).
-					WithCategory(finding.CategoryStructure).
-					WithConfidence(finding.ConfidenceLow).
-					WithSuggestion("Register a projection or add a fold case for this event type, or suppress if intentionally " +
-						"unhandled").
-					WithSnippet(ctx.SourceLine(emission.File, emission.Line)).
-					Build()
+				f, err := e006Finding(ctx, evtType, emission)
 				if err == nil {
 					findings = append(findings, f)
 				}
@@ -201,6 +184,55 @@ func NewE006Detector(ctx *analyzer.AnalysisContext) finding.Detector {
 			return findings, nil
 		},
 	)
+}
+
+// e006HandledTypes collects every event type a handler consumes: classic
+// projection subscriptions, metaengine fold arms, and switch fold cases.
+func e006HandledTypes(ctx *analyzer.AnalysisContext) map[string]bool {
+	handledTypes := make(map[string]bool)
+
+	for _, projections := range [][]analyzer.ProjectionInfo{
+		ctx.Registry.Projections,
+		ctx.Registry.MetaengineProjections,
+	} {
+		for _, proj := range projections {
+			for _, t := range proj.EventTypes {
+				handledTypes[t] = true
+			}
+		}
+	}
+
+	for _, c := range ctx.CollectFoldCaseStrings() {
+		handledTypes[c] = true
+	}
+
+	return handledTypes
+}
+
+// e006Finding builds the orphaned-event finding, anchored at the emission
+// site (at the module root when the scanner recorded no file).
+func e006Finding(
+	ctx *analyzer.AnalysisContext,
+	evtType string,
+	emission analyzer.EventEmission,
+) (finding.Finding, error) {
+	pos := finding.Pos(finding.FilePath(emission.File), emission.Line, 1)
+	if emission.File == "" {
+		pos = finding.Pos(finding.FilePath(ctx.ProjectRoot+"/go.mod"), 1, 1)
+	}
+
+	return findingTemplate.Builder(
+		"E006",
+		fmt.Sprintf("Event type %q is emitted but no projection or fold handles it", evtType),
+		finding.SeverityInfo,
+		pos,
+	).
+		WithCategory(finding.CategoryStructure).
+		WithConfidence(finding.ConfidenceLow).
+		WithSuggestion("Register a projection or add a fold case for this event type, or suppress if intentionally " +
+			"unhandled").
+		WithSnippet(ctx.SourceLine(emission.File, emission.Line)).
+		Build()
 }
 
 func isCQRSModule(path string) bool {
