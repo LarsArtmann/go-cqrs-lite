@@ -23,6 +23,14 @@ import (
 // lockstep — runtime gate (system.DomainConfig.Events), static rules
 // (E018 projections / C040 folds), docs side (catalog.ValidateCoeffects).
 //
+// The fold arms of a metaengine.Query declaration (the metaengine.On /
+// OnTyped / OnRecord / OnRecordTyped arguments, published as
+// Registry.MetaengineProjections) are read like classic subscriptions, each
+// reported at its Query declaration. Their provider contract carries one
+// more clause: an arm written as a struct sample names a Go payload type,
+// not an event-type string, and is provided when that type is an event.New
+// payload (Registry.EventPayloadTypes).
+//
 //nolint:ireturn // factory returns public interface
 func NewE018Detector(ctx *analyzer.AnalysisContext) finding.Detector {
 	return finding.NamedDetectorFunc(
@@ -47,6 +55,8 @@ func NewE018Detector(ctx *analyzer.AnalysisContext) finding.Detector {
 				}
 			}
 
+			findings = append(findings, e018MetaengineFindings(ctx)...)
+
 			return findings, nil
 		},
 	)
@@ -62,6 +72,33 @@ func e018Provided(ctx *analyzer.AnalysisContext, evtType string) bool {
 	return ctx.Registry.IsEventInCatalog(evtType)
 }
 
+// e018MetaengineFindings reports each metaengine fold arm whose event type
+// nothing provides. A struct-sample arm names a Go payload type rather than
+// an event-type string: that type being an event.New payload means the
+// event is emitted.
+func e018MetaengineFindings(ctx *analyzer.AnalysisContext) []finding.Finding {
+	var findings []finding.Finding
+
+	for _, proj := range ctx.Registry.MetaengineProjections {
+		for _, evtType := range proj.EventTypes {
+			if e018Provided(ctx, evtType) || ctx.Registry.EventPayloadTypes[evtType] {
+				continue
+			}
+
+			f, err := e018MetaengineFinding(ctx, proj, evtType)
+			if err == nil {
+				findings = append(findings, f)
+			}
+		}
+	}
+
+	return findings
+}
+
+// e018Suggestion is the remediation both E018 findings share.
+const e018Suggestion = "Fix the typo, emit it via event.New, or catalog.Event it when imported from another service; " +
+	"system.New's coeffect gate (DomainConfig.Events) enforces the same contract at runtime"
+
 // e018Finding builds the finding for one ghost subscription, anchored at the
 // projection registration site.
 func e018Finding(
@@ -69,34 +106,56 @@ func e018Finding(
 	proj analyzer.ProjectionInfo,
 	evtType string,
 ) (finding.Finding, error) {
-	pos := finding.Pos(finding.FilePath(proj.File), proj.Pos.Line, proj.Pos.Column)
-	if proj.File == "" {
-		pos = finding.Pos(finding.FilePath(ctx.ProjectRoot+"/go.mod"), 1, 1)
-	}
-
 	name := proj.Name
 	if name == "" {
 		name = "subscription"
 	}
 
-	f, err := findingTemplate.Builder(
-		"E018",
+	return e018Build(
+		ctx,
+		proj,
 		fmt.Sprintf(
 			"Projection %q handles event type %q that no decider emits and the catalog does not declare — possible typo",
 			name,
 			evtType,
 		),
+	)
+}
+
+// e018MetaengineFinding builds the finding for one ghost fold arm, anchored
+// at its metaengine.Query declaration (the arm itself carries no position).
+func e018MetaengineFinding(
+	ctx *analyzer.AnalysisContext,
+	proj analyzer.ProjectionInfo,
+	evtType string,
+) (finding.Finding, error) {
+	return e018Build(
+		ctx,
+		proj,
+		fmt.Sprintf("Metaengine fold arm in %q handles event type %q that nothing emits", proj.Name, evtType),
+	)
+}
+
+// e018Build stamps the fields both E018 findings share.
+func e018Build(
+	ctx *analyzer.AnalysisContext,
+	proj analyzer.ProjectionInfo,
+	message string,
+) (finding.Finding, error) {
+	pos := finding.Pos(finding.FilePath(proj.File), proj.Pos.Line, proj.Pos.Column)
+	if proj.File == "" {
+		pos = finding.Pos(finding.FilePath(ctx.ProjectRoot+"/go.mod"), 1, 1)
+	}
+
+	return findingTemplate.Builder(
+		"E018",
+		message,
 		finding.SeverityWarning,
 		pos,
 	).
 		WithCategory(finding.CategoryStructure).
 		WithConfidence(finding.ConfidenceMedium).
-		WithSuggestion(
-			"Fix the typo, emit it via event.New, or catalog.Event it when imported from another service; " +
-				"system.New's coeffect gate (DomainConfig.Events) enforces the same contract at runtime",
-		).
+		WithSuggestion(e018Suggestion).
 		WithSnippet(ctx.SourceLine(proj.File, proj.Pos.Line)).
 		Build()
-
-	return f, err
 }

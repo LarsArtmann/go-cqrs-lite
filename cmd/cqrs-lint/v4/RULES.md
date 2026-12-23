@@ -7,7 +7,7 @@ Detectors per category (severities: `error` blocks CI, `warning` reports, `info`
 
 | Category | Rules | Section |
 |---|---|---|
-| [Correctness](#correctness) | 45 | C001–C045 |
+| [Correctness](#correctness) | 46 | C001–C046 |
 | [API](#api) | 32 | A001–A034 |
 | [Boilerplate](#boilerplate) | 33 | B001–B033 |
 | [Performance](#performance) | 12 | P001–P016 |
@@ -379,6 +379,14 @@ branded-ID .String() renders the PREFIXED display form — use .Get()/the typed 
 Severity: `warning` · Confidence: `high` · Auto-fix: no · Category: `correctness`
 
 metaengine.Query fold returns the RELATIVE types Delta/Append or increments non-local state; replay/catch-up re-applies every event, so counters double-count and logs duplicate; return absolute state keyed by entity ID (read it back with GroupedCount) or key log entries by event ID
+
+<a id="c046"></a>
+
+#### C046 — `memory-only-replay-guard`
+
+Severity: `warning` · Confidence: `medium` · Auto-fix: no · Category: `correctness`
+
+Request path guards a write with an in-memory seen-keys set (map[string]struct{} or map[string]bool): the set is lost on restart and not shared between replicas, so a replayed request is applied again; claim the key durably first (metaengine.DedupCheckAndRecord or idempotency.CheckAndRecord) and keep the map only as a cache in front of it
 
 
 ## API
