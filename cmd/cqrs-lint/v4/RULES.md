@@ -1353,7 +1353,7 @@ A write path decides from a projection before it dispatches: a read whose result
 
 Severity: `warning` · Confidence: `high` · Auto-fix: no · Category: `architecture`
 
-A write path builds a command from a projection read: fields of a read's result are copied into a command literal (a type named ...Cmd or ...Input) before a dispatch, so the command carries a projection snapshot and a concurrent write that landed between the read and the dispatch is silently overwritten; send the intent instead (a narrow command with only the fields the caller changes, which the decider applies to journal truth) or fold the current state in the decider (a StateFromJournal load, which is exempt); three or more copied fields report with high confidence, one or two with medium
+A write path builds a command from a projection read: fields of a read's result are copied into a command literal (a type named ...Cmd or ...Input) before a dispatch, so the command carries a projection snapshot and a concurrent write that landed between the read and the dispatch is silently overwritten; send the intent instead (a narrow command with only the fields the caller changes, which the decider applies to journal truth) or fold the current state in the decider (a StateFromJournal load, which is exempt). Three or more copied fields report with high confidence and two with medium, while a single copied field is reference resolution (an ID the command needs) and is not reported. A read that is also a guard (its result selects between refusing and continuing) stays silent: rule E024 owns that read, and the two rules report one finding per read site.
 
 <a id="e026"></a>
 
