@@ -160,13 +160,10 @@ func metaengineProjectionOf(query *QueryDeclInfo) ProjectionInfo {
 }
 
 // eventType resolves the arm's event type: the literal, the sample's type
-// name, or the constant's value. A constant reference resolves through
-// TypeConstValues first, exactly like an emission of the same constant, then
-// through its type-checked value (the const table only carries typed-literal
-// declarations, not event.Type("...") call values), and falls back to its own
-// name so the arm stays visible. A reference the type checker knows to be a
-// variable resolves to nothing; without type info a variable is
-// indistinguishable from an unscanned constant and is recorded by name.
+// name, or the constant's value (see resolveConstRef). A constant reference
+// that resolves to nothing falls back to its own name so the arm stays
+// visible; without type info a variable is indistinguishable from an
+// unscanned constant and is recorded by name.
 func (arm metaengineFoldArm) eventType(reg *CQRSRegistry) (string, bool) {
 	switch {
 	case arm.literal != "":
@@ -175,19 +172,34 @@ func (arm metaengineFoldArm) eventType(reg *CQRSRegistry) (string, bool) {
 		return arm.sample, true
 	case arm.constName == "":
 		return "", false
-	case isTypedVariable(arm.obj):
-		return "", false
 	}
 
-	if value, ok := reg.TypeConstValues[arm.constName]; ok && value != "" {
-		return value, true
-	}
-
-	if value := typedConstString(arm.obj); value != "" {
+	if value, ok := resolveConstRef(reg, arm.constName, arm.obj); ok {
 		return value, true
 	}
 
 	return arm.constName, true
+}
+
+// resolveConstRef resolves a constant reference to its string value through
+// TypeConstValues first, exactly like an emission of the same constant, then
+// through its type-checked value (the const table only carries typed-literal
+// declarations, not event.Type("...") call values). A reference the type
+// checker knows to be a variable resolves to nothing.
+func resolveConstRef(reg *CQRSRegistry, name string, obj types.Object) (string, bool) {
+	if isTypedVariable(obj) {
+		return "", false
+	}
+
+	if value, ok := reg.TypeConstValues[name]; ok && value != "" {
+		return value, true
+	}
+
+	if value := typedConstString(obj); value != "" {
+		return value, true
+	}
+
+	return "", false
 }
 
 // isTypedVariable reports whether obj is a type-checked variable: a
