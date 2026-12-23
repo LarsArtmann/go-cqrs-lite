@@ -30,11 +30,13 @@ func (k pushdownKey) resolve(reg *CQRSRegistry) (string, bool) {
 		return k.value, true
 	}
 
-	if k.constName == "" {
+	if k.constName == "" || isTypedVariable(k.obj) {
 		return "", false
 	}
 
-	return resolveConstRef(reg, k.constName, k.obj)
+	value := resolveConstRef(reg, k.constName, k.obj)
+
+	return value, value != ""
 }
 
 // scanAppliedPushdownRead records call when it is a read site that APPLIES
