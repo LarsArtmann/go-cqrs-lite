@@ -186,10 +186,9 @@ func (arm metaengineFoldArm) eventType(reg *CQRSRegistry) (string, bool) {
 
 // resolveConstRef returns the string value a constant reference resolves to
 // through TypeConstValues first, exactly like an emission of the same
-// constant, then through its type-checked value (the const table only
-// carries typed-literal declarations, not event.Type("...") call values):
-// "" when neither knows it. The caller decides what an unresolved reference
-// means; a type-checked variable is never a constant (isTypedVariable).
+// constant, then through its type-checked value: "" when neither knows it.
+// The caller decides what an unresolved reference means; a type-checked
+// variable is never a constant (isTypedVariable).
 func resolveConstRef(reg *CQRSRegistry, name string, obj types.Object) string {
 	if value, ok := reg.TypeConstValues[name]; ok && value != "" {
 		return value
