@@ -89,6 +89,21 @@ func assertSoleArmSeen(t *testing.T, ctx *analyzer.AnalysisContext, want ...stri
 	}
 }
 
+// assertSoleArmSamples pins the declaration's struct-sample type names: the
+// scanner keeps a sample apart from the event types, so it is read here
+// from the Query declaration, not from the published projection.
+func assertSoleArmSamples(t *testing.T, ctx *analyzer.AnalysisContext, want ...string) {
+	t.Helper()
+
+	if n := len(ctx.Registry.MetaengineQueries); n != 1 {
+		t.Fatalf("MetaengineQueries has %d entries, want 1", n)
+	}
+
+	if got := ctx.Registry.MetaengineQueries[0].SampleTypes; strings.Join(got, ",") != strings.Join(want, ",") {
+		t.Errorf("arm SampleTypes = %v, want %v", got, want)
+	}
+}
+
 // --- E006 over metaengine fold arms ---
 
 // A metaengine fold arm is a handler: the emitted type is not orphaned even
@@ -165,21 +180,27 @@ func TestE018_FiresOnGhostMetaengineArm(t *testing.T) {
 	}
 }
 
-// A struct-sample arm names a Go type, not an event-type string; that type
-// being an event.New payload means the event IS emitted.
-func TestE018_NoFindingWhenMetaengineArmSampleIsAnEmittedPayload(t *testing.T) {
+// A struct-sample arm names a Go type, not an event-type string. The
+// scanner records the sample apart from the event types
+// (QueryDeclInfo.SampleTypes), so no event type of the arm reaches this
+// rule and E018 stays silent for it: the mapping from the sample's type to
+// the event-type string is not visible to the scanner. The fixture emits
+// only "task.created", and E018 does not run without an emission.
+func TestE018_NoFindingForMetaengineStructSampleArm(t *testing.T) {
 	t.Parallel()
 
 	ctx := analyzer.BuildContextFromSource(t, map[string]string{
-		"emit.go": armsEmitSrc,
+		"emit.go": `package main
+
+func decideCreate() {
+	_ = event.New("task.created", streamID, "Task", TaskCreated{})
+}
+`,
 		"proj.go": armsQuerySrc(`
 		metaengine.OnRecord(TaskDone{}, nil),`),
 	})
-	assertSoleArmSeen(t, ctx, "TaskDone")
-
-	if !ctx.Registry.EventPayloadTypes["TaskDone"] {
-		t.Fatal("fixture must record TaskDone as an emitted payload")
-	}
+	assertSoleArmSeen(t, ctx)
+	assertSoleArmSamples(t, ctx, "TaskDone")
 
 	findings := ruletest.RunDetector(t, architecture.NewE018Detector(ctx))
 	ruletest.AssertRule(t, findings, "E018", 0)
