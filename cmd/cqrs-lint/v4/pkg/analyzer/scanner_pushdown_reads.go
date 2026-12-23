@@ -233,7 +233,7 @@ func typedReaderValueTypeName(gf *GoFile, recv ast.Expr) string {
 	}
 
 	reader, ok := namedTypeOf(gf.Pkg.TypesInfo.TypeOf(recv))
-	if !ok || !isMetaengineType(reader, "TypedReader") || reader.TypeArgs().Len() != 1 {
+	if !ok || !isMetaengineTypedReader(reader) || reader.TypeArgs().Len() != 1 {
 		return ""
 	}
 
@@ -269,12 +269,12 @@ func namedTypeOf(t types.Type) (*types.Named, bool) {
 	return named, ok
 }
 
-// isMetaengineType reports whether named is declared under name in the
-// metaengine module: a consumer's own TypedReader look-alike is not one.
-func isMetaengineType(named *types.Named, name string) bool {
+// isMetaengineTypedReader reports whether named is the metaengine module's
+// TypedReader: a consumer's own look-alike of the same name is not one.
+func isMetaengineTypedReader(named *types.Named) bool {
 	obj := named.Obj()
 
-	return obj != nil && obj.Name() == name && obj.Pkg() != nil &&
+	return obj != nil && obj.Name() == "TypedReader" && obj.Pkg() != nil &&
 		PathContainsFragment(obj.Pkg().Path(), "go-cqrs-lite/metaengine")
 }
 
