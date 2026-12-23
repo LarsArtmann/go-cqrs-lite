@@ -113,6 +113,7 @@ func (s *Server) handleCreate(w http.ResponseWriter, r *http.Request) {
 		status = http.StatusConflict
 	}
 
+	s.seen[key] = struct{}{}
 	w.WriteHeader(status)
 }
 `,

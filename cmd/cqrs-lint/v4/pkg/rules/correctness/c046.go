@@ -31,6 +31,9 @@ import (
 //     type is map[string]struct{} or map[string]bool. When the type checker
 //     cannot reach the declaration, only a name spelling seen, dedup, or
 //     idempot is trusted.
+//   - A set the module only reads is a lookup table, not a guard: the set
+//     must be written somewhere in non-test code (an index assignment, a
+//     delete, a mutating map helper) for its lookup to count.
 //   - The lookup must guard: its result feeds an if or switch whose branch
 //     returns, or stores or plays a refusal (an error status, http.Error,
 //     failForm, WriteHeader). A write-only use never fires.
@@ -44,6 +47,10 @@ import (
 //
 //nolint:ireturn // factory returns public interface
 func NewC046Detector(ctx *analyzer.AnalysisContext) finding.Detector {
+	// The written-set index is a module-level fact: built once here, not
+	// once per scanned file, and shared by every file below.
+	written := c046WrittenSets(ctx)
+
 	return finding.NamedDetectorFunc(
 		"C046-memory-only-replay-guard",
 		func(_ context.Context) ([]finding.Finding, error) {
@@ -65,7 +72,7 @@ func NewC046Detector(ctx *analyzer.AnalysisContext) finding.Detector {
 					continue
 				}
 
-				findings = append(findings, detectMemoryReplayGuards(ctx, gf)...)
+				findings = append(findings, detectMemoryReplayGuards(ctx, gf, written)...)
 			}
 
 			return findings, nil
@@ -102,8 +109,13 @@ const c046Suggestion = "Claim the key durably before the write: metaengine.Dedup
 const c046LiteralName = "(function literal)"
 
 // detectMemoryReplayGuards scans the request paths of one file, one finding
-// per seen-keys lookup that guards and is not fronted by a durable claim.
-func detectMemoryReplayGuards(ctx *analyzer.AnalysisContext, gf *analyzer.GoFile) []finding.Finding {
+// per seen-keys lookup that guards, is written by the module, and is not
+// fronted by a durable claim.
+func detectMemoryReplayGuards(
+	ctx *analyzer.AnalysisContext,
+	gf *analyzer.GoFile,
+	written map[c046WrittenSet]struct{},
+) []finding.Finding {
 	units := c046RequestUnits(gf)
 	if len(units) == 0 {
 		return nil
@@ -118,7 +130,7 @@ func detectMemoryReplayGuards(ctx *analyzer.AnalysisContext, gf *analyzer.GoFile
 			continue
 		}
 
-		for _, lookup := range c046GuardingLookups(gf, unit) {
+		for _, lookup := range c046GuardingLookups(gf, unit, written) {
 			if f, err := c046Finding(ctx, unit, lookup); err == nil {
 				findings = append(findings, f)
 			}
