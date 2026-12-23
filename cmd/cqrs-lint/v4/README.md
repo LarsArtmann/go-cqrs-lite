@@ -490,7 +490,7 @@ are not detectors; listing one in `rules.disable` is a silent no-op.
 | C030 | no-ctx-cancel-in-loop                     | Warning  | Infinite loop without context cancellation — goroutine leaks on shutdown                               |
 | C038 | event-type-typo                           | Error    | Emitted event type string is a likely typo of a fold case label — event silently dropped during replay |
 | C039 | goroutine-leak-in-handler                 | Warning  | Unmanaged goroutine inside event/command handler — resource leak and ordering violation                |
-| C040 | dead-fold-case                            | Warning  | Fold switch case handles an event type that is never emitted via event.New — dead code or a typo       |
+| C040 | dead-fold-case                            | Warning  | Fold switch case handles an event type never emitted and not in the catalog: dead code or a typo; provider parity with E018, fires beside a handled near-miss twin |
 | C041 | save-ignores-expectedversion              | Warning  | Store.Save called without checking expected version — optimistic concurrency violation                 |
 | C042 | save-with-literal-zero-version            | Warning  | Store.Save with literal 0 as expected version — bypasses concurrency check                             |
 | C043 | named-byte-slice-payload                  | Warning  | Named []byte passed as event.New payload — codec-encoded instead of used directly                      |
