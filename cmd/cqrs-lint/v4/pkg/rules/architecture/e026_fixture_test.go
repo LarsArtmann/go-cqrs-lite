@@ -2,9 +2,12 @@ package architecture_test
 
 // Application fixtures of the E026 tests, in the style of a consumer
 // application: handlers that run a multi-command process (a create followed
-// by a second command, a loop that dispatches per row, a loop that
-// dispatches per leg), and the sanctioned shapes that stay silent. The
-// facade (Sys, API, Dispatch, the dispatch wrapper, fail) is the E024 one.
+// by a second command, a loop that creates a deal and then links its
+// contact per iteration, a loop that dispatches up to four commands per
+// row), the shapes that dispatch once per request and stay silent (a batch
+// loop, sibling branches behind a switch, an if/else with one command per
+// branch), and the sanctioned shapes. The facade (Sys, API, Dispatch, the
+// dispatch wrapper, fail) is the E024 one.
 
 // e026SupportSrc declares the commands the E026 fixtures dispatch.
 const e026SupportSrc = `package main
@@ -35,6 +38,11 @@ type LinkDealCmd struct {
 // ImportRowCmd imports one row.
 type ImportRowCmd struct {
 	Row string
+}
+
+// ExportDealsCmd starts an export in the given format.
+type ExportDealsCmd struct {
+	Format string
 }`
 
 // e026TwoDirectSrc is the create shape: the handler dispatches a create
@@ -55,22 +63,27 @@ func (a *API) createDeal(w http.ResponseWriter, r *http.Request) {
 	}
 }`
 
-// e026LoopSrc is a handler with a single dispatch site that sits inside a
-// for statement.
-const e026LoopSrc = `package main
+// e026ProcessLoopSrc is a process per iteration: the loop creates a deal per
+// leg of the request and then links its contact, two commands that depend on
+// each other, so the loop is no batch.
+const e026ProcessLoopSrc = `package main
 
 import (
 	"net/http"
 	"strings"
 )
 
-// importRows loops over the rows of the request and imports each one.
-func (a *API) importRows(w http.ResponseWriter, r *http.Request) {
-	for _, row := range strings.Split(r.FormValue("rows"), ",") {
-		if err := a.sys.Dispatch(r.Context(), ImportRowCmd{Row: row}); err != nil {
+// importLegs creates a deal per leg of the request and links its contact.
+func (a *API) importLegs(w http.ResponseWriter, r *http.Request) {
+	for _, leg := range strings.Split(r.FormValue("legs"), ",") {
+		name, contact, _ := strings.Cut(leg, ";")
+
+		if err := a.sys.Dispatch(r.Context(), CreateDealCmd{Name: name}); err != nil {
 			a.fail(w, r, err)
 			return
 		}
+
+		a.dispatch(w, r, LinkDealCmd{DealID: name, ContactID: contact})
 	}
 }`
 
@@ -95,6 +108,91 @@ import "net/http"
 // addContactToDeal sends one command.
 func (a *API) addContactToDeal(w http.ResponseWriter, r *http.Request) {
 	a.dispatch(w, r, DealAddContactCmd{DealID: "d1", ContactID: "c1"})
+}`
+
+// e026BatchLoopSrc is a batch loop: the handler dispatches one command per
+// row of the request and nothing else.
+const e026BatchLoopSrc = `package main
+
+import (
+	"net/http"
+	"strings"
+)
+
+// importRows loops over the rows of the request and imports each one.
+func (a *API) importRows(w http.ResponseWriter, r *http.Request) {
+	for _, row := range strings.Split(r.FormValue("rows"), ",") {
+		if err := a.sys.Dispatch(r.Context(), ImportRowCmd{Row: row}); err != nil {
+			a.fail(w, r, err)
+			return
+		}
+	}
+}`
+
+// e026SiblingBranchesSrc is the export shape: the handler picks one of three
+// sibling helpers per request and each helper dispatches one command, so a
+// request runs one branch and dispatches once.
+const e026SiblingBranchesSrc = `package main
+
+import "net/http"
+
+// exportDeals starts the export in the format the request asks for.
+func (a *API) exportDeals(w http.ResponseWriter, r *http.Request) {
+	switch r.PathValue("format") {
+	case "csv":
+		a.exportCSV(w, r)
+	case "json":
+		a.exportJSON(w, r)
+	case "timesheet":
+		a.exportTimesheet(w, r)
+	}
+}
+
+// exportCSV starts a CSV export.
+func (a *API) exportCSV(w http.ResponseWriter, r *http.Request) {
+	a.dispatch(w, r, ExportDealsCmd{Format: "csv"})
+}
+
+// exportJSON starts a JSON export.
+func (a *API) exportJSON(w http.ResponseWriter, r *http.Request) {
+	a.dispatch(w, r, ExportDealsCmd{Format: "json"})
+}
+
+// exportTimesheet starts a timesheet export.
+func (a *API) exportTimesheet(w http.ResponseWriter, r *http.Request) {
+	a.dispatch(w, r, ExportDealsCmd{Format: "timesheet"})
+}`
+
+// e026IfElseOneEachSrc picks one of two commands: each branch of the if/else
+// dispatches once, so a request dispatches once.
+const e026IfElseOneEachSrc = `package main
+
+import "net/http"
+
+// renameOrLinkDeal renames the deal, or links a contact to it when the
+// request carries one.
+func (a *API) renameOrLinkDeal(w http.ResponseWriter, r *http.Request) {
+	if contact := r.PathValue("contact"); contact != "" {
+		a.dispatch(w, r, LinkDealCmd{DealID: r.PathValue("id"), ContactID: contact})
+	} else {
+		a.dispatch(w, r, RenameDealCmd{DealID: r.PathValue("id"), Name: r.PathValue("name")})
+	}
+}`
+
+// e026BranchPlusOneSrc dispatches once inside an if and once after it: on
+// the path where the condition holds, both run.
+const e026BranchPlusOneSrc = `package main
+
+import "net/http"
+
+// linkThenImportDeal links the contact the request names, then imports the
+// row either way.
+func (a *API) linkThenImportDeal(w http.ResponseWriter, r *http.Request) {
+	if contact := r.PathValue("contact"); contact != "" {
+		a.dispatch(w, r, LinkDealCmd{DealID: r.PathValue("id"), ContactID: contact})
+	}
+
+	a.dispatch(w, r, ImportRowCmd{Row: r.PathValue("row")})
 }`
 
 // e026ProcessSrc is an application process: no handler parameters, so the
