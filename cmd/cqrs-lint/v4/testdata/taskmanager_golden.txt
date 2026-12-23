@@ -2,6 +2,7 @@ A032 Field AssignmentJob.AssigneeID is string/int — use id.Of[T] branded ID fo
 A032 Field AssignmentJob.TaskID is string/int — use id.Of[T] branded ID for type safety
 B004 Command CreateTaskCmd has 4 fields and no constructor: mark it with //cqrs:command and run cqrs-gen
 B005 Fold applyTask uses a switch statement — consider decider.StrictApply for compile-time exhaustiveness
+B026 Project has 3+ event types but no catalog import — event documentation and OpenAPI/AsyncAPI generation unavailable
 B032 command built without tracing metadata — audit panels render zero Correlation/Causation/Request IDs (&{command New})
 B032 command built without tracing metadata — audit panels render zero Correlation/Causation/Request IDs (&{command New})
 B032 command built without tracing metadata — audit panels render zero Correlation/Causation/Request IDs (&{command New})
@@ -29,10 +30,24 @@ C026 Idempotency TTL mismatch — literal TTL passed but a TTL constant (project
 C026 Idempotency TTL mismatch — literal TTL passed but a TTL constant (projectionSettleMs) is defined and not used here
 D013 Project creates 11 events without explicit event.WithSchemaVersion — constructors default schemaVersion to 1, so stamp a version BEFORE the first schema change (upcasting cannot be added retroactively once v2 events exist)
 E003 Package github.com/larsartmann/go-cqrs-lite/example/taskmanager mixes 4 CQRS concerns (command, event, fold, projection) — split into domain/infrastructure boundaries
+E004 Event type "task.archived" is emitted but not registered in catalog — consumers cannot discover it
+E004 Event type "task.assigned" is emitted but not registered in catalog — consumers cannot discover it
+E004 Event type "task.blocked_by" is emitted but not registered in catalog — consumers cannot discover it
+E004 Event type "task.completed" is emitted but not registered in catalog — consumers cannot discover it
+E004 Event type "task.created" is emitted but not registered in catalog — consumers cannot discover it
+E004 Event type "task.deleted" is emitted but not registered in catalog — consumers cannot discover it
+E004 Event type "task.due_date_set" is emitted but not registered in catalog — consumers cannot discover it
+E004 Event type "task.priority_changed" is emitted but not registered in catalog — consumers cannot discover it
+E004 Event type "task.started" is emitted but not registered in catalog — consumers cannot discover it
+E004 Event type "task.title_updated" is emitted but not registered in catalog — consumers cannot discover it
+E004 Event type "task.unblocked" is emitted but not registered in catalog — consumers cannot discover it
 E014 Project uses projectionhost or system but never checks projection staleness nor waits for projections to settle: projections catch up asynchronously, so the read model may be stale when the command handler returns
 E026 write path "handlePatchTask" runs a multi-command process in the delivery layer (3 dispatch sites): the rule lives in an HTTP handler, so a CLI, a job or an import cannot reuse it
 E026 write path "handleTaskSubresource" runs a multi-command process in the delivery layer (7 dispatch sites): the rule lives in an HTTP handler, so a CLI, a job or an import cannot reuse it
+F002 Project has 11 event types but no catalog.NewBuilder — event documentation is not generated
 F004 Server-mode project has no Prometheus metrics — runtime observability is unavailable
+F005 Project has evolving event schemas but no schema.NewUpcaster — schema migrations on load are not handled
+F008 Project has 11 event types and uses JSON codec — CBOR is ~35% smaller for event-heavy systems
 F009 Time-based patterns detected (timers, deadlines, expirations) but scheduling module is not used — hand-rolled timers are fragile and not crash-safe
 F013 Manual HTTP handlers for dispatch but no delivery module is used — hand-rolled HTTP lacks broker fanout, SSE delivery, and trace-context propagation
 F021 metaengine query <unknown> has 11 fold declarations — high write amplification may degrade ingest throughput (each event triggers multiple engine writes)
