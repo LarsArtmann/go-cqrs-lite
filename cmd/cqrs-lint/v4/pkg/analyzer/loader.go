@@ -249,6 +249,7 @@ func buildContext(projectRoot string, env []string, scope buildScope) (*Analysis
 	ResolveCatalogHelperCalls(ctx)
 	ResolveEmittedEventTypeConsts(ctx.Registry)
 	ResolveMetaengineFoldArms(ctx.Registry)
+	ResolveAppliedPushdownReads(ctx.Registry)
 	ResolveFoldTombstoneCases(ctx.Registry)
 	ResolveHandlerMethods(ctx)
 	ResolveGenericTypeParamRegistrations(ctx)

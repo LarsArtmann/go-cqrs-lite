@@ -63,7 +63,7 @@ func BuildContextFromSource(t *testing.T, sources map[string]string) *AnalysisCo
 		return "test.example/" + strings.TrimSuffix(filename, ".go")
 	})
 
-	ctx.FeatureProfile = DetectFeatures(ctx)
+	ctx.FeatureProfile = detectFeaturesForTest(ctx)
 	ResolveRegisteredTypeConsts(ctx.Registry)
 	ResolveConverterRoutedEventIDs(ctx)
 	ResolveHelperEmitCalls(ctx)
