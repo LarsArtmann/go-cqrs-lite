@@ -230,8 +230,7 @@ func tasks(ctx context.Context, sys *system.System) ([]TaskView, error) {
 
 // f034TwoCollectionsSrc declares a sorted "tasks" Query nobody applies and a
 // filtered "notes" Query whose read passes system.Where.
-func f034TwoCollectionsSrc() string {
-	return `package app
+const f034TwoCollectionsSrc = `package app
 
 import (
 	"context"
@@ -264,4 +263,3 @@ func read(ctx context.Context, sys *system.System) {
 	_, _ = system.Find[NoteView](ctx, sys, "notes", system.Where("status", "open"))
 }
 `
-}

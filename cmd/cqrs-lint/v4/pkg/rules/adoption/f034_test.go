@@ -148,7 +148,7 @@ func TestF034_FindWithLimitOnlyFires(t *testing.T) {
 func TestF034_ReportsOnlyTheUnappliedDeclarations(t *testing.T) {
 	t.Parallel()
 
-	src := f034TwoCollectionsSrc()
+	src := f034TwoCollectionsSrc
 	ctx := analyzer.BuildContextFromSource(t, map[string]string{"app/tasks.go": src})
 	f034AssertRegistered(t, ctx, 2)
 

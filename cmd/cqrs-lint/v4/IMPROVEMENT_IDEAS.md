@@ -426,8 +426,6 @@ at that point.
 
 ### Deep pattern detection
 
-### Deep pattern detection
-
 134. ~~**Detect custom retry loops more accurately** — DiscordSync's `appendWithRetry` (storage.go:207-241) has a bitshift backoff bug (`baseBackoff << time.Duration(attempt-1)` shifts Duration's nanosecond representation). The current B008 rule should catch this but may miss the bitshift variant.~~ **done** — B008 now detects bitshift operations in retry loops and escalates to error severity
 
 135. ~~**Detect event type string typos** — If a fold function handles "UserCreated" but the emit code uses "user.created", the event is silently ignored. Cross-reference fold switch cases with `event.New` type strings.~~ **done** — C038 (`event-type-typo`) detects near-miss emit-side mismatches via Levenshtein distance + normalization (case/separator-insensitive). C040 (`dead-fold-case`) detects the reverse direction: fold cases that handle types nobody ever emits. C038 enhanced 2026-08-04 with `normalizeEventType()` that strips `.`, `_`, `-` separators before comparison, catching all naming-convention mismatches regardless of string length.
