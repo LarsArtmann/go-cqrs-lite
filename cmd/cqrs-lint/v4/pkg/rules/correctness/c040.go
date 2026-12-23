@@ -88,7 +88,8 @@ func c040SwitchFoldFindings(
 			continue
 		}
 
-		lintutil.AppendBuild(&findings, c040FoldCaseFinding(ctx, fc))
+		f, err := c040FoldCaseFinding(ctx, fc)
+		lintutil.AppendBuild(&findings, f, err)
 	}
 
 	return findings
@@ -131,7 +132,8 @@ func c040MetaengineArmFindings(ctx *analyzer.AnalysisContext) []finding.Finding 
 				continue
 			}
 
-			lintutil.AppendBuild(&findings, c040ArmFinding(ctx, proj, evtType))
+			f, err := c040ArmFinding(ctx, proj, evtType)
+			lintutil.AppendBuild(&findings, f, err)
 		}
 	}
 
