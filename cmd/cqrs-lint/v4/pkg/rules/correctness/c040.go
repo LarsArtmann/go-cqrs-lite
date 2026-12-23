@@ -51,7 +51,7 @@ func NewC040Detector(ctx *analyzer.AnalysisContext) finding.Detector {
 		)
 	}
 
-// c040SwitchFoldFindings reports the dead cases among the switch-statement
+	// c040SwitchFoldFindings reports the dead cases among the switch-statement
 // fold cases.
 func c040SwitchFoldFindings(
 	ctx *analyzer.AnalysisContext,

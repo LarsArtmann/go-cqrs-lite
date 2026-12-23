@@ -278,7 +278,7 @@ func adoptionRules() []RuleInfo {
 			Category:    "adoption",
 			Severity:    "warning",
 			Confidence:  "low",
-			Description: "Reader Scan without WithLimit silently truncates at 100 rows — pass WithLimit(n)/WithLimit(0) or set the WithDefaultLimit operator ceiling (G-T14)",
+			Description: "Reader Scan without WithLimit, or system.Find without Limit/Unlimited/Exact, silently truncates at 100 rows; pass WithLimit(n)/WithLimit(0) or system.Limit(n)/Unlimited/Exact, or set the WithDefaultLimit operator ceiling (G-T14)",
 			AutoFix:     false,
 		},
 		{
@@ -297,6 +297,15 @@ func adoptionRules() []RuleInfo {
 			Severity:    "warning",
 			Confidence:  "medium",
 			Description: "Non-test catalog/simple import or catalog.NewBuilder call in a module that imports system but not systemcatalog — the hand-copied inventory drifts from the DomainConfig; derive it via systemcatalog.DeriveInto (baseline: //cqrs-lint:ignore(F033) or rules.disable with disable-reasons)",
+			AutoFix:     false,
+		},
+		{
+			ID:          "F034",
+			Name:        "declared-sort-never-applied",
+			Category:    "adoption",
+			Severity:    "info",
+			Confidence:  "medium",
+			Description: "metaengine.Query declares SortOnField/FilterOnField but no read applies it (no system.OrderBy/Where on the system.Find of the collection, no WithSort/WithFilter on the typed reader): the planned index or ordering is unused; pass the option at the read or drop the declaration (spread options opts... are invisible: //cqrs-lint:ignore(F034) with a reason)",
 			AutoFix:     false,
 		},
 	}
