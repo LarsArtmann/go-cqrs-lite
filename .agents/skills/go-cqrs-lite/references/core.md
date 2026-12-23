@@ -277,6 +277,11 @@ on a typo'd driver.
 These are **non-negotiable** rules. Violating them breaks the library's contracts.
 
 - Projection folds are replay-idempotent: return an absolute value (one row per entity or per event, keyed by a stable ID) and read aggregates back with `GroupedCount`/`GroupedSum`; never return `metaengine.Delta`/`metaengine.Append` or mutate the previous state (rule C045).
+- **Write paths decide from journal truth.** A request handler must not guard a command with a projection read (an existence or uniqueness check on a read model): a projection is eventually consistent, so the guard passes on stale state. The check belongs in the decider, which folds the journal. Rule E024 reports such a guard; rule E025 reports a command that carries a projection snapshot (send the intent, not the snapshot: a narrow command with only the fields the caller changes).
+- **A multi-command rule is an application process.** When one request runs create, then update, then link, the sequence belongs in an application process (a method on `system.System`) that an HTTP handler, a CLI and a job can all call. A handler that dispatches two or more commands on one request path keeps the rule in the delivery layer (rule E026); for a multi-step rule across requests prefer a saga (a deriver).
+- **A capped read names its order.** `system.Find` with `system.Limit` but without `system.OrderBy` returns an arbitrary subset of the collection (rule P016). A `system.Find` without `system.Limit`, `system.Unlimited` or `system.Exact` silently truncates at the default bound of 100 rows (rule F031).
+- **A replay guard is durable.** An in-memory seen-keys set is lost on restart and is not shared between replicas. Claim the key durably before the write, with `metaengine.DedupCheckAndRecord` over an engine collection, or with the `CheckAndRecord` store of the external go-idempotency module (rule C046).
+- **A declared sort is applied by a read.** `metaengine.SortOnField` and `metaengine.FilterOnField` on a `metaengine.Query` pay off only when a read applies them: `system.OrderBy` or `system.Where` on the `system.Find`, or `metaengine.WithSort` or `metaengine.WithFilter` on the typed reader (`metaengine.TypedReader`). A declaration no read applies is dead configuration (rule F034).
 
 ### 3.0 Non-negotiable defaults (owner policy, 2026-11-28)
 
