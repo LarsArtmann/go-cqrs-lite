@@ -335,10 +335,17 @@ func (s *Server) handleCreate(w http.ResponseWriter, r *http.Request) {
 func TestC046_TestFileSourceStaysSilent(t *testing.T) {
 	t.Parallel()
 
-	sources := map[string]string{"scope.go": c046ScopeFile}
+	// Control: the identical sources with the handler in a non-test file
+	// fire once, so the zero below is the test-file skip's doing.
+	control := analyzer.BuildContextFromSource(t, map[string]string{
+		"scope.go":   c046ScopeFile,
+		"handler.go": c046MutexHandler,
+	})
+	ruletest.AssertRule(t, ruletest.RunDetector(t, correctness.NewC046Detector(control)), "C046", 1)
 
-	control := analyzer.BuildContextFromSource(t, maps.Clone(sources))
-	control.GoFiles = append(control.GoFiles, nil)
-
-	_ = control
+	skipped := analyzer.BuildContextFromSource(t, map[string]string{
+		"scope.go":        c046ScopeFile,
+		"handler_test.go": c046MutexHandler,
+	})
+	ruletest.AssertRule(t, ruletest.RunDetector(t, correctness.NewC046Detector(skipped)), "C046", 0)
 }
