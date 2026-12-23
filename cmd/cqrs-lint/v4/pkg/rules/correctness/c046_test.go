@@ -22,6 +22,21 @@ const stubSQLitePkg = `package sqlite
 const Name = "sqlite"
 `
 
+// stubSystemPkg mirrors the composition root's durable dedup surface, so a
+// durable-first fixture can claim its key the way production code does.
+const stubSystemPkg = `package system
+
+import "context"
+
+// System mirrors the real composition root type.
+type System struct{}
+
+// DedupCheckAndRecord mirrors the durable claim: true when key was recorded before.
+func (s *System) DedupCheckAndRecord(ctx context.Context, key string) (bool, error) {
+	return false, nil
+}
+`
+
 // c046ScopeFile imports the persistent-store stub from a non-test file, so
 // the module profile (and with it C046's scope) is populated.
 const c046ScopeFile = `package main
