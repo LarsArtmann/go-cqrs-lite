@@ -11,13 +11,23 @@ import (
 
 // c046Set is a resolved seen-keys set at a lookup site.
 type c046Set struct {
-	name string // the set's identifier (the field or the variable)
-	expr string // the rendered expression, e.g. "s.seen"
+	name    string         // the set's identifier (the field or the variable)
+	expr    string         // the rendered expression, e.g. "s.seen"
+	written c046WrittenSet // the identity the module's written-set index is keyed by
 }
 
-// c046GuardingLookups returns the seen-keys lookups of one request path
-// that select between continuing and refusing, in source order.
-func c046GuardingLookups(gf *analyzer.GoFile, unit c046Unit) []c046Lookup {
+// c046WrittenSet identifies a set-shaped map object across the module: the
+// name it is written or read under (a receiver field's name, or a
+// package-level variable's name) together with its package path.
+type c046WrittenSet struct {
+	pkg  string
+	name string
+}
+
+// c046GuardingLookups returns the seen-keys lookups of one request path that
+// select between continuing and refusing, in source order. A set the module
+// never writes is a lookup table, not a guard, and contributes nothing.
+func c046GuardingLookups(gf *analyzer.GoFile, unit c046Unit, written map[c046WrittenSet]struct{}) []c046Lookup {
 	if unit.body == nil {
 		return nil
 	}
@@ -30,7 +40,7 @@ func c046GuardingLookups(gf *analyzer.GoFile, unit c046Unit) []c046Lookup {
 		}
 
 		set, ok := c046ResolveSet(gf, unit, idx.X)
-		if !ok || !c046LookupGuards(gf, unit, idx, ancestors) {
+		if !ok || !c046IsWritten(written, set.written) || !c046LookupGuards(gf, unit, idx, ancestors) {
 			return
 		}
 
@@ -93,13 +103,13 @@ func c046ResolveSet(gf *analyzer.GoFile, unit c046Unit, x ast.Expr) (c046Set, bo
 			return set, false
 		}
 
-		set = c046Set{name: e.Sel.Name, expr: analyzer.ExprString(e)}
+		set = c046Set{name: e.Sel.Name, expr: analyzer.ExprString(e), written: c046SetKey(gf, e.Sel.Name)}
 	case *ast.Ident:
 		if !c046IsSeenSetVar(gf, e) {
 			return set, false
 		}
 
-		set = c046Set{name: e.Name, expr: e.Name}
+		set = c046Set{name: e.Name, expr: e.Name, written: c046SetKey(gf, e.Name)}
 	default:
 		return set, false
 	}
