@@ -56,6 +56,38 @@ func typedPushdownContext(t *testing.T, sources map[string]string) *analyzer.Ana
 	return ctx
 }
 
+// spreadReaderSrc declares a sorted Query over "task_views" and reads it
+// through a typed reader whose options arrive as a spread (opts...):
+// optsParam is the reader function's spread parameter ("" without one) and
+// optsStmt is the statement that builds the slice before the read.
+func spreadReaderSrc(optsParam, optsStmt string) string {
+	return `package app
+
+import (
+	"context"
+
+	"test.example/go-cqrs-lite/metaengine"
+)
+
+type findTasks struct{}
+type TaskView struct{}
+
+func taskViewsQuery() metaengine.QueryDecl[findTasks, TaskView] {
+	return metaengine.Query[findTasks, TaskView](
+		"task_views",
+		metaengine.SortOnField[TaskView]("priority", false),
+	)
+}
+
+func taskViews(ctx context.Context, store *metaengine.Store` + optsParam + `) {
+	reader := metaengine.NewReader[TaskView](store, "task_views")
+
+` + optsStmt + `
+	_, _ = reader.Scan(ctx, opts...)
+}
+`
+}
+
 // assertAppliedKeys checks that the registry's applied-pushdown key set is
 // exactly want.
 func assertAppliedKeys(t *testing.T, ctx *analyzer.AnalysisContext, want ...string) {
