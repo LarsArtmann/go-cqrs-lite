@@ -78,9 +78,9 @@ func schemaArmContext(t *testing.T, subscribed string) *analyzer.AnalysisContext
 	t.Helper()
 
 	ctx, cleanup := analyzer.BuildContextWithTypes(t, "1.26", map[string]string{
-		"stub/go-cqrs-lite/event/event.go":  schemaArmEventStub,
+		"stub/go-cqrs-lite/event/event.go":   schemaArmEventStub,
 		"stub/go-cqrs-lite/system/system.go": schemaArmSystemStub,
-		"app/main.go":                       schemaArmAppSrc(subscribed),
+		"app/main.go":                        schemaArmAppSrc(subscribed),
 	})
 	t.Cleanup(cleanup)
 

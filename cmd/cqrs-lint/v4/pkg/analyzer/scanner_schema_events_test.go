@@ -105,9 +105,9 @@ func TestScanSchemaEventCall_StringLiteralIsRecorded(t *testing.T) {
 	t.Parallel()
 
 	ctx := schemaEventsContext(t, map[string]string{
-		"stub/go-cqrs-lite/event/event.go":  schemaEventsEventStub,
+		"stub/go-cqrs-lite/event/event.go":   schemaEventsEventStub,
 		"stub/go-cqrs-lite/system/system.go": schemaEventsSystemStub,
-		"app/declare.go":                    schemaEventsAppSrc(`"order.placed"`),
+		"app/declare.go":                     schemaEventsAppSrc(`"order.placed"`),
 	})
 
 	assertSchemaEventTypes(t, ctx, "order.placed")
@@ -119,17 +119,17 @@ func TestScanSchemaEventCall_TypedConstantIsRecorded(t *testing.T) {
 	t.Parallel()
 
 	ctx := schemaEventsContext(t, map[string]string{
-		"stub/go-cqrs-lite/event/event.go":  schemaEventsEventStub,
+		"stub/go-cqrs-lite/event/event.go":   schemaEventsEventStub,
 		"stub/go-cqrs-lite/system/system.go": schemaEventsSystemStub,
-		"app/declare.go":                    schemaEventsAppSrc("OrderPlaced"),
+		"app/declare.go":                     schemaEventsAppSrc("OrderPlaced"),
 	})
 
 	assertSchemaEventTypes(t, ctx, "order.placed")
 
 	converted := schemaEventsContext(t, map[string]string{
-		"stub/go-cqrs-lite/event/event.go":  schemaEventsEventStub,
+		"stub/go-cqrs-lite/event/event.go":   schemaEventsEventStub,
 		"stub/go-cqrs-lite/system/system.go": schemaEventsSystemStub,
-		"app/declare.go":                    schemaEventsAppSrc("string(OrderPlaced)"),
+		"app/declare.go":                     schemaEventsAppSrc("string(OrderPlaced)"),
 	})
 
 	assertSchemaEventTypes(t, converted, "order.placed")
