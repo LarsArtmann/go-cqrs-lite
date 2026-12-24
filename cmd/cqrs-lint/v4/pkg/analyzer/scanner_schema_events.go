@@ -12,7 +12,7 @@ import (
 // Such a call is a DECLARATION, not an emission: the domain states the event
 // type exists (wire name, schema version, payload type), so the type counts
 // as provided for E018 exactly like a catalog.Event entry. It is recorded in
-// Registry.SchemaEventTypes and deliberately NOT in EventTypesEmitted — the
+// Registry.SchemaEventTypes and deliberately NOT in EventTypesEmitted: the
 // emission-parity rules (E006, C038, E004) must not read it as an emission.
 // A call whose type argument cannot be resolved records nothing.
 func scanSchemaEventCall(ctx *AnalysisContext, gf *GoFile, call *ast.CallExpr) {
@@ -26,7 +26,7 @@ func scanSchemaEventCall(ctx *AnalysisContext, gf *GoFile, call *ast.CallExpr) {
 	}
 
 	// Signature: SchemaEvent[T any](s *SchemaSet, eventType event.Type,
-	// currentVersion event.SchemaVersion, ops ...schema.Op) — the event type
+	// currentVersion event.SchemaVersion, ops ...schema.Op): the event type
 	// is the SECOND argument; argument 0 is the set the call appends to.
 	if len(call.Args) < 2 {
 		return
@@ -43,7 +43,7 @@ func scanSchemaEventCall(ctx *AnalysisContext, gf *GoFile, call *ast.CallExpr) {
 
 // schemaEventTypeArg resolves a schema helper's event-type argument: a string
 // literal, or a constant identifier (bare or package-qualified) looked up in
-// TypeConstValues — directly or through a string(...) conversion. Returns ""
+// TypeConstValues, directly or through a string(...) conversion. Returns ""
 // when the argument carries no resolvable type string.
 func schemaEventTypeArg(ctx *AnalysisContext, expr ast.Expr) string {
 	expr = unwrapStringConv(unparenExpr(expr))
