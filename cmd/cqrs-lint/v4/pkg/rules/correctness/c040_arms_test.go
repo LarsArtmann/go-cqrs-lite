@@ -67,6 +67,25 @@ func foldUser(state State, evt event.Event) (State, error) {
 }
 `
 
+// c040ArmsTwinFoldSrc declares a switch fold whose single case is the same
+// string a metaengine arm handles and an emission emits.
+const c040ArmsTwinFoldSrc = `package main
+
+func foldTask(state State, evt event.Event) (State, error) {
+	switch evt.Type() {
+	case "task.created":
+	}
+	return state, nil
+}
+`
+
+// c040TwinArmSrc declares one string arm for "task.created", the same string
+// c040ArmsTwinFoldSrc switches on and c040ArmsEmitSrc emits.
+func c040TwinArmSrc() string {
+	return c040ArmsQuerySrc(`
+		metaengine.OnTyped("task.created", TaskDone{}, nil),`)
+}
+
 // c040ArmsUserEmitSrc emits "task.created" and "user.created": the former
 // opens C040's gate, the latter is the fold's handled case.
 const c040ArmsUserEmitSrc = `package main
@@ -142,6 +161,23 @@ func TestC040_DeadSwitchCaseIsReportedBesideMetaengineArm(t *testing.T) {
 	}
 
 	c040AssertDeadCaseFinding(t, findings[0])
+}
+
+// A switch fold case that a metaengine string arm also handles, with that
+// same string emitted, is a legitimate triple of case, arm and emission: no
+// C040 finding for the case (parity with C038's handled set).
+func TestC040_TwinCaseAndStringArmIsNotReported(t *testing.T) {
+	t.Parallel()
+
+	ctx := analyzer.BuildContextFromSource(t, map[string]string{
+		"emit.go": c040ArmsEmitSrc,
+		"fold.go": c040ArmsTwinFoldSrc,
+		"proj.go": c040TwinArmSrc(),
+	})
+	c040AssertSoleArmSeen(t, ctx, "task.created")
+
+	findings := ruletest.RunDetector(t, correctness.NewC040Detector(ctx))
+	ruletest.AssertRule(t, findings, "C040", 0)
 }
 
 // c040AssertDeadCaseFinding checks that f is the fold's dead case: its
