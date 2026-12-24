@@ -20,6 +20,8 @@ import (
 // The generic instantiation's Fun is an *ast.IndexListExpr, which the
 // SelectorExpr-based call scanner cannot see — hence this dedicated walk.
 func scanMetaengineQueryDecl(ctx *AnalysisContext, gf *GoFile, call *ast.CallExpr) {
+	scanMetaengineAutoCRUD(ctx, gf, call) // same walk: the AutoCRUD constructors are call-shaped too
+
 	idxList, ok := metaengineQueryInstantiation(gf, call)
 	if !ok {
 		return
