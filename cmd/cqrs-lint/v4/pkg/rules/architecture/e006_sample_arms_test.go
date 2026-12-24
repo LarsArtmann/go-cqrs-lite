@@ -79,7 +79,7 @@ func sampleArmsContext(t *testing.T, appSrc string) *analyzer.AnalysisContext {
 	ctx, cleanup := analyzer.BuildContextWithTypes(t, "1.26", map[string]string{
 		"stub/go-cqrs-lite/event/event.go":           sampleArmsEventStub,
 		"stub/go-cqrs-lite/metaengine/metaengine.go": sampleArmsMetaengineStub,
-		"app.go":                                    appSrc,
+		"app.go": appSrc,
 	})
 	t.Cleanup(cleanup)
 
