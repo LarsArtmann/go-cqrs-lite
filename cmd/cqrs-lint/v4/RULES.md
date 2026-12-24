@@ -322,7 +322,7 @@ Typed store (snapshot, command, query, or kv) codec differs from repository code
 
 Severity: `error` · Confidence: `high` · Auto-fix: no · Category: `correctness`
 
-Emitted event type string is a likely typo of a fold case label — event silently dropped during replay
+Emitted event type string is a likely typo of a fold case label: event silently dropped during replay; also reads metaengine fold arms
 
 <a id="c039"></a>
 
