@@ -153,10 +153,10 @@ func NewE002Detector(ctx *analyzer.AnalysisContext) finding.Detector {
 // OnRecord, OnRecordTyped; Registry.MetaengineProjections) are handlers too:
 // every event type an arm names marks that type as handled, like a classic
 // projection's subscription. An arm written as a struct sample
-// (metaengine.OnRecord(TaskDone{}, ...)) names a Go type, not an event-type
-// string; the scanner lists it in QueryDeclInfo.SampleTypes, so this rule
-// never sees it: such an arm neither silences this rule nor triggers
-// anything, and no behavior is possible there.
+// (metaengine.OnRecord(TaskDone{}, ...)) handles the event type that equals
+// the sample's Go type name, which is what metaengine.On and OnRecord derive
+// from the sample: that name (QueryDeclInfo.SampleTypes) marks the event type
+// as handled here as well.
 //
 //nolint:ireturn // factory returns public interface
 func NewE006Detector(ctx *analyzer.AnalysisContext) finding.Detector {
@@ -187,7 +187,8 @@ func NewE006Detector(ctx *analyzer.AnalysisContext) finding.Detector {
 }
 
 // e006HandledTypes collects every event type a handler consumes: classic
-// projection subscriptions, metaengine fold arms, and switch fold cases.
+// projection subscriptions, metaengine fold arms (the event types they name
+// and the type names of their struct samples), and switch fold cases.
 func e006HandledTypes(ctx *analyzer.AnalysisContext) map[string]bool {
 	handledTypes := make(map[string]bool)
 
@@ -199,6 +200,12 @@ func e006HandledTypes(ctx *analyzer.AnalysisContext) map[string]bool {
 			for _, t := range proj.EventTypes {
 				handledTypes[t] = true
 			}
+		}
+	}
+
+	for _, query := range ctx.Registry.MetaengineQueries {
+		for _, sample := range query.SampleTypes {
+			handledTypes[sample] = true
 		}
 	}
 

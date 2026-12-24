@@ -152,7 +152,7 @@ func correctnessRulesPart2() []RuleInfo {
 			Category:    "correctness",
 			Severity:    "error",
 			Confidence:  "high",
-			Description: "Emitted event type string is a likely typo of a fold case label — event silently dropped during replay",
+			Description: "Emitted event type string is a likely typo of a fold case label: event silently dropped during replay; also reads metaengine fold arms",
 			AutoFix:     false,
 		},
 		{
