@@ -25,6 +25,11 @@ type CQRSRegistry struct {
 	// declaration list that drives upcasting and projection decoding
 	// (DomainConfig.Schema). E021 consumes it as the declared-set.
 	EventTypesInSchemaDecl map[string]EventEmission // event type string → declaration location
+	// SchemaEventTypes tracks event types the domain registers through the
+	// system schema helpers (system.SchemaEvent[...]). A declaration, not an
+	// emission: it provides a type for E018; it is not an emission for E006,
+	// C038 or E004.
+	SchemaEventTypes map[string]bool
 	// SchemaLadders tracks each declared event's version ladder: the current
 	// version and every op's source version (literal forms only — const
 	// references stay unresolved). E022 consumes it to flag missing rungs:
