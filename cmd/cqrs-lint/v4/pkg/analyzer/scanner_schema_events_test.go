@@ -45,6 +45,20 @@ func SchemaEvent[T any](s *SchemaSet, eventType string, version int) *SchemaSet 
 }
 `
 
+// schemaEventsSystemStringStub: same helper shape, but the event-type
+// parameter is plain string — the parameter shape a string(...) conversion
+// satisfies (string(OrderPlaced) is a string, not an event.Type).
+const schemaEventsSystemStringStub = `package system
+
+// SchemaSet mirrors the builder handle.
+type SchemaSet struct{}
+
+// SchemaEvent mirrors the helper shape with a string event-type parameter.
+func SchemaEvent[T any](s *SchemaSet, eventType string, version int) *SchemaSet {
+	return s
+}
+`
+
 // schemaEventsAppSrc declares one schema event whose type argument is the
 // given expression text.
 func schemaEventsAppSrc(arg string) string {
