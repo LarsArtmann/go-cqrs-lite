@@ -124,6 +124,7 @@ import (
 const TypeReceived event.Type = event.Type("command.received")
 const TypeRejected event.Type = event.Type("command.rejected")
 const TypeCompleted event.Type = event.Type("command.completed")
+const TypeStarted event.Type = event.Type("command.started")
 
 type Recorder struct{}
 
@@ -135,11 +136,11 @@ func (r *Recorder) RecordRejected() (event.Event, error) {
 	return r.emit(TypeRejected)
 }
 
-// Other.emit does not pass t to event.New: not a helper.
+// Other.emit emits a fixed type instead of passing t on: not a helper.
 type Other struct{}
 
 func (o *Other) emit(t event.Type) (event.Event, error) {
-	return event.New(TypeReceived, "Other", 1, nil)
+	return event.New(TypeStarted, "Other", 1, nil)
 }
 
 func (o *Other) Record() (event.Event, error) {
