@@ -212,11 +212,12 @@ type QueryDeclInfo struct {
 	// goes to SampleTypes. Filled by ResolveMetaengineFoldArms once every
 	// constant declaration is scanned.
 	EventTypes []string
-	// SampleTypes lists the Go type names of the struct-sample arms, not
-	// event-type strings: metaengine.OnRecord(TaskDone{}, ...) records
-	// "TaskDone", in source order. The mapping from that type to the
-	// event-type string is not visible to the scanner, so a sample says
-	// nothing about which event type the arm handles.
+	// SampleTypes lists the Go type names of the struct-sample arms, in
+	// source order: metaengine.OnRecord(TaskDone{}, ...) records
+	// "TaskDone". The sample-based API uses the type name as the
+	// event-type string, so E006 and C038 treat a sample as the handler of
+	// the event type equal to its type name; E018 ignores samples because
+	// it cannot see what emits them.
 	SampleTypes []string
 	File        string
 	Line        int
