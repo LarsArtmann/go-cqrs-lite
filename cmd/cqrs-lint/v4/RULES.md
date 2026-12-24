@@ -338,7 +338,7 @@ Unmanaged goroutine inside event/command handler — resource leak and ordering 
 
 Severity: `warning` · Confidence: `medium` · Auto-fix: no · Category: `correctness`
 
-Fold switch case handles an event type never emitted and not in the catalog: dead code or a typo; provider parity with E018, fires beside a handled near-miss twin
+Fold switch case handles an event type never emitted and not in the catalog or handled by a metaengine fold arm: dead code or a typo; provider parity with E018, fires beside a handled near-miss twin
 
 <a id="c041"></a>
 
