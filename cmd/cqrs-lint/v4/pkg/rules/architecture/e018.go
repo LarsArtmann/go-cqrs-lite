@@ -13,7 +13,8 @@ import (
 // The mirror of E006 — E006 flags emitted-but-unhandled types, E018 flags
 // handled-but-never-emitted ones: the typo class where a projection
 // subscribes to "user.creted" and silently receives nothing forever. A type
-// declared in the catalog counts as provided (external/imported events).
+// declared in the catalog counts as provided (external/imported events), and
+// so does a type the domain schema-declares through the system helpers.
 // With zero detected emissions the rule stays silent: the emission scanner
 // only sees string-literal calls, so an empty producer set cannot
 // distinguish a typo from an emission site it failed to parse.
@@ -64,10 +65,15 @@ func NewE018Detector(ctx *analyzer.AnalysisContext) finding.Detector {
 	)
 }
 
-// e018Provided reports whether any decider emits evtType or the catalog
-// declares it (events imported from another service).
+// e018Provided reports whether any decider emits evtType, the catalog
+// declares it, or the domain schema-declares it through the system helpers
+// (Registry.SchemaEventTypes — a declared universe needs no local emitter).
 func e018Provided(ctx *analyzer.AnalysisContext, evtType string) bool {
 	if _, ok := ctx.Registry.EventTypesEmitted[evtType]; ok {
+		return true
+	}
+
+	if ctx.Registry.SchemaEventTypes[evtType] {
 		return true
 	}
 
