@@ -67,7 +67,7 @@ func NewE018Detector(ctx *analyzer.AnalysisContext) finding.Detector {
 
 // e018Provided reports whether any decider emits evtType, the catalog
 // declares it, or the domain schema-declares it through the system helpers
-// (Registry.SchemaEventTypes — a declared universe needs no local emitter).
+// (Registry.SchemaEventTypes: a declared universe needs no local emitter).
 func e018Provided(ctx *analyzer.AnalysisContext, evtType string) bool {
 	if _, ok := ctx.Registry.EventTypesEmitted[evtType]; ok {
 		return true
