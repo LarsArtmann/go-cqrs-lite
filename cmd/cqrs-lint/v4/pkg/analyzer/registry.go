@@ -116,14 +116,19 @@ type CQRSRegistry struct {
 	// API is declared and consumed in one place.
 	schemaBuilderIdents map[string]map[string]bool // file path → ident → true
 
-	// emitHelperParams records constructor helpers whose event.New call
-	// passes one of the helper's own PARAMETERS as the event type
-	// (func newRoomEvent(t event.Type, ...) { event.New(t, ...) }). The
-	// parameter cannot be resolved at the emission site; call sites of the
-	// helper carry the constant. Maps helper function name → parameter
-	// index. Name-matched like StrictApplyFolds (cross-package collisions
-	// are a documented limitation). See nsfw-classifier feedback (2026-10-03):
-	// helper indirection made soft-delete detection blind.
+	// emitHelperParams records emit helpers (package-level functions AND
+	// methods) whose event.New call passes one of the helper's own PARAMETERS
+	// as the event type (func newRoomEvent(t event.Type, ...) {
+	// event.New(t, ...) } and func (r *Recorder) emit(eventType event.Type)
+	// { event.New(eventType, ...) }). The parameter cannot be resolved at the
+	// emission site; call sites of the helper carry the constant. Maps the
+	// helper key → parameter index: a function by its bare name, a method by
+	// "ReceiverType.method" (pointer and value receiver alike). Function call
+	// sites are name-matched like StrictApplyFolds (cross-package collisions
+	// are a documented limitation); a method call site is matched by receiver
+	// type AND name through type information, never by name alone. See
+	// nsfw-classifier feedback (2026-10-03): helper indirection made
+	// soft-delete detection blind.
 	emitHelperParams map[string]int
 
 	// catalogHelperParams mirrors emitHelperParams for CATALOG declarations:
