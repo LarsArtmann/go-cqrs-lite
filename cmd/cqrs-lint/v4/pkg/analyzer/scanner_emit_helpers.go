@@ -2,12 +2,21 @@ package analyzer
 
 import "go/ast"
 
-// scanEmitHelperFunc registers constructor helpers whose event.New/event.NewEvent
-// call passes one of the helper's own parameters as the event type:
+// scanEmitHelperFunc registers emit helpers: package-level functions AND
+// methods whose event.New/event.NewEvent call passes one of the helper's own
+// parameters as the event type:
 //
 //	func newRoomEvent(t event.Type, actor id.ActorID) (event.Event, error) {
 //		return event.New(t, ...)
 //	}
+//	func (r *Recorder) emit(ctx context.Context, eventType event.Type) error {
+//		evt, err := event.New(eventType, ...)
+//	}
+//
+// A function is keyed by its bare name ("newRoomEvent"), a method by receiver
+// type name and method name ("Recorder.emit"). A pointer and a value receiver
+// share one key, and generic receiver type parameters are ignored (Cache[T]
+// and Cache[K, V] both key as "Cache").
 //
 // The parameter identifier cannot be resolved at the emission site — the
 // constant arrives at CALL sites of the helper. ResolveHelperEmitCalls walks
@@ -16,7 +25,12 @@ import "go/ast"
 // (nsfw-classifier feedback, 2026-10-03: helper indirection left soft-delete
 // detection reporting false).
 func scanEmitHelperFunc(ctx *AnalysisContext, gf *GoFile, fn *ast.FuncDecl) {
-	if fn.Name == nil || fn.Body == nil || fn.Recv != nil || fn.Type == nil {
+	if fn.Name == nil || fn.Body == nil || fn.Type == nil {
+		return
+	}
+
+	key := emitHelperKey(fn)
+	if key == "" {
 		return
 	}
 
@@ -28,30 +42,14 @@ func scanEmitHelperFunc(ctx *AnalysisContext, gf *GoFile, fn *ast.FuncDecl) {
 			return true
 		}
 
-		sel, ok := SelectorFromExpr(call.Fun)
-		if !ok {
-			return true
-		}
-
-		if sel.Sel.Name != "New" && sel.Sel.Name != "NewEvent" {
-			return true
-		}
-
-		if !IsQualifierFor(gf, sel, "go-cqrs-lite/event") || len(call.Args) == 0 {
-			return true
-		}
-
-		// Unwrap value-preserving conversions: string(t) and event.Type(t)
-		// both forward the parameter's identity — the wrapped form must
-		// register the helper too (M37/F233, mirrors the catalog twin).
-		argName := ExprIdentName(unwrapIdConversions(gf, call.Args[0]))
+		argName := newCallTypeArgName(gf, call)
 		if argName == "" {
 			return true
 		}
 
 		for i, p := range params {
 			if p == argName {
-				ctx.Registry.emitHelperParams[fn.Name.Name] = i
+				ctx.Registry.emitHelperParams[key] = i
 				return false
 			}
 		}
@@ -60,10 +58,45 @@ func scanEmitHelperFunc(ctx *AnalysisContext, gf *GoFile, fn *ast.FuncDecl) {
 	})
 }
 
+// newCallTypeArgName returns the identifier the event-type argument of an
+// event.New / event.NewEvent call bottoms out at, or "" for any other call.
+// Value-preserving conversions are unwrapped: string(t) and event.Type(t)
+// both forward the parameter's identity, so the wrapped form registers the
+// helper too (M37/F233, mirrors the catalog twin).
+func newCallTypeArgName(gf *GoFile, call *ast.CallExpr) string {
+	sel, ok := SelectorFromExpr(call.Fun)
+	if !ok || (sel.Sel.Name != "New" && sel.Sel.Name != "NewEvent") {
+		return ""
+	}
+
+	if !IsQualifierFor(gf, sel, "go-cqrs-lite/event") || len(call.Args) == 0 {
+		return ""
+	}
+
+	return ExprIdentName(unwrapIdConversions(gf, call.Args[0]))
+}
+
 // ResolveHelperEmitCalls walks call sites of every registered emit helper and
 // records the helper-argument constants as pending emission refs. Must run
 // AFTER all files are scanned (helpers may be declared in any file) and
 // BEFORE ResolveEmittedEventTypeConsts (which drains the pending refs).
+//
+// How a call site is matched:
+//
+//   - helper(...), pkg.helper(...): a package-level function helper, by name
+// 		like every name-keyed table here (cross-package collisions are a
+// 		documented limitation).
+//   - recv.emit(...): a method helper by receiver type AND method name, the
+// 		receiver taken from the type checker's selection for the call. Never
+// 		by name alone: a method of the same name on another receiver type and
+// 		a call through an interface-typed value record nothing.
+//
+// What stays unresolved: an argument that is not a constant identifier (a
+// variable, a call, a computed value), a constant whose declaration was not
+// scanned, a method expression (Recorder.emit(r, t)), a receiver the type
+// checker did not resolve, and — without type information, a syntax-only
+// load — every method call, since a selector's receiver cannot be typed
+// there and only the name match of a package-level function helper remains.
 func ResolveHelperEmitCalls(ctx *AnalysisContext) {
 	if len(ctx.Registry.emitHelperParams) == 0 {
 		return
@@ -75,34 +108,38 @@ func ResolveHelperEmitCalls(ctx *AnalysisContext) {
 		}
 
 		ast.Inspect(gf.AST, func(n ast.Node) bool {
-			call, ok := n.(*ast.CallExpr)
-			if !ok {
-				return true
+			if call, ok := n.(*ast.CallExpr); ok {
+				recordEmitHelperCall(ctx, gf, call)
 			}
-
-			idx, ok := callTargetIndex(call, ctx.Registry.emitHelperParams)
-			if !ok || idx >= len(call.Args) {
-				return true
-			}
-
-			// Unwrap value-preserving converters at the call site —
-			// string(const) and event.Type(...) wrappers forward the same
-			// constant — and replay them instead of dropping (M37/F233,
-			// 20-24 item 15).
-			argName := ExprIdentName(unwrapIdConversions(gf, call.Args[idx]))
-			if argName == "" {
-				return true
-			}
-
-			pos := ctx.Fset.Position(call.Pos())
-			ctx.Registry.pendingEmittedEventTypeRefs = append(
-				ctx.Registry.pendingEmittedEventTypeRefs,
-				pendingEventTypeRef{constName: argName, file: gf.Path, line: pos.Line},
-			)
 
 			return true
 		})
 	}
+}
+
+// recordEmitHelperCall replays one call site of a registered emit helper: the
+// helper-argument constant becomes a pending emission ref that
+// ResolveEmittedEventTypeConsts resolves. A no-op for every other call.
+func recordEmitHelperCall(ctx *AnalysisContext, gf *GoFile, call *ast.CallExpr) {
+	idx, ok := emitHelperCallParamIndex(gf, call, ctx.Registry.emitHelperParams)
+	if !ok || idx >= len(call.Args) {
+		return
+	}
+
+	// Unwrap value-preserving converters at the call site —
+	// string(const) and event.Type(...) wrappers forward the same
+	// constant — and replay them instead of dropping (M37/F233,
+	// 20-24 item 15).
+	argName := ExprIdentName(unwrapIdConversions(gf, call.Args[idx]))
+	if argName == "" {
+		return
+	}
+
+	pos := ctx.Fset.Position(call.Pos())
+	ctx.Registry.pendingEmittedEventTypeRefs = append(
+		ctx.Registry.pendingEmittedEventTypeRefs,
+		pendingEventTypeRef{constName: argName, file: gf.Path, line: pos.Line},
+	)
 }
 
 // unwrapEventTypeDef unwraps a single-argument event.Type(x) conversion —

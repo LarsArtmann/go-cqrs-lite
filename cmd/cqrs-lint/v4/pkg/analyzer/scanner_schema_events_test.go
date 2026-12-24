@@ -142,7 +142,7 @@ func TestScanSchemaEventCall_TypedConstantIsRecorded(t *testing.T) {
 
 	converted := schemaEventsContext(t, map[string]string{
 		"stub/go-cqrs-lite/event/event.go":   schemaEventsEventStub,
-		"stub/go-cqrs-lite/system/system.go": schemaEventsSystemStub,
+		"stub/go-cqrs-lite/system/system.go": schemaEventsSystemStringStub,
 		"app/declare.go":                     schemaEventsAppSrc("string(OrderPlaced)"),
 	})
 
