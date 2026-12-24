@@ -83,13 +83,13 @@ func newCallTypeArgName(gf *GoFile, call *ast.CallExpr) string {
 //
 // How a call site is matched:
 //
-//   - helper(...), pkg.helper(...): a package-level function helper, by name
-// 		like every name-keyed table here (cross-package collisions are a
-// 		documented limitation).
-//   - recv.emit(...): a method helper by receiver type AND method name, the
-// 		receiver taken from the type checker's selection for the call. Never
-// 		by name alone: a method of the same name on another receiver type and
-// 		a call through an interface-typed value record nothing.
+//   - helper(...), pkg.helper(...): a package-level function helper, matched
+//     by name like every name-keyed table here (cross-package collisions
+//     are a documented limitation).
+//   - recv.emit(...): a method helper, matched by receiver type AND method
+//     name through the type checker's selection for the call. Never by name
+//     alone: a method of the same name on another receiver type and a call
+//     through an interface-typed value record nothing.
 //
 // What stays unresolved: an argument that is not a constant identifier (a
 // variable, a call, a computed value), a constant whose declaration was not
