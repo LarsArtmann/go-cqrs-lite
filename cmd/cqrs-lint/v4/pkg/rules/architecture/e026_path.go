@@ -24,13 +24,13 @@ import (
 // a type switch and a select take the maximum over their case bodies; a for
 // or a range statement counts one iteration of its body; and a function
 // literal's body contributes its own count, since it is called somewhere on
-// the path. A call counts when it starts at one of the write path's
-// dispatch positions.
+// the path. A call counts when it is one of the write path's dispatch sites:
+// same position and same callee name as a site (see e026SiteKey).
 func e026WorstCasePath(path lintutil.WritePath) e026PathTally {
-	counter := &e026PathCounter{sites: make(map[token.Pos]lintutil.DispatchSite, len(path.Dispatches))}
+	counter := &e026PathCounter{sites: make(map[e026SiteKey]lintutil.DispatchSite, len(path.Dispatches))}
 
 	for _, site := range path.Dispatches {
-		counter.sites[site.Pos] = site
+		counter.sites[e026SiteKey{pos: site.Pos, callee: site.Callee}] = site
 	}
 
 	if path.Body != nil {
@@ -38,6 +38,18 @@ func e026WorstCasePath(path lintutil.WritePath) e026PathTally {
 	}
 
 	return counter.tally
+}
+
+// e026SiteKey identifies the call of one dispatch site inside the write
+// path's body. The position alone does not: a call starts where its callee
+// starts, and the callee of a method call starts where its receiver does, so
+// every call of an accessor chain shares one position
+// (s.store.System(), s.store.System().CommandDispatcher() and
+// s.store.System().CommandDispatcher().Dispatch(ctx, cmd) all start at s).
+// The callee name tells the dispatch of such a chain from its accessors.
+type e026SiteKey struct {
+	pos    token.Pos
+	callee string
 }
 
 // e026PathTally is what one stretch of a write path contributes to the
@@ -53,7 +65,7 @@ type e026PathTally struct {
 // the dispatch sites along the way. A sub-counter measures a branch on its
 // own, so that the enclosing statement can pick the maximum.
 type e026PathCounter struct {
-	sites map[token.Pos]lintutil.DispatchSite
+	sites map[e026SiteKey]lintutil.DispatchSite
 	tally e026PathTally
 }
 
@@ -230,10 +242,10 @@ func (c *e026PathCounter) expr(n ast.Node) {
 	})
 }
 
-// call counts call when it starts at one of the write path's dispatch
-// positions.
+// call counts call when it is one of the write path's dispatch sites: at
+// the position of a site, and named like it (see e026SiteKey).
 func (c *e026PathCounter) call(call *ast.CallExpr) {
-	site, ok := c.sites[call.Pos()]
+	site, ok := c.sites[e026SiteKey{pos: call.Pos(), callee: e026CalleeName(call)}]
 	if !ok {
 		return
 	}
@@ -246,5 +258,30 @@ func (c *e026PathCounter) call(call *ast.CallExpr) {
 
 	if c.tally.first == token.NoPos {
 		c.tally.first = site.Pos
+	}
+}
+
+// e026CalleeName returns the name of the function a call invokes, the way
+// the write path's dispatch sites name theirs (DispatchSite.Callee): the
+// identifier, the selector's name, behind the parentheses and the type
+// arguments of a generic instantiation.
+func e026CalleeName(call *ast.CallExpr) string {
+	target := call.Fun
+
+	for {
+		switch typed := target.(type) {
+		case *ast.ParenExpr:
+			target = typed.X
+		case *ast.IndexExpr:
+			target = typed.X
+		case *ast.IndexListExpr:
+			target = typed.X
+		case *ast.Ident:
+			return typed.Name
+		case *ast.SelectorExpr:
+			return typed.Sel.Name
+		default:
+			return ""
+		}
 	}
 }
