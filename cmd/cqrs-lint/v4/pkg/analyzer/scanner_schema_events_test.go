@@ -33,7 +33,7 @@ func SchemaEvent[T any](s *SchemaSet, eventType event.Type, version int) *Schema
 `
 
 // schemaEventsLookalikeStub: same helper names, import path WITHOUT the
-// go-cqrs-lite fragment — a call through it must record nothing.
+// go-cqrs-lite fragment: a call through it must record nothing.
 const schemaEventsLookalikeStub = `package system
 
 // SchemaSet mirrors the builder handle.
@@ -46,7 +46,7 @@ func SchemaEvent[T any](s *SchemaSet, eventType string, version int) *SchemaSet 
 `
 
 // schemaEventsSystemStringStub: same helper shape, but the event-type
-// parameter is plain string — the parameter shape a string(...) conversion
+// parameter is plain string: the parameter shape a string(...) conversion
 // satisfies (string(OrderPlaced) is a string, not an event.Type).
 const schemaEventsSystemStringStub = `package system
 

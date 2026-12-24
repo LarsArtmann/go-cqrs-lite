@@ -11,7 +11,7 @@ import (
 // E018 over a schema-declared event universe: the domain registers its event
 // types through system.SchemaEvent instead of catalog.Event, and a projection
 // arm handles one of them. The declaration provides the type exactly like a
-// catalog entry does — no finding — while an arm nothing provides still fires.
+// catalog entry does: no finding. An arm nothing provides still fires.
 
 // schemaArmEventStub mirrors the emission constructor; its import path
 // carries the go-cqrs-lite/event fragment.
