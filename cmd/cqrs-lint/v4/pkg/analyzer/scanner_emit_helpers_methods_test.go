@@ -175,6 +175,29 @@ func recordViaInterface(e emitter) (event.Event, error) {
 }
 `
 
+// emitMethodExpressionSrc: the method expression passes the receiver as its
+// first argument, so the helper's parameter positions do not apply to it.
+const emitMethodExpressionSrc = `package app
+
+import "test.example/go-cqrs-lite/event"
+
+const TypeReceived event.Type = event.Type("command.received")
+
+type Recorder struct{}
+
+func emit(t event.Type) (event.Event, error) {
+	return event.New(t, "CommandLifecycle", 1, nil)
+}
+
+func (r *Recorder) emit(t event.Type) (event.Event, error) {
+	return event.New(t, "CommandLifecycle", 1, nil)
+}
+
+func record() (event.Event, error) {
+	return (*Recorder).emit(&Recorder{}, TypeReceived)
+}
+`
+
 // emitHelperFunctionFormSrc is the original package-level function helper
 // under the syntax-only harness.
 const emitHelperFunctionFormSrc = `package rooms
@@ -298,6 +321,14 @@ func TestEmitHelperMethodCallThroughInterfaceRecordsNothing(t *testing.T) {
 	ctx := emitMethodTypedContext(t, map[string]string{"app/other.go": emitMethodInterfaceSrc})
 
 	assertHelperEmission(t, ctx, "command.rejected", true)
+	assertHelperEmission(t, ctx, "command.received", false)
+}
+
+func TestEmitHelperMethodExpressionRecordsNothing(t *testing.T) {
+	t.Parallel()
+
+	ctx := emitMethodTypedContext(t, map[string]string{"app/expr.go": emitMethodExpressionSrc})
+
 	assertHelperEmission(t, ctx, "command.received", false)
 }
 
