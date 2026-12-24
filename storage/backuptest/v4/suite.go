@@ -54,6 +54,7 @@ func RunFullLifecycle(t *testing.T, f Factory) {
 	evtA1, _ := event.New("UserCreated", streamA, "User", 1, []byte(`{"name":"alice"}`))
 	must(t, "save A1", source.EventStore().Save(ctx, refA, []event.Event{evtA1}, 0))
 
+	//cqrs-lint:ignore(C038) contract-test fixture: the suite writes events that no fold handles by design
 	evtB1, _ := event.New("OrderPlaced", streamB, "Order", 1, []byte(`{"total":42}`))
 	evtB2, _ := event.New("OrderShipped", streamB, "Order", 2, []byte(`{"tracking":"XYZ"}`))
 	must(t, "save B1,B2", source.EventStore().Save(ctx, refB, []event.Event{evtB1, evtB2}, 0))
