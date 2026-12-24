@@ -109,8 +109,8 @@ func selectorHelperParamIndex(gf *GoFile, sel *ast.SelectorExpr, helpers map[str
 // methodHelperKey returns the "<ReceiverType>.<method>" registry key of the
 // method a selection resolves to: the DECLARED method, so a promoted one keys
 // by the type that declares it. "" when obj is not a method of a named type.
-// An interface method keys by the interface's own name, which is never a
-// registered key unless a type of that name declares the same method.
+// An interface method keys by the interface's own name, so a call through an
+// interface never reaches a helper declared on a concrete type.
 func methodHelperKey(obj types.Object) string {
 	method, ok := obj.(*types.Func)
 	if !ok {
