@@ -18,10 +18,9 @@ import (
 // types nothing emits. The tests pin the typed call-site resolution: a method
 // call is matched by receiver type AND method name, never by name alone.
 //
-// BuildContextFromSource carries no type information (a selector's receiver
-// cannot be typed there), so the method fixtures load through
-// BuildContextWithTypes over a stub event package whose import path carries
-// the go-cqrs-lite/event fragment the scanner matches on.
+// BuildContextFromSource has no type information, so the method fixtures load
+// through BuildContextWithTypes over a stub event package whose import path
+// carries the go-cqrs-lite/event fragment the scanner matches on.
 
 const emitMethodStubEventSrc = `package event
 
@@ -51,8 +50,8 @@ func (r Recorder) RecordReceived() (event.Event, error) {
 }
 `
 
-// emitMethodPointerReceiverSrc: a pointer-receiver helper called on a
-// *Recorder held in a local and on the constructor's result directly.
+// emitMethodPointerReceiverSrc: a pointer-receiver helper on a local and on
+// the constructor's result directly.
 const emitMethodPointerReceiverSrc = `package app
 
 import "test.example/go-cqrs-lite/event"
@@ -70,7 +69,6 @@ func (r *Recorder) emit(t event.Type) (event.Event, error) {
 
 func recordReceived() (event.Event, error) {
 	rec := NewRecorder()
-
 	return rec.emit(TypeReceived)
 }
 
@@ -79,8 +77,8 @@ func recordRejected() (event.Event, error) {
 }
 `
 
-// emitMethodGenericReceiverSrc: the receiver type parameters are ignored, so
-// the key is "Cache.emit" exactly as for a plain receiver.
+// emitMethodGenericReceiverSrc: generic receiver type parameters are ignored,
+// so the key is "Cache.emit" exactly as for a plain receiver.
 const emitMethodGenericReceiverSrc = `package app
 
 import "test.example/go-cqrs-lite/event"
@@ -247,8 +245,8 @@ func recordRejected() (event.Event, error) {
 `
 
 // emitMethodTypedContext loads sources with real type information over the
-// stub event package and runs the helper replay. BuildContextWithTypes runs
-// neither ResolveHelperEmitCalls nor the const drain that follows it.
+// stub event package and runs the helper replay (BuildContextWithTypes runs
+// neither ResolveHelperEmitCalls nor the const drain after it).
 func emitMethodTypedContext(t *testing.T, sources map[string]string) *AnalysisContext {
 	t.Helper()
 
