@@ -93,10 +93,12 @@ func newCallTypeArgName(gf *GoFile, call *ast.CallExpr) string {
 //
 // What stays unresolved: an argument that is not a constant identifier (a
 // variable, a call, a computed value), a constant whose declaration was not
-// scanned, a method expression (Recorder.emit(r, t)), a receiver the type
-// checker did not resolve, and (without type information, a syntax-only
-// load) every method call: a selector's receiver cannot be typed there, so
-// only the name match of a package-level function helper remains.
+// scanned, a method expression (Recorder.emit(r, t): the receiver is its
+// first argument, so the helper's parameter positions do not apply), a
+// receiver the type checker did not resolve, and (without type information,
+// a syntax-only load) every method call: a selector's receiver cannot be
+// typed there, so only the name match of a package-level function helper
+// remains.
 func ResolveHelperEmitCalls(ctx *AnalysisContext) {
 	if len(ctx.Registry.emitHelperParams) == 0 {
 		return

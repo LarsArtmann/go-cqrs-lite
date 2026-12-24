@@ -66,8 +66,8 @@ func emitHelperCallParamIndex(gf *GoFile, call *ast.CallExpr, helpers map[string
 //   - A method call is matched by receiver type AND method name, through the
 //     type checker's selection for the call. Never by name alone: a method of
 //     the same name on another receiver type, a call through an
-//     interface-typed value, and a callee the type checker did not resolve
-//     all record nothing.
+//     interface-typed value, a method expression, and a callee the type
+//     checker did not resolve all record nothing.
 //   - A package-level object behind a qualifier (pkg.helper(...)) keeps the
 //     name match of a bare call.
 //   - Without type information (a syntax-only load) a qualifier cannot be
@@ -83,7 +83,15 @@ func selectorHelperParamIndex(gf *GoFile, sel *ast.SelectorExpr, helpers map[str
 
 	info := gf.Pkg.TypesInfo
 
-	if selection, ok := info.Selections[sel]; ok && selection.Kind() == types.MethodVal {
+	if selection, ok := info.Selections[sel]; ok && selection.Kind() != types.FieldVal {
+		// A method call (recv.emit(...)) or a method expression
+		// (Recorder.emit(r, t)): both match by receiver type and name only.
+		// The expression form passes the receiver as its first argument, so
+		// the helper's parameter positions do not apply to it.
+		if selection.Kind() == types.MethodExpr {
+			return 0, false
+		}
+
 		idx, found := helpers[methodHelperKey(selection.Obj())]
 
 		return idx, found
