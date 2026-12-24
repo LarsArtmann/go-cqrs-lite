@@ -1,6 +1,9 @@
 package analyzer
 
-import "go/ast"
+import (
+	"go/ast"
+	"slices"
+)
 
 // scanEmitHelperFunc registers emit helpers: package-level functions AND
 // methods whose event.New/event.NewEvent call passes one of the helper's own
@@ -30,9 +33,6 @@ func scanEmitHelperFunc(ctx *AnalysisContext, gf *GoFile, fn *ast.FuncDecl) {
 	}
 
 	key := emitHelperKey(fn)
-	if key == "" {
-		return
-	}
 
 	params := paramIdents(fn.Type.Params)
 
@@ -42,38 +42,39 @@ func scanEmitHelperFunc(ctx *AnalysisContext, gf *GoFile, fn *ast.FuncDecl) {
 			return true
 		}
 
-		argName := newCallTypeArgName(gf, call)
-		if argName == "" {
+		i := forwardedEventParamIndex(gf, call, params)
+		if i < 0 || key == "" {
 			return true
 		}
 
-		for i, p := range params {
-			if p == argName {
-				ctx.Registry.emitHelperParams[key] = i
-				return false
-			}
-		}
+		ctx.Registry.emitHelperParams[key] = i
 
-		return true
+		return false
 	})
 }
 
-// newCallTypeArgName returns the identifier the event-type argument of an
-// event.New / event.NewEvent call bottoms out at, or "" for any other call.
-// Value-preserving conversions are unwrapped: string(t) and event.Type(t)
-// both forward the parameter's identity, so the wrapped form registers the
-// helper too (M37/F233, mirrors the catalog twin).
-func newCallTypeArgName(gf *GoFile, call *ast.CallExpr) string {
+// forwardedEventParamIndex returns the position of the parameter that an
+// event.New / event.NewEvent call inside a helper passes as the event type,
+// or -1 when the call forwards none of them. Value-preserving conversions
+// are unwrapped first: string(t) and event.Type(t) both forward the
+// parameter's identity, so the wrapped form registers the helper too
+// (M37/F233, mirrors the catalog twin).
+func forwardedEventParamIndex(gf *GoFile, call *ast.CallExpr, params []string) int {
 	sel, ok := SelectorFromExpr(call.Fun)
 	if !ok || (sel.Sel.Name != "New" && sel.Sel.Name != "NewEvent") {
-		return ""
+		return -1
 	}
 
 	if !IsQualifierFor(gf, sel, "go-cqrs-lite/event") || len(call.Args) == 0 {
-		return ""
+		return -1
 	}
 
-	return ExprIdentName(unwrapIdConversions(gf, call.Args[0]))
+	argName := ExprIdentName(unwrapIdConversions(gf, call.Args[0]))
+	if argName == "" {
+		return -1
+	}
+
+	return slices.Index(params, argName)
 }
 
 // ResolveHelperEmitCalls walks call sites of every registered emit helper and
