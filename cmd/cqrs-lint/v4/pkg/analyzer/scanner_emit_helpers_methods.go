@@ -76,7 +76,9 @@ func emitHelperCallParamIndex(gf *GoFile, call *ast.CallExpr, helpers map[string
 //     method helper.
 func selectorHelperParamIndex(gf *GoFile, sel *ast.SelectorExpr, helpers map[string]int) (int, bool) {
 	if gf == nil || gf.Pkg == nil || gf.Pkg.TypesInfo == nil || gf.Pkg.TypesInfo.Selections == nil {
-		return helpers[sel.Sel.Name]
+		idx, found := helpers[sel.Sel.Name]
+
+		return idx, found
 	}
 
 	info := gf.Pkg.TypesInfo
@@ -91,7 +93,9 @@ func selectorHelperParamIndex(gf *GoFile, sel *ast.SelectorExpr, helpers map[str
 		return 0, false
 	}
 
-	return helpers[sel.Sel.Name]
+	idx, found := helpers[sel.Sel.Name]
+
+	return idx, found
 }
 
 // methodHelperKey returns the "<ReceiverType>.<method>" registry key of the
