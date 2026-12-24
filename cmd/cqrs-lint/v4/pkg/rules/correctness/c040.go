@@ -31,10 +31,13 @@ import (
 //
 // The fold arms of a metaengine.Query declaration (the metaengine.On /
 // OnTyped / OnRecord / OnRecordTyped arguments, published as
-// Registry.MetaengineProjections) are not this rule's: an arm is both a
-// subscription and a fold case, and E018 owns it (one finding per ghost
-// arm), so C040 reports switch cases only and never fires beside E018 at
-// the same position.
+// Registry.MetaengineProjections) are not this rule's findings: an arm is
+// both a subscription and a fold case, and E018 owns it (one finding per
+// ghost arm), so C040 reports switch cases only and never fires beside E018
+// at the same position. Their handled types do feed C040's provided test,
+// the same union C038 counts as handled: a switch case that an arm also
+// handles, by its event type or a struct sample's type name, is a
+// legitimate twin pair, not a dead label.
 //
 //nolint:ireturn // factory returns public interface
 func NewC040Detector(ctx *analyzer.AnalysisContext) finding.Detector {
@@ -64,11 +67,14 @@ func c040SwitchFoldFindings(
 
 	emittedList, emittedSet := c040EmittedIndex(emitted)
 	handledSet := c040HandledSet(foldCases)
+	armHandledSet := c040ArmHandledSet(ctx)
 
 	var findings []finding.Finding
 
 	for _, fc := range foldCases {
-		if emittedSet[fc.Value] || ctx.Registry.IsEventInCatalog(fc.Value) {
+		if emittedSet[fc.Value] ||
+			ctx.Registry.IsEventInCatalog(fc.Value) ||
+			armHandledSet[fc.Value] {
 			continue
 		}
 
@@ -113,6 +119,28 @@ func c040HandledSet(foldCases []analyzer.FoldCaseInfo) map[string]bool {
 	}
 
 	return handledSet
+}
+
+// c040ArmHandledSet returns the event types the metaengine fold arms handle:
+// every published projection arm's event type and every query declaration's
+// struct-sample type name, the same union C038 counts as handled. A switch
+// case that an arm also handles is a legitimate twin pair, not a dead label.
+func c040ArmHandledSet(ctx *analyzer.AnalysisContext) map[string]bool {
+	handled := make(map[string]bool)
+
+	for _, proj := range ctx.Registry.MetaengineProjections {
+		for _, eventType := range proj.EventTypes {
+			handled[eventType] = true
+		}
+	}
+
+	for _, query := range ctx.Registry.MetaengineQueries {
+		for _, sampleType := range query.SampleTypes {
+			handled[sampleType] = true
+		}
+	}
+
+	return handled
 }
 
 // c040Suggestion is C040's remediation; the event type is formatted in.
