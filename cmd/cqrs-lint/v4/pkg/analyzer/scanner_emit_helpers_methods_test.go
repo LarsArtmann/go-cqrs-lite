@@ -93,14 +93,12 @@ func (c *Cache[K, V]) emit(t event.Type) (event.Event, error) {
 
 func record() (event.Event, error) {
 	cache := &Cache[string, int]{}
-
 	return cache.emit(TypeReceived)
 }
 `
 
-// emitMethodOtherReceiverSrc: the package-level emit is a function helper,
-// Recorder.emit is a method helper, and Other.emit shares the name but never
-// forwards its parameter, so it is not one.
+// emitMethodOtherReceiverSrc: emit is a function helper, Recorder.emit a
+// method helper; Other.emit shares the name but forwards nothing (not one).
 const emitMethodOtherReceiverSrc = `package app
 
 import "test.example/go-cqrs-lite/event"
@@ -173,8 +171,8 @@ func recordViaInterface(e emitter) (event.Event, error) {
 }
 `
 
-// emitMethodExpressionSrc: the method expression passes the receiver as its
-// first argument, so the helper's parameter positions do not apply to it.
+// emitMethodExpressionSrc: a method expression (the receiver is its first
+// argument, so the helper's parameter positions do not apply).
 const emitMethodExpressionSrc = `package app
 
 import "test.example/go-cqrs-lite/event"
@@ -196,8 +194,7 @@ func record() (event.Event, error) {
 }
 `
 
-// emitHelperFunctionFormSrc is the original package-level function helper
-// under the syntax-only harness.
+// emitHelperFunctionFormSrc: the function-form helper under the syntax-only harness.
 const emitHelperFunctionFormSrc = `package rooms
 
 import (
