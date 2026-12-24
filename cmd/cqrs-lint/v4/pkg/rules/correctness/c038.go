@@ -3,6 +3,7 @@ package correctness
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/larsartmann/go-finding"
@@ -14,76 +15,134 @@ import (
 // C038: Event-type string typo detection.
 //
 // Cross-references event type strings emitted via event.New/NewEvent against
-// the case labels in fold/apply functions. If an emitted type does NOT match
-// any fold case but is within edit distance 1-2 of a case that does, the event
-// is likely a typo — it will be silently dropped by the fold because the switch
+// the handled set: the case labels in fold/apply functions and the fold arms
+// of a metaengine.Query declaration. If an emitted type does NOT match
+// any handled type but is within edit distance 1-2 of one that does, the event
+// is likely a typo: it will be silently dropped by the fold because the switch
 // arm never matches.
+//
+// A metaengine fold arm is a handler exactly like a switch case. A string arm
+// (metaengine.OnTyped("task.done", ...)) handles the event type it names. A
+// struct-sample arm (metaengine.OnRecord(TaskDone{}, ...)) handles the event
+// type that equals the sample's Go type name, which is what metaengine.On and
+// OnRecord derive from the sample, so a sample-based API emits under that
+// name. A handled type is skipped here and is a near-miss candidate for every
+// other emission, exactly like a case label.
 //
 // This catches one of the most insidious event-sourcing bugs: the decider
 // emits "user.creted" (typo) but the fold handles "user.created". The event
 // is persisted to the store, replayed on every load, but never applied to
-// state — the aggregate silently loses data.
+// state: the aggregate silently loses data.
 //
 //nolint:ireturn // factory returns public interface
 func NewC038Detector(ctx *analyzer.AnalysisContext) finding.Detector {
 	return finding.NamedDetectorFunc(
 		"C038-event-type-typo",
 		func(_ context.Context) ([]finding.Finding, error) {
-			foldCases := ctx.CollectFoldCaseStrings()
-			if len(foldCases) == 0 {
+			handled := c038HandledTypes(ctx)
+			if len(handled) == 0 || len(ctx.Registry.EventTypesEmitted) == 0 {
 				return nil, nil
 			}
 
-			emitted := ctx.Registry.EventTypesEmitted
-			if len(emitted) == 0 {
-				return nil, nil
-			}
-
-			caseSet := make(map[string]bool, len(foldCases))
-			for _, c := range foldCases {
-				caseSet[c] = true
-			}
-
-			var findings []finding.Finding
-
-			for eventType, emission := range emitted {
-				if caseSet[eventType] {
-					continue
-				}
-
-				if closest, dist := nearestMatch(eventType, foldCases); closest != "" && dist <= 2 {
-					f, err := findingTemplate.Builder(
-						"C038",
-						fmt.Sprintf(
-							"event type %q is emitted but no fold handles it — "+
-								"did you mean %q? (edit distance %d) — "+
-								"events emitted but not handled are silently dropped during replay",
-							eventType, closest, dist,
-						),
-						finding.SeverityError,
-						finding.Pos(finding.FilePath(emission.File), emission.Line, 1),
-					).
-						WithConfidence(finding.ConfidenceHigh).
-						WithFixStrategy(finding.FixStrategySuggest).
-						WithSuggestion(fmt.Sprintf("Change the event type string from %q to %q", eventType, closest)).
-						WithSnippet(ctx.SourceLine(emission.File, emission.Line)).
-						Build()
-					lintutil.AppendBuild(&findings, f, err)
-				}
-			}
-
-			return findings, nil
+			return c038NearMissFindings(ctx, handled), nil
 		},
 	)
+}
+
+// c038HandledTypes returns every event type a handler consumes, without
+// duplicates: the switch fold cases, the event types of the metaengine fold
+// arms and the type names of their struct samples. A sample lives on its
+// Query declaration (QueryDeclInfo.SampleTypes), apart from the event types
+// the published projection carries.
+func c038HandledTypes(ctx *analyzer.AnalysisContext) []string {
+	handled := ctx.CollectFoldCaseStrings()
+	for _, proj := range ctx.Registry.MetaengineProjections {
+		handled = c038AppendUnseen(handled, proj.EventTypes)
+	}
+
+	for _, query := range ctx.Registry.MetaengineQueries {
+		handled = c038AppendUnseen(handled, query.SampleTypes)
+	}
+
+	return handled
+}
+
+// c038AppendUnseen appends the candidates handled does not carry yet, in
+// order.
+func c038AppendUnseen(handled, candidates []string) []string {
+	for _, eventType := range candidates {
+		if !slices.Contains(handled, eventType) {
+			handled = append(handled, eventType)
+		}
+	}
+
+	return handled
+}
+
+// c038NearMissFindings reports every emitted type that no handler consumes
+// but that sits within edit distance 2 of a handled one.
+func c038NearMissFindings(
+	ctx *analyzer.AnalysisContext,
+	handled []string,
+) []finding.Finding {
+	handledSet := make(map[string]bool, len(handled))
+	for _, eventType := range handled {
+		handledSet[eventType] = true
+	}
+
+	var findings []finding.Finding
+
+	for eventType, emission := range ctx.Registry.EventTypesEmitted {
+		if handledSet[eventType] {
+			continue
+		}
+
+		closest, dist := nearestMatch(eventType, handled)
+		if closest == "" || dist > 2 {
+			continue
+		}
+
+		f, err := c038Finding(ctx, eventType, emission, closest, dist)
+		lintutil.AppendBuild(&findings, f, err)
+	}
+
+	return findings
+}
+
+// c038Finding builds the finding for one near-miss emission, anchored at its
+// emission site.
+func c038Finding(
+	ctx *analyzer.AnalysisContext,
+	eventType string,
+	emission analyzer.EventEmission,
+	closest string,
+	dist int,
+) (finding.Finding, error) {
+	return findingTemplate.Builder(
+		"C038",
+		fmt.Sprintf(
+			"event type %q is emitted but no fold handles it, "+
+				"did you mean %q? (edit distance %d); "+
+				"events emitted but not handled are silently dropped during replay",
+			eventType, closest, dist,
+		),
+		finding.SeverityError,
+		finding.Pos(finding.FilePath(emission.File), emission.Line, 1),
+	).
+		WithConfidence(finding.ConfidenceHigh).
+		WithFixStrategy(finding.FixStrategySuggest).
+		WithSuggestion(fmt.Sprintf("Change the event type string from %q to %q", eventType, closest)).
+		WithSnippet(ctx.SourceLine(emission.File, emission.Line)).
+		Build()
 }
 
 // nearestMatch returns the closest string from candidates to target, along
 // with its edit distance. Returns "" if candidates is empty.
 //
 // Two-tier matching:
-//  1. Normalized match — if target and candidate differ only in case and
+//  1. Normalized match: if target and candidate differ only in case and
 //     separators (., _, -), return distance 0 (certain match).
-//  2. Levenshtein distance — catches character-level typos.
+//  2. Levenshtein distance: catches character-level typos.
 func nearestMatch(target string, candidates []string) (string, int) {
 	normTarget := normalizeEventType(target)
 	for _, c := range candidates {
@@ -115,11 +174,12 @@ func normalizeEventType(s string) string {
 	for _, sep := range []string{".", "_", "-"} {
 		s = strings.ReplaceAll(s, sep, "")
 	}
+
 	return s
 }
 
 // editDistance computes the Levenshtein distance between two strings.
-// Used for typo detection — a distance of 1-2 indicates a likely typo.
+// Used for typo detection: a distance of 1-2 indicates a likely typo.
 func editDistance(a, b string) int {
 	a = strings.ToLower(a)
 	b = strings.ToLower(b)
