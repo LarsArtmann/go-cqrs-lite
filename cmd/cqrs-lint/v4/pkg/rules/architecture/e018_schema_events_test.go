@@ -68,7 +68,7 @@ func emit() {
 }
 
 func subscribe(bus *Bus) {
-	bus.Subscribe(` + "`" + subscribed + "`" + `, nil)
+	bus.Subscribe("` + subscribed + `", nil)
 }
 `
 }
