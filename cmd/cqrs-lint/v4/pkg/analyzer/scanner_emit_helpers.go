@@ -18,7 +18,7 @@ import "go/ast"
 // share one key, and generic receiver type parameters are ignored (Cache[T]
 // and Cache[K, V] both key as "Cache").
 //
-// The parameter identifier cannot be resolved at the emission site — the
+// The parameter identifier cannot be resolved at the emission site: the
 // constant arrives at CALL sites of the helper. ResolveHelperEmitCalls walks
 // those call sites after all files are scanned and feeds the resolved type
 // strings into EventTypesEmitted exactly as a direct emission would
@@ -94,9 +94,9 @@ func newCallTypeArgName(gf *GoFile, call *ast.CallExpr) string {
 // What stays unresolved: an argument that is not a constant identifier (a
 // variable, a call, a computed value), a constant whose declaration was not
 // scanned, a method expression (Recorder.emit(r, t)), a receiver the type
-// checker did not resolve, and — without type information, a syntax-only
-// load — every method call, since a selector's receiver cannot be typed
-// there and only the name match of a package-level function helper remains.
+// checker did not resolve, and (without type information, a syntax-only
+// load) every method call: a selector's receiver cannot be typed there, so
+// only the name match of a package-level function helper remains.
 func ResolveHelperEmitCalls(ctx *AnalysisContext) {
 	if len(ctx.Registry.emitHelperParams) == 0 {
 		return
@@ -126,10 +126,9 @@ func recordEmitHelperCall(ctx *AnalysisContext, gf *GoFile, call *ast.CallExpr) 
 		return
 	}
 
-	// Unwrap value-preserving converters at the call site —
+	// Unwrap value-preserving converters at the call site:
 	// string(const) and event.Type(...) wrappers forward the same
-	// constant — and replay them instead of dropping (M37/F233,
-	// 20-24 item 15).
+	// constant. Replay them instead of dropping (M37/F233, 20-24 item 15).
 	argName := ExprIdentName(unwrapIdConversions(gf, call.Args[idx]))
 	if argName == "" {
 		return
