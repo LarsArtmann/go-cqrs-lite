@@ -100,26 +100,12 @@ func record() (event.Event, error) {
 }
 `
 
-// emitMethodFunctionHelperSrc: a package-level function helper named like the
-// method helpers. A name-only match at a method call site would replay that
-// call through this function.
-const emitMethodFunctionHelperSrc = `package lib
-
-import "test.example/go-cqrs-lite/event"
-
-func emit(t event.Type) (event.Event, error) {
-	return event.New(t, "CommandLifecycle", 1, nil)
-}
-`
-
-// emitMethodOtherReceiverSrc: Recorder.emit is a helper, Other.emit shares the
-// name but never forwards its parameter, so it is not one.
+// emitMethodOtherReceiverSrc: the package-level emit is a function helper,
+// Recorder.emit is a method helper, and Other.emit shares the name but never
+// forwards its parameter, so it is not one.
 const emitMethodOtherReceiverSrc = `package app
 
-import (
-	"test.example/go-cqrs-lite/event"
-	lib "test.example/lib"
-)
+import "test.example/go-cqrs-lite/event"
 
 const TypeReceived event.Type = event.Type("command.received")
 const TypeRejected event.Type = event.Type("command.rejected")
@@ -127,6 +113,10 @@ const TypeCompleted event.Type = event.Type("command.completed")
 const TypeStarted event.Type = event.Type("command.started")
 
 type Recorder struct{}
+
+func emit(t event.Type) (event.Event, error) {
+	return event.New(t, "CommandLifecycle", 1, nil)
+}
 
 func (r *Recorder) emit(t event.Type) (event.Event, error) {
 	return event.New(t, "CommandLifecycle", 1, nil)
@@ -148,7 +138,7 @@ func (o *Other) Record() (event.Event, error) {
 }
 
 func recordCompleted() (event.Event, error) {
-	return lib.emit(TypeCompleted)
+	return emit(TypeCompleted)
 }
 `
 
@@ -162,6 +152,10 @@ const TypeReceived event.Type = event.Type("command.received")
 const TypeRejected event.Type = event.Type("command.rejected")
 
 type Recorder struct{}
+
+func emit(t event.Type) (event.Event, error) {
+	return event.New(t, "CommandLifecycle", 1, nil)
+}
 
 func (r *Recorder) emit(t event.Type) (event.Event, error) {
 	return event.New(t, "CommandLifecycle", 1, nil)
@@ -208,12 +202,12 @@ import "test.example/go-cqrs-lite/event"
 const TypeReceived event.Type = event.Type("command.received")
 const TypeRejected event.Type = event.Type("command.rejected")
 
-func newLifecycleEvent(t event.Type) (event.Event, error) {
+func NewLifecycleEvent(t event.Type) (event.Event, error) {
 	return event.New(t, "CommandLifecycle", 1, nil)
 }
 
 func recordReceived() (event.Event, error) {
-	return newLifecycleEvent(TypeReceived)
+	return NewLifecycleEvent(TypeReceived)
 }
 `
 
@@ -225,7 +219,7 @@ import (
 )
 
 func recordRejected() (event.Event, error) {
-	return lib.newLifecycleEvent(lib.TypeRejected)
+	return lib.NewLifecycleEvent(lib.TypeRejected)
 }
 `
 
@@ -286,13 +280,10 @@ func TestEmitHelperMethodCallSiteResolves_GenericReceiver(t *testing.T) {
 func TestEmitHelperMethodOnAnotherReceiverTypeIsNotMatchedByName(t *testing.T) {
 	t.Parallel()
 
-	ctx := emitMethodTypedContext(t, map[string]string{
-		"lib/emit.go":  emitMethodFunctionHelperSrc,
-		"app/other.go": emitMethodOtherReceiverSrc,
-	})
+	ctx := emitMethodTypedContext(t, map[string]string{"app/other.go": emitMethodOtherReceiverSrc})
 
-	// Positive controls: the method helper and the function helper both
-	// replay their call sites.
+	// Positive controls: the method helper and the same-named function helper
+	// both replay their call sites.
 	assertHelperEmission(t, ctx, "command.rejected", true)
 	assertHelperEmission(t, ctx, "command.completed", true)
 
@@ -304,10 +295,7 @@ func TestEmitHelperMethodOnAnotherReceiverTypeIsNotMatchedByName(t *testing.T) {
 func TestEmitHelperMethodCallThroughInterfaceRecordsNothing(t *testing.T) {
 	t.Parallel()
 
-	ctx := emitMethodTypedContext(t, map[string]string{
-		"lib/emit.go":  emitMethodFunctionHelperSrc,
-		"app/other.go": emitMethodInterfaceSrc,
-	})
+	ctx := emitMethodTypedContext(t, map[string]string{"app/other.go": emitMethodInterfaceSrc})
 
 	assertHelperEmission(t, ctx, "command.rejected", true)
 	assertHelperEmission(t, ctx, "command.received", false)
