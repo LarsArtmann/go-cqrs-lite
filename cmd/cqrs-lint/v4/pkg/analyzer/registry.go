@@ -198,6 +198,22 @@ type CQRSRegistry struct {
 	// (the constant may live in another file or package).
 	pendingAppliedPushdownReads []pushdownKey
 
+	// parametrizedPushdownReads records reads whose options come from a
+	// slice parameter of the enclosing function (func heldWhere(ctx, opts
+	// []metaengine.ScanOption) { reader.Scan(ctx, opts...) }): the
+	// helper's key (a function by its name, a method by
+	// "ReceiverType.method", like emitHelperParams) maps to each read's
+	// parameter index and pushdown key. Whether the read applies a sort or
+	// filter is decided at the helper's call sites; see
+	// resolveParametrizedPushdownReads.
+	parametrizedPushdownReads map[string][]parametrizedPushdownRead
+
+	// pendingPushdownCallSites records every call with arguments seen during
+	// the scan: a parametrized-read helper may be declared in a file scanned
+	// after its callers, so the call sites wait for
+	// ResolveAppliedPushdownReads, which drains them.
+	pendingPushdownCallSites []pushdownCallSite
+
 	// DataProducts records every catalog.AddDataProduct declaration site
 	// with its contract completeness, for the E019 advisory.
 	DataProducts []DataProductInfo

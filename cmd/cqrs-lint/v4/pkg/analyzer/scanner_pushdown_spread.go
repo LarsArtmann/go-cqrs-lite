@@ -204,6 +204,40 @@ func varSpreadsPushdown(gf *GoFile, decl *ast.GenDecl, name string, applies spre
 	return false
 }
 
+// spreadOptionIdents returns the identifiers an option argument spreads in:
+// the argument itself when it is a trailing spread of an identifier (opts...),
+// and every such spread inside an append container (append(seed, opts...)).
+// A slice literal seeds options only and spreads nothing. The parametrized
+// read scan asks which of them are parameters of the enclosing function.
+func spreadOptionIdents(expr ast.Expr, spread bool) []*ast.Ident {
+	switch e := expr.(type) {
+	case *ast.Ident:
+		if spread {
+			return []*ast.Ident{e}
+		}
+	case *ast.CallExpr:
+		if appended := appendCall(e); appended != nil {
+			return containerSpreadIdents(appended)
+		}
+	}
+
+	return nil
+}
+
+// containerSpreadIdents returns the identifiers an append container spreads
+// in: every argument is examined like an argument of the read itself, so the
+// slice the call extends counts like the others.
+func containerSpreadIdents(appended *ast.CallExpr) []*ast.Ident {
+	var idents []*ast.Ident
+
+	for i, arg := range appended.Args {
+		last := i == len(appended.Args)-1 && appended.Ellipsis != token.NoPos
+		idents = append(idents, spreadOptionIdents(arg, last)...)
+	}
+
+	return idents
+}
+
 // literalAppliesPushdown reports whether the composite literal is an array
 // or slice of options (element type irrelevant) with one that applies a
 // pushdown.
