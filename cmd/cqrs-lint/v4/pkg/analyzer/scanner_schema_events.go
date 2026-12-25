@@ -2,6 +2,7 @@ package analyzer
 
 import (
 	"go/ast"
+	"go/types"
 )
 
 // scanSchemaEventCall records event types the domain declares through the
@@ -32,7 +33,7 @@ func scanSchemaEventCall(ctx *AnalysisContext, gf *GoFile, call *ast.CallExpr) {
 		return
 	}
 
-	if eventTypeStr := schemaEventTypeArg(ctx, call.Args[1]); eventTypeStr != "" {
+	if eventTypeStr := schemaEventTypeArg(ctx, gf, call.Args[1]); eventTypeStr != "" {
 		if ctx.Registry.SchemaEventTypes == nil {
 			ctx.Registry.SchemaEventTypes = make(map[string]bool)
 		}
@@ -41,11 +42,13 @@ func scanSchemaEventCall(ctx *AnalysisContext, gf *GoFile, call *ast.CallExpr) {
 	}
 }
 
-// schemaEventTypeArg resolves a schema helper's event-type argument: a string
-// literal, or a constant identifier (bare or package-qualified) looked up in
-// TypeConstValues, directly or through a string(...) conversion. Returns ""
-// when the argument carries no resolvable type string.
-func schemaEventTypeArg(ctx *AnalysisContext, expr ast.Expr) string {
+// schemaEventTypeArg resolves a schema helper's event-type argument in
+// precedence order: a string literal first, then a constant identifier (bare
+// or package-qualified) known to TypeConstValues, then the type checker's own
+// string value of the referenced constant through go/types; every tier
+// applies directly or through a string(...) / event.Type(...) conversion.
+// Returns "" when the argument carries no resolvable type string.
+func schemaEventTypeArg(ctx *AnalysisContext, gf *GoFile, expr ast.Expr) string {
 	expr = unwrapStringConv(unparenExpr(expr))
 
 	if val := StringLit(expr); val != "" {
@@ -53,8 +56,87 @@ func schemaEventTypeArg(ctx *AnalysisContext, expr ast.Expr) string {
 	}
 
 	if name := ExprIdentName(expr); name != "" {
-		return ctx.Registry.TypeConstValues[name]
+		if val := ctx.Registry.TypeConstValues[name]; val != "" {
+			return val
+		}
 	}
 
-	return ""
+	return typedEventConstString(gf, unparenExpr(expr))
+}
+
+// typedEventConstString resolves expr through go/types: the string value of a
+// type-checked constant the expression denotes (a bare identifier or a
+// package-qualified selector, possibly behind a string-typed conversion like
+// string(x) or event.Type(x)), or "" when it denotes no constant; a variable,
+// a function call or nil stays unknown. Works regardless of declaration
+// order and across package boundaries, so a constant of a dependency package
+// resolves without being in TypeConstValues.
+func typedEventConstString(gf *GoFile, expr ast.Expr) string {
+	if obj := typedConstObject(gf, expr); obj != nil {
+		return typedConstString(obj)
+	}
+
+	arg, ok := stringConversionArg(gf, expr)
+	if !ok {
+		return ""
+	}
+
+	return typedEventConstString(gf, unparenExpr(arg))
+}
+
+// typedConstObject returns the type-checked object an identifier or
+// package-qualified selector denotes, or nil when the file carries no type
+// information (syntax-only loads keep the pre-typed behavior). Field and
+// method selections return nil: they denote no package-level constant.
+func typedConstObject(gf *GoFile, expr ast.Expr) types.Object {
+	if gf == nil || gf.Pkg == nil || gf.Pkg.TypesInfo == nil {
+		return nil
+	}
+
+	switch e := expr.(type) {
+	case *ast.Ident:
+		return gf.Pkg.TypesInfo.Uses[e]
+	case *ast.SelectorExpr:
+		return gf.Pkg.TypesInfo.Uses[e.Sel]
+	}
+
+	return nil
+}
+
+// stringConversionArg returns the argument of a one-argument conversion whose
+// callee denotes a string type name (string(x), event.Type(x)); ok is false
+// for anything else, notably a genuine function call, whose callee denotes a
+// non-type object.
+func stringConversionArg(gf *GoFile, expr ast.Expr) (ast.Expr, bool) {
+	call, ok := expr.(*ast.CallExpr)
+	if !ok || len(call.Args) != 1 || gf == nil || gf.Pkg == nil || gf.Pkg.TypesInfo == nil {
+		return nil, false
+	}
+
+	fun := unparenExpr(call.Fun)
+
+	switch f := fun.(type) {
+	case *ast.Ident:
+		return convArgIfStringType(gf.Pkg.TypesInfo.ObjectOf(f), call.Args[0])
+	case *ast.SelectorExpr:
+		return convArgIfStringType(gf.Pkg.TypesInfo.ObjectOf(f.Sel), call.Args[0])
+	}
+
+	return nil, false
+}
+
+// convArgIfStringType returns arg when obj is a type name whose underlying
+// type is string, the shape of a conversion's callee.
+func convArgIfStringType(obj types.Object, arg ast.Expr) (ast.Expr, bool) {
+	tn, ok := obj.(*types.TypeName)
+	if !ok {
+		return nil, false
+	}
+
+	basic, ok := tn.Type().Underlying().(*types.Basic)
+	if !ok || basic.Kind() != types.String {
+		return nil, false
+	}
+
+	return arg, true
 }
