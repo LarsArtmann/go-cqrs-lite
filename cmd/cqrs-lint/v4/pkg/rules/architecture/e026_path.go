@@ -43,7 +43,7 @@ func e026WorstCasePath(path lintutil.WritePath) e026PathTally {
 		return e026PathTally{}
 	}
 
-	return counter.stmts(path.Body.List).worst()
+	return counter.stmts(path.Body.List)e026Worst()
 }
 
 // e026SiteKey identifies the call of one dispatch site inside the write
@@ -184,8 +184,8 @@ func (c *e026PathCounter) ifStmt(s *ast.IfStmt) e026Paths {
 	prefix := e026Add(c.exprs(s.Init), c.exprs(s.Cond))
 
 	paths := e026Paths{fall: prefix, open: true}
-	paths.or(c.stmt(s.Body).after(prefix))
-	paths.or(c.stmt(s.Else).after(prefix))
+	paths.or(c.stmt(s.Body)e026After(prefix))
+	paths.or(c.stmt(s.Else)e026After(prefix))
 
 	return paths
 }
@@ -196,7 +196,7 @@ func (c *e026PathCounter) forStmt(s *ast.ForStmt, label string) e026Paths {
 	paths := c.through(s.Init)
 	paths.fall = e026Add(paths.fall, c.exprs(s.Cond))
 
-	return e026Iteration(c.stmts(s.Body.List), c.exprs(s.Post), label).after(paths.fall)
+	return e026Iteration(c.stmts(s.Body.List), c.exprs(s.Post), label)e026After(paths.fall)
 }
 
 // rangeStmt counts one iteration of the range body; the key, the value and
@@ -204,7 +204,7 @@ func (c *e026PathCounter) forStmt(s *ast.ForStmt, label string) e026Paths {
 func (c *e026PathCounter) rangeStmt(s *ast.RangeStmt, label string) e026Paths {
 	prefix := e026Add(e026Add(c.exprs(s.Key), c.exprs(s.Value)), c.exprs(s.X))
 
-	return e026Iteration(c.stmts(s.Body.List), e026PathTally{}, label).after(prefix)
+	return e026Iteration(c.stmts(s.Body.List), e026PathTally{}, label)e026After(prefix)
 }
 
 // exprs returns what the dispatch calls of an expression, or of a statement
@@ -222,7 +222,7 @@ func (c *e026PathCounter) exprs(n ast.Node) e026PathTally {
 		case *ast.CallExpr:
 			c.call(&tally, typed)
 		case *ast.FuncLit:
-			tally = e026Add(tally, c.stmts(typed.Body.List).worst())
+			tally = e026Add(tally, c.stmts(typed.Body.List)e026Worst())
 
 			return false
 		}

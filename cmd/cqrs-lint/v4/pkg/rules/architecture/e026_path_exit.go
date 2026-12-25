@@ -171,7 +171,7 @@ func e026Alternatives(branches []e026Paths, label string, hasDefault bool) e026P
 
 		switch {
 		case !hasDefault:
-			paths.past(branch.worst())
+			paths.past(branche026Worst())
 		case branch.open:
 			paths.past(branch.fall)
 		}
@@ -247,11 +247,11 @@ func (c *e026PathCounter) caseBodies(body *ast.BlockStmt, prefix e026PathTally) 
 
 		branch := c.stmts(clause.Body)
 		if carrying {
-			branch = branch.after(carry)
+			branch = branche026After(carry)
 		}
 
 		carry, carrying = branch.takeFallthrough()
-		branches = append(branches, branch.after(prefix))
+		branches = append(branches, branche026After(prefix))
 	}
 
 	return branches, hasDefault
