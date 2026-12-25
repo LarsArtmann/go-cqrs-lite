@@ -1,3 +1,30 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
+
+<!-- release-train 2026-10-05: dependency-sweep wave (90 tags, single batch —
+     same-batch sibling pins are sound: the four content modules' additions
+     are additive and nothing outside id/ and scheduling/ calls the new
+     Name() methods). Common content: per-module PROPRIETARY LICENSE copy
+     (inert restatement of the root license — the pkg.go.dev hidden-docs
+     policy is unchanged; copies do NOT unhide docs, verified 2026-09-25/-28),
+     dependency refresh (otel v1.47, grpc stable v1.84, x/* and general
+     bumps), Go 1.27 modernize rewrites, and the stale-go.sum prune across
+     8 modules (cmd/cqrs-gen, cmd/cqrs-lint, cmd/cqrs-upgrade, cmd/doc-check,
+     decider, metaengine/badgerengine, metaengine/otelobserver, otel/otlp —
+     otel v1.46/x/tools v0.50.0/ultraviolet superseded rows from the 10-03
+     sweeps, plus the otel/metric/x v0.69.0 checksums the v1.47 graph
+     requires). Four modules carry content beyond the sweep: catalog,
+     id, scheduling, cmd/cqrs-lint (minor bumps); stack/postgres publishes
+     the v4.2.0 retraction. NOT tagged (path-vs-tag guard, legacy mistagged
+     series, deltas stay untagged until a correct-series release): event/
+     v4/eventtest (/v4 path carrying v0.x tags), example/getting-started and
+     example/taskmanager (bare paths carrying v4.x/v3.x tags — their 10-03
+     floor tags were already proxy-invisible). The 10-03 floor-wave rationale
+     did NOT retag the root module (doc.go unchanged since v4.0.0; zero
+     importable packages) — root stays v4.0.0. -->
 ## [Unreleased]
 
 ### Added
