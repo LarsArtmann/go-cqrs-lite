@@ -159,10 +159,11 @@ func resolveFoldArms(reg *CQRSRegistry, arms []metaengineFoldArm) (eventTypes, s
 }
 
 // metaengineProjectionOf renders an armed declaration as the projection it
-// is, with its own copy of the event types.
+// is, with its own copy of the event types. An unnamed result type names its
+// entry after the assigned identifier (see QueryDeclInfo.projectionName).
 func metaengineProjectionOf(query *QueryDeclInfo) ProjectionInfo {
 	return ProjectionInfo{
-		Name:       query.Collection,
+		Name:       query.projectionName(),
 		Package:    query.pkgPath,
 		File:       query.File,
 		Pos:        query.pos,

@@ -72,10 +72,14 @@ func queryDeclAssignedName(gf *GoFile, call *ast.CallExpr) string {
 	ast.Inspect(gf.AST, func(n ast.Node) bool {
 		switch node := n.(type) {
 		case *ast.ValueSpec:
-			name = assignedTargetName(node.Names, node.Values, call)
+			if i := exactValueIndex(node.Values, call); i >= 0 {
+				name = specTargetName(node.Names, i)
+			}
 		case *ast.AssignStmt:
 			if node.Tok == token.ASSIGN || node.Tok == token.DEFINE {
-				name = assignedTargetName(node.Lhs, node.Rhs, call)
+				if i := exactValueIndex(node.Rhs, call); i >= 0 {
+					name = exprTargetName(node.Lhs, i)
+				}
 			}
 		}
 
@@ -85,23 +89,41 @@ func queryDeclAssignedName(gf *GoFile, call *ast.CallExpr) string {
 	return name
 }
 
-// assignedTargetName returns the left-side identifier paired with the
-// right-side expression that is exactly call: one plain, non-blank name.
-func assignedTargetName(lhs, rhs []ast.Expr, call *ast.CallExpr) string {
-	for i, value := range rhs {
-		if value != ast.Expr(call) || i >= len(lhs) {
-			continue
+// exactValueIndex returns the index of the right-side expression that is
+// exactly call, or -1 when the call is no value of the spec or assignment.
+func exactValueIndex(values []ast.Expr, call *ast.CallExpr) int {
+	for i, value := range values {
+		if value == ast.Expr(call) {
+			return i
 		}
-
-		id, ok := lhs[i].(*ast.Ident)
-		if !ok || id.Name == "_" {
-			return ""
-		}
-
-		return id.Name
 	}
 
-	return ""
+	return -1
+}
+
+// specTargetName names the i-th var spec name when it is one plain,
+// non-blank identifier; anything else names nothing usable.
+func specTargetName(names []*ast.Ident, i int) string {
+	if i >= len(names) || names[i].Name == "_" {
+		return ""
+	}
+
+	return names[i].Name
+}
+
+// exprTargetName names the i-th assignment target when it is one plain,
+// non-blank identifier; anything else names nothing usable.
+func exprTargetName(lhs []ast.Expr, i int) string {
+	if i >= len(lhs) {
+		return ""
+	}
+
+	id, ok := lhs[i].(*ast.Ident)
+	if !ok || id.Name == "_" {
+		return ""
+	}
+
+	return id.Name
 }
 
 // projectionName returns the name the declaration's projection entry carries:
