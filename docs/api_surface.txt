@@ -762,6 +762,7 @@ cmd/cqrs-lint/v4/pkg/analyzer/func ReadProjectConfig
 cmd/cqrs-lint/v4/pkg/analyzer/func ReadProjectPolicyConfig
 cmd/cqrs-lint/v4/pkg/analyzer/func ReceiverIsEventBus
 cmd/cqrs-lint/v4/pkg/analyzer/func ReceiverTypeName
+cmd/cqrs-lint/v4/pkg/analyzer/func ResolveAppliedPushdownReads
 cmd/cqrs-lint/v4/pkg/analyzer/func ResolveCatalogHelperCalls
 cmd/cqrs-lint/v4/pkg/analyzer/func ResolveConverterRoutedEventIDs
 cmd/cqrs-lint/v4/pkg/analyzer/func ResolveEmittedEventTypeConsts
@@ -770,6 +771,7 @@ cmd/cqrs-lint/v4/pkg/analyzer/func ResolveFoldTombstoneCases
 cmd/cqrs-lint/v4/pkg/analyzer/func ResolveGenericTypeParamRegistrations
 cmd/cqrs-lint/v4/pkg/analyzer/func ResolveHandlerMethods
 cmd/cqrs-lint/v4/pkg/analyzer/func ResolveHelperEmitCalls
+cmd/cqrs-lint/v4/pkg/analyzer/func ResolveMetaengineFoldArms
 cmd/cqrs-lint/v4/pkg/analyzer/func ResolvePreset
 cmd/cqrs-lint/v4/pkg/analyzer/func ResolvePresetDefinition
 cmd/cqrs-lint/v4/pkg/analyzer/func ResolveQualifierTyped
@@ -800,6 +802,7 @@ cmd/cqrs-lint/v4/pkg/analyzer/method DisabledSet
 cmd/cqrs-lint/v4/pkg/analyzer/method EffectiveRules
 cmd/cqrs-lint/v4/pkg/analyzer/method EffectiveStores
 cmd/cqrs-lint/v4/pkg/analyzer/method Get
+cmd/cqrs-lint/v4/pkg/analyzer/method HasAppliedPushdownRead
 cmd/cqrs-lint/v4/pkg/analyzer/method IsCommandRegistered
 cmd/cqrs-lint/v4/pkg/analyzer/method IsDistributed
 cmd/cqrs-lint/v4/pkg/analyzer/method IsEmbedded
@@ -928,6 +931,7 @@ cmd/cqrs-lint/v4/pkg/rules/adoption/func NewF030Detector
 cmd/cqrs-lint/v4/pkg/rules/adoption/func NewF031Detector
 cmd/cqrs-lint/v4/pkg/rules/adoption/func NewF032Detector
 cmd/cqrs-lint/v4/pkg/rules/adoption/func NewF033Detector
+cmd/cqrs-lint/v4/pkg/rules/adoption/func NewF034Detector
 cmd/cqrs-lint/v4/pkg/rules/adoption/method Visit
 cmd/cqrs-lint/v4/pkg/rules/api/func NewA001Detector
 cmd/cqrs-lint/v4/pkg/rules/api/func NewA002Detector
@@ -984,6 +988,10 @@ cmd/cqrs-lint/v4/pkg/rules/architecture/func NewE020Detector
 cmd/cqrs-lint/v4/pkg/rules/architecture/func NewE021Detector
 cmd/cqrs-lint/v4/pkg/rules/architecture/func NewE022Detector
 cmd/cqrs-lint/v4/pkg/rules/architecture/func NewE023Detector
+cmd/cqrs-lint/v4/pkg/rules/architecture/func NewE024Detector
+cmd/cqrs-lint/v4/pkg/rules/architecture/func NewE025Detector
+cmd/cqrs-lint/v4/pkg/rules/architecture/func NewE026Detector
+cmd/cqrs-lint/v4/pkg/rules/architecture/func NewE027Detector
 cmd/cqrs-lint/v4/pkg/rules/boilerplate/func NewB001Detector
 cmd/cqrs-lint/v4/pkg/rules/boilerplate/func NewB002Detector
 cmd/cqrs-lint/v4/pkg/rules/boilerplate/func NewB003Detector
@@ -1076,6 +1084,8 @@ cmd/cqrs-lint/v4/pkg/rules/correctness/func NewC041Detector
 cmd/cqrs-lint/v4/pkg/rules/correctness/func NewC042Detector
 cmd/cqrs-lint/v4/pkg/rules/correctness/func NewC043Detector
 cmd/cqrs-lint/v4/pkg/rules/correctness/func NewC044Detector
+cmd/cqrs-lint/v4/pkg/rules/correctness/func NewC045Detector
+cmd/cqrs-lint/v4/pkg/rules/correctness/func NewC046Detector
 cmd/cqrs-lint/v4/pkg/rules/func AllRules
 cmd/cqrs-lint/v4/pkg/rules/func FilterByCategory
 cmd/cqrs-lint/v4/pkg/rules/func FilterByRuleIDs
@@ -1084,7 +1094,11 @@ cmd/cqrs-lint/v4/pkg/rules/func ListRules
 cmd/cqrs-lint/v4/pkg/rules/func LookupRule
 cmd/cqrs-lint/v4/pkg/rules/func RegisterAll
 cmd/cqrs-lint/v4/pkg/rules/func RegisterCritical
+cmd/cqrs-lint/v4/pkg/rules/lintutil/const ReadUseCmdField
+cmd/cqrs-lint/v4/pkg/rules/lintutil/const ReadUseGuard
+cmd/cqrs-lint/v4/pkg/rules/lintutil/const ReadUseOther
 cmd/cqrs-lint/v4/pkg/rules/lintutil/const ToolName
+cmd/cqrs-lint/v4/pkg/rules/lintutil/func AnalyzeWritePaths
 cmd/cqrs-lint/v4/pkg/rules/lintutil/func AppendBuild
 cmd/cqrs-lint/v4/pkg/rules/lintutil/func BaseFileName
 cmd/cqrs-lint/v4/pkg/rules/lintutil/func CallSelectorMatches
@@ -1112,6 +1126,12 @@ cmd/cqrs-lint/v4/pkg/rules/lintutil/func QualifierTargetsModule
 cmd/cqrs-lint/v4/pkg/rules/lintutil/func QualifierToImportPath
 cmd/cqrs-lint/v4/pkg/rules/lintutil/func SelectorMatches
 cmd/cqrs-lint/v4/pkg/rules/lintutil/func SelectorPkgName
+cmd/cqrs-lint/v4/pkg/rules/lintutil/struct DispatchSite
+cmd/cqrs-lint/v4/pkg/rules/lintutil/struct FindArgs
+cmd/cqrs-lint/v4/pkg/rules/lintutil/struct ReadSite
+cmd/cqrs-lint/v4/pkg/rules/lintutil/struct ReadUse
+cmd/cqrs-lint/v4/pkg/rules/lintutil/struct WritePath
+cmd/cqrs-lint/v4/pkg/rules/lintutil/type ReadUseKind
 cmd/cqrs-lint/v4/pkg/rules/performance/func NewP001Detector
 cmd/cqrs-lint/v4/pkg/rules/performance/func NewP006Detector
 cmd/cqrs-lint/v4/pkg/rules/performance/func NewP007Detector
@@ -1123,6 +1143,7 @@ cmd/cqrs-lint/v4/pkg/rules/performance/func NewP012Detector
 cmd/cqrs-lint/v4/pkg/rules/performance/func NewP013Detector
 cmd/cqrs-lint/v4/pkg/rules/performance/func NewP014Detector
 cmd/cqrs-lint/v4/pkg/rules/performance/func NewP015Detector
+cmd/cqrs-lint/v4/pkg/rules/performance/func NewP016Detector
 cmd/cqrs-lint/v4/pkg/rules/resilience/func NewB029Detector
 cmd/cqrs-lint/v4/pkg/rules/resilience/func NewB030Detector
 cmd/cqrs-lint/v4/pkg/rules/resilience/func NewB031Detector
