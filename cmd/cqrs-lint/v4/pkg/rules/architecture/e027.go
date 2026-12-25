@@ -39,14 +39,14 @@ var e027EngineModules = []string{
 	"github.com/larsartmann/go-cqrs-lite/queue",
 }
 
-// e027SQLPattern matches normalized text that is SQL: a statement verb at a
-// word boundary ("withdrawal" is not a WITH), or a clause word at the start
-// of the text or after a space, followed by an engine table (a continuation
-// piece of a statement, such as ", d.name from meta_graph_edges d").
+// e027SQLPattern matches normalized text that is SQL without a verb: a
+// clause word at the start of the text or after a space, followed by an
+// engine table (a continuation piece of a statement, such as ", d.name
+// from meta_graph_edges d"). A leading statement verb counts as SQL only
+// with its SQL continuation, which e027VerbSQL checks.
 //
 //nolint:gochecknoglobals // read-only pattern
-var e027SQLPattern = regexp.MustCompile(`^(?:select|insert|update|delete|create|drop|alter|with|truncate)\b|` +
-	`(?:^| )(?:from|into|update|join) meta_`)
+var e027SQLPattern = regexp.MustCompile(`(?:^| )(?:from|into|update|join) meta_`)
 
 // e027TablePattern matches an engine-internal table in lower-cased SQL: a
 // word boundary, then "meta_", then a letter, through the rest of the word.
@@ -64,10 +64,13 @@ var e027TablePattern = regexp.MustCompile(`\bmeta_[a-z][a-z0-9_]*`)
 // application silently (a renamed column, a moved counter) and the SQL
 // bypasses whatever invariant the engine keeps. The rule reads every
 // string expression of the non-test files: a literal, or a "+" chain of
-// literals, that is SQL (it starts with a statement verb, or a clause word
-// is followed by an engine table) and names an engine table (a word
-// boundary, then meta_, then a letter) reports once, anchored at the
-// smallest literal that names the table. Four shapes stay silent: a string
+// literals, that is SQL (a statement verb with its SQL continuation, or a
+// clause word followed by an engine table) and names an engine table (a
+// word boundary, then meta_, then a letter) reports once, anchored at the
+// smallest literal that names the table. The verb counts only with its
+// continuation, select with a from, delete with a from next, update with a
+// set, so prose that begins with a verb, such as the description of a
+// command-line flag, stays silent. Four shapes stay silent: a string
 // that only mentions a table (an error text, a log line, a comment-like
 // literal), a name that merely contains meta_ (bicycle_meta_log,
 // metadata), generated code (a "// Code generated" header), and the engine
@@ -212,14 +215,59 @@ func e027Join(node *ast.BinaryExpr) ([]*ast.BasicLit, string, bool) {
 // e027Match returns the engine-internal table the text names when the text
 // is SQL, else "". The text is trimmed and lower-cased first and its
 // whitespace runs collapse to one space, so a statement spread over lines
-// reads as one line.
+// reads as one line. SQL is a clause fragment before the table (the
+// continuation of a statement held in a variable) or a leading verb with
+// its SQL continuation; prose that begins with a verb or only mentions the
+// table is no SQL.
 func e027Match(text string) string {
 	normalized := strings.ToLower(strings.Join(strings.Fields(text), " "))
-	if !e027SQLPattern.MatchString(normalized) {
+	if !e027SQLPattern.MatchString(normalized) && !e027VerbSQL(strings.Split(normalized, " ")) {
 		return ""
 	}
 
 	return e027TablePattern.FindString(normalized)
+}
+
+// e027VerbSQL reports whether the words of a normalized text open with a
+// statement verb carrying that verb's SQL continuation: a select needs its
+// from later on, an insert its into next, a delete its from next, an
+// update a set later on, create, drop, alter and truncate a table, index,
+// view, schema or if next, and a with its select. A verb without the
+// continuation is prose: a flag description may begin with delete and
+// still name an engine table.
+func e027VerbSQL(words []string) bool {
+	if len(words) == 0 {
+		return false
+	}
+
+	next := ""
+	if len(words) > 1 {
+		next = words[1]
+	}
+
+	switch words[0] {
+	case "select":
+		return slices.Contains(words[1:], "from")
+	case "insert":
+		return next == "into"
+	case "delete":
+		return next == "from"
+	case "update":
+		return slices.Contains(words[1:], "set")
+	case "create", "drop", "alter", "truncate":
+		return e027ObjectWord(next)
+	case "with":
+		return slices.Contains(words[1:], "select")
+	}
+
+	return false
+}
+
+// e027ObjectWord reports whether word names what a schema verb acts on: a
+// table, an index, a view or a schema, or the if of an "if not exists".
+func e027ObjectWord(word string) bool {
+	return word == "table" || word == "index" || word == "view" ||
+		word == "schema" || word == "if"
 }
 
 // e027Anchor returns the literal of the expression that names the table,
