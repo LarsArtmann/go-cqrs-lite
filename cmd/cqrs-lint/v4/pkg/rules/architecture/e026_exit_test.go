@@ -182,6 +182,22 @@ func (a *API) exportFirstReady(w http.ResponseWriter, r *http.Request) {
 	a.dispatch(w, r, ImportRowCmd{Row: "r1"})
 }`
 
+// e026BranchPanicSrc ends its then-branch with a panic: like a return, it
+// takes the dispatch after the if off that path.
+const e026BranchPanicSrc = `package main
+
+import "net/http"
+
+// createDealOrPanic creates the deal for a named request and stops.
+func (a *API) createDealOrPanic(w http.ResponseWriter, r *http.Request) {
+	if name := r.PathValue("name"); name != "" {
+		a.dispatch(w, r, CreateDealCmd{Name: name})
+		panic("named deals are not persisted")
+	}
+
+	a.dispatch(w, r, ImportRowCmd{Row: "r1"})
+}`
+
 // A then-branch that dispatches and returns is a path of its own: the
 // dispatch after the if is only reached without a key. One per request.
 func TestE026_SilentOnIdempotentCreateWithReturn(t *testing.T) {
