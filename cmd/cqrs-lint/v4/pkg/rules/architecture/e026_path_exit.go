@@ -1,16 +1,16 @@
 package architecture
 
-import (
-	"go/ast"
-	"go/token"
-	"slices"
-)
-
 // The ways a path leaves a statement list. A list is measured as one path
 // per way out of it (e026Paths): the construct around the list places each
 // of them where it goes on. A switch and a select catch the breaks named
 // after them and run one of their bodies; a loop catches its breaks and
 // continues and counts one iteration.
+
+import (
+	"go/ast"
+	"go/token"
+	"slices"
+)
 
 // e026Paths is what a statement list contributes, measured from zero. The
 // paths that end the function inside the list (a return, a panic, or a
@@ -82,9 +82,9 @@ func (p *e026Paths) or(alt e026Paths) {
 	}
 }
 
-// after returns the paths of a list that starts once prefix ran on each of
-// its paths.
-func (p e026Paths) after(prefix e026PathTally) e026Paths {
+// e026After returns the paths of a list that starts once prefix ran on each
+// of its paths.
+func e026After(p e026Paths, prefix e026PathTally) e026Paths {
 	p.done = e026Add(prefix, p.done)
 
 	if p.open {
@@ -98,9 +98,9 @@ func (p e026Paths) after(prefix e026PathTally) e026Paths {
 	return p
 }
 
-// worst returns the largest path of the list: those that end the function
+// e026Worst returns the largest path of the list: those that end the function
 // inside it, and the one that runs on past its end when there is one.
-func (p e026Paths) worst() e026PathTally {
+func e026Worst(p e026Paths) e026PathTally {
 	if !p.open {
 		return p.done
 	}
