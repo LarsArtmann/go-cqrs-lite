@@ -41,8 +41,8 @@ import (
 // The package-level helper under test: the option slice is its third
 // parameter (the variadic shape forwards single options instead).
 const (
-	paramHeldDecl         = `func held(ctx context.Context, store *metaengine.Store, opts []metaengine.ScanOption)`
-	paramHeldVariadicDecl = `func held(ctx context.Context, store *metaengine.Store, opts ...metaengine.ScanOption)`
+	paramHeldDecl         = `func held(ctx context.Context, store *metaengine.Store, opts []metaengine.ScanOption) ([]TaskView, error)`
+	paramHeldVariadicDecl = `func held(ctx context.Context, store *metaengine.Store, opts ...metaengine.ScanOption) ([]TaskView, error)`
 )
 
 // paramHelperSrc is the function helper: it opens the typed reader and
@@ -50,7 +50,7 @@ const (
 func paramHelperSrc(decl string) string {
 	return paramAppSrc(decl + ` {
 	reader := metaengine.NewReader[TaskView](store, "task_views")
-	_, _ = reader.Scan(ctx, opts...)
+	return reader.Scan(ctx, opts...)
 }
 `)
 }
