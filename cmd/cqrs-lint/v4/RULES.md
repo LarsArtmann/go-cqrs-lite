@@ -1305,7 +1305,7 @@ signal.Notify without GracefulClose/Stop — in-flight events lost on SIGTERM
 
 Severity: `warning` · Confidence: `medium` · Auto-fix: no · Category: `architecture`
 
-Projection handles an event type nothing emits or catalogs — typo class, mirror of E006; fold-side twin: C040; also reads metaengine fold arms
+Projection handles an event type nothing emits, catalogs, or schema-declares — typo class, mirror of E006; fold-side twin: C040; also reads metaengine fold arms
 
 <a id="e019"></a>
 
