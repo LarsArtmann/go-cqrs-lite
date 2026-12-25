@@ -187,8 +187,8 @@ func (c *e026PathCounter) ifStmt(s *ast.IfStmt) e026Paths {
 	then := c.stmt(s.Body)
 	paths.or(e026After(then, prefix))
 
-	else := c.stmt(s.Else)
-	paths.or(e026After(else, prefix))
+	alternative := c.stmt(s.Else)
+	paths.or(e026After(alternative, prefix))
 
 	return paths
 }
