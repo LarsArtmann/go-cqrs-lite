@@ -181,11 +181,11 @@ func (c *e026PathCounter) through(n ast.Node) e026Paths {
 // branch) are alternatives from there. Without an else, the path that
 // skips the branch goes on unchanged.
 func (c *e026PathCounter) ifStmt(s *ast.IfStmt) e026Paths {
-	paths := c.through(s.Init)
-	paths.fall = e026Add(paths.fall, c.exprs(s.Cond))
+	prefix := e026Add(c.exprs(s.Init), c.exprs(s.Cond))
 
-	paths.or(c.stmt(s.Body).after(paths.fall))
-	paths.or(c.stmt(s.Else).after(paths.fall))
+	paths := e026Paths{fall: prefix, open: true}
+	paths.or(c.stmt(s.Body).after(prefix))
+	paths.or(c.stmt(s.Else).after(prefix))
 
 	return paths
 }
