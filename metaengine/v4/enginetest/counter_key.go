@@ -75,6 +75,7 @@ func RunCounterKeyCompositeTest(t *testing.T, eng metaengine.Engine) {
 		metaengine.WithColumnarLayout(),
 	)
 
+	//cqrs-lint:ignore(E018) engine contract probe: the arms fold fixture event types that no emission produces
 	countsQuery := metaengine.Query[counterKeyCountIn, map[string]int64](
 		countsName,
 		//cqrs-lint:ignore(C045) engine contract probe for Delta keys, not a read model
