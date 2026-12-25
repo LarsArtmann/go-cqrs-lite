@@ -4,3 +4,4 @@
 # Columns: date  configs  disable_entries  locked_disables  refused_reasons
 #          total_violations  repos_with_violations  owner_waivers  artifact
 2026-12-02  33  205  50  26  76  26  0  lint-config-census-2026-12-02_05-40.json
+2026-12-25  35  215  38  7  45  18  12  lint-config-census-2026-12-25_17-23.json
