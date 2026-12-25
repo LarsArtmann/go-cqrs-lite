@@ -251,3 +251,172 @@ func readItems(ctx context.Context, sys *system.System) {
 	_, _ = system.Find[TaskView](ctx, sys, "items", opts...)
 }
 `
+
+// appendOrderedFindSrc assigns the local the result of an append call whose
+// slice literal carries the OrderBy and spreads the local into a
+// system.Find: the append is a container, so the collection "items" is
+// keyed like a direct argument.
+const appendOrderedFindSrc = `package app
+
+import (
+	"context"
+
+	"test.example/go-cqrs-lite/metaengine"
+	"test.example/go-cqrs-lite/system"
+)
+
+type findTasks struct{}
+type TaskView struct{}
+
+func itemsQuery() metaengine.QueryDecl[findTasks, TaskView] {
+	return metaengine.Query[findTasks, TaskView](
+		"items",
+		metaengine.SortOnField[TaskView]("priority", false),
+	)
+}
+
+func readItems(ctx context.Context, sys *system.System, opts ...system.FindOption) {
+	ordered := append([]system.FindOption{system.OrderBy("UpdatedAt", true)}, opts...)
+	_, _ = system.Find[TaskView](ctx, sys, "items", ordered...)
+}
+`
+
+// appendSpreadReaderSrc spreads an append call into a typed reader read: the
+// append is the read's spread argument and its slice literal carries the
+// WithFilter, so the value type name is keyed.
+const appendSpreadReaderSrc = `package app
+
+import (
+	"context"
+
+	"test.example/go-cqrs-lite/metaengine"
+)
+
+type findTasks struct{}
+type TaskView struct{}
+
+func taskViewsQuery() metaengine.QueryDecl[findTasks, TaskView] {
+	return metaengine.Query[findTasks, TaskView](
+		"task_views",
+		metaengine.SortOnField[TaskView]("priority", false),
+	)
+}
+
+func taskViews(ctx context.Context, store *metaengine.Store, more ...metaengine.ScanOption) {
+	reader := metaengine.NewReader[TaskView](store, "task_views")
+	_, _ = reader.Scan(ctx,
+		append([]metaengine.ScanOption{metaengine.WithFilter("OwnerPartyID", "eq", "party")}, more...)...)
+}
+`
+
+// appendSpreadWithoutPushdownSrc spreads an append call whose slice literal
+// carries a WithLimit and whose spread comes from a parameter: no sort or
+// filter anywhere in the container, so nothing is keyed.
+const appendSpreadWithoutPushdownSrc = `package app
+
+import (
+	"context"
+
+	"test.example/go-cqrs-lite/metaengine"
+)
+
+type findTasks struct{}
+type TaskView struct{}
+
+func taskViewsQuery() metaengine.QueryDecl[findTasks, TaskView] {
+	return metaengine.Query[findTasks, TaskView](
+		"task_views",
+		metaengine.SortOnField[TaskView]("priority", false),
+	)
+}
+
+func taskViews(ctx context.Context, store *metaengine.Store, opts ...metaengine.ScanOption) {
+	reader := metaengine.NewReader[TaskView](store, "task_views")
+	_, _ = reader.Scan(ctx,
+		append([]metaengine.ScanOption{metaengine.WithLimit(10)}, opts...)...)
+}
+`
+
+// appendOfParameterFindSrc assigns the local the result of an append onto
+// the enclosing function's own parameter slice: the append is a container
+// and its second argument carries the OrderBy, so "items" is keyed.
+const appendOfParameterFindSrc = `package app
+
+import (
+	"context"
+
+	"test.example/go-cqrs-lite/metaengine"
+	"test.example/go-cqrs-lite/system"
+)
+
+type findTasks struct{}
+type TaskView struct{}
+
+func itemsQuery() metaengine.QueryDecl[findTasks, TaskView] {
+	return metaengine.Query[findTasks, TaskView](
+		"items",
+		metaengine.SortOnField[TaskView]("priority", false),
+	)
+}
+
+func readItems(ctx context.Context, sys *system.System, opts ...system.FindOption) {
+	ordered := append(opts, system.OrderBy("score", true))
+	_, _ = system.Find[TaskView](ctx, sys, "items", ordered...)
+}
+`
+
+// appendSpreadOfParameterFindSrc spreads an append call that extends the
+// enclosing function's own parameter slice with the OrderBy: the append is
+// the read's spread argument and its second argument carries the option, so
+// "items" is keyed.
+const appendSpreadOfParameterFindSrc = `package app
+
+import (
+	"context"
+
+	"test.example/go-cqrs-lite/metaengine"
+	"test.example/go-cqrs-lite/system"
+)
+
+type findTasks struct{}
+type TaskView struct{}
+
+func itemsQuery() metaengine.QueryDecl[findTasks, TaskView] {
+	return metaengine.Query[findTasks, TaskView](
+		"items",
+		metaengine.SortOnField[TaskView]("priority", false),
+	)
+}
+
+func readItems(ctx context.Context, sys *system.System, opts ...system.FindOption) {
+	_, _ = system.Find[TaskView](ctx, sys, "items",
+		append(opts, system.OrderBy("score", true))...)
+}
+`
+
+// appendUnknownArgsReaderSrc spreads an append call whose arguments are all
+// unknown (two of the enclosing function's parameters): no option the body
+// builds, so nothing is keyed.
+const appendUnknownArgsReaderSrc = `package app
+
+import (
+	"context"
+
+	"test.example/go-cqrs-lite/metaengine"
+)
+
+type findTasks struct{}
+type TaskView struct{}
+
+func taskViewsQuery() metaengine.QueryDecl[findTasks, TaskView] {
+	return metaengine.Query[findTasks, TaskView](
+		"task_views",
+		metaengine.SortOnField[TaskView]("priority", false),
+	)
+}
+
+func taskViews(ctx context.Context, store *metaengine.Store, opts, more ...metaengine.ScanOption) {
+	reader := metaengine.NewReader[TaskView](store, "task_views")
+	_, _ = reader.Scan(ctx, append(opts, more...)...)
+}
+`

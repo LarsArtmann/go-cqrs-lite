@@ -323,3 +323,93 @@ func TestAppliedPushdownReads_AppendChainKeysTheValueType(t *testing.T) {
 	assertSoleQueryApplied(t, ctx, true)
 	assertPushdownCredit(t, ctx, true)
 }
+
+// TestAppliedPushdownReads_AppendDefinitionKeysTheCollection: the local is
+// assigned the result of an append call whose slice literal carries the
+// option, so the collection is keyed like a direct OrderBy.
+func TestAppliedPushdownReads_AppendDefinitionKeysTheCollection(t *testing.T) {
+	t.Parallel()
+
+	ctx := typedPushdownContext(t, map[string]string{
+		"app/tasks.go": appendOrderedFindSrc,
+	})
+
+	assertAppliedKeys(t, ctx, "items")
+	assertSoleQueryApplied(t, ctx, true)
+	assertPushdownCredit(t, ctx, true)
+}
+
+// TestAppliedPushdownReads_AppendSpreadKeysTheValueType: the read's spread
+// argument is an append call carrying the option, so the reader's value type
+// name is keyed like a direct WithFilter.
+func TestAppliedPushdownReads_AppendSpreadKeysTheValueType(t *testing.T) {
+	t.Parallel()
+
+	ctx := typedPushdownContext(t, map[string]string{
+		"app/tasks.go": appendSpreadReaderSrc,
+	})
+
+	assertAppliedKeys(t, ctx, "TaskView")
+	assertSoleQueryApplied(t, ctx, true)
+	assertPushdownCredit(t, ctx, true)
+}
+
+// TestAppliedPushdownReads_AppendSpreadWithoutPushdownKeysNothing: an append
+// spread whose slice literal carries a limit and whose spread is a parameter
+// applies no sort or filter.
+func TestAppliedPushdownReads_AppendSpreadWithoutPushdownKeysNothing(t *testing.T) {
+	t.Parallel()
+
+	ctx := typedPushdownContext(t, map[string]string{
+		"app/tasks.go": appendSpreadWithoutPushdownSrc,
+	})
+
+	assertAppliedKeys(t, ctx)
+	assertSoleQueryApplied(t, ctx, false)
+	assertPushdownCredit(t, ctx, false)
+}
+
+// TestAppliedPushdownReads_AppendOfParameterKeysTheCollection: the local is
+// assigned an append onto the enclosing function's parameter, and the
+// append's second argument carries the option.
+func TestAppliedPushdownReads_AppendOfParameterKeysTheCollection(t *testing.T) {
+	t.Parallel()
+
+	ctx := typedPushdownContext(t, map[string]string{
+		"app/tasks.go": appendOfParameterFindSrc,
+	})
+
+	assertAppliedKeys(t, ctx, "items")
+	assertSoleQueryApplied(t, ctx, true)
+	assertPushdownCredit(t, ctx, true)
+}
+
+// TestAppliedPushdownReads_AppendSpreadOfParameterKeysTheCollection: the
+// read's spread argument is an append onto the enclosing function's
+// parameter, and the append's second argument carries the option.
+func TestAppliedPushdownReads_AppendSpreadOfParameterKeysTheCollection(t *testing.T) {
+	t.Parallel()
+
+	ctx := typedPushdownContext(t, map[string]string{
+		"app/tasks.go": appendSpreadOfParameterFindSrc,
+	})
+
+	assertAppliedKeys(t, ctx, "items")
+	assertSoleQueryApplied(t, ctx, true)
+	assertPushdownCredit(t, ctx, true)
+}
+
+// TestAppliedPushdownReads_AppendOfUnknownArgumentsKeysNothing: an append
+// whose arguments are all unknown (two parameters) carries no option the
+// scanner can name.
+func TestAppliedPushdownReads_AppendOfUnknownArgumentsKeysNothing(t *testing.T) {
+	t.Parallel()
+
+	ctx := typedPushdownContext(t, map[string]string{
+		"app/tasks.go": appendUnknownArgsReaderSrc,
+	})
+
+	assertAppliedKeys(t, ctx)
+	assertSoleQueryApplied(t, ctx, false)
+	assertPushdownCredit(t, ctx, false)
+}
