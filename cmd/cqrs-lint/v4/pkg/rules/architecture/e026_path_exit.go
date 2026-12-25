@@ -1,16 +1,22 @@
 package architecture
 
 import (
+	"go/ast"
 	"go/token"
 	"slices"
 )
 
-// e026Paths is what a statement list contributes, measured from zero: one
-// path per way out of the list. The paths that end the function inside the
-// list (a return, a panic, or a nested construct that always ends it) are
-// complete, so the statements after the list never add to them; the rule's
-// count is the largest of them and of the path that runs on past the end of
-// the list, when there is one.
+// The ways a path leaves a statement list. A list is measured as one path
+// per way out of it (e026Paths): the construct around the list places each
+// of them where it goes on. A switch and a select catch the breaks named
+// after them and run one of their bodies; a loop catches its breaks and
+// continues and counts one iteration.
+
+// e026Paths is what a statement list contributes, measured from zero. The
+// paths that end the function inside the list (a return, a panic, or a
+// nested construct that always ends it) are complete, so the statements
+// after the list never add to them; the rule's count is the largest of them
+// and of the path that runs on past the end of the list, when there is one.
 type e026Paths struct {
 	done  e026PathTally // the largest of the paths that end the function inside the list
 	fall  e026PathTally // the path that runs on past the end of the list; zero unless open
@@ -172,6 +178,107 @@ func e026Alternatives(branches []e026Paths, label string, hasDefault bool) e026P
 	}
 
 	return paths
+}
+
+// switchStmt measures an expression switch: the init statement, the tag and
+// the case expressions run before a body is chosen, then one case body runs.
+func (c *e026PathCounter) switchStmt(s *ast.SwitchStmt, label string) e026Paths {
+	paths := c.through(s.Init)
+	paths.fall = e026Add(paths.fall, c.exprs(s.Tag))
+
+	return c.switchBody(s.Body, label, paths.fall)
+}
+
+// typeSwitchStmt measures a type switch: its init statement and the guarded
+// assignment run before a body is chosen, then one case body runs.
+func (c *e026PathCounter) typeSwitchStmt(s *ast.TypeSwitchStmt, label string) e026Paths {
+	paths := c.through(s.Init)
+	paths.fall = e026Add(paths.fall, c.exprs(s.Assign))
+
+	return c.switchBody(s.Body, label, paths.fall)
+}
+
+// switchBody measures the case bodies of a switch or a type switch as
+// alternatives that start once prefix ran.
+func (c *e026PathCounter) switchBody(body *ast.BlockStmt, label string, prefix e026PathTally) e026Paths {
+	prefix = e026Add(prefix, c.caseExpressions(body))
+	branches, hasDefault := c.caseBodies(body, prefix)
+
+	return e026Alternatives(branches, label, hasDefault)
+}
+
+// caseExpressions returns what the case expressions of a switch or a type
+// switch contribute: they are evaluated before a body is chosen.
+func (c *e026PathCounter) caseExpressions(body *ast.BlockStmt) e026PathTally {
+	tally := e026PathTally{}
+
+	for _, s := range body.List {
+		clause, ok := s.(*ast.CaseClause)
+		if !ok {
+			continue
+		}
+
+		for _, e := range clause.List {
+			tally = e026Add(tally, c.exprs(e))
+		}
+	}
+
+	return tally
+}
+
+// caseBodies measures every case body of a switch or a type switch from
+// zero and reports whether one of them is the default. A fallthrough hands
+// its path over to the next case body, which is measured behind it.
+func (c *e026PathCounter) caseBodies(body *ast.BlockStmt, prefix e026PathTally) ([]e026Paths, bool) {
+	branches := make([]e026Paths, 0, len(body.List))
+	hasDefault := false
+
+	var carry e026PathTally
+
+	carrying := false
+
+	for _, s := range body.List {
+		clause, ok := s.(*ast.CaseClause)
+		if !ok {
+			continue
+		}
+
+		hasDefault = hasDefault || len(clause.List) == 0
+
+		branch := c.stmts(clause.Body)
+		if carrying {
+			branch = branch.after(carry)
+		}
+
+		carry, carrying = branch.takeFallthrough()
+		branches = append(branches, branch.after(prefix))
+	}
+
+	return branches, hasDefault
+}
+
+// selectStmt measures a select: one comm body runs, with its communication
+// statement. A select always runs one of them, so the statements after it
+// are reached only through a body that does not end the function.
+func (c *e026PathCounter) selectStmt(s *ast.SelectStmt, label string) e026Paths {
+	return e026Alternatives(c.commBodies(s.Body), label, true)
+}
+
+// commBodies measures each case of a select from zero: its communication
+// statement, which runs once the case is chosen, plus its body.
+func (c *e026PathCounter) commBodies(body *ast.BlockStmt) []e026Paths {
+	branches := make([]e026Paths, 0, len(body.List))
+
+	for _, s := range body.List {
+		clause, ok := s.(*ast.CommClause)
+		if !ok {
+			continue
+		}
+
+		branches = append(branches, c.stmts(append([]ast.Stmt{clause.Comm}, clause.Body...)))
+	}
+
+	return branches
 }
 
 // e026Iteration returns what one iteration of a loop body contributes: a
