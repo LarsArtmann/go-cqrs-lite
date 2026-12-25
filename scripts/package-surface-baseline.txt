@@ -3,11 +3,15 @@
 # Ceilings for NEW packages: 150 symbols / 40 files.
 # Remove an entry once the package sits under BOTH ceilings.
 # Regenerate: bash scripts/check-package-surface.sh --update-baseline
-886	186	metaengine/v4
-260	33	catalog/v4
+# 2026-12-25 re-pin: pkg/analyzer 44 to 52 and pkg/rules/correctness 48 to 54 production
+# files for the cqrs-lint semantic-rules wave (one file per scanner and per rule, the
+# 350-line cap); catalog/v4 260/33 to 262/34 and metaengine/v4 186 to 188 files carry the
+# 2026-12-16 to 12-19 waves (domain membership, shadow completeness).
+886	188	metaengine/v4
+262	34	catalog/v4
 255	37	core/v5/event
 254	37	event/v4
 246	57	system/v4
-205	44	cmd/cqrs-lint/v4/pkg/analyzer
+205	52	cmd/cqrs-lint/v4/pkg/analyzer
 112	47	benchkit/v4
-44	48	cmd/cqrs-lint/v4/pkg/rules/correctness
+44	54	cmd/cqrs-lint/v4/pkg/rules/correctness
