@@ -40,13 +40,13 @@ var e027EngineModules = []string{
 }
 
 // e027SQLPattern matches normalized text that is SQL: a statement verb at a
-// word boundary ("withdrawal" is not a WITH), or a clause word followed by
-// an engine table (a continuation piece of a statement, such as
-// ", d.name from meta_graph_edges d").
+// word boundary ("withdrawal" is not a WITH), or a clause word at the start
+// of the text or after a space, followed by an engine table (a continuation
+// piece of a statement, such as ", d.name from meta_graph_edges d").
 //
 //nolint:gochecknoglobals // read-only pattern
 var e027SQLPattern = regexp.MustCompile(`^(?:select|insert|update|delete|create|drop|alter|with|truncate)\b|` +
-	`(?:from|into|update|join) meta_`)
+	`(?:^| )(?:from|into|update|join) meta_`)
 
 // e027TablePattern matches an engine-internal table in lower-cased SQL: a
 // word boundary, then "meta_", then a letter, through the rest of the word.

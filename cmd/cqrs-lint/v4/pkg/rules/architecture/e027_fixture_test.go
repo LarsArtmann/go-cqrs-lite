@@ -182,9 +182,9 @@ const edges = ` + "`" + `
 ` + "`" + `
 `
 
-// e027ContinuationSrc joins a literal continuation to a statement held in
-// a variable: only the clause word followed by the table marks the literal
-// as SQL.
+// e027ContinuationSrc joins literal continuations to a statement held in a
+// variable: no verb in the literal, so the clause word before the table is
+// what marks it as SQL, after a comma or opening the literal.
 const e027ContinuationSrc = `package journalcheckpoint
 
 import (
@@ -195,4 +195,9 @@ import (
 // edgesOf appends the edge table to the caller's statement.
 func edgesOf(ctx context.Context, db *sql.DB, head, collection string) (*sql.Rows, error) {
 	return db.QueryContext(ctx, head+", d.name from meta_graph_edges d WHERE d.collection = ?", collection)
+}
+
+// namesFrom appends the edge table to the caller's select list.
+func namesFrom(ctx context.Context, db *sql.DB, list, collection string) (*sql.Rows, error) {
+	return db.QueryContext(ctx, list+" from meta_graph_edges g WHERE g.collection = ?", collection)
 }`

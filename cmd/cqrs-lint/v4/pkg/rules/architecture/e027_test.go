@@ -248,17 +248,19 @@ func TestE027_FiresOnSplitAndRawLiterals(t *testing.T) {
 }
 
 // A continuation joined to a statement held in a variable: no verb in the
-// literal, so the clause word before the table is what marks it as SQL.
+// literal, so the clause word before the table is what marks it as SQL,
+// after a comma or opening the literal.
 func TestE027_FiresOnStatementContinuation(t *testing.T) {
 	t.Parallel()
 
 	findings := e027Findings(t, e027AppPkgPath, map[string]string{"edges.go": e027ContinuationSrc})
-	ruletest.AssertRule(t, findings, "E027", 1)
+	ruletest.AssertRule(t, findings, "E027", 2)
 
-	if len(findings) != 1 {
+	if len(findings) != 2 {
 		return
 	}
 
 	e027AssertAnchor(t, findings[0], e027ContinuationSrc, `", d.name from meta_graph_edges d WHERE d.collection = ?"`)
+	e027AssertAnchor(t, findings[1], e027ContinuationSrc, `" from meta_graph_edges g WHERE g.collection = ?"`)
 	e027AssertShape(t, findings[0], "meta_graph_edges")
 }
