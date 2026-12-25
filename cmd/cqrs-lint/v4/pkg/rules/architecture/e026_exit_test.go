@@ -321,3 +321,14 @@ func TestE026_SilentOnSelectWhereEveryBodyReturns(t *testing.T) {
 
 	ruletest.AssertRule(t, ruletest.RunDetector(t, architecture.NewE026Detector(ctx)), "E026", 0)
 }
+
+// A panic ends the path like a return does: the dispatch after the if is
+// not counted behind the branch.
+func TestE026_SilentOnBranchThatPanics(t *testing.T) {
+	t.Parallel()
+
+	ctx := e026Context(t, map[string]string{"panic.go": e026BranchPanicSrc})
+	e026AssertFlatSites(t, ctx, "panic.go", "createDealOrPanic", 2)
+
+	ruletest.AssertRule(t, ruletest.RunDetector(t, architecture.NewE026Detector(ctx)), "E026", 0)
+}
