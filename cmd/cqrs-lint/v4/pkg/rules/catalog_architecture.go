@@ -238,5 +238,14 @@ func architectureRules() []RuleInfo {
 			Description: "A multi-command process lives in the delivery layer: an HTTP handler (a function with a *http.Request or http.ResponseWriter parameter) has two or more dispatch sites on one execution path, direct or through a same-package dispatch wrapper, so the sequence exists once per delivery channel (a CLI, a job or an import cannot reuse it) and every step is dispatched on its own; the count follows one path, so sibling branches (a switch that picks one helper per request) do not add up and a loop counts one iteration, which makes a loop of independent single commands a batch, not a process; move the sequence into an application process that the handler only parses and calls, and prefer a saga (deriver) for multi-step rules",
 			AutoFix:     false,
 		},
+		{
+			ID:          "E027",
+			Name:        "engine-internal-table-sql",
+			Category:    "architecture",
+			Severity:    "warning",
+			Confidence:  "high",
+			Description: "A SQL string literal in application code names an engine-internal table (a name starting with meta_, such as meta_stream_log, meta_counter or meta_journal): the engine owns the meta_* layout and changes it between versions, so such SQL breaks the application silently (a renamed column, a moved counter) and bypasses the invariants the engine keeps. Read and write through the engine API (metaengine.Store, a typed reader, an Execute pattern), and for maintenance such as journal trimming call the engine's own method. Engine modules (metaengine and queue) and generated code are exempt",
+			AutoFix:     false,
+		},
 	}
 }
