@@ -43,21 +43,25 @@ func (k pushdownKey) resolve(reg *CQRSRegistry) (string, bool) {
 // a pushdown: a system.Find passing system.OrderBy or system.Where (keyed
 // by its collection), or a metaengine.TypedReader method passing
 // metaengine.WithSort, WithSortColumns or WithFilter (keyed by the reader's
-// value type name). A Query declaration's SortOnField/FilterOnField only
-// pays off when a read applies the sort or filter, so these sites are the
-// evidence that ResolveAppliedPushdownReads publishes as
-// Registry.AppliedPushdownKeys.
+// value type name), the evidence ResolveAppliedPushdownReads publishes as
+// Registry.AppliedPushdownKeys. A read that applies none here but spreads a
+// parameter of its enclosing function is a parametrized read
+// (scanParametrizedPushdownRead); every call is kept as a possible call site.
 func scanAppliedPushdownRead(ctx *AnalysisContext, gf *GoFile, call *ast.CallExpr) {
+	reg := ctx.Registry
+	reg.recordPushdownCallSite(gf, call)
+
 	read, ok := appliedFindRead(gf, call)
 	if !ok {
 		read, ok = appliedReaderRead(gf, call)
 	}
 
 	if !ok {
+		scanParametrizedPushdownRead(ctx, gf, call)
 		return
 	}
 
-	ctx.Registry.pendingAppliedPushdownReads = append(ctx.Registry.pendingAppliedPushdownReads, read)
+	reg.pendingAppliedPushdownReads = append(reg.pendingAppliedPushdownReads, read)
 }
 
 // appliedFindRead classifies a system.Find[R](ctx, sys, collection, opts...)
@@ -76,8 +80,7 @@ func appliedFindRead(gf *GoFile, call *ast.CallExpr) (pushdownKey, bool) {
 
 // isSystemFindCall reports whether call instantiates the system package's
 // projection read: a generic instantiation of a Find selector whose
-// qualifier resolves to the system package. A plain (non-generic) Find never
-// matches.
+// qualifier resolves to the system package; a plain Find never matches.
 func isSystemFindCall(gf *GoFile, call *ast.CallExpr) bool {
 	switch call.Fun.(type) {
 	case *ast.IndexExpr, *ast.IndexListExpr:
@@ -94,10 +97,9 @@ func isSystemFindCall(gf *GoFile, call *ast.CallExpr) bool {
 }
 
 // appliesFindPushdown reports whether one of the Find options is a call to
-// OrderBy or Where: passed directly, or spread in from a slice the
-// enclosing function builds itself (opts...). Only the system package
-// builds a FindOption, so the option is matched by name; a spread of
-// anything but a plain local slice names none.
+// OrderBy or Where, passed directly or spread in from a slice the enclosing
+// function builds itself (opts...). Only the system package builds a
+// FindOption, so the option is matched by name.
 func appliesFindPushdown(gf *GoFile, call *ast.CallExpr) bool {
 	for i := findOptionArgStart; i < len(call.Args); i++ {
 		if optionArgOrSpread(gf, call, i, findOptionCall) {
@@ -289,10 +291,11 @@ func isMetaengineTypedReader(named *types.Named) bool {
 }
 
 // ResolveAppliedPushdownReads resolves every applied pushdown read site
-// recorded during the scan into Registry.AppliedPushdownKeys. Must run AFTER
-// all files are scanned and after ResolveEmittedEventTypeConsts expanded the
-// alias chains: a collection constant usually lives in another file or
-// package, scanned after the read. Idempotent.
+// recorded during the scan into Registry.AppliedPushdownKeys, then replays
+// the call sites of the parametrized reads. Must run AFTER all files are
+// scanned and after ResolveEmittedEventTypeConsts expanded the alias chains:
+// a collection constant usually lives in another file or package, scanned
+// after the read. Idempotent.
 func ResolveAppliedPushdownReads(reg *CQRSRegistry) {
 	for _, read := range reg.pendingAppliedPushdownReads {
 		if key, ok := read.resolve(reg); ok {
@@ -301,6 +304,7 @@ func ResolveAppliedPushdownReads(reg *CQRSRegistry) {
 	}
 
 	reg.pendingAppliedPushdownReads = nil
+	resolveParametrizedPushdownReads(reg)
 }
 
 // HasAppliedPushdownRead reports whether a declared Query has at least one
