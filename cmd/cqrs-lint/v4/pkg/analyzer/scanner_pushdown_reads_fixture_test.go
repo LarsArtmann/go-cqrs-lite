@@ -415,7 +415,8 @@ func taskViewsQuery() metaengine.QueryDecl[findTasks, TaskView] {
 	)
 }
 
-func taskViews(ctx context.Context, store *metaengine.Store, opts, more ...metaengine.ScanOption) {
+func taskViews(ctx context.Context, store *metaengine.Store, opts []metaengine.ScanOption,
+	more ...metaengine.ScanOption) {
 	reader := metaengine.NewReader[TaskView](store, "task_views")
 	_, _ = reader.Scan(ctx, append(opts, more...)...)
 }
