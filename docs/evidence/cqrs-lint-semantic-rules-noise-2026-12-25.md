@@ -14,7 +14,7 @@ One reading failed: the `before` run on crm hit the 10 minute limit under a load
 
 ## Findings per repository and rule (release read)
 
-Empty cells are zero. The four coeffect rules at the right (E006, E018, C040, C038) and the two adoption rules (E004, C038 is listed once) existed before; their counts moved because the scanner now resolves more event types.
+Empty cells are zero. The four rules at the right (E006, E018, C040, C038) and E004 existed before; their counts moved because the scanner now resolves more event types.
 
 | Repository (HEAD)                 | C045 | E024 | E025 | E026 | P016 | F031 | C046 | F034 | E006 (info) | E018 | E004 (info) | C038 | C040 |
 | --------------------------------- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ----------- | ---- | ----------- | ---- | ---- |
@@ -95,7 +95,7 @@ The three remaining E018 findings: crm folds `command.rejected`, which the libra
 
 What a `cqrs-lint .` run at `warning` and above reports new, for the release note:
 
-- **crm:** E024 x20 (`internal/httpapi` 9, `internal/machineapi` 11: existence and uniqueness checks on projection accessors before a dispatch), E026 x5 (`enrichImportedContact`, `createContact`, `taskCreate`, `twentyCompanyCreate`, `contactEmailVerification`), E018 x1 (`internal/app/commandaudit.go:415`, `command.rejected`, emitted by the library). Owner triage is plan task L16.
+- **crm:** E024 x20 (`internal/httpapi` 8, `internal/machineapi` 12: existence and uniqueness checks on projection accessors before a dispatch), E026 x5 (`enrichImportedContact`, `createContact`, `taskCreate`, `twentyCompanyCreate`, `contactEmailVerification`), E018 x1 (`internal/app/commandaudit.go:415`, `command.rejected`, emitted by the library). Owner triage is plan task L16.
 - **browser-history:** E026 x2 (`api/ingest.go:192` `ingestHandler`, `api/privacy.go:180` `handlePrivacyDelete`).
 - **nsfw-classifier:** C045 x1 (`internal/history/domain_projections.go:93`).
 - **PapDashboard:** C045 x1 (`internal/systemroot/auditrun_folds.go:176`).
