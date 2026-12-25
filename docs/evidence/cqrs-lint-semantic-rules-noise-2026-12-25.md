@@ -25,58 +25,58 @@ Empty cells are zero. The four rules at the right (E006, E018, C040, C038) and E
 | nsfw-classifier (`5dba5126`)      | 1    | 0    | 0    | 0    | 0    | 0    | 0    | 0    | 0           | 0    | 0           | 0    | 0    |
 | PapDashboard (`89a1a4e4`)         | 1    | 0    | 0    | 0    | 0    | 0    | 0    | 0    | 0           | 0    | 0           | 0    | 0    |
 | go-cqrs-lite (`c80a0c237`)        | 0    | 0    | 0    | 2    | 0    | 0    | 0    | 0    | 12          | 0    | 39          | 0    | 0    |
-| go-cqrs-lite-issues (snapshot)    | 7    | 0    | 0    | 2    | 0    | 0    | 0    |    | 12          | 2    | 39          | 1    | 0    |
-| 25 other repositories             | 0    | 0    | 0    | 0    | 0    | 0    | 0    |    | 0           | 0    | 0           | 0    | 0    |
+| go-cqrs-lite-issues (snapshot)    | 7    | 0    | 0    | 2    | 0    | 0    | 0    |      | 12          | 2    | 39          | 1    | 0    |
+| 25 other repositories             | 0    | 0    | 0    | 0    | 0    | 0    | 0    |      | 0           | 0    | 0           | 0    | 0    |
 
 Fleet totals, `before` to `after`:
 
-| Rule   | Before | After | Severity |
-| ------ | ------ | ----- | -------- |
-| C045   | 9      | 9     | warning  |
-| E024   | 67     | 20    | warning  |
-| E025   |        | 0     | warning  |
-| E026   |        | 11    | warning  |
-| P016   |        | 0     | warning  |
-| F031   | 0      | 0     | warning  |
-| C046   |        | 0     | warning  |
-| F034   |        | 0     | info     |
-| E006   | 28     | 32    | info     |
-| E018   | 0      | 3     | warning  |
-| C040   | 0      | 0     | error    |
-| C038   | 0      | 1     | error    |
-| E004   | 37     | 95    | info     |
+| Rule | Before | After | Severity |
+| ---- | ------ | ----- | -------- |
+| C045 | 9      | 9     | warning  |
+| E024 | 67     | 20    | warning  |
+| E025 |        | 0     | warning  |
+| E026 |        | 11    | warning  |
+| P016 |        | 0     | warning  |
+| F031 | 0      | 0     | warning  |
+| C046 |        | 0     | warning  |
+| F034 |        | 0     | info     |
+| E006 | 28     | 32    | info     |
+| E018 | 0      | 3     | warning  |
+| C040 | 0      | 0     | error    |
+| C038 | 0      | 1     | error    |
+| E004 | 37     | 95    | info     |
 
 ## Verdict per new rule (plan L13.7)
 
 The plan's rule: above 20 percent false positives a rule ships at `info` or is pulled.
 
-| Rule | Findings on live consumers | False positives left | Fixed false-positive classes | Decision |
-| ---- | -------------------------- | -------------------- | ---------------------------- | -------- |
-| C045 `non-idempotent-fold` | 2 (nsfw-classifier `internal/history/domain_projections.go:93`, PapDashboard `internal/systemroot/auditrun_folds.go:176`) | 0 | none found | ships as `warning` |
-| E024 `write-guard-reads-projection` | 20 (crm) | 0 confirmed; owner triage pending | accessor resolution by name only (crm 67 to 21), a type conversion read as a method call (1) | ships as `warning` |
-| E025 `whole-state-command-from-read` | 0 | 0 | guard reads and one-field copies counted as snapshots (crm 108 to 0) | ships as `warning` |
-| E026 `process-in-delivery-layer` | 9 (crm 5, browser-history 2, taskmanager example 2) | 0 known | sibling branches (2), query dispatches (storbi 3), a dispatch counted once per call of its receiver chain (go-credentials-store 7) | ships as `warning` |
-| P016 `limit-without-order` | 0 | 0 | none found | ships as `warning` |
-| F031 (extension) | 0 | 0 | none found | unchanged |
-| C046 `memory-only-replay-guard` | 0 | 0 | a static allow-list read as a guard (browser-history 1) | ships as `warning` |
-| F034 `declared-sort-never-applied` | 0 | 0 | options spread from a local slice (taskmanager 1), an `append` call as the option carrier (crm 2), options passed through a helper parameter (storbi 1) | ships as `info` |
+| Rule                                 | Findings on live consumers                                                                                                | False positives left              | Fixed false-positive classes                                                                                                                            | Decision           |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| C045 `non-idempotent-fold`           | 2 (nsfw-classifier `internal/history/domain_projections.go:93`, PapDashboard `internal/systemroot/auditrun_folds.go:176`) | 0                                 | none found                                                                                                                                              | ships as `warning` |
+| E024 `write-guard-reads-projection`  | 20 (crm)                                                                                                                  | 0 confirmed; owner triage pending | accessor resolution by name only (crm 67 to 21), a type conversion read as a method call (1)                                                            | ships as `warning` |
+| E025 `whole-state-command-from-read` | 0                                                                                                                         | 0                                 | guard reads and one-field copies counted as snapshots (crm 108 to 0)                                                                                    | ships as `warning` |
+| E026 `process-in-delivery-layer`     | 9 (crm 5, browser-history 2, taskmanager example 2)                                                                       | 0 known                           | sibling branches (2), query dispatches (storbi 3), a dispatch counted once per call of its receiver chain (go-credentials-store 7)                      | ships as `warning` |
+| P016 `limit-without-order`           | 0                                                                                                                         | 0                                 | none found                                                                                                                                              | ships as `warning` |
+| F031 (extension)                     | 0                                                                                                                         | 0                                 | none found                                                                                                                                              | unchanged          |
+| C046 `memory-only-replay-guard`      | 0                                                                                                                         | 0                                 | a static allow-list read as a guard (browser-history 1)                                                                                                 | ships as `warning` |
+| F034 `declared-sort-never-applied`   | 0                                                                                                                         | 0                                 | options spread from a local slice (taskmanager 1), an `append` call as the option carrier (crm 2), options passed through a helper parameter (storbi 1) | ships as `info`    |
 
 Every new rule is at or below 20 percent false positives after the fixes, so none is demoted or pulled (owner decision D54 stays open: severity `warning`, nothing locked).
 
 ## The false-positive classes and their fixes
 
-| Class | Found on | Root cause | Fix | Tests |
-| ----- | -------- | ---------- | --- | ----- |
-| E024 read an accessor by bare name | crm | a parser's method `Verdict` matched the accessor `Verdict` of another type | accessors keyed by package, receiver type and name (`lintutil/writepath_key.go`) | `writepath_*_test.go` |
-| E024 read a type conversion as a call | crm `internal/httpapi/import.go` | `Verdict("")` is a conversion, not a method call | conversions and builtins record no edge (`callRef.notFunc`) | `writepath_conversion_test.go` |
-| E025 counted a guard read | crm | a read that guards was also read as a snapshot | E025 skips reads E024 reports; fewer than two copied fields is not a finding | `e025_test.go` |
-| E026 counted query dispatches | storbi | `Dispatch` on a query dispatcher was a dispatch site | query dispatchers are excluded (`lintutil/writepath_query.go`) | `writepath_query_dispatch_test.go` |
-| E026 counted sibling branches | browser-history | three single-command `if` branches summed to a process | dispatches are counted along one execution path (`e026_path.go`) | `e026_test.go` |
-| E026 counted one site three times | go-credentials-store | the three calls of `sys.CommandDispatcher().Dispatch(...)` share one position | sites keyed by position and callee | `e026_chain_test.go` |
-| C046 read an allow-list as a guard | browser-history | a static map that is only read | the set must be written somewhere in the module | `c046_*_test.go` |
-| F034 read a spread as unknown | taskmanager | options built in a local slice and spread | the local's composite literal and `append` chains resolve | `scanner_pushdown_reads_test.go` |
-| F034 read an `append` call as unknown | crm | `ordered := append([]T{OrderBy(...)}, opts...)` | an `append` call is a container of options | `scanner_pushdown_reads_test.go` |
-| F034 read a helper parameter as unknown | storbi | the read sits in a helper that takes the options as a parameter | the helper's call sites are replayed | `scanner_pushdown_param_test.go` |
+| Class                                   | Found on                         | Root cause                                                                    | Fix                                                                              | Tests                              |
+| --------------------------------------- | -------------------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ---------------------------------- |
+| E024 read an accessor by bare name      | crm                              | a parser's method `Verdict` matched the accessor `Verdict` of another type    | accessors keyed by package, receiver type and name (`lintutil/writepath_key.go`) | `writepath_*_test.go`              |
+| E024 read a type conversion as a call   | crm `internal/httpapi/import.go` | `Verdict("")` is a conversion, not a method call                              | conversions and builtins record no edge (`callRef.notFunc`)                      | `writepath_conversion_test.go`     |
+| E025 counted a guard read               | crm                              | a read that guards was also read as a snapshot                                | E025 skips reads E024 reports; fewer than two copied fields is not a finding     | `e025_test.go`                     |
+| E026 counted query dispatches           | storbi                           | `Dispatch` on a query dispatcher was a dispatch site                          | query dispatchers are excluded (`lintutil/writepath_query.go`)                   | `writepath_query_dispatch_test.go` |
+| E026 counted sibling branches           | browser-history                  | three single-command `if` branches summed to a process                        | dispatches are counted along one execution path (`e026_path.go`)                 | `e026_test.go`                     |
+| E026 counted one site three times       | go-credentials-store             | the three calls of `sys.CommandDispatcher().Dispatch(...)` share one position | sites keyed by position and callee                                               | `e026_chain_test.go`               |
+| C046 read an allow-list as a guard      | browser-history                  | a static map that is only read                                                | the set must be written somewhere in the module                                  | `c046_*_test.go`                   |
+| F034 read a spread as unknown           | taskmanager                      | options built in a local slice and spread                                     | the local's composite literal and `append` chains resolve                        | `scanner_pushdown_reads_test.go`   |
+| F034 read an `append` call as unknown   | crm                              | `ordered := append([]T{OrderBy(...)}, opts...)`                               | an `append` call is a container of options                                       | `scanner_pushdown_reads_test.go`   |
+| F034 read a helper parameter as unknown | storbi                           | the read sits in a helper that takes the options as a parameter               | the helper's call sites are replayed                                             | `scanner_pushdown_param_test.go`   |
 
 ## What the scanner now resolves (effect on the older rules)
 
