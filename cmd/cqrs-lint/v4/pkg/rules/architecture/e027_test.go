@@ -247,6 +247,60 @@ func TestE027_FiresOnSplitAndRawLiterals(t *testing.T) {
 	e027AssertAnchor(t, e027NamesTable(t, findings, "meta_graph_edges"), e027SplitSrc, "`\n\tSELECT to_node, 1")
 }
 
+// e027VerbWrap wraps one string literal in a source file of the consumer
+// package, as the argument of a statement call.
+const e027VerbWrap = `package journalcheckpoint
+
+import (
+	"context"
+	"database/sql"
+)
+
+// f passes the literal to the database.
+func f(ctx context.Context, db *sql.DB) {
+	_, _ = db.ExecContext(ctx, %s)
+}`
+
+// e027VerbCases are literals that begin with a statement verb and the
+// findings each must produce. The verb counts as SQL only with its SQL
+// continuation, so the prose of a flag description or a documentation
+// note that begins with delete, select, update or create stays silent.
+var e027VerbCases = map[string]struct {
+	literal string
+	want    int
+}{
+	"flag description prose": {`"delete the durable checkpoint row (and legacy meta_counter rows when present) ..."`, 0},
+	"delete with from":       {`"delete from meta_counter where collection = ?"`, 1},
+	"select with from":       {`"select count(*) from meta_stream_log"`, 1},
+	"select without from":    {`"select the newest rows for the audit of meta_counter"`, 0},
+	"update with set":        {`"update meta_counter set n = n + 1"`, 1},
+	"update without set":     {`"update the meta_counter documentation"`, 0},
+	"create table":           {`"create table meta_foo (id text)"`, 1},
+	"create without object":  {`"create a meta_foo index later"`, 0},
+}
+
+// A leading statement verb is SQL only with its SQL continuation: the real
+// statements report once, the prose literals stay silent while the control
+// beside them reports, so the silence is the shape and not a blind run.
+func TestE027_LeadingVerbNeedsSQLContinuation(t *testing.T) {
+	t.Parallel()
+
+	for name, tc := range e027VerbCases {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			sources := map[string]string{"verb.go": fmt.Sprintf(e027VerbWrap, tc.literal)}
+			want := tc.want
+			if tc.want == 0 {
+				sources["control.go"] = e027ControlSrc
+				want = 1
+			}
+
+			ruletest.AssertRule(t, e027Findings(t, e027AppPkgPath, sources), "E027", want)
+		})
+	}
+}
+
 // A continuation joined to a statement held in a variable: no verb in the
 // literal, so the clause word before the table is what marks it as SQL,
 // after a comma or opening the literal.
