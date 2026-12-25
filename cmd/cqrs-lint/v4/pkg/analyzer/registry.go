@@ -232,6 +232,11 @@ type QueryDeclInfo struct {
 	File        string
 	Line        int
 
+	// declName carries the identifier the Query call is assigned to (the
+	// right side of a var spec or single-name assignment), recorded only for
+	// an unnamed result type: its projection entry is then named after it
+	// instead of the collection.
+	declName string
 	// foldArms carries each arm's classified event-type argument for
 	// ResolveMetaengineFoldArms; nil once that post-pass has run.
 	foldArms []metaengineFoldArm

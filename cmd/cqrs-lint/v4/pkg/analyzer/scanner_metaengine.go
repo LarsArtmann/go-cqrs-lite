@@ -17,6 +17,12 @@ import (
 // also kept as a pushdown key, so a read of its constant's value is matched
 // to the declaration (CQRSRegistry.HasAppliedPushdownRead).
 //
+// An unnamed result type (a map, a slice, a pointer, a basic type) is
+// registered too: the entry is named after the identifier the call is
+// assigned to (a var spec or single-name assignment) or, when the call names
+// no identifier, by its collection like every other declaration, so such a
+// declaration's fold arms reach the coeffect rules.
+//
 // The generic instantiation's Fun is an *ast.IndexListExpr, which the
 // SelectorExpr-based call scanner cannot see — hence this dedicated walk.
 func scanMetaengineQueryDecl(ctx *AnalysisContext, gf *GoFile, call *ast.CallExpr) {
@@ -27,10 +33,9 @@ func scanMetaengineQueryDecl(ctx *AnalysisContext, gf *GoFile, call *ast.CallExp
 		return
 	}
 
+	// An unnamed result type ("" here) is still a declaration: its fold
+	// arms handle events, so it registers instead of being dropped.
 	resultType := typeNameFromGenericArg(idxList.Indices[1])
-	if resultType == "" {
-		return
-	}
 
 	pos := ctx.Fset.Position(call.Pos())
 	info := QueryDeclInfo{
@@ -43,10 +48,71 @@ func scanMetaengineQueryDecl(ctx *AnalysisContext, gf *GoFile, call *ast.CallExp
 
 	info.Collection = queryCollectionName(call.Args)
 	info.collectionKey = declarationCollectionKey(gf, call.Args)
+	if resultType == "" {
+		info.declName = queryDeclAssignedName(gf, call)
+	}
 	info.applyPushdownOptions(call.Args)
 	scanMetaengineFoldArms(gf, call, &info)
 
 	ctx.Registry.MetaengineQueries = append(ctx.Registry.MetaengineQueries, info)
+}
+
+// queryDeclAssignedName returns the identifier the Query call is assigned to
+// when the call is exactly one right side of a var spec or a single-name
+// assignment (RetryCount = metaengine.Query[...]()), and "" otherwise: a
+// return, a plain call argument, a blank or multi-name target. Recorded only
+// for an unnamed result type, whose projection entry is then named after it.
+func queryDeclAssignedName(gf *GoFile, call *ast.CallExpr) string {
+	if gf.AST == nil {
+		return ""
+	}
+
+	var name string
+
+	ast.Inspect(gf.AST, func(n ast.Node) bool {
+		switch node := n.(type) {
+		case *ast.ValueSpec:
+			name = assignedTargetName(node.Names, node.Values, call)
+		case *ast.AssignStmt:
+			if node.Tok == token.ASSIGN || node.Tok == token.DEFINE {
+				name = assignedTargetName(node.Lhs, node.Rhs, call)
+			}
+		}
+
+		return name == ""
+	})
+
+	return name
+}
+
+// assignedTargetName returns the left-side identifier paired with the
+// right-side expression that is exactly call: one plain, non-blank name.
+func assignedTargetName(lhs, rhs []ast.Expr, call *ast.CallExpr) string {
+	for i, value := range rhs {
+		if value != ast.Expr(call) || i >= len(lhs) {
+			continue
+		}
+
+		id, ok := lhs[i].(*ast.Ident)
+		if !ok || id.Name == "_" {
+			return ""
+		}
+
+		return id.Name
+	}
+
+	return ""
+}
+
+// projectionName returns the name the declaration's projection entry carries:
+// the assigned identifier when the result type is unnamed (no result-type
+// name exists), the collection like every other declaration otherwise.
+func (query *QueryDeclInfo) projectionName() string {
+	if query.ResultType == "" && query.declName != "" {
+		return query.declName
+	}
+
+	return query.Collection
 }
 
 // metaengineQueryInstantiation returns the two-type generic instantiation
