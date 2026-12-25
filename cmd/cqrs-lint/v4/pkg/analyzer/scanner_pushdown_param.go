@@ -208,11 +208,14 @@ func (r *CQRSRegistry) recordPushdownCallSite(gf *GoFile, call *ast.CallExpr) {
 // argument without a pushdown option, records nothing. Drains the call
 // sites, so a second run replays nothing.
 func resolveParametrizedPushdownReads(reg *CQRSRegistry) {
-	for _, site := range reg.pendingPushdownCallSites {
-		if len(reg.parametrizedPushdownReads) == 0 {
-			break
-		}
+	sites := reg.pendingPushdownCallSites
+	reg.pendingPushdownCallSites = nil
 
+	if len(reg.parametrizedPushdownReads) == 0 {
+		return
+	}
+
+	for _, site := range sites {
 		helperKey, ok := paramHelperCallKey(site.gf, site.call, reg.parametrizedPushdownReads)
 		if !ok {
 			continue
@@ -222,8 +225,6 @@ func resolveParametrizedPushdownReads(reg *CQRSRegistry) {
 			recordParametrizedPushdownCall(reg, site, read)
 		}
 	}
-
-	reg.pendingPushdownCallSites = nil
 }
 
 // recordParametrizedPushdownCall keys the parametrized read when the call
