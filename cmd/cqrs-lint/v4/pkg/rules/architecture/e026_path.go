@@ -106,19 +106,19 @@ func (c *e026PathCounter) stmt(s ast.Stmt) e026Paths {
 	case *ast.BlockStmt:
 		return c.stmts(typed.List)
 	case *ast.LabeledStmt:
-		return c.labeledStmt(typed)
+		return c.stmt(typed.Stmt)
 	case *ast.IfStmt:
 		return c.ifStmt(typed)
 	case *ast.SwitchStmt:
-		return c.switchStmt(typed, "")
+		return c.switchStmt(typed)
 	case *ast.TypeSwitchStmt:
-		return c.typeSwitchStmt(typed, "")
+		return c.typeSwitchStmt(typed)
 	case *ast.SelectStmt:
-		return c.selectStmt(typed, "")
+		return c.selectStmt(typed)
 	case *ast.ForStmt:
-		return c.forStmt(typed, "")
+		return c.forStmt(typed)
 	case *ast.RangeStmt:
-		return c.rangeStmt(typed, "")
+		return c.rangeStmt(typed)
 	case *ast.ReturnStmt:
 		return e026Paths{done: c.exprs(typed)}
 	case *ast.ExprStmt:
@@ -130,38 +130,15 @@ func (c *e026PathCounter) stmt(s ast.Stmt) e026Paths {
 
 // branchStmt measures a jump: a break, a continue and a fallthrough leave
 // the list with what ran before them, and the loop, switch or select around
-// the list decides where the path goes on. A goto is read as going on past
-// itself: where it jumps to is not followed.
+// the list decides where the path goes on; a labeled one is read as the
+// innermost construct's own, since where it jumps is not followed. A goto
+// is read as going on past itself for the same reason.
 func (c *e026PathCounter) branchStmt(s *ast.BranchStmt) e026Paths {
 	if s.Tok != token.BREAK && s.Tok != token.CONTINUE && s.Tok != token.FALLTHROUGH {
 		return e026Paths{open: true}
 	}
 
-	label := ""
-	if s.Label != nil {
-		label = s.Label.Name
-	}
-
-	return e026Paths{exits: []e026Exit{{kind: s.Tok, label: label}}}
-}
-
-// labeledStmt measures a labeled statement: its label is where a labeled
-// break or continue goes when it names a loop, a switch or a select.
-func (c *e026PathCounter) labeledStmt(s *ast.LabeledStmt) e026Paths {
-	switch inner := s.Stmt.(type) {
-	case *ast.ForStmt:
-		return c.forStmt(inner, s.Label.Name)
-	case *ast.RangeStmt:
-		return c.rangeStmt(inner, s.Label.Name)
-	case *ast.SwitchStmt:
-		return c.switchStmt(inner, s.Label.Name)
-	case *ast.TypeSwitchStmt:
-		return c.typeSwitchStmt(inner, s.Label.Name)
-	case *ast.SelectStmt:
-		return c.selectStmt(inner, s.Label.Name)
-	}
-
-	return c.stmt(s.Stmt)
+	return e026Paths{exits: []e026Exit{{kind: s.Tok}}}
 }
 
 // exprStmt measures an expression statement: a panic ends the path like a
@@ -182,11 +159,11 @@ func (c *e026PathCounter) through(n ast.Node) e026Paths {
 
 // ifStmt measures an if: its init statement and condition run on every
 // path, then the then-branch and the else-chain (an else-if chain is one
-// branch) are alternatives from there. Without an else, the path that
-// skips the branch goes on unchanged. The call whose value picks the branch
-// is the one exception (see e026Gate): its dispatches belong to the branch
-// it picks, so a guard helper that answers the request is not counted on
-// the path that goes on past the if.
+// branch) are alternatives from there. Without an else, the path that skips
+// the branch goes on unchanged. The call whose value picks the branch is
+// the one exception (see e026Gate): its dispatches belong to the branch it
+// picks, so a guard helper that answers the request is not counted on the
+// path that goes on past the if.
 func (c *e026PathCounter) ifStmt(s *ast.IfStmt) e026Paths {
 	gate, negated := e026Gate(s)
 
@@ -216,12 +193,12 @@ func (c *e026PathCounter) ifStmt(s *ast.IfStmt) e026Paths {
 // and not on the path that goes on past the if. An error check (`if err :=
 // call(); err != nil`) names no gate: its call ran on every path.
 func e026Gate(s *ast.IfStmt) (*ast.CallExpr, bool) {
-	inner, negated := e026GateValue(s.Cond)
-	if call, ok := inner.(*ast.CallExpr); ok {
+	cond, negated := e026GateValue(s.Cond)
+	if call, ok := cond.(*ast.CallExpr); ok {
 		return call, negated
 	}
 
-	return e026InitGate(s.Init, inner, negated)
+	return e026InitGate(s.Init, cond, negated)
 }
 
 // e026InitGate returns the call the init statement of an if assigns to the
@@ -232,13 +209,9 @@ func e026InitGate(init ast.Stmt, cond ast.Expr, negated bool) (*ast.CallExpr, bo
 		return nil, false
 	}
 
-	name, ok := assign.Lhs[0].(*ast.Ident)
-	if !ok || name.Name == "_" {
-		return nil, false
-	}
-
-	id, ok := cond.(*ast.Ident)
-	if !ok || id.Name != name.Name {
+	variable, ok := assign.Lhs[0].(*ast.Ident)
+	name, isName := cond.(*ast.Ident)
+	if !ok || !isName || name.Name != variable.Name {
 		return nil, false
 	}
 
@@ -274,23 +247,21 @@ func e026GateValue(cond ast.Expr) (ast.Expr, bool) {
 
 // forStmt counts one iteration: the init statement and the condition run on
 // every path, the body runs once, and the post statement ends the iteration.
-func (c *e026PathCounter) forStmt(s *ast.ForStmt, label string) e026Paths {
+func (c *e026PathCounter) forStmt(s *ast.ForStmt) e026Paths {
 	paths := c.through(s.Init)
 	paths.fall = e026Add(paths.fall, c.exprs(s.Cond))
 
-	iteration := e026Iteration(c.stmts(s.Body.List), c.exprs(s.Post), label)
+	iteration := e026Iteration(c.stmts(s.Body.List), c.exprs(s.Post))
 
 	return e026After(iteration, paths.fall)
 }
 
 // rangeStmt counts one iteration of the range body; the key, the value and
 // the ranged expression are expressions like any other.
-func (c *e026PathCounter) rangeStmt(s *ast.RangeStmt, label string) e026Paths {
+func (c *e026PathCounter) rangeStmt(s *ast.RangeStmt) e026Paths {
 	prefix := e026Add(e026Add(c.exprs(s.Key), c.exprs(s.Value)), c.exprs(s.X))
 
-	iteration := e026Iteration(c.stmts(s.Body.List), e026PathTally{}, label)
-
-	return e026After(iteration, prefix)
+	return e026After(e026Iteration(c.stmts(s.Body.List), e026PathTally{}), prefix)
 }
 
 // exprs returns what the dispatch calls of an expression, or of a statement
@@ -314,25 +285,19 @@ func (c *e026PathCounter) exprsExcept(n ast.Node, skip *ast.CallExpr) e026PathTa
 			return false
 		}
 
-		return c.measure(&tally, node)
+		switch typed := node.(type) {
+		case *ast.CallExpr:
+			c.call(&tally, typed)
+		case *ast.FuncLit:
+			tally = e026Add(tally, e026Worst(c.stmts(typed.Body.List)))
+
+			return false
+		}
+
+		return true
 	})
 
 	return tally
-}
-
-// measure adds what node contributes to tally, when it is a dispatch call
-// or a function literal, and reports whether its children are walked.
-func (c *e026PathCounter) measure(tally *e026PathTally, node ast.Node) bool {
-	switch typed := node.(type) {
-	case *ast.CallExpr:
-		c.call(tally, typed)
-	case *ast.FuncLit:
-		*tally = e026Add(*tally, e026Worst(c.stmts(typed.Body.List)))
-
-		return false
-	}
-
-	return true
 }
 
 // call counts call when it is one of the write path's dispatch sites: at
