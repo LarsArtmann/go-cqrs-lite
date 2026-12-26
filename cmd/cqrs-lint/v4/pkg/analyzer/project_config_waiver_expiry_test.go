@@ -213,10 +213,14 @@ func TestScorecardWaiverExpiry_Loaders(t *testing.T) {
 
 	// 2026-02-28 lies in the past for every real clock too, so the
 	// delegating names refuse the config the same way without a sleep.
-	assertPolicyRefusal(t, LoadProjectConfigAt(dir, waiverTestNow()), "cqrs_lint.config_policy_violation")
-	assertPolicyRefusal(t, LoadProjectConfig(dir), "cqrs_lint.config_policy_violation")
-	assertPolicyRefusal(t, LoadProjectPolicyAt(dir, waiverTestNow()), "cqrs_lint.scorecard_policy_violation")
-	assertPolicyRefusal(t, LoadProjectPolicy(dir), "cqrs_lint.scorecard_policy_violation")
+	_, found, err = LoadProjectConfigAt(dir, waiverTestNow())
+	assertPolicyRefusal(t, found, err, "cqrs_lint.config_policy_violation")
+	_, found, err = LoadProjectConfig(dir)
+	assertPolicyRefusal(t, found, err, "cqrs_lint.config_policy_violation")
+	_, found, err = LoadProjectPolicyAt(dir, waiverTestNow())
+	assertPolicyRefusal(t, found, err, "cqrs_lint.scorecard_policy_violation")
+	_, found, err = LoadProjectPolicy(dir)
+	assertPolicyRefusal(t, found, err, "cqrs_lint.scorecard_policy_violation")
 }
 
 // assertPolicyRefusal asserts that a loader found the config and refused it
