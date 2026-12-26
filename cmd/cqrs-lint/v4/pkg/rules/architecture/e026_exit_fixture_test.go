@@ -243,11 +243,12 @@ func (a *API) companyCreateUnlessAnswered(w http.ResponseWriter, r *http.Request
 	}
 }
 
-// companyCreateAfterAnswer does not end on the answered path.
+// companyCreateAfterAnswer does not end on the answered path: the create
+// follows the helper's dispatch there, two dispatches on one path.
 func (a *API) companyCreateAfterAnswer(w http.ResponseWriter, r *http.Request) {
 	name := r.PathValue("name")
 	if a.answerArchived(w, r, name) {
-		a.fail(w, r, errAnswered)
+		w.WriteHeader(http.StatusConflict)
 	}
 
 	if err := a.sys.Dispatch(r.Context(), CreateDealCmd{Name: name}); err != nil {
