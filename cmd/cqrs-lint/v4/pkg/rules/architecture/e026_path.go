@@ -168,7 +168,10 @@ func (c *e026PathCounter) ifStmt(s *ast.IfStmt) e026Paths {
 	gate, negated := e026Gate(s)
 
 	prefix := e026Add(c.exprsExcept(s.Init, gate), c.exprsExcept(s.Cond, gate))
-	answered := e026Add(prefix, c.exprs(gate))
+	answered := prefix
+	if gate != nil {
+		answered = e026Add(prefix, c.exprs(gate))
+	}
 
 	thenPrefix, elsePrefix := answered, prefix
 	if negated {
