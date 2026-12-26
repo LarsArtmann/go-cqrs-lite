@@ -238,39 +238,40 @@ func ValidateScorecardWaivers(waivers []ScorecardWaiver) error {
 // waiverShapeFault returns the first structural fault of w, or nil when the
 // shape holds: an empty, duplicate or unknown key, or an empty reason.
 func waiverShapeFault(w ScorecardWaiver, seen map[string]bool, scored map[ModuleKey]bool) error {
-		case w.Key == "":
-			return errorfamily.WrapRejectionf(
-				ErrScorecardWaiver,
-				"cqrs_lint.waiver_empty_key",
-				"scorecard waiver: key must not be empty",
-			)
-		case seen[w.Key]:
-			return errorfamily.WrapRejectionf(
-				ErrScorecardWaiver,
-				"cqrs_lint.waiver_duplicate_key",
-				"scorecard waiver: duplicate key %q",
-				w.Key,
-			)
-		case !scored[ModuleKey(w.Key)]:
-			return errorfamily.WrapRejectionf(
-				ErrScorecardWaiver,
-				"cqrs_lint.waiver_unknown_module_key",
-				"scorecard waiver: unknown module key %q (must be a scored catalog key)",
-				w.Key,
-			)
-		case strings.TrimSpace(w.Reason) == "":
-			return errorfamily.WrapRejectionf(
-				ErrScorecardWaiver,
-				"cqrs_lint.waiver_no_reason",
-				"scorecard waiver for %q: reason must not be empty",
-				w.Key,
-			)
-		}
-
-		return nil
+	switch {
+	case w.Key == "":
+		return errorfamily.WrapRejectionf(
+			ErrScorecardWaiver,
+			"cqrs_lint.waiver_empty_key",
+			"scorecard waiver: key must not be empty",
+		)
+	case seen[w.Key]:
+		return errorfamily.WrapRejectionf(
+			ErrScorecardWaiver,
+			"cqrs_lint.waiver_duplicate_key",
+			"scorecard waiver: duplicate key %q",
+			w.Key,
+		)
+	case !scored[ModuleKey(w.Key)]:
+		return errorfamily.WrapRejectionf(
+			ErrScorecardWaiver,
+			"cqrs_lint.waiver_unknown_module_key",
+			"scorecard waiver: unknown module key %q (must be a scored catalog key)",
+			w.Key,
+		)
+	case strings.TrimSpace(w.Reason) == "":
+		return errorfamily.WrapRejectionf(
+			ErrScorecardWaiver,
+			"cqrs_lint.waiver_no_reason",
+			"scorecard waiver for %q: reason must not be empty",
+			w.Key,
+		)
 	}
 
-	// ValidateScorecardModulePins checks usage pins against the default catalog:
+	return nil
+}
+
+// ValidateScorecardModulePins checks usage pins against the default catalog:
 // keys must be known scored modules, and only true is accepted — a false pin
 // is a refusal, which waivers record properly (with a reason and a revisit
 // trigger) instead of a bare boolean.
