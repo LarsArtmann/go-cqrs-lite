@@ -5,6 +5,7 @@ import (
 
 	"github.com/larsartmann/templ-components/display"
 
+	//cqrs-lint:ignore(E028) frozen v4 surface: docserver uses the exporter and data types of eventcatalog, never its handlers; moving StaticServer out is v5 work
 	"github.com/larsartmann/go-cqrs-lite/catalog/v4/eventcatalog"
 )
 
