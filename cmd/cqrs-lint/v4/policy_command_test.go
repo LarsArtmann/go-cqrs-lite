@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/larsartmann/go-cqrs-lite/cmd/cqrs-lint/v4/pkg/analyzer"
 	"github.com/larsartmann/go-cqrs-lite/cmd/cqrs-lint/v4/pkg/policy"
@@ -53,6 +54,97 @@ func TestPolicyCommand_CleanConfigPasses(t *testing.T) {
 	if !strings.Contains(out, "owner policy: no violations in "+dir) {
 		t.Errorf("output must report the clean verdict, got:\n%s", out)
 	}
+}
+
+// TestPolicyCommand_ReportsExpiredScorecardWaiver pins the gate on an
+// expired scorecard waiver: the command prints the line naming key, date
+// and trigger and fails; the same config with a future until date passes.
+// The fixture dates are relative to the real clock the command reads, so
+// the test never sleeps.
+func TestPolicyCommand_ReportsExpiredScorecardWaiver(t *testing.T) {
+	yesterday := time.Now().AddDate(0, 0, -1).Format("2006-01-02")
+
+	expired := tempDirWithConfig(t, scorecardWaiverConfig(t, yesterday))
+	out, err := runPolicy(t, expired)
+	if !errors.Is(err, errPolicyViolations) {
+		t.Fatalf("an expired waiver must fail the command, got %v", err)
+	}
+	expiredLine := "scorecard.waivers[idempotency]: waiver expired on " + yesterday +
+		" (trigger: multi-instance replay requirement appears); renew it with a new reviewed date or remove it"
+	for _, want := range []string{"[effective] " + expired + ": owner policy: ", expiredLine} {
+		if !strings.Contains(out, want) {
+			t.Errorf("output must contain %q, got:\n%s", want, out)
+		}
+	}
+
+	clean := tempDirWithConfig(
+		t, scorecardWaiverConfig(t, time.Now().AddDate(1, 0, 0).Format("2006-01-02")),
+	)
+	out, err = runPolicy(t, clean)
+	if err != nil {
+		t.Fatalf("a waiver with a future until date must pass, got %v", err)
+	}
+	if !strings.Contains(out, "owner policy: no violations in "+clean) {
+		t.Errorf("output must report the clean verdict, got:\n%s", out)
+	}
+}
+
+// TestPolicyCommand_ExpiredScorecardWaiverReadsTheClockSeam pins the seam
+// under the command: with the clock fixed on the until date the waiver
+// holds, one day later the violation is listed in the effective scope and
+// the lint run's gate fails on it.
+func TestPolicyCommand_ExpiredScorecardWaiverReadsTheClockSeam(t *testing.T) {
+	t.Parallel()
+
+	cfg := &AppConfig{
+		Path: t.TempDir(),
+		ScorecardSettings: analyzer.ScorecardSettings{
+			Waivers: []analyzer.ScorecardWaiver{{
+				Key: "idempotency", Reason: "single-process dispatch",
+				Reviewed: "2026-01-15", Until: "2026-03-31",
+			}},
+		},
+	}
+
+	onTheDay := time.Date(2026, time.March, 31, 23, 0, 0, 0, time.UTC)
+	if violations, err := policyViolationsAt(cfg, onTheDay); err != nil || len(violations) != 0 {
+		t.Fatalf("until today must hold, got %+v (%v)", violations, err)
+	}
+
+	dayAfter := time.Date(2026, time.April, 1, 0, 0, 0, 0, time.UTC)
+	violations, err := policyViolationsAt(cfg, dayAfter)
+	if err != nil || len(violations) != 1 {
+		t.Fatalf("the day after until must list one violation, got %+v (%v)", violations, err)
+	}
+	v := violations[0]
+	if v.Scope != scopeEffective || v.Kind != analyzer.KindScorecardWaiverExpired ||
+		v.Where != "scorecard.waivers[idempotency]" ||
+		!strings.Contains(v.Message, "waiver expired on 2026-03-31") {
+		t.Errorf("violation = %+v, want the expired idempotency waiver in the effective scope", v)
+	}
+	if err := checkOwnerPolicyAt(cfg, dayAfter); !errors.Is(err, analyzer.ErrScorecardWaiver) {
+		t.Errorf("the lint run's gate must fail on it, got %v", err)
+	}
+}
+
+// scorecardWaiverConfig builds a config with one idempotency waiver,
+// reviewed two days before the real clock and counting until the given date.
+func scorecardWaiverConfig(t *testing.T, until string) string {
+	t.Helper()
+
+	waiver := analyzer.ScorecardWaiver{
+		Key:      "idempotency",
+		Reason:   "single-process dispatch, no redelivery",
+		Trigger:  "multi-instance replay requirement appears",
+		Reviewed: time.Now().AddDate(0, 0, -2).Format("2006-01-02"),
+		Until:    until,
+	}
+	data, err := json.Marshal(analyzer.ScorecardSettings{Waivers: []analyzer.ScorecardWaiver{waiver}})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return `{"scorecard": ` + string(data) + `}`
 }
 
 // TestPolicyCommand_ListsAncestorViolations pins that a violating ancestor
