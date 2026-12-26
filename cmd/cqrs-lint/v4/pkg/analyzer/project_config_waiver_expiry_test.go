@@ -24,11 +24,12 @@ func waiverTestNow() time.Time {
 }
 
 // expiringWaiver is one idempotency waiver, reviewed in January, that
-// counts until the given date.
+// counts until the given date. Its reason cites no refused class, so the
+// policy check judges the dates alone.
 func expiringWaiver(until string) ScorecardWaiver {
 	return ScorecardWaiver{
 		Key:      "idempotency",
-		Reason:   "single-process dispatch, no redelivery",
+		Reason:   "the durable outbox assigns every command a unique delivery ID",
 		Trigger:  "multi-instance replay requirement appears",
 		Reviewed: waiverTestReviewed,
 		Until:    until,
@@ -162,9 +163,10 @@ func TestScorecardWaiverExpiry_ExpiredLineNamesKeyDateTrigger(t *testing.T) {
 }
 
 // TestScorecardWaiverExpiry_ExpiredIsHardInThePolicyCheck pins that the
-// policy check fails on an expired waiver with the same line, that the
-// result matches both the policy sentinel and the waiver sentinel, and
-// that the owner-policy violations are still reported beside it.
+// policy check fails on an expired waiver the way it fails on any policy
+// violation that stands alone: the result is the violation itself, with
+// its own code and family, and it matches both the policy sentinel and the
+// waiver sentinel.
 func TestScorecardWaiverExpiry_ExpiredIsHardInThePolicyCheck(t *testing.T) {
 	t.Parallel()
 
@@ -183,11 +185,28 @@ func TestScorecardWaiverExpiry_ExpiredIsHardInThePolicyCheck(t *testing.T) {
 	if got := errorfamily.Classify(err); got != errorfamily.Rejection {
 		t.Errorf("family = %v, want Rejection", got)
 	}
+}
 
+// TestScorecardWaiverExpiry_ExpiredIsJoinedBesideOtherViolations pins the
+// shape CheckPolicy has always returned for several violations: one
+// orchestration error under cqrs_lint.scorecard_policy_violations, with
+// every violation still reachable through errors.Is.
+func TestScorecardWaiverExpiry_ExpiredIsJoinedBesideOtherViolations(t *testing.T) {
+	t.Parallel()
+
+	cfg := configWithWaiver(expiringWaiver(waiverTestYesterday))
 	cfg.Rules.Disable = []string{"F004"}
-	if err := cfg.CheckPolicyAt(waiverTestNow()); !errors.Is(err, ErrLockedRule) ||
+
+	err := cfg.CheckPolicyAt(waiverTestNow())
+	if got := errorfamily.Code(err); got != "cqrs_lint.scorecard_policy_violations" {
+		t.Errorf("code = %q, want the joined cqrs_lint.scorecard_policy_violations", got)
+	}
+	if got := errorfamily.Classify(err); got != errorfamily.Orchestration {
+		t.Errorf("family = %v, want Orchestration", got)
+	}
+	if !errors.Is(err, ErrLockedRule) || !errors.Is(err, ErrScorecardWaiver) ||
 		!strings.Contains(err.Error(), "waiver expired on 2026-02-28") {
-		t.Errorf("every violation must be reported, got %v", err)
+		t.Errorf("every violation must stay reachable, got %v", err)
 	}
 }
 

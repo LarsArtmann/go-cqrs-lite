@@ -100,7 +100,7 @@ func TestPolicyCommand_ExpiredScorecardWaiverReadsTheClockSeam(t *testing.T) {
 		Path: t.TempDir(),
 		ScorecardSettings: analyzer.ScorecardSettings{
 			Waivers: []analyzer.ScorecardWaiver{{
-				Key: "idempotency", Reason: "single-process dispatch",
+				Key: "idempotency", Reason: "the durable outbox assigns unique delivery IDs",
 				Reviewed: "2026-01-15", Until: "2026-03-31",
 			}},
 		},
@@ -134,7 +134,7 @@ func scorecardWaiverConfig(t *testing.T, until string) string {
 
 	waiver := analyzer.ScorecardWaiver{
 		Key:      "idempotency",
-		Reason:   "single-process dispatch, no redelivery",
+		Reason:   "the durable outbox assigns every command a unique delivery ID",
 		Trigger:  "multi-instance replay requirement appears",
 		Reviewed: time.Now().AddDate(0, 0, -2).Format("2006-01-02"),
 		Until:    until,
