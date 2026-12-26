@@ -198,9 +198,9 @@ func (a *API) createDealOrPanic(w http.ResponseWriter, r *http.Request) {
 // e026GuardHelperSrc is the find-or-create of a consumer's REST surface: a
 // helper answers the request for a name whose deal is archived (reopening
 // it) and reports whether it answered, so only an unanswered request goes
-// on to the create. The helper's call is the condition of the guard, in its
-// plain and its negated spelling; the last handler does not end on the
-// answered path, so its create still follows the helper's dispatch.
+// on to the create. The helper's call is the condition of the guard, plain,
+// negated, or bound by the init statement; the last handler does not end
+// on the answered path, so its create still follows the helper's dispatch.
 const e026GuardHelperSrc = `package main
 
 import "net/http"
@@ -243,15 +243,26 @@ func (a *API) companyCreateUnlessAnswered(w http.ResponseWriter, r *http.Request
 	}
 }
 
-// companyCreateAfterAnswer does not end on the answered path: the create
-// follows the helper's dispatch there, two dispatches on one path.
-func (a *API) companyCreateAfterAnswer(w http.ResponseWriter, r *http.Request) {
+// companyCreateWhenUnhandled is the same guard, its result bound by the
+// init statement of the if.
+func (a *API) companyCreateWhenUnhandled(w http.ResponseWriter, r *http.Request) {
 	name := r.PathValue("name")
-	if a.answerArchived(w, r, name) {
-		w.WriteHeader(http.StatusConflict)
+	if handled := a.answerArchived(w, r, name); handled {
+		return
 	}
 
 	if err := a.sys.Dispatch(r.Context(), CreateDealCmd{Name: name}); err != nil {
+		a.fail(w, r, err)
+	}
+}
+
+// companyCreateAfterAnswer does not end on the answered path.
+func (a *API) companyCreateAfterAnswer(w http.ResponseWriter, r *http.Request) {
+	if a.answerArchived(w, r, r.PathValue("name")) {
+		w.WriteHeader(http.StatusConflict)
+	}
+
+	if err := a.sys.Dispatch(r.Context(), CreateDealCmd{Name: r.PathValue("name")}); err != nil {
 		a.fail(w, r, err)
 	}
 }`
