@@ -113,7 +113,7 @@ func (a *API) exportDealsOnce(w http.ResponseWriter, r *http.Request) {
 }`
 
 // e026SwitchNoDefaultReturnSrc is the same switch without a default case.
-var e026SwitchNoDefaultReturnSrc = strings.Replace(e026SwitchDefaultReturnSrc, "default:", `case "timesheet":`, 1) //nolint:gochecknoglobals // test fixture
+var e026SwitchNoDefaultReturnSrc = strings.Replace(e026SwitchDefaultReturnSrc, "default:", `case "timesheet":`, 1)
 
 // e026LoopReturnSrc ends the request inside the loop: the create after the
 // loop only runs for a request without rows.
