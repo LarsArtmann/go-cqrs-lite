@@ -169,6 +169,7 @@ func RegisterAll(ctx *analyzer.AnalysisContext) []finding.Detector {
 		architecture.NewE025Detector(ctx),
 		architecture.NewE026Detector(ctx),
 		architecture.NewE027Detector(ctx),
+		architecture.NewE028Detector(ctx),
 		// Security
 		security.NewS001Detector(ctx),
 		security.NewS002Detector(ctx),
