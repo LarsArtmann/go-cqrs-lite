@@ -211,8 +211,8 @@ func TestComputeScorecardWithWaivers_ExpiredWaiverNamesTheRealRow(t *testing.T) 
 	t.Run("irrelevant module", func(t *testing.T) {
 		t.Parallel()
 
-		waiver.Key, wafer := "watermill", waiver
-		_ = wafer
+		waiver := expiringGraphWaiver(scorecardWaiverYesterday)
+		waiver.Key = "watermill"
 		result, err := ComputeScorecardWithWaiversAt(
 			analyzer.DefaultCatalog, absentUsage(),
 			analyzer.FeatureProfile{HasServer: false, ServerLocal: false},
@@ -357,7 +357,7 @@ func TestRenderScorecard_ExpiredWaiversAreAdditiveInSARIF(t *testing.T) {
 			t.Errorf("SARIF must contain %s:\n%s", want, rendered)
 		}
 	}
-	if strings.Contains(rendered, `"expiredWaivers"`) && strings.Contains(rendered, `"waivedCount"`) {
+	if strings.Contains(rendered, `"waivedCount"`) {
 		t.Errorf("SARIF must not carry a waivedCount when nothing is waived:\n%s", rendered)
 	}
 }
