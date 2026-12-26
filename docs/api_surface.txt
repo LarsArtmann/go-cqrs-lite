@@ -992,6 +992,7 @@ cmd/cqrs-lint/v4/pkg/rules/architecture/func NewE024Detector
 cmd/cqrs-lint/v4/pkg/rules/architecture/func NewE025Detector
 cmd/cqrs-lint/v4/pkg/rules/architecture/func NewE026Detector
 cmd/cqrs-lint/v4/pkg/rules/architecture/func NewE027Detector
+cmd/cqrs-lint/v4/pkg/rules/architecture/func NewE028Detector
 cmd/cqrs-lint/v4/pkg/rules/boilerplate/func NewB001Detector
 cmd/cqrs-lint/v4/pkg/rules/boilerplate/func NewB002Detector
 cmd/cqrs-lint/v4/pkg/rules/boilerplate/func NewB003Detector
