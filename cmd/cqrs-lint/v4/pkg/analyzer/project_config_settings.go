@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	errorfamily "github.com/larsartmann/go-error-family"
 
@@ -47,19 +48,31 @@ func (p ProjectConfig) PolicyViolations() []policy.Violation {
 // and returns every violation: the one violation when it stands alone, all
 // of them joined otherwise, so a single run names everything to repair.
 // errors.Is matches ErrPolicy, ErrLockedRule and ErrRefusedReason on the
-// result.
+// result, and ErrScorecardWaiver for a scorecard waiver with an invalid or
+// expired date. The clock is time.Now(); CheckPolicyAt takes it explicitly.
 func (p ProjectConfig) CheckPolicy() error {
-	switch violations := p.PolicyViolations(); len(violations) {
+	return p.CheckPolicyAt(time.Now())
+}
+
+// CheckPolicyAt is CheckPolicy with the clock the scorecard waivers read
+// their until dates from given explicitly, so a test can pass a fixed
+// date. The owner waivers of the policy block keep the policy package's
+// own clock.
+func (p ProjectConfig) CheckPolicyAt(now time.Time) error {
+	var errs []error
+	for _, v := range p.PolicyViolations() {
+		errs = append(errs, v)
+	}
+	for _, v := range p.ScorecardWaiverViolationsAt(now) {
+		errs = append(errs, v.Err)
+	}
+
+	switch len(errs) {
 	case 0:
 		return nil
 	case 1:
-		return violations[0]
+		return errs[0]
 	default:
-		errs := make([]error, len(violations))
-		for i, v := range violations {
-			errs[i] = v
-		}
-
 		return errorfamily.WrapOrchestration(
 			errorfamily.Compose(errs...),
 			"cqrs_lint.scorecard_policy_violations",
@@ -72,14 +85,21 @@ func (p ProjectConfig) CheckPolicy() error {
 // policy. It is how an ancestor config is held to the policy: the ancestor's
 // own disables are judged with the ancestor's own waivers. Unlike
 // LoadProjectConfig it prints no rule-key warnings. The second return is
-// false when dir has no config file.
+// false when dir has no config file. The clock is time.Now();
+// LoadProjectPolicyAt takes it explicitly.
 func LoadProjectPolicy(dir string) (PolicySettings, bool, error) {
+	return LoadProjectPolicyAt(dir, time.Now())
+}
+
+// LoadProjectPolicyAt is LoadProjectPolicy with the clock the policy check
+// reads the scorecard waivers' until dates from given explicitly.
+func LoadProjectPolicyAt(dir string, now time.Time) (PolicySettings, bool, error) {
 	cfg, found, err := ReadProjectPolicyConfig(dir)
 	if err != nil || !found {
 		return PolicySettings{}, found, err
 	}
 
-	if err := cfg.CheckPolicy(); err != nil {
+	if err := cfg.CheckPolicyAt(now); err != nil {
 		return PolicySettings{}, true, errorfamily.WrapRejectionf(
 			err,
 			"cqrs_lint.scorecard_policy_violation",
@@ -156,6 +176,19 @@ type ScorecardWaiver struct {
 	// Rendered with the waived row. Optional but strongly encouraged: a
 	// waiver without a trigger is a permanent pin by accident.
 	Trigger string `json:"trigger,omitempty"`
+	// Reviewed is the date the waiver was last confirmed, as YYYY-MM-DD. An
+	// expiry (Until) needs it: until without reviewed is the violation
+	// waiver_until_without_reviewed, and an unparsable value is the
+	// violation waiver_date_invalid. Optional while the waiver carries no
+	// until date.
+	Reviewed string `json:"reviewed,omitempty"`
+	// Until is the last day the waiver counts, as YYYY-MM-DD: from the next
+	// day on the waiver is expired, the policy check reports the violation
+	// waiver_expired and the scorecard lists the row as EXPIRED instead of
+	// WAIVED. Until exactly today still holds, and an unparsable value is
+	// the violation waiver_date_invalid. Optional: a waiver without an
+	// until date never expires.
+	Until string `json:"until,omitempty"`
 }
 
 // ErrScorecardWaiver prefixes every waiver validation failure; dynamic
@@ -174,8 +207,13 @@ func scoredModuleKeys() map[ModuleKey]bool {
 }
 
 // ValidateScorecardWaivers checks waivers against the default catalog:
-// keys must be known scored modules, reasons must be non-empty, and keys
-// must be unique. Returns the first violation wrapped with the key.
+// keys must be known scored modules, reasons must be non-empty, keys must
+// be unique, and the optional reviewed and until dates must be well-formed
+// and consistent (see ScorecardWaiver). Returns the first violation
+// wrapped with the key. The check needs no clock: an expired waiver is
+// well-formed, the policy check reports it (ProjectConfig.CheckPolicyAt)
+// and the scorecard lists it as expired. ValidateScorecardWaiversAt adds
+// expiry.
 func ValidateScorecardWaivers(waivers []ScorecardWaiver) error {
 	if len(waivers) == 0 {
 		return nil
@@ -185,7 +223,21 @@ func ValidateScorecardWaivers(waivers []ScorecardWaiver) error {
 
 	seen := make(map[string]bool, len(waivers))
 	for _, w := range waivers {
-		switch {
+		if err := waiverShapeFault(w, seen, scored); err != nil {
+			return err
+		}
+		if _, err := waiverDateFault(w); err != nil {
+			return err
+		}
+		seen[w.Key] = true
+	}
+
+	return nil
+}
+
+// waiverShapeFault returns the first structural fault of w, or nil when the
+// shape holds: an empty, duplicate or unknown key, or an empty reason.
+func waiverShapeFault(w ScorecardWaiver, seen map[string]bool, scored map[ModuleKey]bool) error {
 		case w.Key == "":
 			return errorfamily.WrapRejectionf(
 				ErrScorecardWaiver,
@@ -214,13 +266,11 @@ func ValidateScorecardWaivers(waivers []ScorecardWaiver) error {
 				w.Key,
 			)
 		}
-		seen[w.Key] = true
+
+		return nil
 	}
 
-	return nil
-}
-
-// ValidateScorecardModulePins checks usage pins against the default catalog:
+	// ValidateScorecardModulePins checks usage pins against the default catalog:
 // keys must be known scored modules, and only true is accepted — a false pin
 // is a refusal, which waivers record properly (with a reason and a revisit
 // trigger) instead of a bare boolean.

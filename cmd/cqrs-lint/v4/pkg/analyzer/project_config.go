@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	errorfamily "github.com/larsartmann/go-error-family"
 	"github.com/larsartmann/go-finding"
@@ -56,14 +57,22 @@ type ProjectConfig struct {
 // file that exists but cannot be parsed, names an unknown preset, or
 // violates the owner policy, is an error: a typo or a silent fallback must
 // never lint unconfigured. ReadProjectConfig is the same load without the
-// policy check.
+// policy check. The clock is time.Now(); LoadProjectConfigAt takes it
+// explicitly.
 func LoadProjectConfig(dir string) (ProjectConfig, bool, error) {
+	return LoadProjectConfigAt(dir, time.Now())
+}
+
+// LoadProjectConfigAt is LoadProjectConfig with the clock the policy check
+// reads the scorecard waivers' until dates from given explicitly, so a
+// test can pass a fixed date.
+func LoadProjectConfigAt(dir string, now time.Time) (ProjectConfig, bool, error) {
 	cfg, found, err := ReadProjectConfig(dir)
 	if err != nil || !found {
 		return cfg, found, err
 	}
 
-	if err := cfg.CheckPolicy(); err != nil {
+	if err := cfg.CheckPolicyAt(now); err != nil {
 		return ProjectConfig{}, true, errorfamily.WrapRejectionf(
 			err, "cqrs_lint.config_policy_violation", "%s: %v", filepath.Join(dir, ConfigFileName), err,
 		)
