@@ -33,6 +33,10 @@ func renderScorecardSARIF(result ScorecardResult) (string, error) {
 		adopted := result.Metaengine.PushdownAdopted
 		props.MetaenginePushdownAdopted = &adopted
 	}
+	if len(result.ExpiredWaivers) > 0 {
+		props.ExpiredCount = len(result.ExpiredWaivers)
+		props.ExpiredWaivers = sarifExpiredWaivers(result.ExpiredWaivers)
+	}
 
 	report := sarifReport{
 		Schema:  "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/master/Schemata/sarif-schema-2.1.0.json",
@@ -111,6 +115,24 @@ func renderScorecardSARIF(result ScorecardResult) (string, error) {
 	return string(data) + "\n", nil
 }
 
+// sarifExpiredWaivers projects the expired waivers onto the additive
+// run.properties list beside waivedCount: key, reason, trigger, reviewed
+// and until of every waiver that stopped counting.
+func sarifExpiredWaivers(expired []ScorecardExpiredWaiver) []sarifExpiredWaiver {
+	out := make([]sarifExpiredWaiver, 0, len(expired))
+	for _, e := range expired {
+		out = append(out, sarifExpiredWaiver{
+			Key:      e.Key,
+			Reason:   e.Reason,
+			Trigger:  e.Trigger,
+			Reviewed: e.Reviewed,
+			Until:    e.Until,
+		})
+	}
+
+	return out
+}
+
 // SARIF 2.1.0 structural types for scorecard output.
 
 type sarifMessage struct {
@@ -167,6 +189,16 @@ type sarifRun struct {
 	Results          []sarifResult          `json:"results,omitempty"`
 }
 
+// sarifExpiredWaiver is one expired scorecard waiver in
+// run.properties.expiredWaivers.
+type sarifExpiredWaiver struct {
+	Key      string `json:"key"`
+	Reason   string `json:"reason"`
+	Trigger  string `json:"trigger,omitempty"`
+	Reviewed string `json:"reviewed,omitempty"`
+	Until    string `json:"until"`
+}
+
 // sarifProperties is run.properties as a fixed-order struct, NOT a map:
 // encoding/json/v2 emits map keys in iteration order (v1 sorted), so a map
 // here made the SARIF byte-nondeterministic for CI consumers that diff
@@ -177,14 +209,16 @@ type sarifProperties struct {
 	UsedCount                 int      `json:"usedCount"`
 	RelevantTotal             int      `json:"relevantTotal"`
 	IrrelevantCount           int      `json:"irrelevantCount"`
-	WaivedCount               int      `json:"waivedCount,omitempty"`
-	ModernityGrade            string   `json:"modernityGrade,omitempty"`
-	RemovedAPIUses            int      `json:"removedApiUses,omitempty"`
-	DeprecatedTransportUses   int      `json:"deprecatedTransportUses,omitempty"`
-	StackPresetUses           int      `json:"stackPresetUses,omitempty"`
-	MetaengineDetected        *bool    `json:"metaengineDetected,omitempty"`
-	MetaengineEngines         []string `json:"metaengineEngines,omitempty"`
-	MetaenginePushdownAdopted *bool    `json:"metaenginePushdownAdopted,omitempty"`
+	WaivedCount               int                  `json:"waivedCount,omitempty"`
+	ExpiredCount              int                  `json:"expiredCount,omitempty"`
+	ExpiredWaivers            []sarifExpiredWaiver `json:"expiredWaivers,omitempty"`
+	ModernityGrade            string               `json:"modernityGrade,omitempty"`
+	RemovedAPIUses            int                  `json:"removedApiUses,omitempty"`
+	DeprecatedTransportUses   int                  `json:"deprecatedTransportUses,omitempty"`
+	StackPresetUses           int                  `json:"stackPresetUses,omitempty"`
+	MetaengineDetected        *bool                `json:"metaengineDetected,omitempty"`
+	MetaengineEngines         []string             `json:"metaengineEngines,omitempty"`
+	MetaenginePushdownAdopted *bool                `json:"metaenginePushdownAdopted,omitempty"`
 }
 
 // sarifLogicalLocation describes a logical component of the analyzed codebase

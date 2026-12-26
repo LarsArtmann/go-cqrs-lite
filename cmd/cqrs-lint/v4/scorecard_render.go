@@ -52,6 +52,9 @@ func renderScorecardText(result ScorecardResult, colorMode output.ColorMode) str
 		fmt.Fprintf(&b, "  (%d modules waived — recorded refusals, see WAIVED)\n",
 			result.Summary.WaivedCount)
 	}
+	if len(result.ExpiredWaivers) > 0 {
+		fmt.Fprintf(&b, "  (%d waivers expired, see EXPIRED)\n", len(result.ExpiredWaivers))
+	}
 	b.WriteString("\n")
 
 	// Metaengine section.
@@ -93,6 +96,9 @@ func renderScorecardText(result ScorecardResult, colorMode output.ColorMode) str
 	// Waived modules table (recorded refusals — pressure stays visible).
 	writeModuleSection(&b, "WAIVED (recorded refusals — re-litigate on trigger)",
 		result.Waived, colorMode)
+
+	// Expired waivers: the pressure is back, the record stays visible.
+	writeExpiredSection(&b, result, colorMode)
 
 	// Recommendations.
 	if len(result.Recommendations) > 0 {
@@ -294,6 +300,8 @@ func renderScorecardMarkdown(result ScorecardResult) string {
 			fmt.Fprintf(&b, "| %s | %s | %s |\n", m.DisplayName, m.Status, m.Evidence)
 		}
 	}
+
+	writeExpiredMarkdown(&b, result)
 
 	if len(result.Recommendations) > 0 {
 		b.WriteString("\n### Recommendations\n\n")
