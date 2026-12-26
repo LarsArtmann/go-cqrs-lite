@@ -143,7 +143,7 @@ func TestE028_SilentWhenImportedPackageHoldsViewsOnly(t *testing.T) {
 
 	e028AssertSilent(t, map[string]string{
 		"httpapi/create.go": e028Importer("httpapi", e028Views),
-		"views/views.go":     e028ViewsSrc,
+		"views/views.go":    e028ViewsSrc,
 	}, nil)
 }
 
@@ -178,9 +178,9 @@ func TestE028_SilentOnTestFileImporter(t *testing.T) {
 	t.Parallel()
 
 	e028AssertSilent(t, map[string]string{
-		"httpapi/create.go":   e028PlainHTTPAPISrc,
+		"httpapi/create.go":      e028PlainHTTPAPISrc,
 		"httpapi/routes_test.go": e028TestImporterSrc,
-		"machineapi/api.go":   e028MachineAPISrc,
+		"machineapi/api.go":      e028MachineAPISrc,
 	}, nil)
 }
 
@@ -190,9 +190,9 @@ func TestE028_SilentOnGeneratedImporter(t *testing.T) {
 	t.Parallel()
 
 	e028AssertSilent(t, map[string]string{
-		"httpapi/create.go":    e028PlainHTTPAPISrc,
+		"httpapi/create.go":     e028PlainHTTPAPISrc,
 		"httpapi/routes_gen.go": e028GeneratedImporterSrc,
-		"machineapi/api.go":    e028MachineAPISrc,
+		"machineapi/api.go":     e028MachineAPISrc,
 	}, nil)
 }
 
@@ -202,7 +202,7 @@ var e028IgnoredHandlerFiles = map[string]struct {
 	file string
 	src  string
 }{
-	"test file":     {"machineapi/handlers_test.go", e028TestHandlerSrc},
+	"test file":      {"machineapi/handlers_test.go", e028TestHandlerSrc},
 	"generated file": {"machineapi/api_gen.go", e028GeneratedHandlerSrc},
 }
 
