@@ -57,7 +57,7 @@ func (p *e026Paths) then(next e026Paths) {
 
 // or adds the alternatives of one construct (the branches of an if, the
 // cases of a switch), all measured from the same point: the paths that end
-// the function are the larger of both, the jumps the larger per kind and
+// the function are the larger of both, the jumps the larger per kind, and a
 // path runs on past the construct when either alternative's does, with the
 // larger tally.
 func (p *e026Paths) or(alt e026Paths) {
