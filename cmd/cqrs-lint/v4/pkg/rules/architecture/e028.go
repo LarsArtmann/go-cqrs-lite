@@ -107,7 +107,7 @@ func e028HasHandler(gf *analyzer.GoFile) bool {
 	}
 
 	for _, decl := range gf.AST.Decls {
-		if fn, ok := decl.(*ast.FuncDecl); ok && e028IsHandler(fn) {
+		if fn, ok := decl.(*ast.FuncDecl); ok && e028IsHandler(gf, fn) {
 			return true
 		}
 	}
@@ -117,9 +117,9 @@ func e028HasHandler(gf *analyzer.GoFile) bool {
 
 // e028IsHandler reports whether the function declaration has a parameter
 // of a request handler's type.
-func e028IsHandler(fn *ast.FuncDecl) bool {
+func e028IsHandler(gf *analyzer.GoFile, fn *ast.FuncDecl) bool {
 	for _, field := range fn.Type.Params.List {
-		if e028IsHandlerType(fn, field.Type) {
+		if e028IsHandlerType(gf, field.Type) {
 			return true
 		}
 	}
@@ -132,14 +132,15 @@ func e028IsHandler(fn *ast.FuncDecl) bool {
 // information (so an alias of net/http's Request counts), else the source
 // form with the package qualifier resolved to its import path (so stubs
 // and aliased imports read *net/http.Request too).
-func e028IsHandlerType(fn *ast.FuncDecl, expr ast.Expr) bool {
-	if info := e028TypeInfo(fn); info != nil {
-		if typ := info.TypeOf(expr); typ != nil && e028IsHandlerForm(types.Unalias(typ).String()) {
+func e028IsHandlerType(gf *analyzer.GoFile, expr ast.Expr) bool {
+	if gf.Pkg != nil && gf.Pkg.TypesInfo != nil {
+		typ := gf.Pkg.TypesInfo.TypeOf(expr)
+		if typ != nil && e028IsHandlerForm(types.Unalias(typ).String()) {
 			return true
 		}
 	}
 
-	form, ok := e028SourceForm(e028FileOf(fn), expr)
+	form, ok := e028SourceForm(gf.AST, expr)
 
 	return ok && e028IsHandlerForm(form)
 }
