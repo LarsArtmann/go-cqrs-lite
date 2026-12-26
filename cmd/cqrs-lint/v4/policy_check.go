@@ -123,9 +123,16 @@ func (v policyViolation) err() error {
 // counts once). A violation is a hard error, like an invalid waiver: a
 // config that turns off a locked rule must fail the gate in the CLI and the
 // embedded path alike. Every violation is reported, so one run names
-// everything to repair.
+// everything to repair. The clock is time.Now(); checkOwnerPolicyAt takes
+// it explicitly.
 func checkOwnerPolicy(cfg *AppConfig) error {
-	violations, err := policyViolations(cfg)
+	return checkOwnerPolicyAt(cfg, time.Now())
+}
+
+// checkOwnerPolicyAt is checkOwnerPolicy with the clock the scorecard
+// waivers read their until dates from given explicitly.
+func checkOwnerPolicyAt(cfg *AppConfig, now time.Time) error {
+	violations, err := policyViolationsAt(cfg, now)
 	if err != nil {
 		return err
 	}

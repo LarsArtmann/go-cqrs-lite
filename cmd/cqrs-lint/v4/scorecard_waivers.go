@@ -5,6 +5,7 @@ import (
 	"maps"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/larsartmann/go-cqrs-lite/cmd/cqrs-lint/v4/pkg/analyzer"
 )
@@ -65,6 +66,9 @@ func resolveScorecardModulePins(cfg *AppConfig) (map[string]bool, error) {
 // visible WAIVED partition carrying the recorded reason and revisit trigger,
 // and leave the coverage denominator — a waiver declares the module
 // not-applicable, like the automatic Irrelevant partition but on purpose.
+// A waiver past its until date is expired: its row stays where the
+// scorecard put it and the waiver is listed in ExpiredWaivers. The clock
+// is time.Now(); ComputeScorecardWithWaiversAt takes it explicitly.
 //
 // Waiving is loud by design: waiving a USED row or a profile-irrelevant row
 // is an error, reasons are mandatory, and a trigger-less waiver renders with
@@ -77,20 +81,37 @@ func ComputeScorecardWithWaivers(
 	preset analyzer.ConfigPreset,
 	waivers []analyzer.ScorecardWaiver,
 ) (ScorecardResult, error) {
+	return ComputeScorecardWithWaiversAt(catalog, usage, fp, preset, waivers, time.Now())
+}
+
+// ComputeScorecardWithWaiversAt is ComputeScorecardWithWaivers with the
+// clock the waivers' until dates are read against given explicitly, so a
+// test can pass a fixed date.
+func ComputeScorecardWithWaiversAt(
+	catalog analyzer.Catalog,
+	usage map[analyzer.ModuleKey]analyzer.ModuleUsage,
+	fp analyzer.FeatureProfile,
+	preset analyzer.ConfigPreset,
+	waivers []analyzer.ScorecardWaiver,
+	now time.Time,
+) (ScorecardResult, error) {
 	if err := analyzer.ValidateScorecardWaivers(waivers); err != nil {
 		return ScorecardResult{}, err
 	}
 
 	result := ComputeScorecard(catalog, usage, fp, preset)
-	if err := applyWaivers(&result, waivers, fp); err != nil {
+	live, expired := splitExpiredWaivers(waivers, now)
+	if err := applyWaivers(&result, live, fp); err != nil {
 		return ScorecardResult{}, err
 	}
+	listExpiredWaivers(&result, expired, fp)
 
 	return result, nil
 }
 
-// applyWaivers partitions MISSING into kept Missing and Waived, then
-// recomputes the summary against the shrunken denominator.
+// applyWaivers partitions MISSING into kept Missing and Waived for the
+// live waivers, then recomputes the summary against the shrunken
+// denominator. Expired waivers never reach it: they waive nothing.
 func applyWaivers(
 	result *ScorecardResult,
 	waivers []analyzer.ScorecardWaiver,
