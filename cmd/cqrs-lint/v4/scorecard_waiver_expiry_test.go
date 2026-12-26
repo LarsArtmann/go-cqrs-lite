@@ -301,10 +301,10 @@ func TestRenderScorecard_ExpiredWaiversAreAdditiveInJSON(t *testing.T) {
 	}
 
 	var doc struct {
-		Waived         []ScorecardModule     `json:"waived"`
-		Missing        []ScorecardModule     `json:"missing"`
+		Waived         []ScorecardModule        `json:"waived"`
+		Missing        []ScorecardModule        `json:"missing"`
 		ExpiredWaivers []ScorecardExpiredWaiver `json:"expired_waivers"`
-		Summary        ScorecardSummary      `json:"summary"`
+		Summary        ScorecardSummary         `json:"summary"`
 	}
 	if err := json.Unmarshal([]byte(rendered), &doc); err != nil {
 		t.Fatalf("scorecard JSON must parse: %v\n%s", err, rendered)

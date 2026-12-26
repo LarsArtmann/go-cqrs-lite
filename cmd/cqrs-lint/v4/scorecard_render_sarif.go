@@ -204,11 +204,11 @@ type sarifExpiredWaiver struct {
 // here made the SARIF byte-nondeterministic for CI consumers that diff
 // reports (same class as the doctor severityOverrides fix, 2026-09-08).
 type sarifProperties struct {
-	CoveragePercent           int      `json:"coveragePercent"`
-	Grade                     string   `json:"grade"`
-	UsedCount                 int      `json:"usedCount"`
-	RelevantTotal             int      `json:"relevantTotal"`
-	IrrelevantCount           int      `json:"irrelevantCount"`
+	CoveragePercent           int                  `json:"coveragePercent"`
+	Grade                     string               `json:"grade"`
+	UsedCount                 int                  `json:"usedCount"`
+	RelevantTotal             int                  `json:"relevantTotal"`
+	IrrelevantCount           int                  `json:"irrelevantCount"`
 	WaivedCount               int                  `json:"waivedCount,omitempty"`
 	ExpiredCount              int                  `json:"expiredCount,omitempty"`
 	ExpiredWaivers            []sarifExpiredWaiver `json:"expiredWaivers,omitempty"`

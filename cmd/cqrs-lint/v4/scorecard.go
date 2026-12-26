@@ -28,10 +28,10 @@ type ScorecardSummary struct {
 // catalog into Used / Missing / Irrelevant based on the detected usage and
 // the project's feature profile.
 type ScorecardResult struct {
-	Summary         ScorecardSummary     `json:"summary"`
-	Used            []ScorecardModule    `json:"used"`
-	Missing         []ScorecardModule    `json:"missing"`
-	Waived          []ScorecardModule    `json:"waived,omitempty"`
+	Summary ScorecardSummary  `json:"summary"`
+	Used    []ScorecardModule `json:"used"`
+	Missing []ScorecardModule `json:"missing"`
+	Waived  []ScorecardModule `json:"waived,omitempty"`
 	// ExpiredWaivers lists the recorded waivers whose until date has passed
 	// (.cqrs-lint.json scorecard.waivers): they waive nothing, their rows
 	// stay in their real partition, and the list keeps the recorded reason,
@@ -39,8 +39,8 @@ type ScorecardResult struct {
 	ExpiredWaivers  []ScorecardExpiredWaiver `json:"expired_waivers,omitempty"`
 	Irrelevant      []ScorecardModule        `json:"irrelevant,omitempty"`
 	Recommendations []string                 `json:"recommendations,omitempty"`
-	Metaengine      *ScorecardMetaengine    `json:"metaengine,omitempty"`
-	Deprecated      *ScorecardDeprecated    `json:"deprecated,omitempty"`
+	Metaengine      *ScorecardMetaengine     `json:"metaengine,omitempty"`
+	Deprecated      *ScorecardDeprecated     `json:"deprecated,omitempty"`
 }
 
 // ScorecardExpiredWaiver is one recorded scorecard waiver whose until date
@@ -57,7 +57,7 @@ type ScorecardExpiredWaiver struct {
 	// spelled out so a consumer of expired_waivers never infers it.
 	Waived bool `json:"waived"`
 	// Reason is the recorded justification, Trigger its revisit trigger.
-	Reason string `json:"reason"`
+	Reason  string `json:"reason"`
 	Trigger string `json:"trigger,omitempty"`
 	// Reviewed is the date the waiver was last confirmed, Until the date it
 	// stopped counting, both as YYYY-MM-DD.
