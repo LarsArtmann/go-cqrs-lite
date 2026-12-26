@@ -42,6 +42,11 @@ func configReadErrorCases() []errorCodeCase {
 			`{"scorecard": {"waivers": [{"key": "graph", "reason": "  "}]}}`,
 		},
 		{
+			"cqrs_lint.config_invalid_scorecard_waivers",
+			[]error{ErrScorecardWaiver},
+			`{"scorecard": {"waivers": [{"key": "graph", "reason": "r", "reviewed": "31.12.2026"}]}}`,
+		},
+		{
 			"cqrs_lint.config_invalid_module_pins",
 			[]error{ErrScorecardWaiver},
 			`{"scorecard": {"modules": {"not-a-module": true}}}`,
@@ -160,6 +165,21 @@ func validatorCases() []validatorCase {
 		},
 		{"cqrs_lint.waiver_unknown_module_key", []ScorecardWaiver{{Key: "not-a-module", Reason: "r"}}, nil},
 		{"cqrs_lint.waiver_no_reason", []ScorecardWaiver{{Key: "graph"}}, nil},
+		{
+			"cqrs_lint.waiver_date_invalid",
+			[]ScorecardWaiver{{Key: "graph", Reason: "r", Reviewed: "31.12.2026"}},
+			nil,
+		},
+		{
+			"cqrs_lint.waiver_date_invalid",
+			[]ScorecardWaiver{{Key: "graph", Reason: "r", Reviewed: "2026-05-01", Until: "2026-01-31"}},
+			nil,
+		},
+		{
+			"cqrs_lint.waiver_until_without_reviewed",
+			[]ScorecardWaiver{{Key: "graph", Reason: "r", Until: "2026-12-31"}},
+			nil,
+		},
 		{"cqrs_lint.scorecard_pin_unknown_module_key", nil, map[string]bool{"not-a-module": true}},
 		{"cqrs_lint.scorecard_pin_false_unsupported", nil, map[string]bool{"graph": false}},
 	}
