@@ -4,6 +4,7 @@ import (
 	"errors"
 	"path/filepath"
 	"strings"
+	"time"
 
 	errorfamily "github.com/larsartmann/go-error-family"
 
@@ -30,7 +31,10 @@ type policyViolation struct {
 	Class   string      `json:"class,omitempty"`
 	Message string      `json:"message"`
 
-	source policy.Violation
+	// source is the violation as the error the lint run fails with: a
+	// policy.Violation of the owner policy, or the Err of a scorecard-waiver
+	// violation.
+	source error
 }
 
 // newPolicyViolation places v, a violation of the config at path, in scope.
@@ -45,6 +49,39 @@ func newPolicyViolation(scope, path string, v policy.Violation) policyViolation 
 		Class:   v.Class,
 		Message: plainText(v),
 		source:  v,
+	}
+}
+
+// newScorecardWaiverViolation places v, a scorecard-waiver violation of the
+// config at path, in scope. It names no rule: the module key sits in Where.
+func newScorecardWaiverViolation(
+	scope, path string,
+	v analyzer.ScorecardWaiverViolation,
+) policyViolation {
+	return policyViolation{
+		Scope:   scope,
+		Path:    path,
+		Kind:    v.Kind,
+		Where:   v.Where,
+		Message: plainText(v.Err),
+		source:  v.Err,
+	}
+}
+
+// appendConfigViolations adds every violation of one config to out, placed
+// in scope at path: the owner-policy violations first, then the scorecard
+// waivers' date violations judged at now.
+func appendConfigViolations(
+	out *[]policyViolation,
+	scope, path string,
+	cfg analyzer.ProjectConfig,
+	now time.Time,
+) {
+	for _, v := range cfg.PolicyViolations() {
+		*out = append(*out, newPolicyViolation(scope, path, v))
+	}
+	for _, v := range cfg.ScorecardWaiverViolationsAt(now) {
+		*out = append(*out, newScorecardWaiverViolation(scope, path, v))
 	}
 }
 
@@ -113,8 +150,15 @@ func checkOwnerPolicy(cfg *AppConfig) error {
 // each ancestor config judged with its own waivers, nearest first, then the
 // effective configuration with the waivers of the clean ancestors merged in,
 // deduplicated by rule ID so a waiver the effective config already carries
-// counts once. An ancestor config that cannot be read is an error.
+// counts once. An ancestor config that cannot be read is an error. The
+// clock is time.Now(); policyViolationsAt takes it explicitly.
 func policyViolations(cfg *AppConfig) ([]policyViolation, error) {
+	return policyViolationsAt(cfg, time.Now())
+}
+
+// policyViolationsAt is policyViolations with the clock the scorecard
+// waivers read their until dates from given explicitly.
+func policyViolationsAt(cfg *AppConfig, now time.Time) ([]policyViolation, error) {
 	var out []policyViolation
 	var waivers []analyzer.OwnerWaiver
 
@@ -125,9 +169,7 @@ func policyViolations(cfg *AppConfig) ([]policyViolation, error) {
 
 		path := filepath.Join(dir, analyzer.ConfigFileName)
 		ancViolations := anc.PolicyViolations()
-		for _, v := range ancViolations {
-			out = append(out, newPolicyViolation(scopeAncestor, path, v))
-		}
+		appendConfigViolations(&out, scopeAncestor, path, anc, now)
 
 		if len(ancViolations) == 0 {
 			waivers = append(waivers, anc.Policy.OwnerWaivers...)
@@ -142,9 +184,7 @@ func policyViolations(cfg *AppConfig) ([]policyViolation, error) {
 	merged := cfg.Policy
 	merged.OwnerWaivers = mergedOwnerWaivers(merged.OwnerWaivers, waivers)
 	effective := analyzer.ProjectConfig{Rules: cfg.Rules, Scorecard: cfg.ScorecardSettings, Policy: merged}
-	for _, v := range effective.PolicyViolations() {
-		out = append(out, newPolicyViolation(scopeEffective, cfg.Path, v))
-	}
+	appendConfigViolations(&out, scopeEffective, cfg.Path, effective, now)
 
 	return out, nil
 }
