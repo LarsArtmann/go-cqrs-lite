@@ -90,11 +90,12 @@ var taskmanagerGoldenProfile = map[string]int{
 	"D013": 1,
 	"E003": 1,
 	"E014": 1,
-	// E026: 2 since 2026-12-23 — the rule landed in the semantic-rules wave;
-	// two taskmanager HTTP handlers dispatch more than one command
-	// (handlePatchTask with 3 dispatch sites, handleTaskSubresource with 7),
-	// which is its real pattern.
-	"E026": 2,
+	// E026: 1 since 2026-12-26 — the rule landed in the semantic-rules wave
+	// with 2 (handlePatchTask, handleTaskSubresource); the return-aware path
+	// count removed handleTaskSubresource, whose second dispatch sits behind
+	// an early return (one command per request). handlePatchTask runs three
+	// dispatch sites on one path, which is the rule's real pattern.
+	"E026": 1,
 	// 2026-12-23, conversion-constant resolution: the scanner now resolves
 	// `const evt = event.Type("x")`, so taskmanager's eleven emissions are
 	// analyzed for the first time and the catalog coaching became visible
