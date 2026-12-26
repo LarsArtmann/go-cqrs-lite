@@ -39,15 +39,18 @@ func TestE026_SilentOnReopenOrCreateWithReturn(t *testing.T) {
 
 // A helper that answers the request and reports whether it did is the gate
 // of the if it is the condition of: its dispatch belongs to the branch it
-// picks, so the create behind the guard is not summed with it, plain or
-// negated. (Not vacuous: the helper's call is an indirect dispatch site,
-// and the file's third handler, whose answered path goes on, reports.)
+// picks, so the create behind the guard is not summed with it, plain,
+// negated or bound by the init statement. (Not vacuous: the helper's call
+// is an indirect dispatch site, and the file's fourth handler, whose
+// answered path goes on, reports.)
 func TestE026_SilentOnGuardHelperThatAnswersTheRequest(t *testing.T) {
 	t.Parallel()
 
 	ctx := e026Context(t, map[string]string{"company.go": e026GuardHelperSrc})
 
-	for _, fn := range []string{"companyCreate", "companyCreateUnlessAnswered", "companyCreateAfterAnswer"} {
+	for _, fn := range []string{
+		"companyCreate", "companyCreateUnlessAnswered", "companyCreateWhenUnhandled", "companyCreateAfterAnswer",
+	} {
 		sites := e026WritePath(t, ctx, "company.go", fn).Dispatches
 		if len(sites) != 2 || sites[0].Direct || sites[0].Callee != "answerArchived" {
 			t.Errorf("%s must reach the helper's dispatch through it and dispatch the create itself, got %+v", fn, sites)
@@ -57,9 +60,9 @@ func TestE026_SilentOnGuardHelperThatAnswersTheRequest(t *testing.T) {
 	findings := ruletest.RunDetector(t, architecture.NewE026Detector(ctx))
 	ruletest.AssertRule(t, findings, "E026", 1)
 
-	for _, guarded := range []string{`"companyCreate"`, `"companyCreateUnlessAnswered"`} {
+	for _, guarded := range []string{`"companyCreate"`, `"companyCreateUnlessAnswered"`, `"companyCreateWhenUnhandled"`} {
 		for _, f := range findings {
-			if strings.Contains(f.Message, guarded+") == false") || strings.Contains(f.Message, guarded+" runs") {
+			if strings.Contains(f.Message, "write path "+guarded+" runs") {
 				t.Errorf("the guarded handler %s must stay silent: %s", guarded, f.Message)
 			}
 		}
@@ -79,7 +82,7 @@ func TestE026_FiresWhenTheGuardedPathGoesOn(t *testing.T) {
 		return
 	}
 
-	e026AssertAnchor(t, findings[0], e026GuardHelperSrc, "if a.answerArchived(w, r, name) {\n\t\tw.WriteHeader")
+	e026AssertAnchor(t, findings[0], e026GuardHelperSrc, `if a.answerArchived(w, r, r.PathValue("name")) {`)
 	e026AssertMessage(t, findings[0], `write path "companyCreateAfterAnswer"`, "(up to 2 dispatches on one request path): ")
 }
 
