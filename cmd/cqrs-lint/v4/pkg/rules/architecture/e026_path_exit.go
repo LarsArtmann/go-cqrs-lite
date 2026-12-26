@@ -2,9 +2,9 @@ package architecture
 
 // The ways a path leaves a statement list. A list is measured as one path
 // per way out of it (e026Paths): the construct around the list places each
-// of them where it goes on. A switch and a select catch the breaks named
-// after them and run one of their bodies; a loop catches its breaks and
-// continues and counts one iteration.
+// of them where it goes on. A switch and a select catch the breaks of their
+// case bodies and run one of them; a loop catches the breaks and continues
+// of its body and counts one iteration.
 
 import (
 	"go/ast"
@@ -25,19 +25,12 @@ type e026Paths struct {
 }
 
 // e026Exit is one way a path jumps out of a statement list before its end.
-// The construct around the list decides where such a path goes: a loop
-// takes the breaks and continues named after it, a switch its breaks and
-// its fallthrough; the others go on jumping.
+// The innermost construct around the list takes the jump: a loop its breaks
+// and continues, a switch its breaks and its fallthrough; one named after
+// an outer construct is not followed and is taken as the innermost's own.
 type e026Exit struct {
 	kind  token.Token // token.BREAK, token.CONTINUE or token.FALLTHROUGH
-	label string      // the label a labeled break or continue names, "" for an unlabeled one
 	tally e026PathTally
-}
-
-// targets reports whether a jump is the loop's or the switch's own: it is
-// unlabeled, or it names label.
-func (e e026Exit) targets(label string) bool {
-	return e.label == "" || e.label == label
 }
 
 // then continues the paths of a list with what its next statement
@@ -115,10 +108,10 @@ func (p *e026Paths) past(tally e026PathTally) {
 }
 
 // jump records a path that jumps out of the list, keeping the largest tally
-// per kind and label.
+// per kind of jump.
 func (p *e026Paths) jump(exit e026Exit) {
 	for i := range p.exits {
-		if p.exits[i].kind == exit.kind && p.exits[i].label == exit.label {
+		if p.exits[i].kind == exit.kind {
 			p.exits[i].tally = e026Best(p.exits[i].tally, exit.tally)
 
 			return
@@ -153,14 +146,14 @@ func (p *e026Paths) takeFallthrough() (e026PathTally, bool) {
 // not known to cover every value, so what goes on past it is the largest
 // branch, one that ended the function included: the statements after the
 // switch are still counted behind it.
-func e026Alternatives(branches []e026Paths, label string, hasDefault bool) e026Paths {
+func e026Alternatives(branches []e026Paths, hasDefault bool) e026Paths {
 	paths := e026Paths{open: !hasDefault}
 
 	for _, branch := range branches {
 		paths.done = e026Best(paths.done, branch.done)
 
 		for _, exit := range branch.exits {
-			if exit.kind == token.BREAK && exit.targets(label) {
+			if exit.kind == token.BREAK {
 				paths.past(exit.tally)
 
 				continue
@@ -182,29 +175,29 @@ func e026Alternatives(branches []e026Paths, label string, hasDefault bool) e026P
 
 // switchStmt measures an expression switch: the init statement, the tag and
 // the case expressions run before a body is chosen, then one case body runs.
-func (c *e026PathCounter) switchStmt(s *ast.SwitchStmt, label string) e026Paths {
+func (c *e026PathCounter) switchStmt(s *ast.SwitchStmt) e026Paths {
 	paths := c.through(s.Init)
 	paths.fall = e026Add(paths.fall, c.exprs(s.Tag))
 
-	return c.switchBody(s.Body, label, paths.fall)
+	return c.switchBody(s.Body, paths.fall)
 }
 
 // typeSwitchStmt measures a type switch: its init statement and the guarded
 // assignment run before a body is chosen, then one case body runs.
-func (c *e026PathCounter) typeSwitchStmt(s *ast.TypeSwitchStmt, label string) e026Paths {
+func (c *e026PathCounter) typeSwitchStmt(s *ast.TypeSwitchStmt) e026Paths {
 	paths := c.through(s.Init)
 	paths.fall = e026Add(paths.fall, c.exprs(s.Assign))
 
-	return c.switchBody(s.Body, label, paths.fall)
+	return c.switchBody(s.Body, paths.fall)
 }
 
 // switchBody measures the case bodies of a switch or a type switch as
 // alternatives that start once prefix ran.
-func (c *e026PathCounter) switchBody(body *ast.BlockStmt, label string, prefix e026PathTally) e026Paths {
+func (c *e026PathCounter) switchBody(body *ast.BlockStmt, prefix e026PathTally) e026Paths {
 	prefix = e026Add(prefix, c.caseExpressions(body))
 	branches, hasDefault := c.caseBodies(body, prefix)
 
-	return e026Alternatives(branches, label, hasDefault)
+	return e026Alternatives(branches, hasDefault)
 }
 
 // caseExpressions returns what the case expressions of a switch or a type
@@ -260,8 +253,8 @@ func (c *e026PathCounter) caseBodies(body *ast.BlockStmt, prefix e026PathTally) 
 // selectStmt measures a select: one comm body runs, with its communication
 // statement. A select always runs one of them, so the statements after it
 // are reached only through a body that does not end the function.
-func (c *e026PathCounter) selectStmt(s *ast.SelectStmt, label string) e026Paths {
-	return e026Alternatives(c.commBodies(s.Body), label, true)
+func (c *e026PathCounter) selectStmt(s *ast.SelectStmt) e026Paths {
+	return e026Alternatives(c.commBodies(s.Body), true)
 }
 
 // commBodies measures each case of a select from zero: its communication
@@ -285,16 +278,15 @@ func (c *e026PathCounter) commBodies(body *ast.BlockStmt) []e026Paths {
 // path that ends the function inside the body is complete, a break goes on
 // past the loop, and the body's end or a continue ends the iteration, which
 // goes on past the loop as well once the post statement ran (the loop is
-// counted as one iteration). A jump named after another construct is not
-// the loop's and goes on jumping.
-func e026Iteration(body e026Paths, post e026PathTally, label string) e026Paths {
+// counted as one iteration).
+func e026Iteration(body e026Paths, post e026PathTally) e026Paths {
 	paths := e026Paths{done: body.done}
 
 	for _, exit := range body.exits {
 		switch {
-		case exit.kind == token.BREAK && exit.targets(label):
+		case exit.kind == token.BREAK:
 			paths.past(exit.tally)
-		case exit.kind == token.CONTINUE && exit.targets(label):
+		case exit.kind == token.CONTINUE:
 			paths.past(e026Add(exit.tally, post))
 		default:
 			paths.jump(exit)
