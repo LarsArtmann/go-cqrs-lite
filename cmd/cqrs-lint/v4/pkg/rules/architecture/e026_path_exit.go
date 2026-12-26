@@ -21,7 +21,7 @@ type e026Paths struct {
 	done  e026PathTally // the largest of the paths that end the function inside the list
 	fall  e026PathTally // the path that runs on past the end of the list; zero unless open
 	open  bool          // whether a path runs on past the end of the list
-	exits []e026Exit    // the paths that jump out of the list, the largest per kind and label
+	exits []e026Exit    // the paths that jump out of the list, the largest per kind of jump
 }
 
 // e026Exit is one way a path jumps out of a statement list before its end.
@@ -58,8 +58,8 @@ func (p *e026Paths) then(next e026Paths) {
 // or adds the alternatives of one construct (the branches of an if, the
 // cases of a switch), all measured from the same point: the paths that end
 // the function are the larger of both, the jumps the larger per kind and
-// label, and a path runs on past the construct when either alternative's
-// does, with the larger tally.
+// path runs on past the construct when either alternative's does, with the
+// larger tally.
 func (p *e026Paths) or(alt e026Paths) {
 	p.done = e026Best(p.done, alt.done)
 
