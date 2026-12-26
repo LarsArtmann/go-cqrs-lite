@@ -9,7 +9,7 @@ import (
 
 // e026WorstCasePath counts the dispatch sites of one write path along ONE
 // execution path: the path through its body that dispatches the most. The
-// count follows control flow instead of summing call sites, because three
+// count follows control flow instead of summing call sites, because four
 // shapes that dispatch once per request must stay silent:
 //
 //   - sibling branches: an export handler whose switch over the export type
@@ -21,12 +21,16 @@ import (
 //   - a branch that ends the function: a create handler that dispatches the
 //     keyed create and returns when the request carries a key, and
 //     dispatches the plain create only otherwise, runs one of the two, so
-//     the statement after the if is not on the path through its branch.
+//     the statement after the if is not on the path through its branch;
+//   - a guard helper: `if a.handle(w, r, name) { return }` lets the helper
+//     answer the request (unarchiving the archived match), and its dispatch
+//     is on that answered path, not on the one that goes on to create.
 //
 // A statement list is one path per way out of it (see e026Paths): the paths
 // that end the function inside the list are complete on their own, and the
 // path that runs past the end of the list goes on through the statements
-// after it. An if chooses between its then-branch and its else-chain; a
+// after it. An if chooses between its then-branch and its else-chain, and
+// the helper whose call is its condition goes with the branch it picks; a
 // switch, a type switch and a select run one case or comm body; a for or a
 // range statement counts one iteration of its body. A function literal's
 // body contributes its own count, since it is called somewhere on the path.
@@ -179,18 +183,93 @@ func (c *e026PathCounter) through(n ast.Node) e026Paths {
 // ifStmt measures an if: its init statement and condition run on every
 // path, then the then-branch and the else-chain (an else-if chain is one
 // branch) are alternatives from there. Without an else, the path that
-// skips the branch goes on unchanged.
+// skips the branch goes on unchanged. The call whose value picks the branch
+// is the one exception (see e026Gate): its dispatches belong to the branch
+// it picks, so a guard helper that answers the request is not counted on
+// the path that goes on past the if.
 func (c *e026PathCounter) ifStmt(s *ast.IfStmt) e026Paths {
-	prefix := e026Add(c.exprs(s.Init), c.exprs(s.Cond))
+	gate, negated := e026Gate(s)
 
-	paths := e026Paths{fall: prefix, open: true}
+	prefix := e026Add(c.exprsExcept(s.Init, gate), c.exprsExcept(s.Cond, gate))
+	answered := e026Add(prefix, c.exprs(gate))
+
+	thenPrefix, elsePrefix := answered, prefix
+	if negated {
+		thenPrefix, elsePrefix = prefix, answered
+	}
+
+	paths := e026Paths{fall: elsePrefix, open: true}
 	then := c.stmt(s.Body)
-	paths.or(e026After(then, prefix))
+	paths.or(e026After(then, thenPrefix))
 
 	alternative := c.stmt(s.Else)
-	paths.or(e026After(alternative, prefix))
+	paths.or(e026After(alternative, elsePrefix))
 
 	return paths
+}
+
+// e026Gate returns the call whose value picks the branch of an if, and
+// whether the then-branch is the one where the call is false. The condition
+// is that call, or the variable the init statement assigns it to, behind
+// any number of negations: `if a.handle(w, r, name) { return }` reads as the
+// helper answering the request on that branch, so its dispatch sits there
+// and not on the path that goes on past the if. An error check (`if err :=
+// call(); err != nil`) names no gate: its call ran on every path.
+func e026Gate(s *ast.IfStmt) (*ast.CallExpr, bool) {
+	inner, negated := e026GateValue(s.Cond)
+	if call, ok := inner.(*ast.CallExpr); ok {
+		return call, negated
+	}
+
+	return e026InitGate(s.Init, inner, negated)
+}
+
+// e026InitGate returns the call the init statement of an if assigns to the
+// variable the condition names, when both are that plain.
+func e026InitGate(init ast.Stmt, cond ast.Expr, negated bool) (*ast.CallExpr, bool) {
+	assign, ok := init.(*ast.AssignStmt)
+	if !ok || len(assign.Lhs) != 1 || len(assign.Rhs) != 1 {
+		return nil, false
+	}
+
+	name, ok := assign.Lhs[0].(*ast.Ident)
+	if !ok || name.Name == "_" {
+		return nil, false
+	}
+
+	id, ok := cond.(*ast.Ident)
+	if !ok || id.Name != name.Name {
+		return nil, false
+	}
+
+	call, ok := assign.Rhs[0].(*ast.CallExpr)
+	if !ok {
+		return nil, false
+	}
+
+	return call, negated
+}
+
+// e026GateValue strips the negations and the parentheses off the condition
+// of an if and reports whether the then-branch is where the value is false.
+func e026GateValue(cond ast.Expr) (ast.Expr, bool) {
+	negated := false
+
+	for {
+		switch typed := cond.(type) {
+		case *ast.ParenExpr:
+			cond = typed.X
+		case *ast.UnaryExpr:
+			if typed.Op != token.NOT {
+				return cond, negated
+			}
+
+			cond = typed.X
+			negated = !negated
+		default:
+			return cond, negated
+		}
+	}
 }
 
 // forStmt counts one iteration: the init statement and the condition run on
@@ -219,25 +298,41 @@ func (c *e026PathCounter) rangeStmt(s *ast.RangeStmt, label string) e026Paths {
 // walked as well: it is called somewhere on the path. Its returns and jumps
 // end the literal, not the path, so only its count is taken.
 func (c *e026PathCounter) exprs(n ast.Node) e026PathTally {
+	return c.exprsExcept(n, nil)
+}
+
+// exprsExcept returns what n contributes without the calls of skip and of
+// its arguments, which are measured on their own (see e026Gate).
+func (c *e026PathCounter) exprsExcept(n ast.Node, skip *ast.CallExpr) e026PathTally {
 	tally := e026PathTally{}
 	if n == nil {
 		return tally
 	}
 
 	ast.Inspect(n, func(node ast.Node) bool {
-		switch typed := node.(type) {
-		case *ast.CallExpr:
-			c.call(&tally, typed)
-		case *ast.FuncLit:
-			tally = e026Add(tally, e026Worst(c.stmts(typed.Body.List)))
-
+		if skip != nil && node == skip {
 			return false
 		}
 
-		return true
+		return c.measure(&tally, node)
 	})
 
 	return tally
+}
+
+// measure adds what node contributes to tally, when it is a dispatch call
+// or a function literal, and reports whether its children are walked.
+func (c *e026PathCounter) measure(tally *e026PathTally, node ast.Node) bool {
+	switch typed := node.(type) {
+	case *ast.CallExpr:
+		c.call(tally, typed)
+	case *ast.FuncLit:
+		*tally = e026Add(*tally, e026Worst(c.stmts(typed.Body.List)))
+
+		return false
+	}
+
+	return true
 }
 
 // call counts call when it is one of the write path's dispatch sites: at
