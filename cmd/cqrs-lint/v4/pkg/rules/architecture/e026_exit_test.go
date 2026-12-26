@@ -40,7 +40,8 @@ func TestE026_SilentOnReopenOrCreateWithReturn(t *testing.T) {
 // A helper that answers the request and reports whether it did is the gate
 // of the if it is the condition of: its dispatch belongs to the branch it
 // picks, so the create behind the guard is not summed with it, plain or
-// negated. (Not vacuous: the helper's call is an indirect dispatch site.)
+// negated. (Not vacuous: the helper's call is an indirect dispatch site,
+// and the file's third handler, whose answered path goes on, reports.)
 func TestE026_SilentOnGuardHelperThatAnswersTheRequest(t *testing.T) {
 	t.Parallel()
 
@@ -53,16 +54,21 @@ func TestE026_SilentOnGuardHelperThatAnswersTheRequest(t *testing.T) {
 		}
 	}
 
-	for _, fn := range []string{"companyCreate", "companyCreateUnlessAnswered"} {
-		ctx := e026Context(t, map[string]string{"company.go": e026GuardHelperSrc, fn + ".go": ""})
-		_ = ctx
-	}
+	findings := ruletest.RunDetector(t, architecture.NewE026Detector(ctx))
+	ruletest.AssertRule(t, findings, "E026", 1)
 
-	ruletest.AssertRule(t, ruletest.RunDetector(t, architecture.NewE026Detector(ctx)), "E026", 1)
+	for _, guarded := range []string{`"companyCreate"`, `"companyCreateUnlessAnswered"`} {
+		for _, f := range findings {
+			if strings.Contains(f.Message, guarded+") == false") || strings.Contains(f.Message, guarded+" runs") {
+				t.Errorf("the guarded handler %s must stay silent: %s", guarded, f.Message)
+			}
+		}
+	}
 }
 
 // The gate's dispatch is not dropped: when the answered path goes on, the
-// create after the guard follows the helper's dispatch on it.
+// create after the guard follows the helper's dispatch on it, anchored at
+// the helper's call.
 func TestE026_FiresWhenTheGuardedPathGoesOn(t *testing.T) {
 	t.Parallel()
 
@@ -73,6 +79,7 @@ func TestE026_FiresWhenTheGuardedPathGoesOn(t *testing.T) {
 		return
 	}
 
+	e026AssertAnchor(t, findings[0], e026GuardHelperSrc, "if a.answerArchived(w, r, name) {\n\t\tw.WriteHeader")
 	e026AssertMessage(t, findings[0], `write path "companyCreateAfterAnswer"`, "(up to 2 dispatches on one request path): ")
 }
 
