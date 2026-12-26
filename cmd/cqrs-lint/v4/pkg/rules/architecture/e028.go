@@ -149,7 +149,7 @@ func e028IsHandlerType(gf *analyzer.GoFile, expr ast.Expr) bool {
 // handler's parameter: a pointer to net/http's Request, or net/http's
 // ResponseWriter.
 func e028IsHandlerForm(form string) bool {
-	return form == "*net/http.Request" || form == "net/http.ResponseWriter"
+	return form == "*net/http/Request" || form == "net/http/ResponseWriter"
 }
 
 // e028SourceForm returns the source form of a type expression with the
