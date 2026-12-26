@@ -38,7 +38,7 @@ type e028Package struct {
 // are one adapter with two names: a handler change in one changes the
 // other. The rule builds its package facts once per run: a package holds
 // request handlers when a non-test, non-generated file declares a function
-// with a parameter of type *net/http.Request or net/http.ResponseWriter
+// with a parameter of type *net/http/Request or net/http/ResponseWriter
 // (by the type's string form; a function literal is no declaration). It
 // then reports every import spec of a non-test, non-generated file of such
 // a package that reaches another one. Four shapes stay silent: a package
@@ -131,11 +131,11 @@ func e028IsHandler(gf *analyzer.GoFile, fn *ast.FuncDecl) bool {
 // handler's: the type checker's string form when the file carries type
 // information (so an alias of net/http's Request counts), else the source
 // form with the package qualifier resolved to its import path (so stubs
-// and aliased imports read *net/http.Request too).
+// and aliased imports read *net/http/Request too).
 func e028IsHandlerType(gf *analyzer.GoFile, expr ast.Expr) bool {
 	if gf.Pkg != nil && gf.Pkg.TypesInfo != nil {
 		typ := gf.Pkg.TypesInfo.TypeOf(expr)
-		if typ != nil && e028IsHandlerForm(types.Unalias(typ).String()) {
+		if typ != nil && e028IsHandlerForm(e028TypedForm(typ)) {
 			return true
 		}
 	}
@@ -143,6 +143,17 @@ func e028IsHandlerType(gf *analyzer.GoFile, expr ast.Expr) bool {
 	form, ok := e028SourceForm(gf.AST, expr)
 
 	return ok && e028IsHandlerForm(form)
+}
+
+// e028TypedForm returns the type checker's string form of a parameter type,
+// with an alias standing for net/http's request or writer resolved to the
+// type it names, inside a pointer as well.
+func e028TypedForm(typ types.Type) string {
+	if ptr, ok := typ.(*types.Pointer); ok {
+		return "*" + types.Unalias(ptr.Elem()).String()
+	}
+
+	return types.Unalias(typ).String()
 }
 
 // e028IsHandlerForm reports whether the string form is that of a request
@@ -154,7 +165,7 @@ func e028IsHandlerForm(form string) bool {
 
 // e028SourceForm returns the source form of a type expression with the
 // package qualifier resolved to its import path through the file's import
-// table: *net/http.Request for a pointer to http.Request under
+// table: *net/http/Request for a pointer to http.Request under
 // import "net/http", whatever the import is named. ok is false for an
 // expression that names no package-qualified type, such as a bare name
 // (its package needs type information).
