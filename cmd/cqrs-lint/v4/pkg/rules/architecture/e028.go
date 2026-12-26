@@ -38,7 +38,7 @@ type e028Package struct {
 // are one adapter with two names: a handler change in one changes the
 // other. The rule builds its package facts once per run: a package holds
 // request handlers when a non-test, non-generated file declares a function
-// with a parameter of type *net/http/Request or net/http/ResponseWriter
+// with a parameter of type *net/http.Request or net/http.ResponseWriter
 // (by the type's string form; a function literal is no declaration). It
 // then reports every import spec of a non-test, non-generated file of such
 // a package that reaches another one. Four shapes stay silent: a package
@@ -131,7 +131,7 @@ func e028IsHandler(gf *analyzer.GoFile, fn *ast.FuncDecl) bool {
 // handler's: the type checker's string form when the file carries type
 // information (so an alias of net/http's Request counts), else the source
 // form with the package qualifier resolved to its import path (so stubs
-// and aliased imports read *net/http/Request too).
+// and aliased imports read *net/http.Request too).
 func e028IsHandlerType(gf *analyzer.GoFile, expr ast.Expr) bool {
 	if gf.Pkg != nil && gf.Pkg.TypesInfo != nil {
 		typ := gf.Pkg.TypesInfo.TypeOf(expr)
@@ -160,15 +160,16 @@ func e028TypedForm(typ types.Type) string {
 // handler's parameter: a pointer to net/http's Request, or net/http's
 // ResponseWriter.
 func e028IsHandlerForm(form string) bool {
-	return form == "*net/http/Request" || form == "net/http/ResponseWriter"
+	return form == "*net/http.Request" || form == "net/http.ResponseWriter"
 }
 
 // e028SourceForm returns the source form of a type expression with the
 // package qualifier resolved to its import path through the file's import
-// table: *net/http/Request for a pointer to http.Request under
-// import "net/http", whatever the import is named. ok is false for an
-// expression that names no package-qualified type, such as a bare name
-// (its package needs type information).
+// table, in the type checker's notation (path dot name): *net/http.Request
+// for a pointer to http.Request under import "net/http", whatever the
+// import is named. ok is false for an expression that names no
+// package-qualified type, such as a bare name (its package needs type
+// information).
 func e028SourceForm(file *ast.File, expr ast.Expr) (string, bool) {
 	switch t := expr.(type) {
 	case *ast.StarExpr:
@@ -184,8 +185,9 @@ func e028SourceForm(file *ast.File, expr ast.Expr) (string, bool) {
 	return "", false
 }
 
-// e028SelectorForm returns the qualified name of a selector type: the
-// import path of its package qualifier and the type name.
+// e028SelectorForm returns the qualified name of a selector type in the
+// type checker's notation: the import path of its package qualifier, a
+// dot, and the type name.
 func e028SelectorForm(file *ast.File, sel *ast.SelectorExpr) (string, bool) {
 	pkg, ok := sel.X.(*ast.Ident)
 	if !ok {
@@ -194,7 +196,7 @@ func e028SelectorForm(file *ast.File, sel *ast.SelectorExpr) (string, bool) {
 
 	path, resolved := lintutil.QualifierToImportPath(file, pkg.Name)
 
-	return path + "/" + sel.Sel.Name, resolved
+	return path + "." + sel.Sel.Name, resolved
 }
 
 // e028ReportFile appends one finding per import spec of a non-test,
