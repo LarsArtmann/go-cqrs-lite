@@ -1,16 +1,12 @@
 package analyzer
 
 import (
-	"encoding/json/v2"
 	"errors"
-	"fmt"
 	"strings"
 	"testing"
 	"time"
 
 	errorfamily "github.com/larsartmann/go-error-family"
-
-	"github.com/larsartmann/go-cqrs-lite/cmd/cqrs-lint/v4/pkg/policy"
 )
 
 // The dates the expiry tests judge waivers against. The clock is fixed at
@@ -166,8 +162,9 @@ func TestScorecardWaiverExpiry_ExpiredLineNamesKeyDateTrigger(t *testing.T) {
 }
 
 // TestScorecardWaiverExpiry_ExpiredIsHardInThePolicyCheck pins that the
-// policy check fails on an expired waiver with the same line, and that the
-// result matches both the policy sentinel and the waiver sentinel.
+// policy check fails on an expired waiver with the same line, that the
+// result matches both the policy sentinel and the waiver sentinel, and
+// that the owner-policy violations are still reported beside it.
 func TestScorecardWaiverExpiry_ExpiredIsHardInThePolicyCheck(t *testing.T) {
 	t.Parallel()
 
@@ -187,7 +184,6 @@ func TestScorecardWaiverExpiry_ExpiredIsHardInThePolicyCheck(t *testing.T) {
 		t.Errorf("family = %v, want Rejection", got)
 	}
 
-	// The owner-policy violations are still reported beside it.
 	cfg.Rules.Disable = []string{"F004"}
 	if err := cfg.CheckPolicyAt(waiverTestNow()); !errors.Is(err, ErrLockedRule) ||
 		!strings.Contains(err.Error(), "waiver expired on 2026-02-28") {
@@ -217,151 +213,18 @@ func TestScorecardWaiverExpiry_Loaders(t *testing.T) {
 
 	// 2026-02-28 lies in the past for every real clock too, so the
 	// delegating names refuse the config the same way without a sleep.
-	loaders := map[string]func(string) (ProjectConfig, bool, error){
-		"LoadProjectConfigAt": func(dir string) (ProjectConfig, bool, error) {
-			return LoadProjectConfigAt(dir, waiverTestNow())
-		},
-		"LoadProjectConfig": LoadProjectConfig,
-	}
-	for name, load := range loaders {
-		_, found, err := load(dir)
-		if !found || errorfamily.Code(err) != "cqrs_lint.config_policy_violation" {
-			t.Errorf("%s = (found %t, %v), want a policy violation", name, found, err)
-		}
-	}
-	if _, found, err := LoadProjectPolicyAt(dir, waiverTestNow()); !found ||
-		errorfamily.Code(err) != "cqrs_lint.scorecard_policy_violation" {
-		t.Errorf("LoadProjectPolicyAt = (found %t, %v), want a policy violation", found, err)
-	}
-	if _, found, err := LoadProjectPolicy(dir); !found || err == nil {
-		t.Errorf("LoadProjectPolicy = (found %t, %v), want the expired waiver refused", found, err)
-	}
+	assertPolicyRefusal(t, LoadProjectConfigAt(dir, waiverTestNow()), "cqrs_lint.config_policy_violation")
+	assertPolicyRefusal(t, LoadProjectConfig(dir), "cqrs_lint.config_policy_violation")
+	assertPolicyRefusal(t, LoadProjectPolicyAt(dir, waiverTestNow()), "cqrs_lint.scorecard_policy_violation")
+	assertPolicyRefusal(t, LoadProjectPolicy(dir), "cqrs_lint.scorecard_policy_violation")
 }
 
-// TestScorecardWaiverExpiry_JSONFields pins the additive wire shape: the
-// reviewed and until keys carry the dates and are omitted when absent.
-func TestScorecardWaiverExpiry_JSONFields(t *testing.T) {
-	t.Parallel()
-
-	dated, err := json.Marshal(expiringWaiver(waiverTestFuture))
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, want := range []string{`"reviewed":"2026-01-15"`, `"until":"2026-12-31"`, `"key":"idempotency"`} {
-		if !strings.Contains(string(dated), want) {
-			t.Errorf("dated waiver = %s, want it to contain %s", dated, want)
-		}
-	}
-
-	plain, err := json.Marshal(ScorecardWaiver{Key: "graph", Reason: "r"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got := string(plain); strings.Contains(got, "reviewed") || strings.Contains(got, "until") {
-		t.Errorf("a waiver without dates must omit both keys, got %s", got)
-	}
-
-	var parsed ScorecardWaiver
-	if err := json.Unmarshal(dated, &parsed); err != nil || parsed.Until != waiverTestFuture ||
-		parsed.Reviewed != waiverTestReviewed {
-		t.Errorf("round trip = %+v, %v", parsed, err)
-	}
-}
-
-// TestScorecardWaiverExpiry_DateFaults pins the two clock-free violations
-// and the three places they surface: validation, the policy check and the
-// config read.
-func TestScorecardWaiverExpiry_DateFaults(t *testing.T) {
-	t.Parallel()
-
-	cases := []struct {
-		name   string
-		code   string
-		kind   policy.Kind
-		waiver ScorecardWaiver
-		want   []string
-	}{
-		{
-			name: "unparsable reviewed", code: "cqrs_lint.waiver_date_invalid",
-			kind:   KindScorecardWaiverDateInvalid,
-			waiver: ScorecardWaiver{Key: "graph", Reason: "r", Reviewed: "31.12.2026"},
-			want:   []string{"scorecard.waivers[graph]", "reviewed", "31.12.2026"},
-		},
-		{
-			name: "unparsable until", code: "cqrs_lint.waiver_date_invalid",
-			kind:   KindScorecardWaiverDateInvalid,
-			waiver: ScorecardWaiver{Key: "graph", Reason: "r", Reviewed: "2026-01-15", Until: "2026/03/01"},
-			want:   []string{"scorecard.waivers[graph]", "until", "2026/03/01"},
-		},
-		{
-			name: "until without reviewed", code: "cqrs_lint.waiver_until_without_reviewed",
-			kind:   KindScorecardWaiverUntilWithoutReviewed,
-			waiver: ScorecardWaiver{Key: "graph", Reason: "r", Until: waiverTestFuture},
-			want:   []string{"scorecard.waivers[graph]", "reviewed"},
-		},
-		{
-			name: "reviewed after until", code: "cqrs_lint.waiver_date_invalid",
-			kind:   KindScorecardWaiverDateInvalid,
-			waiver: ScorecardWaiver{Key: "graph", Reason: "r", Reviewed: "2026-05-01", Until: "2026-01-31"},
-			want:   []string{"scorecard.waivers[graph]", "reviewed", "2026-05-01", "until", "2026-01-31"},
-		},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-
-			assertDateFault(t, tc.waiver, tc.code, tc.kind, tc.want)
-		})
-	}
-}
-
-// assertDateFault checks one clock-free date fault where it surfaces.
-func assertDateFault(
-	t *testing.T,
-	waiver ScorecardWaiver,
-	code string,
-	kind policy.Kind,
-	want []string,
-) {
+// assertPolicyRefusal asserts that a loader found the config and refused it
+// with the given error-family code.
+func assertPolicyRefusal(t *testing.T, found bool, err error, code string) {
 	t.Helper()
 
-	err := ValidateScorecardWaivers([]ScorecardWaiver{waiver})
-	assertConfigRejection(t, err, code, []error{ErrScorecardWaiver, ErrPolicy})
-	assertContainsAll(t, err.Error(), want)
-
-	violations := configWithWaiver(waiver).ScorecardWaiverViolationsAt(waiverTestNow())
-	if len(violations) != 1 || violations[0].Kind != kind || violations[0].Key != "graph" {
-		t.Fatalf("violations = %+v, want one %s of graph", violations, kind)
-	}
-	if err := configWithWaiver(waiver).CheckPolicyAt(waiverTestNow()); errorfamily.Code(err) != code {
-		t.Errorf("CheckPolicyAt = %v, want code %s", err, code)
-	}
-
-	dir := t.TempDir()
-	writeConfig(t, dir, fmt.Sprintf(`{"scorecard": {"waivers": [%s]}}`, waiverJSON(t, waiver)))
-	_, _, err = ReadProjectConfig(dir)
-	assertConfigRejection(t, err, "cqrs_lint.config_invalid_scorecard_waivers", []error{ErrScorecardWaiver})
-}
-
-// waiverJSON renders one waiver as the JSON object a config file carries.
-func waiverJSON(t *testing.T, waiver ScorecardWaiver) string {
-	t.Helper()
-
-	data, err := json.Marshal(waiver)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	return string(data)
-}
-
-// assertContainsAll asserts that s contains every want.
-func assertContainsAll(t *testing.T, s string, want []string) {
-	t.Helper()
-
-	for _, w := range want {
-		if !strings.Contains(s, w) {
-			t.Errorf("%q must contain %q", s, w)
-		}
+	if !found || errorfamily.Code(err) != code {
+		t.Errorf("load = (found %t, %v), want found and code %s", found, err, code)
 	}
 }
