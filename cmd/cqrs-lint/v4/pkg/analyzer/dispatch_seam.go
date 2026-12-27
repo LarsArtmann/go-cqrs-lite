@@ -147,7 +147,8 @@ func (rc *RulesConfig) normalizeDispatchSeam(w io.Writer) {
 		return
 	}
 
-	if _, fault := parseDispatchSeam(rc.DispatchSeam); fault == "" {
+	_, fault := parseDispatchSeam(rc.DispatchSeam)
+	if fault == "" {
 		return
 	}
 
