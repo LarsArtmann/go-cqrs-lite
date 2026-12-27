@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -250,5 +251,40 @@ func TestComputeScorecardWithWaivers_DelegatesToTheRealClock(t *testing.T) {
 	if err != nil || future.Summary.WaivedCount != 1 || len(future.ExpiredWaivers) != 0 {
 		t.Errorf("a 2999 waiver must waive, got waived %+v expired %+v (%v)",
 			future.Waived, future.ExpiredWaivers, err)
+	}
+}
+
+// TestRunScorecardThenPolicy_RendersBeforeThePolicyVerdict pins the order
+// under the scorecard command: with an expired waiver the table is rendered
+// first and the policy verdict is returned afterwards; a failing render
+// returns its own error.
+func TestRunScorecardThenPolicy_RendersBeforeThePolicyVerdict(t *testing.T) {
+	t.Parallel()
+
+	expired := &AppConfig{
+		Path: t.TempDir(),
+		ScorecardSettings: analyzer.ScorecardSettings{
+			Waivers: []analyzer.ScorecardWaiver{{
+				Key: "idempotency", Reason: "the durable outbox assigns unique delivery IDs",
+				Reviewed: "2020-01-15", Until: "2020-03-31",
+			}},
+		},
+	}
+	var calls []string
+	err := runScorecardThenPolicy(expired, func() error {
+		calls = append(calls, "render")
+		return nil
+	})
+	if !errors.Is(err, analyzer.ErrScorecardWaiver) {
+		t.Errorf("an expired waiver must still return the policy verdict, got %v", err)
+	}
+	if len(calls) != 1 {
+		t.Errorf("the scorecard must be rendered before the verdict, calls %v", calls)
+	}
+
+	renderErr := errors.New("render failed")
+	err = runScorecardThenPolicy(expired, func() error { return renderErr })
+	if !errors.Is(err, renderErr) {
+		t.Errorf("a failing render returns its own error, got %v", err)
 	}
 }
