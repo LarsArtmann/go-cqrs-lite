@@ -294,3 +294,33 @@ func (s EvidenceScope) moduleDirForPath(path string) string {
 	return ""
 }
 
+// attributionOrder lists every go.mod directory a path can be attributed to,
+// longest path first so the deepest module wins.
+func attributionOrder(sets ...map[string]struct{}) []string {
+	seen := map[string]struct{}{}
+	for _, set := range sets {
+		maps.Copy(seen, set)
+	}
+	dirs := slices.Sorted(maps.Keys(seen))
+	slices.SortStableFunc(dirs, func(a, b string) int {
+		return len(b) - len(a)
+	})
+
+	return dirs
+}
+
+func toSet(dirs []string) map[string]struct{} {
+	set := make(map[string]struct{}, len(dirs))
+	for _, dir := range dirs {
+		set[dir] = struct{}{}
+	}
+
+	return set
+}
+
+// dirHasGoMod mirrors the loader's own check for a module at dir.
+func dirHasGoMod(dir string) bool {
+	_, err := os.Stat(filepath.Join(dir, "go.mod"))
+
+	return err == nil
+}

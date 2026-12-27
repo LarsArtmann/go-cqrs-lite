@@ -106,4 +106,3 @@ func scopedProfiles(profiles map[string]FeatureProfile, s EvidenceScope) map[str
 
 	return scoped
 }
-

@@ -277,7 +277,7 @@ func TestResolveEvidenceScope_SubtreeAttributesEnclosingModule(t *testing.T) {
 
 	root := t.TempDir()
 	writeTestTree(t, root, map[string]string{
-		"go.mod":         "module a\n",
+		"go.mod":          "module a\n",
 		"internal/x/x.go": "package x\n",
 	})
 
