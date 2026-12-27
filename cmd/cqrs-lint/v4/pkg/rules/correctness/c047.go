@@ -226,9 +226,9 @@ func (s *c047Scanner) learn(scope *c047Scope, n ast.Node) bool {
 	switch {
 	case c047IsDecode(as.Rhs[0]):
 		scope.payload[lhs.Name] = true
-	case len(as.Lhs) == 1 && c047Names(as.Rhs[0], scope.state):
+	case c047Names(as.Rhs[0], scope.state):
 		scope.state[lhs.Name] = true
-	case len(as.Lhs) == 1 && fromPayload:
+	case fromPayload:
 		scope.payload[lhs.Name] = true
 	}
 
@@ -325,34 +325,28 @@ func (s *c047Scanner) payloadPath(expr ast.Expr, payload map[string]bool) (strin
 }
 
 // isReference reports whether the stored value is of a reference type (slice,
-// map or pointer), by the value's type else the state field's; without type
-// info nothing is decided.
+// map or pointer): by the value's go/types underlying type, else the state
+// field's. Without type info nothing is decided.
 func (s *c047Scanner) isReference(rhs, lhs ast.Expr) bool {
-	underlying := s.underlying(rhs)
-	if underlying == nil {
-		underlying = s.underlying(lhs)
+	if s.gf.Pkg.TypesInfo == nil {
+		return false
 	}
 
-	switch underlying.(type) {
+	typ := s.gf.Pkg.TypesInfo.TypeOf(rhs)
+	if typ == nil || typ == types.Typ[types.Invalid] {
+		typ = s.gf.Pkg.TypesInfo.TypeOf(lhs)
+	}
+
+	if typ == nil || typ == types.Typ[types.Invalid] {
+		return false
+	}
+
+	switch types.Unalias(typ).Underlying().(type) {
 	case *types.Slice, *types.Map, *types.Pointer:
 		return true
 	}
 
 	return false
-}
-
-// underlying returns expr's go/types underlying type, nil without type info
-// or for an expression the checker could not resolve.
-func (s *c047Scanner) underlying(expr ast.Expr) types.Type {
-	if s.gf.Pkg.TypesInfo == nil {
-		return nil
-	}
-
-	if typ := s.gf.Pkg.TypesInfo.TypeOf(expr); typ != nil && typ != types.Typ[types.Invalid] {
-		return types.Unalias(typ).Underlying()
-	}
-
-	return nil
 }
 
 // paramIdent returns a parameter's name, nil for a missing, unnamed or blank one.
