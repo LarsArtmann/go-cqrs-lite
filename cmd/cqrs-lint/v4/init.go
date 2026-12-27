@@ -110,9 +110,9 @@ func defaultConfigTemplate() string {
   // command gets its tracing ids, as "<import path>.<Function>" or
   // "<import path>.<Type>.<Method>". Declared, B032 skips a command.New
   // that reaches it in the same function (directly or through a wrapper
-  // of the same package), and every command.New of a package where every
-  // dispatch reaches it; the doctor counts the dispatch sites through it
-  // and around it.
+  // of the same package), and every command.New of a package
+  // where every dispatch reaches it; the doctor counts the dispatch
+  // sites through it and around it.
   // "rules": { "dispatch-seam": "github.com/you/app/internal/app.System.Dispatch" }
 
   // Scorecard waivers: record WHY an adoptable module has no place in this
