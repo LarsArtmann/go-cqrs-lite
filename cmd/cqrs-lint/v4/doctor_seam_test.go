@@ -16,7 +16,7 @@ const doctorSeam = "test.example/app.System.Dispatch"
 // which is the seam at work, not a bypass.
 func doctorSeamSources() map[string]string {
 	return map[string]string{
-	"app.go": `package app
+		"app.go": `package app
 
 import "context"
 
@@ -26,7 +26,7 @@ func (s *System) Dispatch(ctx context.Context, cmd RenameCmd) error {
 	return s.CommandDispatcher().Dispatch(ctx, cmd)
 }
 `,
-	"handler.go": `package handler
+		"handler.go": `package handler
 
 import "context"
 
