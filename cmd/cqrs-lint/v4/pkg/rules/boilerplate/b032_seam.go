@@ -9,12 +9,14 @@ import (
 
 // seamSkipper decides, for one run, whether a command constructor reaches
 // the declared dispatch seam (rules.dispatch-seam): in the function that
-// builds it, or through a same-package wrapper that reaches the seam.
-// Without a declared seam it answers no for everything, so the rule behaves
-// exactly as before.
+// builds it, through a same-package wrapper that reaches the seam, or by
+// living in a sealed package (every dispatch site of which reaches the
+// seam). Without a declared seam it answers no for everything, so the rule
+// behaves exactly as before.
 type seamSkipper struct {
 	seam     analyzer.DispatchSeam
 	wrappers *wrapperAnalyzer
+	sealed   *sealedPackages
 }
 
 // newSeamSkipper returns the skipper of a run.
@@ -24,19 +26,26 @@ func newSeamSkipper(ctx *analyzer.AnalysisContext) *seamSkipper {
 		return &seamSkipper{}
 	}
 
-	return &seamSkipper{seam: seam, wrappers: newWrapperAnalyzer(ctx, seam)}
+	wrappers := newWrapperAnalyzer(ctx, seam)
+
+	return &seamSkipper{seam: seam, wrappers: wrappers, sealed: newSealedPackages(ctx, seam, wrappers)}
 }
 
 // reachesSeam reports whether the command built by ctor reaches the
-// declared seam inside the function that builds it: the constructor's
-// value, directly or through ONE local variable, is an argument of a call
-// that resolves to the seam (or the value of a field of a composite
-// literal passed to it), or of a call of a same-package wrapper that
-// reaches the seam (see wrapperAnalyzer). A constructor outside any
-// function reaches nothing.
+// declared seam: by living in a sealed package (see sealedPackages), or
+// inside the function that builds it, where the constructor's value,
+// directly or through ONE local variable, is an argument of a call that
+// resolves to the seam (or the value of a field of a composite literal
+// passed to it), or of a call of a same-package wrapper that reaches the
+// seam (see wrapperAnalyzer). A constructor outside any function in an
+// unsealed package reaches nothing.
 func (s *seamSkipper) reachesSeam(gf *analyzer.GoFile, ctor *ast.CallExpr) bool {
 	if s.wrappers == nil {
 		return false
+	}
+
+	if s.sealed.sealed(gf) {
+		return true
 	}
 
 	body := enclosingFunctionBody(gf.AST, ctor.Pos())
