@@ -3,6 +3,8 @@ package main
 import (
 	"strings"
 	"testing"
+
+	"github.com/larsartmann/go-cqrs-lite/cmd/cqrs-lint/v4/pkg/analyzer"
 )
 
 // TestRenderExplain_DocumentsDispatchSeam: the RULES table carries the
@@ -14,8 +16,8 @@ func TestRenderExplain_DocumentsDispatchSeam(t *testing.T) {
 
 	for _, want := range []string{
 		"dispatch-seam",
-		analyzerDispatchSeamFunctionForm,
-		analyzerDispatchSeamMethodForm,
+		analyzer.DispatchSeamFunctionForm,
+		analyzer.DispatchSeamMethodForm,
 		"B032",
 	} {
 		if !strings.Contains(output, want) {
