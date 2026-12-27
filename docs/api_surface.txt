@@ -656,6 +656,7 @@ cmd/cqrs-lint/v4/func ComputeHealthScore
 cmd/cqrs-lint/v4/func ComputeHealthScoreWithCap
 cmd/cqrs-lint/v4/func ComputeScorecard
 cmd/cqrs-lint/v4/func ComputeScorecardWithWaivers
+cmd/cqrs-lint/v4/func ComputeScorecardWithWaiversAt
 cmd/cqrs-lint/v4/func ModernityGrade
 cmd/cqrs-lint/v4/func ModernityHint
 cmd/cqrs-lint/v4/method Load
@@ -680,6 +681,9 @@ cmd/cqrs-lint/v4/pkg/analyzer/const DomainFinancial
 cmd/cqrs-lint/v4/pkg/analyzer/const DomainInternal
 cmd/cqrs-lint/v4/pkg/analyzer/const DomainSecurity
 cmd/cqrs-lint/v4/pkg/analyzer/const DomainUnknown
+cmd/cqrs-lint/v4/pkg/analyzer/const KindScorecardWaiverDateInvalid
+cmd/cqrs-lint/v4/pkg/analyzer/const KindScorecardWaiverExpired
+cmd/cqrs-lint/v4/pkg/analyzer/const KindScorecardWaiverUntilWithoutReviewed
 cmd/cqrs-lint/v4/pkg/analyzer/const MonetaryOff
 cmd/cqrs-lint/v4/pkg/analyzer/const MonetaryOn
 cmd/cqrs-lint/v4/pkg/analyzer/const MonetaryUnknown
@@ -754,7 +758,9 @@ cmd/cqrs-lint/v4/pkg/analyzer/func IsQualifierFor
 cmd/cqrs-lint/v4/pkg/analyzer/func IsTombstoneLikeEventType
 cmd/cqrs-lint/v4/pkg/analyzer/func LoadParentRulesConfig
 cmd/cqrs-lint/v4/pkg/analyzer/func LoadProjectConfig
+cmd/cqrs-lint/v4/pkg/analyzer/func LoadProjectConfigAt
 cmd/cqrs-lint/v4/pkg/analyzer/func LoadProjectPolicy
+cmd/cqrs-lint/v4/pkg/analyzer/func LoadProjectPolicyAt
 cmd/cqrs-lint/v4/pkg/analyzer/func ModuleDirs
 cmd/cqrs-lint/v4/pkg/analyzer/func NewCQRSRegistry
 cmd/cqrs-lint/v4/pkg/analyzer/func PathContainsFragment
@@ -787,6 +793,7 @@ cmd/cqrs-lint/v4/pkg/analyzer/func UsedKeys
 cmd/cqrs-lint/v4/pkg/analyzer/func ValidPresetNames
 cmd/cqrs-lint/v4/pkg/analyzer/func ValidateScorecardModulePins
 cmd/cqrs-lint/v4/pkg/analyzer/func ValidateScorecardWaivers
+cmd/cqrs-lint/v4/pkg/analyzer/func ValidateScorecardWaiversAt
 cmd/cqrs-lint/v4/pkg/analyzer/method All
 cmd/cqrs-lint/v4/pkg/analyzer/method AnyStoreDistributed
 cmd/cqrs-lint/v4/pkg/analyzer/method AnyStorePersistent
@@ -794,6 +801,7 @@ cmd/cqrs-lint/v4/pkg/analyzer/method AnyStoreSQL
 cmd/cqrs-lint/v4/pkg/analyzer/method ByCategory
 cmd/cqrs-lint/v4/pkg/analyzer/method CategoryPriority
 cmd/cqrs-lint/v4/pkg/analyzer/method CheckPolicy
+cmd/cqrs-lint/v4/pkg/analyzer/method CheckPolicyAt
 cmd/cqrs-lint/v4/pkg/analyzer/method CollectFoldCaseStrings
 cmd/cqrs-lint/v4/pkg/analyzer/method CollectFoldCasesWithPos
 cmd/cqrs-lint/v4/pkg/analyzer/method CommandByName
@@ -801,8 +809,11 @@ cmd/cqrs-lint/v4/pkg/analyzer/method Core
 cmd/cqrs-lint/v4/pkg/analyzer/method DisabledSet
 cmd/cqrs-lint/v4/pkg/analyzer/method EffectiveRules
 cmd/cqrs-lint/v4/pkg/analyzer/method EffectiveStores
+cmd/cqrs-lint/v4/pkg/analyzer/method Error
+cmd/cqrs-lint/v4/pkg/analyzer/method ExpiredAt
 cmd/cqrs-lint/v4/pkg/analyzer/method Get
 cmd/cqrs-lint/v4/pkg/analyzer/method HasAppliedPushdownRead
+cmd/cqrs-lint/v4/pkg/analyzer/method Is
 cmd/cqrs-lint/v4/pkg/analyzer/method IsCommandRegistered
 cmd/cqrs-lint/v4/pkg/analyzer/method IsDistributed
 cmd/cqrs-lint/v4/pkg/analyzer/method IsEmbedded
@@ -818,6 +829,7 @@ cmd/cqrs-lint/v4/pkg/analyzer/method ProfileForFile
 cmd/cqrs-lint/v4/pkg/analyzer/method RelPos
 cmd/cqrs-lint/v4/pkg/analyzer/method RelevantFor
 cmd/cqrs-lint/v4/pkg/analyzer/method RelevantForProfile
+cmd/cqrs-lint/v4/pkg/analyzer/method ScorecardWaiverViolationsAt
 cmd/cqrs-lint/v4/pkg/analyzer/method Scored
 cmd/cqrs-lint/v4/pkg/analyzer/method SourceLine
 cmd/cqrs-lint/v4/pkg/analyzer/method String
@@ -849,6 +861,7 @@ cmd/cqrs-lint/v4/pkg/analyzer/struct RulesConfig
 cmd/cqrs-lint/v4/pkg/analyzer/struct SchemaLadder
 cmd/cqrs-lint/v4/pkg/analyzer/struct ScorecardSettings
 cmd/cqrs-lint/v4/pkg/analyzer/struct ScorecardWaiver
+cmd/cqrs-lint/v4/pkg/analyzer/struct ScorecardWaiverViolation
 cmd/cqrs-lint/v4/pkg/analyzer/struct StoreSpec
 cmd/cqrs-lint/v4/pkg/analyzer/type CommandFlowKind
 cmd/cqrs-lint/v4/pkg/analyzer/type ConfigPreset
@@ -1203,6 +1216,7 @@ cmd/cqrs-lint/v4/struct HealthConfig
 cmd/cqrs-lint/v4/struct HealthScore
 cmd/cqrs-lint/v4/struct JSONCLoader
 cmd/cqrs-lint/v4/struct ScorecardDeprecated
+cmd/cqrs-lint/v4/struct ScorecardExpiredWaiver
 cmd/cqrs-lint/v4/struct ScorecardMetaengine
 cmd/cqrs-lint/v4/struct ScorecardModule
 cmd/cqrs-lint/v4/struct ScorecardResult
