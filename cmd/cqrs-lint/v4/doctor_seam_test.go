@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"strings"
 	"testing"
