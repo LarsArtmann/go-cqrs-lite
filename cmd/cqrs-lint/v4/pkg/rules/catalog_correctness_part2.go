@@ -227,14 +227,5 @@ func correctnessRulesPart2() []RuleInfo {
 			Description: "Request path guards a write with an in-memory seen-keys set (map[string]struct{} or map[string]bool): the set is lost on restart and not shared between replicas, so a replayed request is applied again; claim the key durably first (metaengine.DedupCheckAndRecord or idempotency.CheckAndRecord) and keep the map only as a cache in front of it",
 			AutoFix:     false,
 		},
-		{
-			ID:          "C047",
-			Name:        "fold-aliasing",
-			Category:    "correctness",
-			Severity:    "warning",
-			Confidence:  "high",
-			Description: "Fold grows a slice field of a pointer state in place (s.Items = append(s.Items, x): the previous state version shares the backing array) or stores the event payload by reference (s.Tags = p.Tags, a slice, map or pointer without a clone: the state and the immutable event share memory); build a new slice (append to a zero-capacity slice or slices.Clone) and clone the payload (slices.Clone, maps.Clone, a copy)",
-			AutoFix:     false,
-		},
 	}
 }

@@ -201,7 +201,6 @@ func RegisterAll(ctx *analyzer.AnalysisContext) []finding.Detector {
 		correctness.NewC044Detector(ctx),
 		correctness.NewC045Detector(ctx),
 		correctness.NewC046Detector(ctx),
-		correctness.NewC047Detector(ctx),
 		// Testing
 		testrules.NewT001Detector(ctx),
 		testrules.NewT002Detector(ctx),
