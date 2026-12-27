@@ -454,9 +454,10 @@ catalog severity — nothing silently demotes to `info`).
 ids, as `<import path>.<Function>` or `<import path>.<Type>.<Method>` (for example
 `github.com/you/app/internal/app.System.Dispatch`). With the seam declared, B032
 (`command-without-tracing-metadata`) skips a `command.New` whose command reaches the seam:
-directly, through one local variable or a composite-literal field, through a same-package wrapper
-that reaches it (at most two wrapper levels), and in a package where every dispatch reaches it (a
-command built in such a package and dispatched around the seam elsewhere is not seen). The doctor
+directly, through one local variable or a composite-literal field, through a function that reaches
+it (at most two levels, whatever loaded package declares it; a call of an interface method counts
+when the seam's type implements that interface), and in a package where every dispatch reaches it
+(a command built in such a package and dispatched around the seam elsewhere is not seen). The doctor
 reports the dispatch sites through the seam and around it, and warns when the declared seam is
 never called. An invalid value is dropped with a warning, so B032 reports everything again.
 
