@@ -4,10 +4,8 @@ import (
 	"context"
 	"fmt"
 	"io"
-	"maps"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 
 	cmdguard "github.com/larsartmann/cmdguard/v5/pkg/cmdguard/v5"
@@ -94,6 +92,7 @@ func setupDoctorCommand(cli *cmdguard.CLI[AppConfig]) error {
 
 			renderDoctorPreset(os.Stdout, cfg)
 			renderDoctorEffectiveSettings(os.Stdout, cfg)
+			renderDoctorDispatchSeam(os.Stdout, cfg, actx)
 			renderDoctorFeatureProfile(os.Stdout, actx)
 			renderDoctorPerModuleProfiles(os.Stdout, actx)
 			renderDoctorSuggestedConfig(os.Stdout, cfg, actx)
@@ -343,17 +342,4 @@ func renderDoctorEffectiveSettings(w io.Writer, cfg *AppConfig) {
 
 	_, _ = fmt.Fprintln(w)
 	_, _ = fmt.Fprintln(w)
-}
-
-// formatSeverityOverrides renders a severity-override map as sorted
-// "ID→severity" pairs for deterministic doctor output.
-func formatSeverityOverrides(overrides map[string]string) string {
-	ids := slices.Sorted(maps.Keys(overrides))
-
-	parts := make([]string, 0, len(ids))
-	for _, id := range ids {
-		parts = append(parts, id+"→"+overrides[id])
-	}
-
-	return strings.Join(parts, ", ")
 }

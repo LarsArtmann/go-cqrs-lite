@@ -72,6 +72,8 @@ type doctorJSONReport struct {
 	Features           analyzer.FeatureProfile `json:"features"`
 	Modules            []moduleProfileJSON     `json:"modules,omitempty"`
 	Audit              *suppressionAuditJSON   `json:"audit,omitempty"`
+	// DispatchSeam is present only when rules.dispatch-seam is declared.
+	DispatchSeam *dispatchSeamJSON `json:"dispatchSeam,omitempty"`
 }
 
 type moduleProfileJSON struct {
@@ -183,6 +185,7 @@ func buildDoctorJSONReport(cfg *AppConfig, actx *analyzer.AnalysisContext) docto
 	report.SeverityOverrides = sortedOverrideMap(mergeSeverityOverrides(
 		presetDef.Rules.SeverityOverrides, cfg.Rules.SeverityOverrides,
 	))
+	report.DispatchSeam = seamFactJSON(collectDispatchSeamFacts(cfg, actx))
 
 	for dir, profile := range actx.FeatureProfiles {
 		report.Modules = append(report.Modules, moduleProfileJSON{Module: dir, Profile: profile})
