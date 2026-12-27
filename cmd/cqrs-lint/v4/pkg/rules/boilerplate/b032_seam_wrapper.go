@@ -23,7 +23,7 @@ type wrapperAnalyzer struct {
 	seam     analyzer.DispatchSeam
 	decls    map[string]map[analyzer.FuncKey][]funcDecl
 	verdicts map[wrapperKey]bool
-	visiting map[wrapperKey]bool
+	visiting map[wrapperKey]bool // keyed with depth 0: the chain under evaluation
 }
 
 // wrapperKey identifies a verdict: the declaration and the wrapper depth
@@ -75,12 +75,12 @@ func (w *wrapperAnalyzer) reachesSeam(pkgPath string, key analyzer.FuncKey, dept
 		return verdict
 	}
 
-	if w.visiting[k] {
+	if w.visiting[w.chainKey(pkgPath, key)] {
 		return false
 	}
 
-	w.visiting[k] = true
-	defer delete(w.visiting, k)
+	w.visiting[w.chainKey(pkgPath, key)] = true
+	defer delete(w.visiting, w.chainKey(pkgPath, key))
 
 	verdict := w.declarationsReachSeam(pkgPath, key, depth)
 	w.verdicts[k] = verdict
@@ -185,11 +185,14 @@ func (w *wrapperAnalyzer) siteReachesSeam(pkgPath string, decl funcDecl, pos tok
 		return false
 	}
 
-	k := wrapperKey{pkgPath: pkgPath, key: callee, depth: depth + 1}
+	// A wrapper calling itself is the chain under evaluation, not a detour
+	// to another dispatcher.
+	return w.visiting[w.chainKey(pkgPath, callee)] || w.reachesSeam(pkgPath, callee, depth+1)
+}
 
-	// A wrapper calling itself is the chain under evaluation, not a
-	// detour to another dispatcher.
-	return w.visiting[k] || w.reachesSeam(pkgPath, callee, depth+1)
+// chainKey is the visiting-set key of a declaration, whatever its depth.
+func (w *wrapperAnalyzer) chainKey(pkgPath string, key analyzer.FuncKey) wrapperKey {
+	return wrapperKey{pkgPath: pkgPath, key: key}
 }
 
 // packageDecls returns the function declarations of pkgPath with a body,
