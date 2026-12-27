@@ -68,31 +68,31 @@ func (s DispatchSeam) MatchesMethod(pkgPath, typeName, method string) bool {
 // of being read as package "System". A refused value returns an error that
 // wraps ErrDispatchSeam and names both shapes.
 func ParseDispatchSeam(value string) (DispatchSeam, error) {
-	prefix, last, hasSlash := strings.CutLast(strings.TrimSpace(value), "/")
-	parts := strings.Split(last, ".")
-
-	seam, err := seamFromParts(prefix, hasSlash, parts)
-	if err != nil {
+	seam, fault := parseDispatchSeam(value)
+	if fault != "" {
 		return DispatchSeam{}, errorfamily.WrapRejectionf(
-			err, dispatchSeamCode, "%v (want %s or %s)",
-			err, DispatchSeamFunctionForm, DispatchSeamMethodForm,
+			ErrDispatchSeam, dispatchSeamCode, "%s (want %s or %s)",
+			fault, DispatchSeamFunctionForm, DispatchSeamMethodForm,
 		)
 	}
 
 	return seam, nil
 }
 
-// seamFromParts assembles the seam from the import path prefix (before the
-// last slash), the package segment and the dotted names after it, refusing
-// every shape that is not one of the two forms.
-func seamFromParts(prefix string, hasSlash bool, parts []string) (DispatchSeam, error) {
+// parseDispatchSeam is ParseDispatchSeam with the refusal as a sentence
+// ("" when the value parses).
+func parseDispatchSeam(value string) (seam DispatchSeam, fault string) {
+	prefix, last, hasSlash := strings.CutLast(strings.TrimSpace(value), "/")
+	parts := strings.Split(last, ".")
+
 	if len(parts) < 2 || len(parts) > 3 {
-		return DispatchSeam{}, seamFault("%d dot-separated parts after the last slash, want an import path and one or two names", len(parts))
+		return DispatchSeam{}, fmt.Sprintf(
+			"value has %d names after the import path, not one or two", len(parts)-1)
 	}
 
 	for _, name := range parts[1:] {
 		if !token.IsIdentifier(name) || !token.IsExported(name) {
-			return DispatchSeam{}, seamFault("name %q is not an exported Go identifier", name)
+			return DispatchSeam{}, fmt.Sprintf("name %q is not an exported Go identifier", name)
 		}
 	}
 
@@ -102,32 +102,26 @@ func seamFromParts(prefix string, hasSlash bool, parts []string) (DispatchSeam, 
 	}
 
 	if !looksLikeImportPath(pkgPath) {
-		return DispatchSeam{}, seamFault("import path %q must be a module path (its first segment carries a dot)", pkgPath)
+		return DispatchSeam{}, fmt.Sprintf(
+			"import path %q is not a module path (its first segment carries a dot)", pkgPath)
 	}
 
-	seam := DispatchSeam{PkgPath: pkgPath, Name: parts[len(parts)-1]}
+	seam = DispatchSeam{PkgPath: pkgPath, Name: parts[len(parts)-1]}
 	if len(parts) == 3 {
 		seam.Type = parts[1]
 	}
 
-	return seam, nil
+	return seam, ""
 }
 
-// seamFault wraps a refused-value detail in the ErrDispatchSeam sentinel.
-func seamFault(format string, args ...any) error {
-	return errorfamily.WrapRejectionf(ErrDispatchSeam, dispatchSeamCode, format, args...)
-}
-
-// looksLikeImportPath reports whether path is non-empty, has no empty
-// segment, and opens with a dotted segment such as github.com: a module
-// path, not a bare type name.
+// looksLikeImportPath reports whether path is non-empty, has no empty or
+// root segment, and opens with a dotted segment such as github.com: a
+// module path, not a bare type name.
 func looksLikeImportPath(path string) bool {
 	first, _, _ := strings.Cut(path, "/")
-	if first == "" || !strings.Contains(first, ".") {
-		return false
-	}
 
-	return path != "" && !strings.HasPrefix(path, "/") && !strings.HasSuffix(path, "/") && !strings.Contains(path, "//")
+	return path != "" && strings.Contains(first, ".") &&
+		!strings.HasPrefix(path, "/") && !strings.HasSuffix(path, "/") && !strings.Contains(path, "//")
 }
 
 // DeclaredSeam returns the seam declared under rules.dispatch-seam. The
@@ -139,9 +133,9 @@ func (rc *RulesConfig) DeclaredSeam() (DispatchSeam, bool) {
 		return DispatchSeam{}, false
 	}
 
-	seam, err := ParseDispatchSeam(rc.DispatchSeam)
+	seam, fault := parseDispatchSeam(rc.DispatchSeam)
 
-	return seam, err == nil
+	return seam, fault == ""
 }
 
 // normalizeDispatchSeam validates rules.dispatch-seam at config load: an
@@ -153,14 +147,15 @@ func (rc *RulesConfig) normalizeDispatchSeam(w io.Writer) {
 		return
 	}
 
-	if _, err := ParseDispatchSeam(rc.DispatchSeam); err == nil {
+	if _, fault := parseDispatchSeam(rc.DispatchSeam); fault == "" {
 		return
 	}
 
 	_, _ = fmt.Fprintf(
 		w,
-		"warning: invalid value %q for rules.dispatch-seam: %v; value dropped, B032 reports every command.New as before\n",
-		rc.DispatchSeam, err,
+		"warning: invalid value %q for rules.dispatch-seam: %s (want %s or %s); "+
+			"value dropped, B032 reports every command.New as before\n",
+		rc.DispatchSeam, fault, DispatchSeamFunctionForm, DispatchSeamMethodForm,
 	)
 	rc.DispatchSeam = ""
 }
