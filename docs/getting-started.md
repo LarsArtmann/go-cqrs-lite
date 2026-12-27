@@ -144,7 +144,7 @@ Query   → Dispatcher → Handler            Projection
 | schema         | `.../schema/v4`         | Schema evolution (upcasters, versioned stores)                |
 | signing        | `.../signing/v4`        | Event signing/verification (HMAC, Ed25519)                    |
 
-For the full list of 49 modules, see [AGENTS.md](../AGENTS.md).
+For the full list of 106 modules, see [AGENTS.md](../AGENTS.md).
 
 ## Next Steps
 

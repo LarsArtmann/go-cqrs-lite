@@ -87,7 +87,7 @@ saga/          — Long-running process orchestration (later removed — ADR-000
 watermill/     — Watermill protocol adapter
 ```
 
-> **Historical:** This was the original 9-module layout. The project has since grown to 68 modules. See `AGENTS.md` for the current structure.
+> **Historical:** This was the original 9-module layout. The project has since grown to 106 modules (2026-12-27). See `AGENTS.md` for the current structure.
 
 ### Consequences
 

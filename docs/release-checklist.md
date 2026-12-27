@@ -62,8 +62,9 @@
 
 ## Tagging
 
-1. **Verify all modules are tagged.** 67 of 68 modules should have tags reachable
-   from HEAD:
+1. **Verify all modules are tagged.** 98 of 106 modules carry a tag (2026-12-27; the
+   other eight are three linter test fixtures, four examples and `scratch/counterkey`).
+   Tags must be reachable from HEAD:
 
    ```bash
    git tag --merged HEAD | grep '/v' | sort
