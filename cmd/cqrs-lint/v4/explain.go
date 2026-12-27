@@ -355,6 +355,11 @@ var ruleConfigKeys = []ruleConfigKey{
 		"Struct type names to exclude entirely from C008. Case-insensitive.",
 		`["PricingMetrics"]`,
 	},
+	{
+		"dispatch-seam", "string",
+		"The application's ONE dispatch entry, where commands get their tracing ids; B032 skips a command.New that reaches it in the same function",
+		`"github.com/larsartmann/crm/internal/app.System.Dispatch"`,
+	},
 }
 
 func renderRulesConfig(b *strings.Builder) {
@@ -375,6 +380,8 @@ func renderRulesConfig(b *strings.Builder) {
 		writeTableRow(b, widths, []string{r.key, r.typ, r.description})
 		fmt.Fprintf(b, "  %sExample: %s\n", exampleIndent, r.example)
 	}
+
+	renderDispatchSeamNote(b)
 
 	b.WriteString("\n\n")
 }
