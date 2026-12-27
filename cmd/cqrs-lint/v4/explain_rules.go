@@ -58,6 +58,9 @@ func renderRuleCard(r rules.RuleInfo) string {
 		fmt.Fprintf(&b, "  Docs:        %s\n", r.DocURL)
 	}
 	b.WriteString("\n  " + r.Description + "\n")
+	if note := ruleConfigNotes[r.ID]; note != "" {
+		b.WriteString("\n  Config: " + note + "\n")
+	}
 	b.WriteString("\n  Run 'cqrs-lint rules' for the full rule table; 'cqrs-lint explain' with\n")
 	b.WriteString("  no arguments documents the config-format reference.\n\n")
 
