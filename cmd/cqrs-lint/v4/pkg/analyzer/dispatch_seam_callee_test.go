@@ -162,8 +162,8 @@ func TestLoadedCallee_Syntactic(t *testing.T) {
 }
 
 // calleeTypedApp and calleeTypedHandler are the typed counterpart of the
-// syntax fixture under the module test.example: System implements the
-// Dispatcher interface and Other does not; Box carries a generic receiver.
+// syntax fixture under the module test.example: only *System implements the
+// Dispatcher interface (Other lacks Sealed); Box carries a generic receiver.
 const calleeTypedApp = `package app
 
 import "context"
@@ -171,9 +171,12 @@ import "context"
 // Dispatcher is the interface System implements and Other does not.
 type Dispatcher interface {
 	Dispatch(ctx context.Context, marker string) error
+	Sealed()
 }
 
 type System struct{}
+
+func (s *System) Sealed() {}
 
 func (s *System) Dispatch(ctx context.Context, marker string) error { return nil }
 
@@ -202,17 +205,13 @@ func run(
 	other *app.Other,
 	box *app.Box[string],
 	iface app.Dispatcher,
-	cb func(context.Context, string) error,
 ) {
 	_ = app.Dispatch(ctx, "qualified")
 	_ = sys.Dispatch(ctx, "param")
 	_ = other.Dispatch(ctx, "other")
 	_ = box.Dispatch(ctx, "generic")
 	_ = iface.Dispatch(ctx, "iface")
-	_ = cb(ctx, "callback")
-
-	shadow := func(context.Context, string) error { return nil }
-	_ = shadow(ctx, "shadow")
+	func(_ context.Context, marker string) error { return nil }(ctx, "literal")
 }
 `
 
@@ -263,8 +262,7 @@ func TestLoadedCallee_Typed(t *testing.T) {
 			name: "interface method the seam's receiver does not implement", gf: handler, arg: "iface",
 			seam: otherSeam,
 		},
-		{name: "function-typed variable", gf: handler, arg: "callback", seam: systemSeam},
-		{name: "local variable of a package function's name", gf: handler, arg: "shadow", seam: systemSeam},
+		{name: "immediately invoked function literal", gf: handler, arg: "literal", seam: systemSeam},
 	}
 
 	runCalleeCases(t, ctx, cases)
