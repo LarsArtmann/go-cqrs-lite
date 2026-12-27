@@ -92,6 +92,21 @@ type RulesConfig struct {
 	//
 	//	{"rules": {"severity-overrides": {"V007": "error"}}}
 	SeverityOverrides map[string]string `json:"severity-overrides,omitempty"`
+
+	// DispatchSeam names the application's ONE dispatch entry, where every
+	// command gets its tracing metadata, as a package-qualified name in one
+	// of two shapes: "<import path>.<Function>" or "<import path>.<Type>.<Method>".
+	// With it declared, B032 (command-without-tracing-metadata) stays silent
+	// for a command.New whose value reaches that entry inside the same
+	// function; every other command.New is reported as before. The doctor
+	// lists the dispatch sites through the seam and those bypassing it. An
+	// invalid value is dropped at load with a warning naming both shapes.
+	// Optional; no default.
+	//
+	// Example:
+	//
+	//	{"rules": {"dispatch-seam": "github.com/larsartmann/crm/internal/app.System.Dispatch"}}
+	DispatchSeam string `json:"dispatch-seam,omitempty"`
 }
 
 // DisabledSet returns the set of disabled rule IDs as a map for O(1) lookup.
@@ -120,6 +135,7 @@ var knownRulesConfigKeys = map[string]bool{
 	"c008-ignore-fields":           true,
 	"c008-ignore-structs":          true,
 	"severity-overrides":           true,
+	"dispatch-seam":                true,
 }
 
 // knownSeverities is the closed set of severity names accepted in
@@ -232,6 +248,11 @@ func (rc *RulesConfig) Validate(w io.Writer, rawRulesJSON []byte) {
 		rc.SeverityOverrides = cleanedOverrides
 	}
 
+	// Validate rules.dispatch-seam: an invalid value is dropped WITH a
+	// warning (the invalid-severity class above), so the lint never skips
+	// B032 on a name that cannot resolve.
+	rc.normalizeDispatchSeam(w)
+
 	// Normalize disable-reasons: uppercase rule IDs, trim reasons, drop
 	// empties, and warn when a reason references a rule that is NOT disabled
 	// (a typo'd ID would otherwise silently never render in doctor output).
@@ -267,7 +288,7 @@ func (rc *RulesConfig) Validate(w io.Writer, rawRulesJSON []byte) {
 				if !knownRulesConfigKeys[key] {
 					_, _ = fmt.Fprintf(
 						w,
-						"warning: unknown rules config key %q (known: disable, disable-reasons, external-api-struct-prefixes, c008-ignore-fields, c008-ignore-structs, severity-overrides)\n",
+						"warning: unknown rules config key %q (known: disable, disable-reasons, external-api-struct-prefixes, c008-ignore-fields, c008-ignore-structs, severity-overrides, dispatch-seam)\n",
 						key,
 					)
 				}

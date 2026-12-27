@@ -262,10 +262,13 @@ type declarationSearch struct {
 }
 
 // visit is the ast.Inspect callback of a declaration search; it does not
-// descend into a nested literal that does not contain the use.
+// descend into a statement or a nested literal that does not contain the use.
 func (s *declarationSearch) visit(n ast.Node) bool {
-	lit, isLit := n.(*ast.FuncLit)
-	if isLit && (lit.Pos() > s.pos || lit.End() < s.pos) {
+	if stmt, ok := n.(ast.Stmt); ok && (stmt.Pos() > s.pos || stmt.End() < s.pos) {
+		return false
+	}
+
+	if lit, ok := n.(*ast.FuncLit); ok && (lit.Pos() > s.pos || lit.End() < s.pos) {
 		return false
 	}
 
@@ -302,7 +305,9 @@ func (s *declarationSearch) declare(decl ast.Decl) {
 	}
 
 	for _, spec := range gen.Specs {
-		s.valueSpec(spec.(*ast.ValueSpec)) //nolint:forcetypeassert // a VAR GenDecl holds ValueSpecs only
+		if vs, ok := spec.(*ast.ValueSpec); ok {
+			s.valueSpec(vs)
+		}
 	}
 }
 
@@ -342,8 +347,7 @@ func initializedType(expr ast.Expr) (ast.Expr, bool) {
 // packageVarType returns the type written at the package-level declaration
 // of the variable name in file.
 func packageVarType(file *ast.File, name string) (ast.Expr, bool) {
-	search := &declarationSearch{name: name, pos: token.NoPos}
-	search.pos = file.End()
+	search := &declarationSearch{name: name, pos: file.End()}
 
 	for _, decl := range file.Decls {
 		search.declare(decl)
