@@ -205,47 +205,68 @@ func TestScorecardEvidence_WorkspaceMemberKeepsCredit(t *testing.T) {
 	}
 }
 
+// workspaceUseBlock is the go.work shape `go work use` writes: the root plus
+// the benchmarks module, never tools.
+const workspaceUseBlock = "go 1.26\n\nuse (\n\t.\n\t./benchmarks\n)\n"
+
+// evidenceScopeCases are directory shapes and the modules they must keep in
+// scope (relative to the analyzed root). A container without any module of its
+// own keeps every discovered module: the historical union.
+var evidenceScopeCases = []struct { //nolint:gochecknoglobals // constant fixture table
+	name                string
+	files               map[string]string
+	inScope, outOfScope []string
+}{
+	{
+		name: "single module", files: map[string]string{"go.mod": "module a\n"},
+		inScope: []string{"."}, outOfScope: []string{"/elsewhere/module"},
+	},
+	{
+		name: "nested module without go.work",
+		files: map[string]string{
+			"go.mod": "module a\n", "benchmarks/go.mod": "module b\n",
+		},
+		inScope: []string{"."}, outOfScope: []string{"benchmarks"},
+	},
+	{
+		name: "workspace members by block",
+		files: map[string]string{
+			"go.mod": "module a\n", "go.work": workspaceUseBlock,
+			"benchmarks/go.mod": "module b\n", "tools/go.mod": "module c\n",
+		},
+		inScope: []string{".", "benchmarks"}, outOfScope: []string{"tools"},
+	},
+	{
+		name: "workspace member by single-line use",
+		files: map[string]string{
+			"go.mod": "module a\n", "go.work": "go 1.26\n\nuse ./benchmarks // harness\n",
+			"benchmarks/go.mod": "module b\n", "tools/go.mod": "module c\n",
+		},
+		inScope: []string{".", "benchmarks"}, outOfScope: []string{"tools"},
+	},
+	{
+		name: "workspace folder without its own module",
+		files: map[string]string{
+			"go.work":           workspaceUseBlock,
+			"benchmarks/go.mod": "module b\n", "tools/go.mod": "module c\n",
+		},
+		inScope: []string{"benchmarks"}, outOfScope: []string{"tools"},
+	},
+	{
+		name:    "container without module or go.work keeps everything",
+		files:   map[string]string{"a/go.mod": "module a\n", "b/go.mod": "module b\n"},
+		inScope: []string{"a", "b"},
+	},
+}
+
 // TestResolveEvidenceScope pins the scope rule on directory shape alone: the
 // module at the analyzed root plus its go.work members are in scope, a nested
 // go.mod outside the workspace is not, and a container without any module of
-// its own keeps every discovered module (historical behavior).
+// its own keeps every discovered module.
 func TestResolveEvidenceScope(t *testing.T) {
 	t.Parallel()
 
-	useBlock := "go 1.26\n\nuse (\n\t.\n\t./benchmarks\n)\n"
-	tests := []struct {
-		name       string
-		files      map[string]string
-		inScope    []string
-		outOfScope []string
-	}{
-		{
-			name: "single module", files: map[string]string{"go.mod": "module a\n"},
-			inScope: []string{"."}, outOfScope: []string{"/elsewhere/module"},
-		},
-		{
-			name: "nested module without go.work", files: map[string]string{"go.mod": "module a\n", "benchmarks/go.mod": "module b\n"},
-			inScope: []string{"."}, outOfScope: []string{"benchmarks"},
-		},
-		{
-			name: "workspace members by block", files: map[string]string{"go.mod": "module a\n", "go.work": useBlock, "benchmarks/go.mod": "module b\n", "tools/go.mod": "module c\n"},
-			inScope: []string{".", "benchmarks"}, outOfScope: []string{"tools"},
-		},
-		{
-			name: "workspace member by single-line use", files: map[string]string{"go.mod": "module a\n", "go.work": "go 1.26\n\nuse ./benchmarks // harness\n", "benchmarks/go.mod": "module b\n", "tools/go.mod": "module c\n"},
-			inScope: []string{".", "benchmarks"}, outOfScope: []string{"tools"},
-		},
-		{
-			name: "workspace folder without its own module", files: map[string]string{"go.work": useBlock, "benchmarks/go.mod": "module b\n", "tools/go.mod": "module c\n"},
-			inScope: []string{"benchmarks"}, outOfScope: []string{"tools"},
-		},
-		{
-			name: "container without module or go.work keeps everything", files: map[string]string{"a/go.mod": "module a\n", "b/go.mod": "module b\n"},
-			inScope: []string{"a", "b"}, outOfScope: nil,
-		},
-	}
-
-	for _, tt := range tests {
+	for _, tt := range evidenceScopeCases {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
