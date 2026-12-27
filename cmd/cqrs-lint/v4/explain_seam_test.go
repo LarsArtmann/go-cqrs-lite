@@ -21,8 +21,8 @@ func TestRenderExplain_DocumentsDispatchSeam(t *testing.T) {
 		"B032",
 		"through a function that reaches the seam (at",
 		"most two levels), whatever loaded package declares it",
-		"A package where every dispatch reaches",
-		"is exempt as a whole",
+		"A package where every",
+		"dispatch reaches the seam is exempt as a whole",
 		"is not seen",
 	} {
 		if !strings.Contains(output, want) {
