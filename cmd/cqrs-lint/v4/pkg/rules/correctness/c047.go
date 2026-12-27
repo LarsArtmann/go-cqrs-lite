@@ -13,24 +13,24 @@ import (
 	"github.com/larsartmann/go-cqrs-lite/cmd/cqrs-lint/v4/pkg/analyzer"
 )
 
-// C047: fold aliasing. A fold derives the next state version from the
-// previous one and the event; both inputs must come out untouched. Flagged
-// with confidence high: (1) in-place growth on a pointer state, a *State
-// decider parameter or the previous-state parameter of a metaengine fold
-// (s.Items = append(s.Items, x) writes into the backing array the previous
-// version shares); (2) the payload stored by reference, a slice, map or
-// pointer of the event payload assigned to a state field without a clone
-// (s.Tags = p.Tags: the state and the immutable event share memory).
+// C047: fold aliasing. A fold derives the next state version from the previous
+// one and the event; both inputs must come out untouched. Flagged with
+// confidence high: (1) in-place growth on a pointer state, a *State decider
+// parameter or the previous-state parameter of a metaengine fold: s.Items =
+// append(s.Items, x) writes into the backing array the previous version
+// shares; (2) the payload stored by reference: a slice, map or pointer of the
+// event payload is assigned to a state field without a clone (s.Tags = p.Tags),
+// so the state and the immutable event share memory.
 //
-// Folds are the registry's decider folds, func(state, event) (state, error)
-// as a declaration or an inline Apply literal, and the handler literals of
+// Folds are the registry's decider folds, func(state, event) (state, error) as
+// a declaration or an inline Apply literal, and the handler literals of
 // metaengine.On / OnTyped / OnRecord / OnRecordTyped arms. The state is the
-// state parameter plus the locals copied from it (next := state); the
-// payload is the record and event parameters of a metaengine handler and
-// what a decider fold decodes from its event. Types are decided with
-// go/types; without type info shape 1 keeps its syntactic form (a *State
-// parameter, an append(s.Field, ...) call) and shape 2 stays silent. One
-// finding per offending assignment.
+// state parameter plus the locals copied from it (next := state); the payload
+// is the record and event parameters of a metaengine handler and what a
+// decider fold decodes from its event. Types are decided with go/types;
+// without type info shape 1 keeps its syntactic form (a *State parameter, an
+// append(s.Field, ...) call) and shape 2 stays silent. One finding per
+// offending assignment.
 //
 //nolint:ireturn // factory returns public interface
 func NewC047Detector(ctx *analyzer.AnalysisContext) finding.Detector {
@@ -50,19 +50,15 @@ func NewC047Detector(ctx *analyzer.AnalysisContext) finding.Detector {
 	)
 }
 
-// c047GrowFormat and c047GrowSuggestion are shape 1's message and fix.
+// The finding texts; %q is the grown state field or the stored payload path.
 const (
-	c047GrowFormat     = "fold grows the slice field %q of a pointer state in place: " +
+	c047GrowFormat = "fold grows the slice field %q of a pointer state in place: " +
 		"the previous state version shares the backing array; build a new slice " +
 		"(append to a zero-capacity slice or slices.Clone)"
 	c047GrowSuggestion = "Copy before you grow: next := append(s.Items[:0:0], s.Items...), " +
 		"then s.Items = append(next, x); or slices.Clone(s.Items) first."
-)
-
-// c047StoreFormat and c047StoreSuggestion are shape 2's message and fix.
-const (
-	c047StoreFormat     = "fold stores the event payload's %q by reference: " +
-		"the state and the immutable event share memory; clone it (slices.Clone, maps.Clone, a copy)"
+	c047StoreFormat = "fold stores the event payload's %q by reference: the state and the " +
+		"immutable event share memory; clone it (slices.Clone, maps.Clone, a copy)"
 	c047StoreSuggestion = "Store a copy: slices.Clone for slices, maps.Clone for maps, " +
 		"a pointer to a copied struct for pointers."
 )
@@ -73,18 +69,20 @@ type c047Scanner struct {
 	gf  *analyzer.GoFile
 }
 
-// c047Fold is one fold body under inspection.
+// c047Fold is one fold body. state is the state parameter (nil when a
+// metaengine handler declares none) and event a decider fold's event
+// parameter; payload lists a metaengine handler's record and event parameters.
 type c047Fold struct {
 	name     string
 	body     *ast.BlockStmt
-	state    *ast.Field   // the state parameter; nil when the handler has none
-	statePtr bool         // the state parameter's type is a pointer
-	event    *ast.Ident   // a decider fold's event parameter
-	payload  []*ast.Ident // a metaengine handler's record and event parameters
+	state    *ast.Field
+	statePtr bool // the state parameter's type is a pointer
+	event    *ast.Ident
+	payload  []*ast.Ident
 }
 
-// c047Scope names what a fold's state and payload go by: the parameters,
-// plus the locals copied from them (next := state, tags := p.Tags).
+// c047Scope names what a fold's state and payload go by: the parameters and
+// the locals copied from them (next := state, tags := p.Tags).
 type c047Scope struct {
 	state   map[string]bool
 	payload map[string]bool
@@ -123,7 +121,7 @@ func (s *c047Scanner) folds() []c047Fold {
 			}
 		case *ast.KeyValueExpr:
 			if key, ok := node.Key.(*ast.Ident); ok && key.Name == "Apply" {
-				if lit, alright := node.Value.(*ast.FuncLit); alright {
+				if lit, isLit := node.Value.(*ast.FuncLit); isLit {
 					if fold, isFold := s.decider("Apply", lit.Type, lit.Body); isFold {
 						folds = append(folds, fold)
 					}
@@ -141,16 +139,13 @@ func (s *c047Scanner) folds() []c047Fold {
 	return folds
 }
 
-// registryFold describes fn when it is one of the registry's decider folds
-// (the scan recorded this declaration's position under its file).
+// registryFold describes fn when it is one of the registry's decider folds:
+// the scan recorded this declaration's position under its file.
 func (s *c047Scanner) registryFold(fn *ast.FuncDecl) (c047Fold, bool) {
-	if fn.Body == nil || fn.Name == nil {
-		return c047Fold{}, false
-	}
-
 	offset := s.ctx.Fset.Position(fn.Pos()).Offset
+
 	for _, fold := range s.ctx.Registry.Folds {
-		if fold.File == s.gf.Path && fold.Pos.Offset == offset {
+		if fn.Body != nil && fn.Name != nil && fold.File == s.gf.Path && fold.Pos.Offset == offset {
 			return s.decider(fn.Name.Name, fn.Type, fn.Body)
 		}
 	}
@@ -171,45 +166,46 @@ func (s *c047Scanner) decider(name string, ftype *ast.FuncType, body *ast.BlockS
 	state := ftype.Params.List[0]
 
 	return c047Fold{
-		name:     name,
-		body:     body,
-		state:    state,
-		statePtr: s.statePointer(state),
-		event:    paramIdent(ftype.Params.List[1]),
+		name: name, body: body, state: state, statePtr: s.statePointer(state),
+		event: paramIdent(ftype.Params.List[1]),
 	}, true
 }
 
 // arm describes the handler literal of a metaengine fold arm (On / OnTyped /
-// OnRecord / OnRecordTyped, handler last). The payload is the event
-// parameter and, for a record arm, the record parameter before it; the
-// state is the previous-state parameter when the handler declares one.
+// OnRecord / OnRecordTyped, handler last). The payload is the event parameter
+// and, for a record arm, the record parameter before it; the state is the
+// previous-state parameter when the handler declares one.
 func (s *c047Scanner) arm(call *ast.CallExpr) (c047Fold, bool) {
 	constructor, ok := isMetaengineFoldArm(s.gf, call)
 	if !ok || len(constructor.Args) == 0 {
 		return c047Fold{}, false
 	}
 
-	lit, alright := constructor.Args[len(constructor.Args)-1].(*ast.FuncLit)
-	if !alright {
+	lit, isLit := constructor.Args[len(constructor.Args)-1].(*ast.FuncLit)
+	if !isLit {
 		return c047Fold{}, false
 	}
 
 	sel, _ := analyzer.SelectorFromExpr(constructor.Fun)
+	params := lit.Type.Params.List
 	lead := 1
 	if strings.HasPrefix(sel.Sel.Name, "OnRecord") {
 		lead = 2
 	}
 
-	params := lit.Type.Params.List
-	fold := c047Fold{name: sel.Sel.Name, body: lit.Body}
+	var payload []*ast.Ident
+
 	for _, field := range params[:min(lead, len(params))] {
-		fold.payload = append(fold.payload, paramIdent(field))
+		payload = append(payload, paramIdent(field))
 	}
 
+	var state *ast.Field
 	if len(params) > lead {
-		fold.state = params[len(params)-1]
-		fold.statePtr = s.statePointer(fold.state)
+		state = params[len(params)-1]
 	}
+
+	fold := c047Fold{name: sel.Sel.Name, body: lit.Body, state: state, payload: payload}
+	fold.statePtr = state != nil && s.statePointer(state)
 
 	return fold, true
 }
@@ -244,7 +240,7 @@ func (s *c047Scanner) scope(fold c047Fold) c047Scope {
 
 	ast.Inspect(fold.body, func(n ast.Node) bool {
 		if assign, ok := n.(*ast.AssignStmt); ok && len(assign.Rhs) > 0 {
-			s.learn(fold, &scope, assign)
+			s.learn(&scope, assign)
 		}
 
 		return true
@@ -253,11 +249,14 @@ func (s *c047Scanner) scope(fold c047Fold) c047Scope {
 	return scope
 }
 
-// learn records the local copies one assignment makes: a payload decoded
-// from the event, a copy of the payload, or a copy of the state.
-func (s *c047Scanner) learn(fold c047Fold, scope *c047Scope, assign *ast.AssignStmt) {
-	if decoded := s.decoded(fold, assign); decoded != "" {
-		scope.payload[decoded] = true
+// learn records the local copies one assignment makes: a payload decoded from
+// the event (p, err := event.DecodePayloadAuto[T](evt)), a copy of the payload
+// (tags := p.Tags), or a copy of the state (next := s).
+func (s *c047Scanner) learn(scope *c047Scope, assign *ast.AssignStmt) {
+	if c047IsDecode(assign.Rhs[0]) {
+		if name, ok := assign.Lhs[0].(*ast.Ident); ok && name.Name != "_" {
+			scope.payload[name.Name] = true
+		}
 	}
 
 	if len(assign.Lhs) != 1 || len(assign.Rhs) != 1 {
@@ -269,63 +268,37 @@ func (s *c047Scanner) learn(fold c047Fold, scope *c047Scope, assign *ast.AssignS
 		return
 	}
 
-	rhs := assign.Rhs[0]
+	_, fromPayload := s.payloadPath(assign.Rhs[0], scope.payload)
 	switch {
-	case c047Names(rhs, scope.state), c047AddressOf(rhs, scope.state):
+	case c047Names(assign.Rhs[0], scope.state):
 		scope.state[name.Name] = true
-	case s.isPayload(rhs, scope.payload):
+	case fromPayload:
 		scope.payload[name.Name] = true
 	}
 }
 
-// decoded returns the variable an assignment decodes the event's payload
-// into: the first result of a decode of the event (p, err :=
-// event.DecodePayloadAuto[T](evt)), or the variable whose address a decode
-// receives (json.Unmarshal(evt.Payload(), &p)). Empty when it is no decode.
-func (s *c047Scanner) decoded(fold c047Fold, assign *ast.AssignStmt) string {
-	call, ok := assign.Rhs[0].(*ast.CallExpr)
-	if !ok || fold.event == nil || !c047IsDecode(call) || !c047Mentions(call, fold.event) {
-		return ""
-	}
-
-	for _, arg := range call.Args {
-		if addr, alright := c047Unparen(arg).(*ast.UnaryExpr); alright && addr.Op == token.AND {
-			if name, isIdent := addr.X.(*ast.Ident); isIdent {
-				return name.Name
-			}
-		}
-	}
-
-	if name, isIdent := assign.Lhs[0].(*ast.Ident); isIdent && name.Name != "_" {
-		return name.Name
-	}
-
-	return ""
-}
-
-// site classifies one assignment to a state field: shape 1, the growth of
-// the field itself on a pointer state, wins; then shape 2, a payload
-// reference stored as is. A field the body rebuilt earlier (s.Items =
+// site classifies one assignment to a state field: shape 1, the growth of the
+// field itself on a pointer state, wins; then shape 2, a payload reference
+// stored as is. A field the body rebuilt earlier (s.Items =
 // append(s.Items[:0:0], s.Items...)) is a fresh slice, so growing it is no
 // aliasing. At most one finding per site.
-func (s *c047Scanner) site(fold c047Fold, assign *ast.AssignStmt, scope c047Scope, fresh map[string]bool) []finding.Finding {
-	if assign.Tok != token.ASSIGN || len(assign.Lhs) != 1 || len(assign.Rhs) != 1 {
+func (s *c047Scanner) site(fold c047Fold, as *ast.AssignStmt, sc c047Scope, fresh map[string]bool) []finding.Finding {
+	if as.Tok != token.ASSIGN || len(as.Lhs) != 1 || len(as.Rhs) != 1 {
 		return nil
 	}
 
-	lhs, ok := assign.Lhs[0].(*ast.SelectorExpr)
-	if !ok || !c047Names(lhs, scope.state) {
+	lhs, ok := as.Lhs[0].(*ast.SelectorExpr)
+	if !ok || !c047Names(lhs, sc.state) {
 		return nil
 	}
 
-	rhs := assign.Rhs[0]
-	path := analyzer.ExprString(lhs)
-	if fold.statePtr && !fresh[path] && s.grows(rhs, lhs, scope.state) {
+	rhs, path := as.Rhs[0], analyzer.ExprString(lhs)
+	if fold.statePtr && !fresh[path] && s.grows(rhs, lhs, sc.state) {
 		return s.finding(lhs, c047GrowFormat, lhs.Sel.Name, c047GrowSuggestion)
 	}
 
-	stored, isPayload := s.payloadPath(rhs, scope.payload)
-	if !isPayload || !s.isReference(rhs, lhs) {
+	stored, fromPayload := s.payloadPath(rhs, sc.payload)
+	if !fromPayload || !s.isReference(rhs, lhs) {
 		fresh[path] = true
 
 		return nil
@@ -359,36 +332,37 @@ func (s *c047Scanner) finding(lhs *ast.SelectorExpr, format, what, suggestion st
 	return []finding.Finding{f}
 }
 
-// grows reports whether rhs grows lhs itself in place: the append builtin
-// whose first argument is the same state field (s.Items = append(s.Items, x)).
-// A zero-capacity reslice or a fresh first argument is a copy, not a growth.
+// grows reports whether rhs grows lhs itself in place: the append builtin whose
+// first argument is the same state field (s.Items = append(s.Items, x)). A
+// zero-capacity reslice or a fresh first argument is a copy, not a growth.
 func (s *c047Scanner) grows(rhs, lhs ast.Expr, state map[string]bool) bool {
-	call, ok := c047Unparen(rhs).(*ast.CallExpr)
+	call, ok := rhs.(*ast.CallExpr)
 	if !ok || !s.isAppend(call) || len(call.Args) == 0 {
 		return false
 	}
 
-	first := c047Unparen(call.Args[0])
+	first := call.Args[0]
 	if !c047Names(first, state) || analyzer.ExprString(first) != analyzer.ExprString(lhs) {
 		return false
 	}
 
 	underlying := s.underlying(lhs)
-	if underlying == nil {
-		return true
-	}
 
 	_, isSlice := underlying.(*types.Slice)
 
-	return isSlice
+	return underlying == nil || isSlice
 }
 
 // isAppend reports whether call is the append builtin; with type info a
 // function shadowing the builtin does not count.
 func (s *c047Scanner) isAppend(call *ast.CallExpr) bool {
-	ident, ok := c047Unparen(call.Fun).(*ast.Ident)
-	if !ok || ident.Name != "append" || s.gf.Pkg.TypesInfo == nil {
-		return ok && ident.Name == "append"
+	ident, isIdent := call.Fun.(*ast.Ident)
+	if !isIdent || ident.Name != "append" {
+		return false
+	}
+
+	if s.gf.Pkg.TypesInfo == nil {
+		return true
 	}
 
 	obj, resolved := s.gf.Pkg.TypesInfo.Uses[ident]
@@ -399,12 +373,11 @@ func (s *c047Scanner) isAppend(call *ast.CallExpr) bool {
 
 // payloadPath reports whether expr is the payload or a part of it that still
 // shares its memory, and returns the path from the payload variable ("" for
-// the variable itself, "Tags", "Inner.Tags"). A reslice, an index, the
-// address-of and dereference operators, a conversion and append(first, ...)
-// keep the reference; any other call, slices.Clone and maps.Clone included,
-// builds a new value.
+// the variable itself, "Tags", "Inner.Tags"). A reslice, the address-of and
+// dereference operators and append(first, ...) keep the reference; any other
+// call, slices.Clone and maps.Clone included, builds a new value.
 func (s *c047Scanner) payloadPath(expr ast.Expr, payload map[string]bool) (string, bool) {
-	switch e := c047Unparen(expr).(type) {
+	switch e := expr.(type) {
 	case *ast.Ident:
 		return "", payload[e.Name]
 	case *ast.SelectorExpr:
@@ -416,38 +389,17 @@ func (s *c047Scanner) payloadPath(expr ast.Expr, payload map[string]bool) (strin
 		return strings.TrimPrefix(prefix+"."+e.Sel.Name, "."), true
 	case *ast.SliceExpr:
 		return s.payloadPath(e.X, payload)
-	case *ast.IndexExpr:
-		return s.payloadPath(e.X, payload)
 	case *ast.UnaryExpr:
 		if e.Op == token.AND || e.Op == token.MUL {
 			return s.payloadPath(e.X, payload)
 		}
 	case *ast.CallExpr:
-		if (s.isConversion(e) || s.isAppend(e)) && len(e.Args) > 0 {
+		if s.isAppend(e) && len(e.Args) > 0 {
 			return s.payloadPath(e.Args[0], payload)
 		}
 	}
 
 	return "", false
-}
-
-// isPayload is the boolean form of payloadPath.
-func (s *c047Scanner) isPayload(expr ast.Expr, payload map[string]bool) bool {
-	_, ok := s.payloadPath(expr, payload)
-
-	return ok
-}
-
-// isConversion reports whether call is a type conversion ([]string(x)), which
-// keeps the memory, rather than a function call; syntax alone cannot tell.
-func (s *c047Scanner) isConversion(call *ast.CallExpr) bool {
-	if s.gf.Pkg.TypesInfo == nil {
-		return false
-	}
-
-	typ, ok := s.gf.Pkg.TypesInfo.Types[call.Fun]
-
-	return ok && typ.IsType()
 }
 
 // isReference reports whether the stored value is of a reference type (slice,
@@ -494,70 +446,36 @@ func paramIdent(field *ast.Field) *ast.Ident {
 // c047Names reports whether expr is one of the named identifiers or a field
 // of one (s, s.Items, s.Inner.Items for the state name s).
 func c047Names(expr ast.Expr, names map[string]bool) bool {
-	root := c047Unparen(expr)
 	for {
-		sel, ok := c047Unparen(root).(*ast.SelectorExpr)
+		sel, ok := expr.(*ast.SelectorExpr)
 		if !ok {
 			break
 		}
 
-		root = sel.X
+		expr = sel.X
 	}
 
-	ident, _ := c047Unparen(root).(*ast.Ident)
+	ident, isIdent := expr.(*ast.Ident)
 
-	return ident != nil && names[ident.Name]
-}
-
-// c047AddressOf reports whether expr takes the address or the pointed-to
-// value of a named identifier (next := *s, inner := &s.Inner).
-func c047AddressOf(expr ast.Expr, names map[string]bool) bool {
-	unary, ok := c047Unparen(expr).(*ast.UnaryExpr)
-	if !ok || (unary.Op != token.AND && unary.Op != token.MUL) {
-		return false
-	}
-
-	return c047Names(unary.X, names)
+	return isIdent && names[ident.Name]
 }
 
 // c047IsDecode reports whether call decodes or unmarshals a payload, by the
 // callee's name (DecodePayloadAuto, Decode, Unmarshal).
-func c047IsDecode(call *ast.CallExpr) bool {
+func c047IsDecode(call ast.Expr) bool {
+	expr, isCall := call.(*ast.CallExpr)
+	if !isCall {
+		return false
+	}
+
 	name := ""
-	if sel, ok := analyzer.SelectorFromExpr(call.Fun); ok {
+	if sel, ok := analyzer.SelectorFromExpr(expr.Fun); ok {
 		name = sel.Sel.Name
-	} else if ident, ok := call.Fun.(*ast.Ident); ok {
+	} else if ident, isIdent := expr.Fun.(*ast.Ident); isIdent {
 		name = ident.Name
 	}
 
 	lower := strings.ToLower(name)
 
 	return strings.HasPrefix(lower, "decode") || strings.Contains(lower, "unmarshal")
-}
-
-// c047Mentions reports whether expr contains an identifier named like want.
-func c047Mentions(expr ast.Expr, want *ast.Ident) bool {
-	found := false
-
-	ast.Inspect(expr, func(n ast.Node) bool {
-		if ident, ok := n.(*ast.Ident); ok && ident.Name == want.Name {
-			found = true
-		}
-
-		return !found
-	})
-
-	return found
-}
-
-// c047Unparen removes the parentheses around an expression.
-func c047Unparen(expr ast.Expr) ast.Expr {
-	for {
-		paren, ok := expr.(*ast.ParenExpr)
-		if !ok {
-			return expr
-		}
-
-		expr = paren.X
-	}
 }
