@@ -149,6 +149,15 @@ engine import`, `composed via system.New (wired internally)`). Direct imports
 always win, and profile-irrelevant rows are never credited. A lying MISSING
 row licenses dismissing every row — credit keeps the remaining ones honest.
 
+### Evidence scope (the analyzed module)
+
+Evidence comes from packages that belong to the analyzed module, plus the members of a `go.work`
+at the analyzed root (a workspace library that lints itself keeps its credit). A nested module
+under `--path` that is not a workspace member (its own `go.mod`, for example a benchmark or a
+script) contributes nothing to the enclosing scorecard; run the scorecard with `--path` on that
+module to score it on its own packages. An unparsable `go.work` refuses instead of guessing
+(`cqrs_lint.scorecard_command_evidence_scope`).
+
 ### Waivers (auditable refusals)
 
 A module that genuinely has no use case in your domain can be waived in
