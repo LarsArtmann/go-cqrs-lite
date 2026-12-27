@@ -7,15 +7,33 @@ import (
 	"github.com/larsartmann/go-cqrs-lite/cmd/cqrs-lint/v4/pkg/analyzer"
 )
 
-// commandReachesDeclaredSeam reports whether the command built by ctor
-// reaches the declared dispatch seam (rules.dispatch-seam) inside the
-// function that builds it: the constructor's value, directly or through
-// ONE local variable, is an argument of a call that resolves to the seam,
-// or the value of a field of a composite literal passed to it. Without a
-// declared seam, or for a constructor outside any function, nothing does.
-func commandReachesDeclaredSeam(ctx *analyzer.AnalysisContext, gf *analyzer.GoFile, ctor *ast.CallExpr) bool {
+// seamSkipper decides, for one run, whether a command constructor reaches
+// the declared dispatch seam (rules.dispatch-seam). Without a declared seam
+// it answers no for everything, so the rule behaves exactly as before.
+type seamSkipper struct {
+	seam     analyzer.DispatchSeam
+	wrappers *wrapperAnalyzer
+}
+
+// newSeamSkipper returns the skipper of a run.
+func newSeamSkipper(ctx *analyzer.AnalysisContext) *seamSkipper {
 	seam, ok := ctx.RulesConfig.DeclaredSeam()
 	if !ok {
+		return &seamSkipper{}
+	}
+
+	return &seamSkipper{seam: seam, wrappers: newWrapperAnalyzer(ctx, seam)}
+}
+
+// reachesSeam reports whether the command built by ctor reaches the
+// declared seam inside the function that builds it: the constructor's
+// value, directly or through ONE local variable, is an argument of a call
+// that resolves to the seam (or the value of a field of a composite
+// literal passed to it), or of a call of a same-package wrapper that
+// reaches the seam (see wrapperAnalyzer). A constructor outside any
+// function reaches nothing.
+func (s *seamSkipper) reachesSeam(gf *analyzer.GoFile, ctor *ast.CallExpr) bool {
+	if s.wrappers == nil {
 		return false
 	}
 
@@ -24,37 +42,47 @@ func commandReachesDeclaredSeam(ctx *analyzer.AnalysisContext, gf *analyzer.GoFi
 		return false
 	}
 
-	reach := &seamReach{gf: gf, seam: seam, ctor: ctor, carrier: commandCarrier(body, ctor)}
+	reach := &seamReach{gf: gf, skipper: s, ctor: ctor, carrier: commandCarrier(body, ctor)}
 	ast.Inspect(body, reach.visit)
 
 	return reach.reached
 }
 
-// seamReach walks one function body looking for a call to the seam that
-// carries the command built in that body.
+// seamReach walks one function body looking for a call that carries the
+// command built in that body to the seam or to a wrapper of it.
 type seamReach struct {
 	gf      *analyzer.GoFile
-	seam    analyzer.DispatchSeam
+	skipper *seamSkipper
 	ctor    *ast.CallExpr
 	carrier *ast.Ident
 	reached bool
 }
 
-// visit is the ast.Inspect callback; it stops at the first seam call that
-// carries the command.
+// visit is the ast.Inspect callback; it stops at the first call that
+// carries the command to the seam or to a wrapper reaching it.
 func (r *seamReach) visit(n ast.Node) bool {
 	if r.reached {
 		return false
 	}
 
 	call, ok := n.(*ast.CallExpr)
-	if ok && analyzer.CallTargetsSeam(r.gf, call, r.seam) && r.callCarriesCommand(call) {
+	if ok && r.callCarriesCommand(call) && r.calleeReachesSeam(call) {
 		r.reached = true
 
 		return false
 	}
 
 	return true
+}
+
+// calleeReachesSeam reports whether call resolves to the seam or to a
+// same-package wrapper whose body reaches the seam.
+func (r *seamReach) calleeReachesSeam(call *ast.CallExpr) bool {
+	if analyzer.CallTargetsSeam(r.gf, call, r.skipper.seam) {
+		return true
+	}
+
+	return r.skipper.wrappers.callReachesSeam(r.gf, call)
 }
 
 // callCarriesCommand reports whether an argument of call is the built
