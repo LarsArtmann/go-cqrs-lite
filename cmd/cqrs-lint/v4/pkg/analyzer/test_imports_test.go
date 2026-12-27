@@ -169,15 +169,17 @@ func TestDetectUsedModules_TestOnlyProvenance(t *testing.T) {
 }
 
 // TestCollectTestImportPaths_MonorepoNestedModules pins the monorepo contract
-// (issue #69 tail): a repo with NESTED go.mod files must have every module's
-// _test.go imports collected — findGoModDirs discovers both module roots and
-// the walk covers the inner module's test files.
+// (issue #69 tail): a WORKSPACE (go.work at the root) with NESTED member
+// modules must have every member's _test.go imports collected. Without the
+// go.work the inner module is not a member and is not walked (see
+// TestCollectTestImportPaths_NestedNonMemberNotWalked).
 func TestCollectTestImportPaths_MonorepoNestedModules(t *testing.T) {
 	t.Parallel()
 
 	root := t.TempDir()
 	writeTestTree(t, root, map[string]string{
 		"go.mod":                "module test.example/outer\n\ngo 1.27\n",
+		"go.work":               "go 1.27\n\nuse (\n\t.\n\t./inner\n)\n",
 		"main.go":               "package main\nfunc main() {}\n",
 		"inner/go.mod":          "module test.example/inner\n\ngo 1.27\n",
 		"inner/svc.go":          "package svc\nfunc F() {}\n",
@@ -201,6 +203,34 @@ func TestCollectTestImportPaths_MonorepoNestedModules(t *testing.T) {
 			"inner-module test import: status=%s testOnly=%v, want used+testOnly",
 			u.Status, u.TestOnly,
 		)
+	}
+}
+
+// TestCollectTestImportPaths_NestedNonMemberNotWalked pins the scope half of
+// the walk: a nested module with its own go.mod and no go.work membership is
+// scored alone, so its _test.go imports never reach the enclosing root's walk
+// while the root's own test imports still do.
+func TestCollectTestImportPaths_NestedNonMemberNotWalked(t *testing.T) {
+	t.Parallel()
+
+	const scenarioPath = "github.com/larsartmann/go-cqrs-lite/scenario/v4"
+	root := t.TempDir()
+	writeTestTree(t, root, map[string]string{
+		"go.mod":            "module test.example/outer\n\ngo 1.27\n",
+		"root_test.go":      "package main\nimport \"github.com/larsartmann/go-cqrs-lite/systemscenario/v4\"\n",
+		"inner/go.mod":      "module test.example/inner\n\ngo 1.27\n",
+		"inner/svc_test.go": "package svc\nimport \"" + scenarioPath + "\"\nfunc TestX(t *testing.T) {}\n",
+	})
+
+	got, err := CollectTestImportPaths(root)
+	if err != nil {
+		t.Fatalf("CollectTestImportPaths: %v", err)
+	}
+	if slices.Contains(got, scenarioPath) {
+		t.Errorf("nested non-member module's test import collected: %v", got)
+	}
+	if !slices.Contains(got, "github.com/larsartmann/go-cqrs-lite/systemscenario/v4") {
+		t.Errorf("root module's own test import missing: %v", got)
 	}
 }
 
