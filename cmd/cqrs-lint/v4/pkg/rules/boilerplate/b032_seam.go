@@ -9,7 +9,7 @@ import (
 
 // seamSkipper decides, for one run, whether a command constructor reaches
 // the declared dispatch seam (rules.dispatch-seam): in the function that
-// builds it, through a same-package wrapper that reaches the seam, or by
+// builds it, through a function of the run that reaches the seam, or by
 // living in a sealed package (every dispatch site of which reaches the
 // seam). Without a declared seam it answers no for everything, so the rule
 // behaves exactly as before.
@@ -36,7 +36,7 @@ func newSeamSkipper(ctx *analyzer.AnalysisContext) *seamSkipper {
 // inside the function that builds it, where the constructor's value,
 // directly or through ONE local variable, is an argument of a call that
 // resolves to the seam (or the value of a field of a composite literal
-// passed to it), or of a call of a same-package wrapper that reaches the
+// passed to it), or of a call of a function of the run that reaches the
 // seam (see wrapperAnalyzer). A constructor outside any function in an
 // unsealed package reaches nothing.
 func (s *seamSkipper) reachesSeam(gf *analyzer.GoFile, ctor *ast.CallExpr) bool {
@@ -87,7 +87,7 @@ func (r *seamReach) visit(n ast.Node) bool {
 }
 
 // calleeReachesSeam reports whether call resolves to the seam or to a
-// same-package wrapper whose body reaches the seam.
+// function of the run whose body reaches the seam.
 func (r *seamReach) calleeReachesSeam(call *ast.CallExpr) bool {
 	if analyzer.CallTargetsSeam(r.gf, call, r.skipper.seam) {
 		return true
