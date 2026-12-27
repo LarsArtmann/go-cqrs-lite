@@ -1,10 +1,6 @@
 package analyzer
 
-import (
-	"go/types"
-
-	"golang.org/x/tools/go/packages"
-)
+import "go/types"
 
 // interfaceOf returns the interface behind t, a named or literal interface
 // behind its pointers and aliases.
@@ -27,7 +23,8 @@ func interfaceOf(t types.Type) (*types.Interface, bool) {
 
 // seamReceiverImplements reports whether the seam's receiver type, looked
 // up among the packages the checker loaded for gf (its own package and
-// everything it imports, transitively), implements iface.
+// everything it imports, transitively), implements iface. A file whose
+// package does not import the seam's package cannot decide: false.
 func seamReceiverImplements(gf *GoFile, iface *types.Interface, seam DispatchSeam) bool {
 	named := seamReceiverType(gf, seam)
 	if named == nil {
@@ -43,12 +40,16 @@ func seamReceiverType(gf *GoFile, seam DispatchSeam) *types.Named {
 		return nil
 	}
 
-	pkg := importedPackage(gf.Pkg, seam.PkgPath)
-	if pkg == nil || pkg.Types == nil {
+	if gf.Pkg.Types == nil {
 		return nil
 	}
 
-	obj := pkg.Types.Scope().Lookup(seam.Type)
+	pkg := importedPackage(gf.Pkg.Types, seam.PkgPath)
+	if pkg == nil {
+		return nil
+	}
+
+	obj := pkg.Scope().Lookup(seam.Type)
 	if obj == nil {
 		return nil
 	}
@@ -63,19 +64,19 @@ func seamReceiverType(gf *GoFile, seam DispatchSeam) *types.Named {
 
 // importedPackage returns the package with path among pkg and the packages
 // it imports, transitively; nil when the checker did not load it.
-func importedPackage(pkg *packages.Package, path string) *packages.Package {
-	seen := map[*packages.Package]bool{pkg: true}
-	queue := []*packages.Package{pkg}
+func importedPackage(pkg *types.Package, path string) *types.Package {
+	seen := map[*types.Package]bool{pkg: true}
+	queue := []*types.Package{pkg}
 
 	for len(queue) > 0 {
 		next := queue[0]
 		queue = queue[1:]
 
-		if next.PkgPath == path {
+		if next.Path() == path {
 			return next
 		}
 
-		for _, imp := range next.Imports {
+		for _, imp := range next.Imports() {
 			if imp != nil && !seen[imp] {
 				seen[imp] = true
 				queue = append(queue, imp)
