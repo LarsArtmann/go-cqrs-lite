@@ -434,20 +434,31 @@ Each key overrides auto-detection. Set only the ones you want to pin.
 
 ### `rules` keys
 
-| Key                            | Type              | Description                                                    |
-| ------------------------------ | ----------------- | -------------------------------------------------------------- |
-| `disable`                      | string[]          | Rule IDs to suppress project-wide (locked rules need a waiver) |
-| `disable-reasons`              | map[string]string | Rule ID → why it is disabled; refused reasons fail the lint    |
-| `severity-overrides`           | map[string]string | Rule ID → severity rewrite (e.g. `{"V007": "error"}`)          |
-| `external-api-struct-prefixes` | string[]          | Struct prefixes mirroring external APIs (suppresses D002)      |
-| `c008-ignore-fields`           | string[]          | Field names to exclude from C008 (case-insensitive)            |
-| `c008-ignore-structs`          | string[]          | Struct names to exclude entirely from C008                     |
+| Key                            | Type              | Description                                                         |
+| ------------------------------ | ----------------- | ------------------------------------------------------------------- |
+| `disable`                      | string[]          | Rule IDs to suppress project-wide (locked rules need a waiver)      |
+| `disable-reasons`              | map[string]string | Rule ID → why it is disabled; refused reasons fail the lint         |
+| `severity-overrides`           | map[string]string | Rule ID → severity rewrite (e.g. `{"V007": "error"}`)               |
+| `external-api-struct-prefixes` | string[]          | Struct prefixes mirroring external APIs (suppresses D002)           |
+| `c008-ignore-fields`           | string[]          | Field names to exclude from C008 (case-insensitive)                 |
+| `c008-ignore-structs`          | string[]          | Struct names to exclude entirely from C008                          |
+| `dispatch-seam`                | string            | The application's dispatch entry; B032 skips commands that reach it |
 
 Severity overrides resolve in a fixed order (later wins per rule ID):
 catalog → preset → parent config → local config → domain bias →
 `--min-severity` (filter only, never rewrites severity). Unknown rule IDs
 warn; invalid severity values are dropped with a warning (the rule keeps its
 catalog severity — nothing silently demotes to `info`).
+
+`rules.dispatch-seam` names the ONE place every command is dispatched, where it gets its tracing
+ids, as `<import path>.<Function>` or `<import path>.<Type>.<Method>` (for example
+`github.com/you/app/internal/app.System.Dispatch`). With the seam declared, B032
+(`command-without-tracing-metadata`) skips a `command.New` whose command reaches the seam:
+directly, through one local variable or a composite-literal field, through a same-package wrapper
+that reaches it (at most two wrapper levels), and in a package where every dispatch reaches it (a
+command built in such a package and dispatched around the seam elsewhere is not seen). The doctor
+reports the dispatch sites through the seam and around it, and warns when the declared seam is
+never called. An invalid value is dropped with a warning, so B032 reports everything again.
 
 ### `policy` keys
 
