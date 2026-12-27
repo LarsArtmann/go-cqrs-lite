@@ -264,6 +264,16 @@ one line per violation; `--format json` prints a deterministic array (`scope`, `
 `rule`, `where`, `reason`, `class`, `message`), empty rather than `null` when clean. Exit code 1
 when there is at least one violation, 0 otherwise.
 
+A scorecard waiver can carry a term. `scorecard.waivers[].reviewed` is the date the owner last
+confirmed it and `until` is its last day (both `YYYY-MM-DD`, both optional); `until` needs
+`reviewed`. From the day after `until` the waiver is **expired**: the row counts again, the
+scorecard lists it in an `EXPIRED` section, and `cqrs-lint policy` reports `waiver_expired` (exit
+
+1. until it is renewed with a new `reviewed` date or removed. The `scorecard` command renders the
+   table first and then fails, so the expired row is on screen above the violation line; its JSON
+   carries the expired waivers in `expired_waivers`. An unparsable date is `waiver_date_invalid`, and
+   `until` without `reviewed` is `waiver_until_without_reviewed`.
+
 ## Feature Profiles
 
 cqrs-lint auto-detects which go-cqrs-lite features your project uses and adapts
