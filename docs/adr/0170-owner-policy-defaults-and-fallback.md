@@ -72,3 +72,17 @@ Earlier agent sessions wrote these refusals into configs and labelled them adjud
 - Every task, in two granularities: [execution plan](../planning/2026-11-28_19-00_SUPERB-default-best-architecture-lint-policy-lock-system-defaults-keys-fleet-pareto-plan.md).
 - Where agents read it first: `.agents/skills/go-cqrs-lite/references/core.md`, section 3.0.
 - Code facts: `system/v4/register.go` (synchronous dispatch), `system/v4/schema_declarations.go` (silent opt-out), `system/v4/scream_store.go` (fallback tiers), `cmd/cqrs-lint/v4/pkg/analyzer/presets.go` (presets).
+
+## Amendment 2026-12-27: scorecard waivers get a term
+
+A `scorecard.waivers[]` entry may carry `reviewed` (the date the owner last confirmed it) and
+`until` (its last day), both `YYYY-MM-DD` and optional; `until` requires `reviewed`. From the day
+after `until` the waiver is expired: the row returns to its real state, the scorecard lists it in
+an `EXPIRED` section, and `cqrs-lint policy` reports `waiver_expired` (exit 1) until the waiver is
+renewed with a new `reviewed` date or removed. Nothing is locked by this amendment and no existing
+config changes meaning: on 2026-12-27 the fleet's 63 waivers (37 configs at depth 1: crm 8,
+crush-daily 11, webphone 12, plus four crm snapshots) carried no date and none was expired.
+Whether every waiver must carry a term is decision D56 on `TODO_LIST.md`, still open.
+
+Code: `cmd/cqrs-lint/v4/pkg/analyzer/project_config_waiver_expiry.go`,
+`cmd/cqrs-lint/v4/scorecard_waiver_expiry.go`, `cmd/cqrs-lint/v4/policy_check.go`.
