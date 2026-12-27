@@ -112,8 +112,7 @@ func Fold(s *State, evt event.Event) (*State, error) {
 		return nil, err
 	}
 
-	s.Items = append(s.Items[:0:0], s.Items...)
-	s.Items = append(s.Items, p.Name)
+	s.Items = append(append(s.Items[:0:0], s.Items...), p.Name)
 	s.Tags = append([]string(nil), p.Tags...)
 	s.Tags = append(slices.Clone(p.Tags), p.Name)
 	s.Meta = maps.Clone(p.Meta)
