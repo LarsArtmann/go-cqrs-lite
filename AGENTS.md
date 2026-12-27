@@ -367,7 +367,7 @@ Exemplar: `docs/planning/event-query-model.md` (reconciled 2026-09-13; plan `doc
 
 Before calling a change done, find the consumers of every exported symbol you touched and run THEIR module tests:
 
-1. Search references (`lsp_references` or `rg "SymbolName" --type go -l`) across all modules — the repo is a 98-module workspace; consumers live outside your module.
+1. Search references (`lsp_references` or `rg "SymbolName" --type go -l`) across all modules — the repo is a 106-module workspace; consumers live outside your module.
 2. Treat aggregate/convenience exports as high-risk: `projections.All()` is consumed by `system.WithCommandLifecycle`, so growing it changes every consumer's wiring.
 3. Run each consumer module's `GOWORK=off go test -short` (plus lint for the changed modules) before the final report — a compile-only check is not a verification.
 

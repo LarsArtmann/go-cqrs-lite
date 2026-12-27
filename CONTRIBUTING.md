@@ -95,7 +95,7 @@ even though the default build is pure-Go.
 
 ## Project Structure
 
-Multi-module Go workspace with 68 modules (verify: `find . -name go.mod -not -path './vendor/*' | wc -l`):
+Multi-module Go workspace with 106 modules (verify: `find . -name go.mod -not -path './vendor/*' -not -path './build/*' | wc -l`):
 
 ```
 event/         # Event system (Event, EventSink, EventSource, Bus)
