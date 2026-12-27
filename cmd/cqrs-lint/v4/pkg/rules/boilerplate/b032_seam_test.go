@@ -169,7 +169,8 @@ func TestB032_SeamWithAnotherTypeKeepsTheFinding(t *testing.T) {
 }
 
 // TestB032_TwoVariableHopKeepsTheFinding pins "ONE local variable": a second
-// hop is one more than the skip rule follows.
+// hop is one more than the skip rule follows. The package carries a dispatch
+// around the seam, so the sealed-package exemption does not apply.
 func TestB032_TwoVariableHopKeepsTheFinding(t *testing.T) {
 	t.Parallel()
 
@@ -183,6 +184,10 @@ func (h *Handler) rename(ctx context.Context, sys *app.System, sid string) error
 
 	return sys.Dispatch(ctx, contact.RenameCmd{BasicCommand: cmd})
 }
+
+func legacy(ctx context.Context, dispatcher *Dispatcher, cmd contact.RenameCmd) error {
+	return dispatcher.Dispatch(ctx, cmd)
+}
 `
 	ruletest.AssertRule(t, seamFindings(t, src, seamMethod), "B032", 1)
 }
@@ -190,7 +195,9 @@ func (h *Handler) rename(ctx context.Context, sys *app.System, sid string) error
 // TestB032_CommandStoredForLaterKeepsTheFinding: a command parked in a
 // field and dispatched later by another function is handed to neither the
 // seam nor a wrapper in the function that builds it (the wrapper hop needs
-// a call carrying the command; see b032_seam_wrapper_test.go).
+// a call carrying the command; see b032_seam_wrapper_test.go). The package
+// carries a dispatch around the seam, so the sealed-package exemption does
+// not apply.
 func TestB032_CommandStoredForLaterKeepsTheFinding(t *testing.T) {
 	t.Parallel()
 
@@ -216,6 +223,10 @@ func (h *Handler) flush(ctx context.Context) error {
 	}
 
 	return nil
+}
+
+func legacy(ctx context.Context, dispatcher *Dispatcher, cmd contact.RenameCmd) error {
+	return dispatcher.Dispatch(ctx, cmd)
 }
 `
 	ruletest.AssertRule(t, seamFindings(t, src, seamMethod), "B032", 1)
