@@ -109,6 +109,8 @@ func defaultConfigTemplate() string {
   // Scorecard waivers: record WHY an adoptable module has no place in this
   // domain. A waiver renders in a WAIVED section (never silently hides),
   // leaves the coverage denominator, and should carry a revisit trigger.
+  // Optional reviewed/until dates (YYYY-MM-DD) give it a term: past until the
+  // waiver is expired and fails the owner policy.
   // Uncomment and edit per module:
   // "scorecard": {
   //   "waivers": [
