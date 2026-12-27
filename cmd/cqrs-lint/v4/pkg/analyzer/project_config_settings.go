@@ -59,11 +59,14 @@ func (p ProjectConfig) CheckPolicy() error {
 // date. The owner waivers of the policy block keep the policy package's
 // own clock.
 func (p ProjectConfig) CheckPolicyAt(now time.Time) error {
-	var errs []error
-	for _, v := range p.PolicyViolations() {
+	ownerViolations := p.PolicyViolations()
+	waiverViolations := p.ScorecardWaiverViolationsAt(now)
+
+	errs := make([]error, 0, len(ownerViolations)+len(waiverViolations))
+	for _, v := range ownerViolations {
 		errs = append(errs, v)
 	}
-	for _, v := range p.ScorecardWaiverViolationsAt(now) {
+	for _, v := range waiverViolations {
 		errs = append(errs, v.Err)
 	}
 
@@ -240,28 +243,17 @@ func ValidateScorecardWaivers(waivers []ScorecardWaiver) error {
 func waiverShapeFault(w ScorecardWaiver, seen map[string]bool, scored map[ModuleKey]bool) error {
 	switch {
 	case w.Key == "":
-		return errorfamily.WrapRejectionf(
-			ErrScorecardWaiver,
-			"cqrs_lint.waiver_empty_key",
-			"scorecard waiver: key must not be empty",
-		)
+		return waiverFault("cqrs_lint.waiver_empty_key", "scorecard waiver: key must not be empty")
 	case seen[w.Key]:
-		return errorfamily.WrapRejectionf(
-			ErrScorecardWaiver,
-			"cqrs_lint.waiver_duplicate_key",
-			"scorecard waiver: duplicate key %q",
-			w.Key,
-		)
+		return waiverFault("cqrs_lint.waiver_duplicate_key", "scorecard waiver: duplicate key %q", w.Key)
 	case !scored[ModuleKey(w.Key)]:
-		return errorfamily.WrapRejectionf(
-			ErrScorecardWaiver,
+		return waiverFault(
 			"cqrs_lint.waiver_unknown_module_key",
 			"scorecard waiver: unknown module key %q (must be a scored catalog key)",
 			w.Key,
 		)
 	case strings.TrimSpace(w.Reason) == "":
-		return errorfamily.WrapRejectionf(
-			ErrScorecardWaiver,
+		return waiverFault(
 			"cqrs_lint.waiver_no_reason",
 			"scorecard waiver for %q: reason must not be empty",
 			w.Key,
@@ -269,6 +261,12 @@ func waiverShapeFault(w ScorecardWaiver, seen map[string]bool, scored map[Module
 	}
 
 	return nil
+}
+
+// waiverFault wraps a scorecard-waiver validation message in the
+// ErrScorecardWaiver sentinel under its error code.
+func waiverFault(code, format string, args ...any) error {
+	return errorfamily.WrapRejectionf(ErrScorecardWaiver, code, format, args...)
 }
 
 // ValidateScorecardModulePins checks usage pins against the default catalog:
