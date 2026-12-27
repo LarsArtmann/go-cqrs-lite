@@ -49,11 +49,9 @@ func setupScorecardCommand(cli *cmdguard.CLI[AppConfig]) error {
 			}
 			applyConfigOverrides(cfg, actx)
 
-			if err := checkOwnerPolicy(cfg); err != nil {
-				return err
-			}
-
-			return runScorecard(ctx, cfg, actx, flags.Threshold)
+			return runScorecardThenPolicy(cfg, func() error {
+				return runScorecard(ctx, cfg, actx, flags.Threshold)
+			})
 		},
 		cmdguard.WithShort(
 			withFormatsSuffix(
@@ -64,6 +62,18 @@ func setupScorecardCommand(cli *cmdguard.CLI[AppConfig]) error {
 		cmdguard.WithNoArgs(),
 	)
 	return registerCommand(cli, "scorecard", cmd, err)
+}
+
+// runScorecardThenPolicy renders the scorecard first and reports the owner
+// policy afterwards. The policy verdict keeps the last word (the exit code is
+// non-zero on any violation), but the table is already on screen: an expired
+// waiver shows its EXPIRED row above the line that names it, and a JSON
+// consumer receives the expired_waivers array beside the error.
+func runScorecardThenPolicy(cfg *AppConfig, render func() error) error {
+	if err := render(); err != nil {
+		return err
+	}
+	return checkOwnerPolicy(cfg)
 }
 
 // resolveScorecardPreset fixes the effective preset to the scored project's
