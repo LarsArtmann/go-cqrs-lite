@@ -19,8 +19,8 @@ func TestRenderExplain_DocumentsDispatchSeam(t *testing.T) {
 		analyzer.DispatchSeamFunctionForm,
 		analyzer.DispatchSeamMethodForm,
 		"B032",
-		"wrapper of the same package",
-		"at most two wrapper levels",
+		"through a function that reaches the seam (at",
+		"most two levels), whatever loaded package declares it",
 		"A package where every dispatch reaches",
 		"is exempt as a whole",
 		"is not seen",
@@ -45,7 +45,7 @@ func TestRenderRuleCard_B032NamesTheSeamKey(t *testing.T) {
 		t.Errorf("the B032 card must name rules.dispatch-seam, got:\n%s", out)
 	}
 
-	if out := b032.String(); !strings.Contains(out, "through a wrapper of the same package") {
+	if out := b032.String(); !strings.Contains(out, "through a function that reaches the seam (at most two levels)") {
 		t.Errorf("the B032 card must name the wrapper hop, got:\n%s", out)
 	}
 
@@ -77,8 +77,8 @@ func TestDefaultConfigTemplate_DocumentsDispatchSeam(t *testing.T) {
 		`// "rules": { "dispatch-seam":`,
 		"<import path>.<Function>",
 		"<import path>.<Type>.<Method>",
-		"through a wrapper",
-		"of the same package",
+		"through a function",
+		"that reaches the seam, at most two levels",
 		"where every dispatch reaches it",
 	} {
 		if !strings.Contains(content, want) {

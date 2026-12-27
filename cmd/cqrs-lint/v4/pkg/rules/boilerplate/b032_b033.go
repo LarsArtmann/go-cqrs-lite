@@ -20,7 +20,7 @@ import (
 // One exception, declared by the project: rules.dispatch-seam names the
 // application's ONE dispatch entry, where the metadata is stamped instead.
 // A constructor whose command reaches that entry inside the same function,
-// or through a same-package wrapper that reaches it, and every constructor
+// or through a function of the run that reaches it, and every constructor
 // of a package where every dispatch site reaches it (see seamSkipper), is
 // not reported; without the key the rule behaves exactly as before.
 //
