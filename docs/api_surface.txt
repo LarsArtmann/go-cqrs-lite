@@ -661,6 +661,7 @@ cmd/cqrs-lint/v4/func ModernityGrade
 cmd/cqrs-lint/v4/func ModernityHint
 cmd/cqrs-lint/v4/method Load
 cmd/cqrs-lint/v4/method MarshalJSON
+cmd/cqrs-lint/v4/pkg/analyzer/const AnyReceiver
 cmd/cqrs-lint/v4/pkg/analyzer/const CategoryCore
 cmd/cqrs-lint/v4/pkg/analyzer/const CategoryDocumentation
 cmd/cqrs-lint/v4/pkg/analyzer/const CategoryMessaging
@@ -677,6 +678,8 @@ cmd/cqrs-lint/v4/pkg/analyzer/const CommandFlowReadOnly
 cmd/cqrs-lint/v4/pkg/analyzer/const CommandFlowSync
 cmd/cqrs-lint/v4/pkg/analyzer/const CommandFlowUnknown
 cmd/cqrs-lint/v4/pkg/analyzer/const ConfigFileName
+cmd/cqrs-lint/v4/pkg/analyzer/const DispatchSeamFunctionForm
+cmd/cqrs-lint/v4/pkg/analyzer/const DispatchSeamMethodForm
 cmd/cqrs-lint/v4/pkg/analyzer/const DomainFinancial
 cmd/cqrs-lint/v4/pkg/analyzer/const DomainInternal
 cmd/cqrs-lint/v4/pkg/analyzer/const DomainSecurity
@@ -733,6 +736,7 @@ cmd/cqrs-lint/v4/pkg/analyzer/func BuildContextFromSource
 cmd/cqrs-lint/v4/pkg/analyzer/func BuildContextFromTempFiles
 cmd/cqrs-lint/v4/pkg/analyzer/func BuildContextWithEnv
 cmd/cqrs-lint/v4/pkg/analyzer/func BuildContextWithTypes
+cmd/cqrs-lint/v4/pkg/analyzer/func CallTargetsSeam
 cmd/cqrs-lint/v4/pkg/analyzer/func CategoryPriority
 cmd/cqrs-lint/v4/pkg/analyzer/func CollectTestImportPaths
 cmd/cqrs-lint/v4/pkg/analyzer/func DetectFeatures
@@ -745,6 +749,8 @@ cmd/cqrs-lint/v4/pkg/analyzer/func FilterDisabledFindings
 cmd/cqrs-lint/v4/pkg/analyzer/func FindFuncDecl
 cmd/cqrs-lint/v4/pkg/analyzer/func FindHandlerArg
 cmd/cqrs-lint/v4/pkg/analyzer/func FindMethodDecl
+cmd/cqrs-lint/v4/pkg/analyzer/func FindSeamDeclaration
+cmd/cqrs-lint/v4/pkg/analyzer/func FuncDeclKey
 cmd/cqrs-lint/v4/pkg/analyzer/func IntLit
 cmd/cqrs-lint/v4/pkg/analyzer/func IsCQRSImport
 cmd/cqrs-lint/v4/pkg/analyzer/func IsCQRSModulePath
@@ -763,6 +769,7 @@ cmd/cqrs-lint/v4/pkg/analyzer/func LoadProjectPolicy
 cmd/cqrs-lint/v4/pkg/analyzer/func LoadProjectPolicyAt
 cmd/cqrs-lint/v4/pkg/analyzer/func ModuleDirs
 cmd/cqrs-lint/v4/pkg/analyzer/func NewCQRSRegistry
+cmd/cqrs-lint/v4/pkg/analyzer/func ParseDispatchSeam
 cmd/cqrs-lint/v4/pkg/analyzer/func PathContainsFragment
 cmd/cqrs-lint/v4/pkg/analyzer/func ReadProjectConfig
 cmd/cqrs-lint/v4/pkg/analyzer/func ReadProjectPolicyConfig
@@ -772,6 +779,7 @@ cmd/cqrs-lint/v4/pkg/analyzer/func ResolveAppliedPushdownReads
 cmd/cqrs-lint/v4/pkg/analyzer/func ResolveCatalogHelperCalls
 cmd/cqrs-lint/v4/pkg/analyzer/func ResolveConverterRoutedEventIDs
 cmd/cqrs-lint/v4/pkg/analyzer/func ResolveEmittedEventTypeConsts
+cmd/cqrs-lint/v4/pkg/analyzer/func ResolveEvidenceScope
 cmd/cqrs-lint/v4/pkg/analyzer/func ResolveFeatureProfile
 cmd/cqrs-lint/v4/pkg/analyzer/func ResolveFoldTombstoneCases
 cmd/cqrs-lint/v4/pkg/analyzer/func ResolveGenericTypeParamRegistrations
@@ -783,6 +791,7 @@ cmd/cqrs-lint/v4/pkg/analyzer/func ResolvePresetDefinition
 cmd/cqrs-lint/v4/pkg/analyzer/func ResolveQualifierTyped
 cmd/cqrs-lint/v4/pkg/analyzer/func ResolveRegisteredTypeConsts
 cmd/cqrs-lint/v4/pkg/analyzer/func ResolveTransportAdapters
+cmd/cqrs-lint/v4/pkg/analyzer/func SamePackageCallee
 cmd/cqrs-lint/v4/pkg/analyzer/func SelectorFromExpr
 cmd/cqrs-lint/v4/pkg/analyzer/func SelectorNameAndPkg
 cmd/cqrs-lint/v4/pkg/analyzer/func SelectorPackage
@@ -806,6 +815,7 @@ cmd/cqrs-lint/v4/pkg/analyzer/method CollectFoldCaseStrings
 cmd/cqrs-lint/v4/pkg/analyzer/method CollectFoldCasesWithPos
 cmd/cqrs-lint/v4/pkg/analyzer/method CommandByName
 cmd/cqrs-lint/v4/pkg/analyzer/method Core
+cmd/cqrs-lint/v4/pkg/analyzer/method DeclaredSeam
 cmd/cqrs-lint/v4/pkg/analyzer/method DisabledSet
 cmd/cqrs-lint/v4/pkg/analyzer/method EffectiveRules
 cmd/cqrs-lint/v4/pkg/analyzer/method EffectiveStores
@@ -823,12 +833,16 @@ cmd/cqrs-lint/v4/pkg/analyzer/method IsLibrarySelfLint
 cmd/cqrs-lint/v4/pkg/analyzer/method IsSQL
 cmd/cqrs-lint/v4/pkg/analyzer/method Keys
 cmd/cqrs-lint/v4/pkg/analyzer/method MarshalJSON
+cmd/cqrs-lint/v4/pkg/analyzer/method MatchesFunction
+cmd/cqrs-lint/v4/pkg/analyzer/method MatchesMethod
+cmd/cqrs-lint/v4/pkg/analyzer/method MethodForm
 cmd/cqrs-lint/v4/pkg/analyzer/method PolicyViolations
 cmd/cqrs-lint/v4/pkg/analyzer/method Primary
 cmd/cqrs-lint/v4/pkg/analyzer/method ProfileForFile
 cmd/cqrs-lint/v4/pkg/analyzer/method RelPos
 cmd/cqrs-lint/v4/pkg/analyzer/method RelevantFor
 cmd/cqrs-lint/v4/pkg/analyzer/method RelevantForProfile
+cmd/cqrs-lint/v4/pkg/analyzer/method ScorecardEvidence
 cmd/cqrs-lint/v4/pkg/analyzer/method ScorecardWaiverViolationsAt
 cmd/cqrs-lint/v4/pkg/analyzer/method Scored
 cmd/cqrs-lint/v4/pkg/analyzer/method SourceLine
@@ -844,11 +858,14 @@ cmd/cqrs-lint/v4/pkg/analyzer/struct CommandMetadata
 cmd/cqrs-lint/v4/pkg/analyzer/struct ConfigFeatures
 cmd/cqrs-lint/v4/pkg/analyzer/struct DataProductInfo
 cmd/cqrs-lint/v4/pkg/analyzer/struct DeciderInfo
+cmd/cqrs-lint/v4/pkg/analyzer/struct DispatchSeam
 cmd/cqrs-lint/v4/pkg/analyzer/struct EventEmission
 cmd/cqrs-lint/v4/pkg/analyzer/struct EventInfo
+cmd/cqrs-lint/v4/pkg/analyzer/struct EvidenceScope
 cmd/cqrs-lint/v4/pkg/analyzer/struct FeatureProfile
 cmd/cqrs-lint/v4/pkg/analyzer/struct FoldCaseInfo
 cmd/cqrs-lint/v4/pkg/analyzer/struct FoldInfo
+cmd/cqrs-lint/v4/pkg/analyzer/struct FuncKey
 cmd/cqrs-lint/v4/pkg/analyzer/struct GoFile
 cmd/cqrs-lint/v4/pkg/analyzer/struct ModuleEntry
 cmd/cqrs-lint/v4/pkg/analyzer/struct ModuleUsage
@@ -876,6 +893,7 @@ cmd/cqrs-lint/v4/pkg/analyzer/type StoreKind
 cmd/cqrs-lint/v4/pkg/analyzer/type TracingKind
 cmd/cqrs-lint/v4/pkg/analyzer/type UsageStatus
 cmd/cqrs-lint/v4/pkg/analyzer/var DefaultCatalog
+cmd/cqrs-lint/v4/pkg/analyzer/var ErrDispatchSeam
 cmd/cqrs-lint/v4/pkg/analyzer/var ErrLockedRule
 cmd/cqrs-lint/v4/pkg/analyzer/var ErrPolicy
 cmd/cqrs-lint/v4/pkg/analyzer/var ErrRefusedReason
