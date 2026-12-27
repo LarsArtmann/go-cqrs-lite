@@ -7,7 +7,7 @@ package analyzer
 // form of the test-import half of AnalysisContext.ScorecardEvidence.
 //
 // The typed package load runs with Tests: false (loader.go), so test files
-// appear in neither pkg.Imports nor ctx.GoFiles — test-only modules
+// appear in neither pkg.Imports nor ctx.GoFiles, so test-only modules
 // (systemscenario, scenario, the stack/memory test preset) are structurally
 // invisible to DetectUsedModules without this walk, and their scorecard rows
 // can never leave "missing" no matter how faithfully the consumer follows
