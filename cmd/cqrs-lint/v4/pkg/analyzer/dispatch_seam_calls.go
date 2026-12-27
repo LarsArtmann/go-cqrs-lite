@@ -67,31 +67,40 @@ func bareCallTargetsSeam(gf *GoFile, ident *ast.Ident, seam DispatchSeam) bool {
 
 // selectorCallTargetsSeam decides a qualified call "<X>.<Name>(...)": the
 // function form through a package qualifier, else the method form on the
-// receiver X.
+// receiver X. A package qualifier is never a receiver, and a value is
+// never the function form's qualifier.
 func selectorCallTargetsSeam(gf *GoFile, sel *ast.SelectorExpr, seam DispatchSeam) bool {
 	if sel.Sel.Name != seam.Name {
 		return false
 	}
 
-	if ident, ok := sel.X.(*ast.Ident); ok && qualifierNamesSeamPackage(gf, ident, seam) {
-		return true
-	}
+	ident, isQualifier := sel.X.(*ast.Ident)
+	isPackage := isQualifier && namesPackage(gf, ident)
 
 	if !seam.MethodForm() {
+		return isPackage && qualifierNamesSeamPackage(gf, ident, seam)
+	}
+
+	if isPackage {
 		return false
 	}
 
 	return methodCallTargetsSeam(gf, sel, seam)
 }
 
+// namesPackage reports whether ident is a package qualifier (never a value).
+func namesPackage(gf *GoFile, ident *ast.Ident) bool {
+	_, ok := qualifierImportPath(gf, ident)
+
+	return ok
+}
+
 // qualifierNamesSeamPackage reports whether ident is a package qualifier
 // (never a value) whose import path is the seam's.
 func qualifierNamesSeamPackage(gf *GoFile, ident *ast.Ident, seam DispatchSeam) bool {
-	if path, ok := qualifierImportPath(gf, ident); ok {
-		return path == seam.PkgPath
-	}
+	path, ok := qualifierImportPath(gf, ident)
 
-	return false
+	return ok && path == seam.PkgPath
 }
 
 // methodCallTargetsSeam decides a method call on sel.X: through the
