@@ -52,9 +52,7 @@ func renderScorecardText(result ScorecardResult, colorMode output.ColorMode) str
 		fmt.Fprintf(&b, "  (%d modules waived — recorded refusals, see WAIVED)\n",
 			result.Summary.WaivedCount)
 	}
-	if len(result.ExpiredWaivers) > 0 {
-		fmt.Fprintf(&b, "  (%d waivers expired, see EXPIRED)\n", len(result.ExpiredWaivers))
-	}
+	writeExpiredBanner(&b, result)
 	b.WriteString("\n")
 
 	// Metaengine section.

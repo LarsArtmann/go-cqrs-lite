@@ -110,6 +110,17 @@ func expiredModuleRows(expired []ScorecardExpiredWaiver) []ScorecardModule {
 	return rows
 }
 
+// writeExpiredBanner renders the summary line that counts the expired
+// waivers and points at the EXPIRED section. Nothing is written when there
+// are none.
+func writeExpiredBanner(b *strings.Builder, result ScorecardResult) {
+	if len(result.ExpiredWaivers) == 0 {
+		return
+	}
+
+	fmt.Fprintf(b, "  (%d waivers expired, see EXPIRED)\n", len(result.ExpiredWaivers))
+}
+
 // writeExpiredSection renders the EXPIRED section of the text scorecard.
 // Empty sections are skipped.
 func writeExpiredSection(b *strings.Builder, result ScorecardResult, colorMode output.ColorMode) {
