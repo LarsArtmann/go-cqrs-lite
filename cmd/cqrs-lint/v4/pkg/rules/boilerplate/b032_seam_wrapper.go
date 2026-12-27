@@ -134,7 +134,11 @@ func (w *wrapperAnalyzer) bodyReachesSeam(pkgPath string, decl funcDecl, depth i
 
 	ast.Inspect(decl.fn.Body, func(n ast.Node) bool {
 		call, ok := n.(*ast.CallExpr)
-		if !ok || reached {
+		if !ok {
+			return true
+		}
+
+		if reached {
 			return false
 		}
 
@@ -144,7 +148,7 @@ func (w *wrapperAnalyzer) bodyReachesSeam(pkgPath string, decl funcDecl, depth i
 			return false
 		}
 
-		if callee, ok := analyzer.SamePackageCallee(decl.gf, call); ok {
+		if callee, isSame := analyzer.SamePackageCallee(decl.gf, call); isSame {
 			reached = w.reachesSeam(pkgPath, callee, depth+1)
 		}
 
