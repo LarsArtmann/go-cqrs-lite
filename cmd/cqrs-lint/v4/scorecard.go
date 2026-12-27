@@ -255,12 +255,14 @@ func stackPresetUseCount(actx *analyzer.AnalysisContext) int {
 }
 
 // compositionWideProfile returns the primary module's profile with the
-// canonical-path composition signals — system.New wiring, metaengine and
-// declarative pushdown — ORed across every per-module profile. Composition
-// often lives in a dedicated submodule (cqrs-htmx/systemadapter,
+// canonical-path composition signals (system.New wiring, metaengine and
+// declarative pushdown) ORed across every per-module profile of the evidence
+// view it is given: the analyzed module plus its go.work members, never a
+// nested non-member module (analyzer.ScorecardEvidence). Composition often
+// lives in a dedicated member submodule (cqrs-htmx/systemadapter,
 // go-appkit/cqrs); the primary-only view BuildContext exposes would grade
 // those projects as if the composition did not exist. Only the composition
-// booleans are unioned — store resolution keeps its documented primary-wins
+// booleans are unioned: store resolution keeps its documented primary-wins
 // semantics (feature_detect.go T20-3).
 func compositionWideProfile(actx *analyzer.AnalysisContext) analyzer.FeatureProfile {
 	fp := actx.FeatureProfile
