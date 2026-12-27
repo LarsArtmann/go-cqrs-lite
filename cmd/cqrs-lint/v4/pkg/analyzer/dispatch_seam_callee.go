@@ -9,8 +9,8 @@ import (
 // a lookup with it has to consider every same-named method of the package.
 const AnyReceiver = "*"
 
-// FuncKey names a function declaration of a package: the receiver type
-// name ("" for a package-level function) and the function name.
+// FuncKey names a function declaration of a package: the receiver type name
+// ("" for a package-level function) and the function name.
 type FuncKey struct {
 	Receiver string
 	Name     string
@@ -26,87 +26,130 @@ func FuncDeclKey(fn *ast.FuncDecl) FuncKey {
 	return key
 }
 
-// SamePackageCallee returns the key of the function of gf's own package
-// that call invokes. False when the callee is not declared in that
-// package: a package-qualified call of another package, a method of an
-// imported type, a value of function type, or a bare name the checker
-// places elsewhere. Where the checker resolved the callee its answer is
-// final; without type information a bare name is a function of the file's
-// package and a method call is matched by name, with AnyReceiver when the
-// receiver's written type cannot be read.
-func SamePackageCallee(gf *GoFile, call *ast.CallExpr) (FuncKey, bool) {
+// Callee identifies the function or method a call invokes: the package
+// that declares it and the key to look its declaration up by.
+type Callee struct {
+	PkgPath string
+	Key     FuncKey
+}
+
+// LoadedCallee identifies the function or method that call invokes, in any
+// package of the run. False when the callee is no declared function: a
+// qualifier that is a value, a value of function type, or an interface
+// method whose interface the seam's receiver type does not implement. An
+// interface method the seam's receiver type implements resolves to that
+// type's method, the one whose body decides. The declaration itself may
+// sit in a package that is not loaded (another module, the standard
+// library); the caller's index decides whether the body is available.
+// Where the checker resolved the callee its answer is final; without type
+// information a bare name is a function of the file's package, a
+// qualifier names the import it is bound to, and a method call is matched
+// by the receiver's written type, with AnyReceiver when it cannot be read.
+func LoadedCallee(gf *GoFile, call *ast.CallExpr, seam DispatchSeam) (Callee, bool) {
 	if gf == nil || gf.Pkg == nil || call == nil {
-		return FuncKey{}, false
+		return Callee{}, false
 	}
 
 	switch target := calleeTarget(call.Fun).(type) {
 	case *ast.Ident:
-		return samePackageFunction(gf, target)
+		return bareCallee(gf, target)
 	case *ast.SelectorExpr:
-		return samePackageMethod(gf, target)
+		return selectorCallee(gf, target, seam)
 	}
 
-	return FuncKey{}, false
+	return Callee{}, false
 }
 
-// samePackageFunction resolves a bare call, "name(...)".
-func samePackageFunction(gf *GoFile, ident *ast.Ident) (FuncKey, bool) {
+// bareCallee resolves a bare call, "name(...)".
+func bareCallee(gf *GoFile, ident *ast.Ident) (Callee, bool) {
 	if fn, ok := typedUses(gf)[ident].(*types.Func); ok {
 		sig, isFunc := fn.Type().(*types.Signature)
 
-		return FuncKey{Name: fn.Name()},
-			isFunc && sig.Recv() == nil && functionPkgPath(fn) == gf.Pkg.PkgPath
+		return Callee{PkgPath: functionPkgPath(fn), Key: FuncKey{Name: fn.Name()}},
+			isFunc && sig.Recv() == nil && functionPkgPath(fn) != ""
 	}
 
-	return FuncKey{Name: ident.Name}, true
+	return Callee{PkgPath: gf.Pkg.PkgPath, Key: FuncKey{Name: ident.Name}}, true
 }
 
-// samePackageMethod resolves a method call, "recv.Name(...)".
-func samePackageMethod(gf *GoFile, sel *ast.SelectorExpr) (FuncKey, bool) {
+// selectorCallee resolves a qualified call, "X.Name(...)".
+func selectorCallee(gf *GoFile, sel *ast.SelectorExpr, seam DispatchSeam) (Callee, bool) {
 	if selection, ok := typedSelection(gf, sel); ok {
 		fn, isFunc := selection.Obj().(*types.Func)
+		if !isFunc {
+			return Callee{}, false
+		}
 
-		return FuncKey{Receiver: declaredReceiverName(fn), Name: sel.Sel.Name},
-			isFunc && functionPkgPath(fn) == gf.Pkg.PkgPath
+		return methodCallee(gf, fn, seam)
 	}
 
 	if t := typedExprType(gf, sel.X); t != nil {
-		return samePackageTypedReceiver(gf, sel, t)
+		if named, ok := namedTypeOf(t); ok && named.Obj().Pkg() != nil {
+			return interfaceAwareCallee(gf, named, sel.Sel.Name, seam)
+		}
+
+		return Callee{}, false
 	}
 
 	if ident, ok := sel.X.(*ast.Ident); ok && namesPackage(gf, ident) {
-		return FuncKey{}, false
+		path, _ := qualifierImportPath(gf, ident)
+
+		return Callee{PkgPath: path, Key: FuncKey{Name: sel.Sel.Name}}, true
 	}
 
-	return samePackageWrittenReceiver(gf, sel)
+	return writtenReceiverCallee(gf, sel)
 }
 
-// samePackageTypedReceiver resolves the method through the receiver's
-// static type: its type name and package decide.
-func samePackageTypedReceiver(gf *GoFile, sel *ast.SelectorExpr, t types.Type) (FuncKey, bool) {
-	named, ok := namedTypeOf(t)
-	if !ok || named.Obj().Pkg() == nil {
-		return FuncKey{}, false
+// methodCallee resolves a method the checker placed: a method of an
+// interface the seam's receiver type implements resolves to that type's
+// method; any other method to its declaring package and receiver.
+func methodCallee(gf *GoFile, fn *types.Func, seam DispatchSeam) (Callee, bool) {
+	sig, ok := fn.Type().(*types.Signature)
+	if !ok || sig.Recv() == nil || functionPkgPath(fn) == "" {
+		return Callee{}, false
 	}
 
-	return FuncKey{Receiver: named.Obj().Name(), Name: sel.Sel.Name},
-		named.Obj().Pkg().Path() == gf.Pkg.PkgPath
+	if iface, isIface := interfaceOf(sig.Recv().Type()); isIface {
+		return seamImplementingCallee(gf, iface, fn.Name(), seam)
+	}
+
+	return Callee{PkgPath: functionPkgPath(fn), Key: FuncKey{Receiver: declaredReceiverName(fn), Name: fn.Name()}}, true
 }
 
-// samePackageWrittenReceiver resolves the method without type information:
-// a receiver type written in the source must be the file's own package.
-func samePackageWrittenReceiver(gf *GoFile, sel *ast.SelectorExpr) (FuncKey, bool) {
-	key := FuncKey{Receiver: AnyReceiver, Name: sel.Sel.Name}
+// interfaceAwareCallee resolves a method call through the receiver's static
+// type: an interface goes through the seam's receiver type, a concrete
+// type names its own package.
+func interfaceAwareCallee(gf *GoFile, named *types.Named, name string, seam DispatchSeam) (Callee, bool) {
+	if iface, isIface := interfaceOf(named); isIface {
+		return seamImplementingCallee(gf, iface, name, seam)
+	}
+
+	return Callee{
+		PkgPath: named.Obj().Pkg().Path(),
+		Key:     FuncKey{Receiver: named.Obj().Name(), Name: name},
+	}, true
+}
+
+// seamImplementingCallee resolves an interface method call when the seam's
+// receiver type implements the interface: the call reaches that type's
+// method with that name, whatever other implementations exist.
+func seamImplementingCallee(gf *GoFile, iface *types.Interface, name string, seam DispatchSeam) (Callee, bool) {
+	if !seam.MethodForm() || !seamReceiverImplements(gf, iface, seam) {
+		return Callee{}, false
+	}
+
+	return Callee{PkgPath: seam.PkgPath, Key: FuncKey{Receiver: seam.Type, Name: name}}, true
+}
+
+// writtenReceiverCallee resolves a method call without type information: a
+// receiver type written in the source names the package it is declared in.
+func writtenReceiverCallee(gf *GoFile, sel *ast.SelectorExpr) (Callee, bool) {
+	callee := Callee{PkgPath: gf.Pkg.PkgPath, Key: FuncKey{Receiver: AnyReceiver, Name: sel.Sel.Name}}
 
 	ref, ok := receiverTypeRef(gf, sel.X, sel.Sel.Pos())
-	switch {
-	case !ok:
-		return key, true
-	case ref.pkgPath != gf.Pkg.PkgPath:
-		return FuncKey{}, false
+	if !ok {
+		return callee, true
 	}
 
-	key.Receiver = ref.name
-
-	return key, true
+	return Callee{PkgPath: ref.pkgPath, Key: FuncKey{Receiver: ref.name, Name: sel.Sel.Name}}, true
 }
