@@ -221,6 +221,33 @@ func (h *Handler) flush(ctx context.Context) error {
 	ruletest.AssertRule(t, seamFindings(t, src, seamMethod), "B032", 1)
 }
 
+// TestB032_AssignmentBeforeTheSeamCallKeepsTheCarrier: an assignment
+// between the constructor and the seam call (an actor lookup, a context)
+// must not unbind the command's variable; the seam call still counts.
+func TestB032_AssignmentBeforeTheSeamCallKeepsTheCarrier(t *testing.T) {
+	t.Parallel()
+
+	src := `package handler
+
+` + seamImports + `type Handler struct{ sys *app.System }
+
+func (h *Handler) rename(ctx context.Context, sid string) error {
+	bc, _ := command.New(contact.CmdRename, sid)
+
+	actor, ok := actorFor(sid)
+	if !ok {
+		return nil
+	}
+
+	ctx = event.WithActorContext(ctx, actor)
+
+	return h.sys.Dispatch(ctx, contact.RenameCmd{BasicCommand: bc})
+}
+`
+	ruletest.AssertRule(t, seamFindings(t, src, seamMethod), "B032", 0)
+	ruletest.AssertRule(t, seamFindings(t, src, ""), "B032", 1)
+}
+
 // TestB032_SeamResolvedWithTypeInfo runs the pair through real type
 // information: the receiver's static type decides, so the same-named method
 // of another type in the same package does not count as the seam.
