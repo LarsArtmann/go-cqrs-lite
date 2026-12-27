@@ -105,53 +105,10 @@ func runScorecard(
 	actx *analyzer.AnalysisContext,
 	threshold int,
 ) error {
-	// Test-only modules (systemscenario, scenario, stack/memory) reach the
-	// scorecard ONLY through _test.go imports: the typed load runs with
-	// Tests: false, so a cheap go/parser walk supplies the missing pass
-	// (issue #69).
-	testImports, err := analyzer.CollectTestImportPaths(actx.ProjectRoot)
+	result, err := computeScorecardResult(ctx, cfg, actx)
 	if err != nil {
-		return errorfamily.WrapRejectionf(
-			err,
-			"cqrs_lint.scorecard_command_test_imports",
-			"scorecard: collect test imports",
-		)
+		return err
 	}
-
-	usage := analyzer.DetectUsedModules(
-		actx.Packages,
-		actx.GoFiles,
-		testImports,
-		analyzer.DefaultCatalog,
-	)
-	pins, err := resolveScorecardModulePins(cfg)
-	if err != nil {
-		return errorfamily.WrapRejectionf(err, "cqrs_lint.scorecard_command_module_pins", "scorecard")
-	}
-
-	if err := analyzer.ApplyModulePins(usage, pins); err != nil {
-		return errorfamily.WrapRejectionf(err, "cqrs_lint.scorecard_command_module_pins_apply", "scorecard")
-	}
-
-	waivers, err := resolveScorecardWaivers(cfg)
-	if err != nil {
-		return errorfamily.WrapRejectionf(err, "cqrs_lint.scorecard_command_waivers", "scorecard")
-	}
-	// Composition signals (system.New wiring, metaengine pushdown) are a
-	// project-wide property: BuildContext exposes only the primary module's
-	// profile, but the canonical wiring often lives in a dedicated submodule
-	// (cqrs-htmx/systemadapter, go-appkit/cqrs). Both the composition credit
-	// and the Modernity grade must see it or those projects get coached off
-	// a path they are already on.
-	fp := compositionWideProfile(actx)
-	result, err := ComputeScorecardWithWaivers(
-		analyzer.DefaultCatalog, usage, fp, cfg.Preset, waivers,
-	)
-	if err != nil {
-		return errorfamily.WrapRejectionf(err, "cqrs_lint.scorecard_command_compute", "scorecard")
-	}
-	result.Deprecated = ComputeDeprecatedPanel(ctx, actx)
-	result.Summary.ModernityGrade = ModernityGrade(result.Deprecated, fp)
 
 	out, err := renderScorecard(result, cfg.Format, parseColorMode(cfg.Color))
 	if err != nil {
@@ -171,4 +128,67 @@ func runScorecard(
 	}
 
 	return nil
+}
+
+// computeScorecardResult builds the scorecard from the analyzed module's own
+// evidence (analyzer.ScorecardEvidence: the module's packages plus its go.work
+// members; a nested non-member module scores alone), the config's module pins
+// and waivers, and the deprecated-surface panel. The panel keeps reading the
+// whole run like the lint detectors it shares: only the adoption evidence is
+// scoped, the lint run is untouched.
+func computeScorecardResult(
+	ctx context.Context,
+	cfg *AppConfig,
+	actx *analyzer.AnalysisContext,
+) (ScorecardResult, error) {
+	evidence, testImports, err := actx.ScorecardEvidence()
+	if err != nil {
+		return ScorecardResult{}, errorfamily.WrapRejectionf(
+			err, "cqrs_lint.scorecard_command_evidence_scope", "scorecard: resolve evidence scope",
+		)
+	}
+	// Test-only modules (systemscenario, scenario, stack/memory) reach the
+	// scorecard ONLY through _test.go imports: the typed load runs with
+	// Tests: false, so the evidence walk supplies the missing pass (issue #69).
+	usage, err := scorecardUsage(cfg, evidence, testImports)
+	if err != nil {
+		return ScorecardResult{}, err
+	}
+
+	waivers, err := resolveScorecardWaivers(cfg)
+	if err != nil {
+		return ScorecardResult{}, errorfamily.WrapRejectionf(err, "cqrs_lint.scorecard_command_waivers", "scorecard")
+	}
+	fp := compositionWideProfile(evidence)
+	result, err := ComputeScorecardWithWaivers(
+		analyzer.DefaultCatalog, usage, fp, cfg.Preset, waivers,
+	)
+	if err != nil {
+		return ScorecardResult{}, errorfamily.WrapRejectionf(err, "cqrs_lint.scorecard_command_compute", "scorecard")
+	}
+	result.Deprecated = ComputeDeprecatedPanel(ctx, actx)
+	result.Summary.ModernityGrade = ModernityGrade(result.Deprecated, fp)
+
+	return result, nil
+}
+
+// scorecardUsage detects module usage from the scoped evidence and overlays
+// the project's explicit scorecard.modules pins (config pins beat detection).
+func scorecardUsage(
+	cfg *AppConfig,
+	evidence *analyzer.AnalysisContext,
+	testImports []string,
+) (map[analyzer.ModuleKey]analyzer.ModuleUsage, error) {
+	usage := analyzer.DetectUsedModules(
+		evidence.Packages, evidence.GoFiles, testImports, analyzer.DefaultCatalog,
+	)
+	pins, err := resolveScorecardModulePins(cfg)
+	if err != nil {
+		return nil, errorfamily.WrapRejectionf(err, "cqrs_lint.scorecard_command_module_pins", "scorecard")
+	}
+	if err := analyzer.ApplyModulePins(usage, pins); err != nil {
+		return nil, errorfamily.WrapRejectionf(err, "cqrs_lint.scorecard_command_module_pins_apply", "scorecard")
+	}
+
+	return usage, nil
 }
