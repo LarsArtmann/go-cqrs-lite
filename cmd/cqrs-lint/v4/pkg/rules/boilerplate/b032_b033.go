@@ -19,9 +19,9 @@ import (
 //
 // One exception, declared by the project: rules.dispatch-seam names the
 // application's ONE dispatch entry, where the metadata is stamped instead.
-// A constructor whose command reaches that entry inside the same function
-// (see commandReachesDeclaredSeam) is not reported; without the key the
-// rule behaves exactly as before.
+// A constructor whose command reaches that entry inside the same function,
+// or through a same-package wrapper that reaches it (see seamSkipper), is
+// not reported; without the key the rule behaves exactly as before.
 //
 //nolint:ireturn // factory returns public interface
 func NewB032Detector(ctx *analyzer.AnalysisContext) finding.Detector {
@@ -30,13 +30,15 @@ func NewB032Detector(ctx *analyzer.AnalysisContext) finding.Detector {
 		func(_ context.Context) ([]finding.Finding, error) {
 			var findings []finding.Finding
 
+			seam := newSeamSkipper(ctx)
+
 			for _, gf := range ctx.GoFiles {
 				if gf.IsTest {
 					continue
 				}
 
 				for _, call := range untracedCommandConstructors(gf) {
-					if commandReachesDeclaredSeam(ctx, gf, call) {
+					if seam.reachesSeam(gf, call) {
 						continue
 					}
 
