@@ -199,9 +199,13 @@ func commandCarrier(body *ast.BlockStmt, ctor *ast.CallExpr) *ast.Ident {
 	ast.Inspect(body, func(n ast.Node) bool {
 		switch stmt := n.(type) {
 		case *ast.AssignStmt:
-			carrier = boundIdent(stmt.Lhs, stmt.Rhs, ctor)
+			if id := boundIdent(stmt.Lhs, stmt.Rhs, ctor); id != nil {
+				carrier = id
+			}
 		case *ast.DeclStmt:
-			carrier = declarationCarrier(stmt.Decl, ctor)
+			if id := declarationCarrier(stmt.Decl, ctor); id != nil {
+				carrier = id
+			}
 		}
 
 		return carrier == nil
