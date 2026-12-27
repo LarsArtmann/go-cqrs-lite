@@ -106,6 +106,13 @@ func defaultConfigTemplate() string {
   // Uncomment to enable:
   // "group-by": "module"
 
+  // Dispatch seam: the application's ONE dispatch entry, where every
+  // command gets its tracing ids, as "<import path>.<Function>" or
+  // "<import path>.<Type>.<Method>". Declared, B032 skips a command.New
+  // that reaches it in the same function, and the doctor counts the
+  // dispatch sites through it and around it.
+  // "rules": { "dispatch-seam": "github.com/you/app/internal/app.System.Dispatch" }
+
   // Scorecard waivers: record WHY an adoptable module has no place in this
   // domain. A waiver renders in a WAIVED section (never silently hides),
   // leaves the coverage denominator, and should carry a revisit trigger.
