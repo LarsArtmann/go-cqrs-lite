@@ -16,12 +16,12 @@ import (
 // write-path resolver that go through it and those that bypass it, and how
 // often the seam is called at all.
 type dispatchSeamFacts struct {
-	Declared  string                  // the raw config value
-	Seam      analyzer.DispatchSeam   // the parsed value (zero when invalid)
-	Invalid   bool                    // the value does not parse
-	Through   int                     // dispatch sites whose call is the seam
-	Bypass    int                     // every other dispatch site
-	CallSites int                     // calls resolving to the seam, anywhere
+	Declared  string                // the raw config value
+	Seam      analyzer.DispatchSeam // the parsed value (zero when invalid)
+	Invalid   bool                  // the value does not parse
+	Through   int                   // dispatch sites whose call is the seam
+	Bypass    int                   // every other dispatch site
+	CallSites int                   // calls resolving to the seam, anywhere
 }
 
 // collectDispatchSeamFacts computes the seam facts of the run over the

@@ -81,7 +81,7 @@ type c047Scope struct {
 	payload map[string]bool
 }
 
-// file scans the file's folds as they come: the decider functions and the
+// file scans the file's folds as they come, the decider functions and the
 // metaengine arm handlers, one finding per offending assignment.
 func (s *c047Scanner) file() []finding.Finding {
 	var findings []finding.Finding
@@ -105,8 +105,7 @@ func (s *c047Scanner) file() []finding.Finding {
 }
 
 // decider describes a decider-shaped function (state, event) (state, error),
-// the signature the registry records a fold under: the state is the first
-// parameter, the event the second.
+// the signature the registry records a fold under: the state is the first parameter.
 func (s *c047Scanner) decider(ftype *ast.FuncType, body *ast.BlockStmt) (c047Fold, bool) {
 	if body == nil || ftype == nil || ftype.Params == nil || ftype.Results == nil ||
 		len(ftype.Params.List) != 2 || len(ftype.Results.List) != 2 ||
@@ -223,14 +222,13 @@ func (s *c047Scanner) learn(scope *c047Scope, n ast.Node) bool {
 		return true
 	}
 
-	sole := len(as.Lhs) == 1
 	_, fromPayload := s.payloadPath(as.Rhs[0], scope.payload)
 	switch {
 	case c047IsDecode(as.Rhs[0]):
 		scope.payload[lhs.Name] = true
-	case sole && c047Names(as.Rhs[0], scope.state):
+	case len(as.Lhs) == 1 && c047Names(as.Rhs[0], scope.state):
 		scope.state[lhs.Name] = true
-	case sole && fromPayload:
+	case len(as.Lhs) == 1 && fromPayload:
 		scope.payload[lhs.Name] = true
 	}
 
@@ -297,14 +295,8 @@ func (s *c047Scanner) grows(rhs, lhs ast.Expr, state map[string]bool) bool {
 	}
 
 	first := call.Args[0]
-	if !c047Names(first, state) || analyzer.ExprString(first) != analyzer.ExprString(lhs) {
-		return false
-	}
 
-	underlying := s.underlying(lhs)
-	_, isSlice := underlying.(*types.Slice)
-
-	return underlying == nil || isSlice
+	return c047Names(first, state) && analyzer.ExprString(first) == analyzer.ExprString(lhs)
 }
 
 // payloadPath reports whether expr is the payload or a field of it that still
@@ -363,8 +355,7 @@ func (s *c047Scanner) underlying(expr ast.Expr) types.Type {
 	return nil
 }
 
-// paramIdent returns a parameter's name, nil for a missing, unnamed or blank
-// parameter.
+// paramIdent returns a parameter's name, nil for a missing, unnamed or blank one.
 func paramIdent(field *ast.Field) *ast.Ident {
 	if field == nil || len(field.Names) == 0 || field.Names[0].Name == "_" {
 		return nil
@@ -379,15 +370,11 @@ func c047Names(expr ast.Expr, names map[string]bool) bool {
 	for {
 		sel, ok := expr.(*ast.SelectorExpr)
 		if !ok {
-			break
+			return names[analyzer.ExprString(expr)]
 		}
 
 		expr = sel.X
 	}
-
-	ident, isIdent := expr.(*ast.Ident)
-
-	return isIdent && names[ident.Name]
 }
 
 // isAppend reports whether call is the append builtin.
