@@ -33,10 +33,7 @@ func renderScorecardSARIF(result ScorecardResult) (string, error) {
 		adopted := result.Metaengine.PushdownAdopted
 		props.MetaenginePushdownAdopted = &adopted
 	}
-	if len(result.ExpiredWaivers) > 0 {
-		props.ExpiredCount = len(result.ExpiredWaivers)
-		props.ExpiredWaivers = sarifExpiredWaivers(result.ExpiredWaivers)
-	}
+	addExpiredWaiverProperties(props, result)
 
 	report := sarifReport{
 		Schema:  "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/master/Schemata/sarif-schema-2.1.0.json",
@@ -113,6 +110,17 @@ func renderScorecardSARIF(result ScorecardResult) (string, error) {
 		return "", fmt.Errorf("marshal scorecard SARIF: %w", err)
 	}
 	return string(data) + "\n", nil
+}
+
+// addExpiredWaiverProperties carries the expired waivers in
+// run.properties, beside waivedCount, when there are any.
+func addExpiredWaiverProperties(props *sarifProperties, result ScorecardResult) {
+	if len(result.ExpiredWaivers) == 0 {
+		return
+	}
+
+	props.ExpiredCount = len(result.ExpiredWaivers)
+	props.ExpiredWaivers = sarifExpiredWaivers(result.ExpiredWaivers)
 }
 
 // sarifExpiredWaivers projects the expired waivers onto the additive
