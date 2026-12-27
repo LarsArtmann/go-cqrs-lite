@@ -6,10 +6,14 @@
 # from the repo and fails on any citation that disagrees.
 #
 # Facts covered (each derived fresh, never hardcoded):
-#   1. go.mod count — every "<N> go.mod" citation in the canonical doc
-#      set (AGENTS.md, README.md, ROADMAP.md, FEATURES.md,
+#   1. go.mod count — every module-count citation in the canonical doc set
+#      (AGENTS.md, README.md, ROADMAP.md, FEATURES.md, CONTRIBUTING.md,
+#      docs/getting-started.md, docs/release-checklist.md, docs/adr/README.md,
 #      docs/agents/module-map.md) must equal
 #      `find . -name go.mod -not -path './vendor/*' -not -path './build/*' | wc -l`.
+#      A citation is "<N> go.mod" (one intervening word from an allow-list
+#      allowed: "98 repo go.mod files") or "<N>-module workspace"; a bare
+#      "<N> modules" also counts subsets, so it is not a citation (2026-12-27).
 #   2. module-map census — every non-wildcard module dir with a go.mod
 #      must appear as a row/token in docs/agents/module-map.md (the
 #      example/* and metaengine/v4/*engine wildcards are accepted only
@@ -57,7 +61,16 @@ elif [[ $# -gt 0 ]]; then
 	exit 2
 fi
 
-DOC_SET=("AGENTS.md" "README.md" "ROADMAP.md" "FEATURES.md" "docs/agents/module-map.md")
+DOC_SET=(
+	"AGENTS.md" "README.md" "ROADMAP.md" "FEATURES.md" "CONTRIBUTING.md"
+	"docs/agents/module-map.md" "docs/getting-started.md"
+	"docs/release-checklist.md" "docs/adr/README.md"
+)
+
+# GOMOD_CLAIM extracts the number of a module-count claim from a line whose
+# backticks were stripped; GOMOD_CLAIM_LINE selects the lines that carry one.
+GOMOD_CLAIM='[0-9]+( (repo|repository|total|tracked|current))? go\.mod|[0-9]+-module (workspace|repository|repo|monorepo)'
+GOMOD_CLAIM_LINE='[0-9]+([[:space:]]+(repo|repository|total|tracked|current))?[[:space:]]*`?go\.mod|[0-9]+-module[[:space:]]+(workspace|repository|repo|monorepo)'
 
 failures=0
 
@@ -78,12 +91,12 @@ check_gomod_count() {
 			# two matches concatenating into a false drift finding.
 			while IFS= read -r cited; do
 				if [[ -n "$cited" && "$cited" != "$derived" ]]; then
-					echo "✗ $doc cites '$cited go.mod' but the repo has $derived" >&2
+					echo "✗ $doc cites a module count of $cited but the repo has $derived" >&2
 					echo "  line: $line" >&2
 					failures=$((failures + 1))
 				fi
-			done < <(printf '%s' "$line" | tr -d '`' | grep -oE '[0-9]+ go\.mod' | grep -oE '^[0-9]+')
-		done < <(grep -nE '[0-9]+[[:space:]]*`?go\.mod' "$dir/$doc" || true)
+			done < <(printf '%s' "$line" | tr -d '`' | grep -oE "$GOMOD_CLAIM" | grep -oE '^[0-9]+')
+		done < <(grep -nE "$GOMOD_CLAIM_LINE" "$dir/$doc" || true)
 	done
 	echo "  go.mod count: derived=$derived"
 }
@@ -375,6 +388,38 @@ self_test() {
 	else
 		echo "  ✗ FAIL: honest backticked count flagged (strip over-matching, got $failures)"
 	fi
+
+	# Leg 1c2 mutation: an intervening word hid the count from the old regex
+	# ("98 repo go.mod files" stayed at 98 while the repo grew to 106).
+	failures=0
+	printf '# t\n\nall 99 repo `go.mod` files are rowed and 1/1 classified\n' >"$tmp/AGENTS.md"
+	run_all "$tmp" >/dev/null 2>&1
+	if [[ $failures -gt 0 ]]; then
+		echo "  ✓ PASS: wrong go.mod count behind an intervening word caught"
+	else
+		echo "  ✗ FAIL: '99 repo go.mod' drift invisible"
+	fi
+
+	# Leg 1c3 mutation: the adjectival form ("99-module workspace").
+	failures=0
+	printf '# t\n\nthe repo is a 99-module workspace; 5 go.mod files and 1/1 classified\n' >"$tmp/AGENTS.md"
+	run_all "$tmp" >/dev/null 2>&1
+	if [[ $failures -gt 0 ]]; then
+		echo "  ✓ PASS: wrong adjectival module count caught"
+	else
+		echo "  ✗ FAIL: '99-module workspace' drift invisible"
+	fi
+
+	# Leg 1c4 positive: the honest adjectival form and an intervening word pass.
+	failures=0
+	printf '# t\n\nthe repo is a 5-module workspace with all 5 repo `go.mod` files rowed and 1/1 classified\n' >"$tmp/AGENTS.md"
+	run_all "$tmp" >/dev/null 2>&1
+	if [[ $failures -eq 0 ]]; then
+		echo "  ✓ PASS: honest adjectival and intervening-word counts pass"
+	else
+		echo "  ✗ FAIL: honest forms flagged (got $failures)"
+	fi
+	printf '# t\n\n5 go.mod files and 1/1 classified\n' >"$tmp/AGENTS.md"
 
 	# Leg 1d positive: one line citing the SAME count twice (the AGENTS
 	# example sentence quotes the form it describes) must pass — the
