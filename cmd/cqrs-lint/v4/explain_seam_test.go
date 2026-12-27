@@ -21,6 +21,9 @@ func TestRenderExplain_DocumentsDispatchSeam(t *testing.T) {
 		"B032",
 		"wrapper of the same package",
 		"at most two wrapper levels",
+		"A package where every dispatch reaches",
+		"is exempt as a whole",
+		"is not seen",
 	} {
 		if !strings.Contains(output, want) {
 			t.Errorf("renderExplain() output missing %q", want)
@@ -44,6 +47,10 @@ func TestRenderRuleCard_B032NamesTheSeamKey(t *testing.T) {
 
 	if out := b032.String(); !strings.Contains(out, "through a wrapper of the same package") {
 		t.Errorf("the B032 card must name the wrapper hop, got:\n%s", out)
+	}
+
+	if out := b032.String(); !strings.Contains(out, "every dispatch reaches the seam") {
+		t.Errorf("the B032 card must name the sealed-package exemption, got:\n%s", out)
 	}
 
 	var other strings.Builder
@@ -72,6 +79,7 @@ func TestDefaultConfigTemplate_DocumentsDispatchSeam(t *testing.T) {
 		"<import path>.<Type>.<Method>",
 		"through a wrapper",
 		"of the same package",
+		"where every dispatch reaches it",
 	} {
 		if !strings.Contains(content, want) {
 			t.Errorf("default config template missing %q:\n%s", want, content)

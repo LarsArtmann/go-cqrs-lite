@@ -99,7 +99,8 @@ type RulesConfig struct {
 	// With it declared, B032 (command-without-tracing-metadata) stays silent
 	// for a command.New whose value reaches that entry inside the same
 	// function, directly or through a wrapper of the same package that
-	// reaches it; every other command.New is reported as before. The doctor
+	// reaches it, and every command.New of a package where every dispatch
+	// site reaches it; every other command.New is reported as before. The doctor
 	// lists the dispatch sites through the seam and those bypassing it. An
 	// invalid value is dropped at load with a warning naming both shapes.
 	// Optional; no default.
