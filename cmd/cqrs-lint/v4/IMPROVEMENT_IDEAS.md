@@ -650,6 +650,8 @@ at that point.
 216. **go.work: the one-line `use ( ./a )` form is rejected.** The evidence-scope parser of the scorecard reads the multi-line form `go work use` writes and refuses a one-line block as malformed (`cqrs_lint.scorecard_command_evidence_scope`).
 217. **B032 declared seam: the doctor's bypass count.** With `rules.dispatch-seam` declared the doctor counts a wrapper-mediated dispatch site as a bypass unless the wrapper itself is the seam; it should count the sites that reach the seam through a wrapper as through.
 
+218. **D021 `stale-doc-counts`: dropped as a rule after a measurement spike (795 count claims on 8 repositories).** A scanner for "N events / commands / projections / modules / rules" in living documents found 795 hits: 56 comparable with a code count (7 percent), of which 14 stale (25 percent); 517 not comparable (347 are dated snapshots in records, 101 count a subset, 42 are runtime journal data) and 222 noise. Every stale claim was real: this repository carried "98-module workspace", "68 modules", "49 modules", "204 rules" and "207 total rules" (all corrected 2026-12-27), crm's `FEATURES.md` "55 events + 52 commands" against 70 and 70, plugmarket's `docs/gotchas.md` "16 event types" against 22. With document-class and sentence exemptions the candidates drop to 61, of which 30 are comparable and 12 stale: about one false flag per true one, too noisy to ship even at `info`. A future attempt needs a narrower claim shape (a present-tense inventory line for `events` and `commands` only) and a second measurement. This repository's own gate took the cheap win: `scripts/check-canonical-facts.sh` now reads `N repo go.mod` and `N-module workspace` claims in nine documents.
+
 ---
 
 ## Priority Recommendations
