@@ -6,19 +6,23 @@ import (
 )
 
 // CallTargetsSeam reports whether the callee of call resolves to seam, the
-// declared dispatch entry. Three shapes count:
+// declared dispatch entry. Four shapes count:
 //
 //   - a package-qualified function call, "<alias>.<Function>", whose
 //     qualifier's import path is the declared path;
 //   - a method call whose receiver type is the declared "<path>.<Type>";
 //   - a bare call of a function of the analyzed package that is itself the
-//     seam.
+//     seam;
+//   - a call of an interface method named like the seam when the seam's
+//     receiver type implements that interface (the type checker must have
+//     loaded the receiver's package for the call's file).
 //
 // Where the type checker resolved the callee (TypesInfo.Selections for a
 // method, TypesInfo.Uses for a qualifier or a function) its answer is
 // final: a same-named method on another type, a shadowed qualifier and a
-// call through another interface never match. Without type information the
-// import table and the type written at the receiver's declaration decide.
+// call through an interface the seam's receiver does not implement never
+// match. Without type information the import table and the type written at
+// the receiver's declaration decide.
 func CallTargetsSeam(gf *GoFile, call *ast.CallExpr, seam DispatchSeam) bool {
 	if gf == nil || gf.Pkg == nil || call == nil || seam.PkgPath == "" {
 		return false
@@ -109,19 +113,46 @@ func qualifierNamesSeamPackage(gf *GoFile, ident *ast.Ident, seam DispatchSeam) 
 func methodCallTargetsSeam(gf *GoFile, sel *ast.SelectorExpr, seam DispatchSeam) bool {
 	if selection, ok := typedSelection(gf, sel); ok {
 		fn, isFunc := selection.Obj().(*types.Func)
+		if !isFunc {
+			return false
+		}
 
-		return isFunc && seam.MatchesMethod(
-			functionPkgPath(fn), declaredReceiverName(fn), fn.Name())
+		if seam.MatchesMethod(functionPkgPath(fn), declaredReceiverName(fn), fn.Name()) {
+			return true
+		}
+
+		return methodThroughInterface(gf, fn.Type(), fn.Name(), seam)
 	}
 
 	if t := typedExprType(gf, sel.X); t != nil {
 		named, ok := namedTypeOf(t)
+		if !ok || named.Obj().Pkg() == nil {
+			return false
+		}
 
-		return ok && named.Obj().Pkg() != nil &&
-			seam.MatchesMethod(named.Obj().Pkg().Path(), named.Obj().Name(), sel.Sel.Name)
+		if seam.MatchesMethod(named.Obj().Pkg().Path(), named.Obj().Name(), sel.Sel.Name) {
+			return true
+		}
+
+		iface, isIface := interfaceOf(named)
+
+		return isIface && sel.Sel.Name == seam.Name && seamReceiverImplements(gf, iface, seam)
 	}
 
 	return syntacticReceiverTargetsSeam(gf, sel, seam)
+}
+
+// methodThroughInterface reports whether fn is an interface method named
+// like the seam whose interface the seam's receiver type implements.
+func methodThroughInterface(gf *GoFile, typ types.Type, name string, seam DispatchSeam) bool {
+	sig, ok := typ.(*types.Signature)
+	if !ok || sig.Recv() == nil || name != seam.Name {
+		return false
+	}
+
+	iface, isIface := interfaceOf(sig.Recv().Type())
+
+	return isIface && seamReceiverImplements(gf, iface, seam)
 }
 
 // typedSelection returns the checker's selection for sel, a method value or

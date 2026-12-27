@@ -10,7 +10,7 @@ import (
 
 // sealedPackages answers, per package, whether it is sealed: every dispatch
 // site the write-path resolver finds in it reaches the declared seam,
-// directly or through a same-package wrapper that reaches it under the
+// directly or through a function of the run that reaches it under the
 // wrapper rule. A sealed package hands commands nowhere else, so every
 // command.New inside it is skipped wherever it is built. A package with one
 // dispatch around the seam is not sealed, and a package without any dispatch
@@ -75,7 +75,7 @@ func (s *sealedPackages) packageSealed(pkgPath string) bool {
 		for _, path := range lintutil.AnalyzeWritePaths(s.ctx, gf) {
 			for _, site := range path.Dispatches {
 				sites++
-				if !s.siteReachesSeam(pkgPath, gf, path.Body, site.Pos) {
+				if !s.siteReachesSeam(gf, path.Body, site.Pos) {
 					return false
 				}
 			}
@@ -86,14 +86,9 @@ func (s *sealedPackages) packageSealed(pkgPath string) bool {
 }
 
 // siteReachesSeam classifies one dispatch site of the package at pos: the
-// seam's own declaration, a call of the seam, or a call of a same-package
-// wrapper that reaches it.
-func (s *sealedPackages) siteReachesSeam(
-	pkgPath string,
-	gf *analyzer.GoFile,
-	body *ast.BlockStmt,
-	pos token.Pos,
-) bool {
+// seam's own declaration, a call of the seam, or a call of a function of
+// the run that reaches it.
+func (s *sealedPackages) siteReachesSeam(gf *analyzer.GoFile, body *ast.BlockStmt, pos token.Pos) bool {
 	if insideBlock(s.seamBody, pos) {
 		return true
 	}
@@ -107,9 +102,9 @@ func (s *sealedPackages) siteReachesSeam(
 		return true
 	}
 
-	key, ok := analyzer.SamePackageCallee(gf, call)
+	callee, ok := analyzer.LoadedCallee(gf, call, s.seam)
 
-	return ok && s.wrappers.reachesSeam(pkgPath, key, 1)
+	return ok && s.wrappers.reachesSeam(callee.PkgPath, callee.Key, 1)
 }
 
 // insideBlock reports whether pos lies within block (false for nil).

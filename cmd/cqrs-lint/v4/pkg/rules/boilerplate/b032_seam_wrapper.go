@@ -8,16 +8,18 @@ import (
 	"github.com/larsartmann/go-cqrs-lite/cmd/cqrs-lint/v4/pkg/rules/lintutil"
 )
 
-// maxWrapperDepth is how many wrapper functions the skip rule follows
-// between the command.New site and the seam: a wrapper, or a wrapper of a
-// wrapper. A third level does not count (a documented limit).
+// maxWrapperDepth is how many functions that reach the seam the skip rule
+// follows between the command.New site and the seam: a wrapper, or a
+// wrapper of a wrapper. A third level does not count (a documented limit).
 const maxWrapperDepth = 2
 
-// wrapperAnalyzer answers, per package, whether a function declared there
-// reaches the declared seam: its body calls the seam, or calls a wrapper
-// that does within maxWrapperDepth, and it hands commands to nothing else
-// (every dispatch site the write-path resolver finds in it goes through the
-// seam or such a wrapper). Verdicts are memoized per remaining depth.
+// wrapperAnalyzer answers, for a function declared in any loaded package of
+// the run, whether it reaches the declared seam: its body calls the seam,
+// or calls a function that does within maxWrapperDepth, and it hands
+// commands to nothing else (every dispatch site the write-path resolver
+// finds in it goes through the seam or such a function). A declaration
+// that is not loaded (another module, the standard library) reaches
+// nothing. Verdicts are memoized per remaining depth.
 type wrapperAnalyzer struct {
 	ctx      *analyzer.AnalysisContext
 	seam     analyzer.DispatchSeam
@@ -51,15 +53,15 @@ func newWrapperAnalyzer(ctx *analyzer.AnalysisContext, seam analyzer.DispatchSea
 	}
 }
 
-// callReachesSeam reports whether call invokes a function of gf's own
-// package whose body reaches the seam: the wrapper hop of the skip rule.
+// callReachesSeam reports whether call invokes a function of the run whose
+// body reaches the seam: the wrapper hop of the skip rule.
 func (w *wrapperAnalyzer) callReachesSeam(gf *analyzer.GoFile, call *ast.CallExpr) bool {
-	key, ok := analyzer.SamePackageCallee(gf, call)
+	callee, ok := analyzer.LoadedCallee(gf, call, w.seam)
 	if !ok {
 		return false
 	}
 
-	return w.reachesSeam(gf.Pkg.PkgPath, key, 1)
+	return w.reachesSeam(callee.PkgPath, callee.Key, 1)
 }
 
 // reachesSeam reports whether the function key of pkgPath reaches the seam
@@ -102,7 +104,7 @@ func (w *wrapperAnalyzer) declarationsReachSeam(pkgPath string, key analyzer.Fun
 	}
 
 	for _, decl := range matches {
-		if !w.bodyReachesSeam(pkgPath, decl, depth) {
+		if !w.bodyReachesSeam(decl, depth) {
 			return false
 		}
 	}
@@ -123,9 +125,9 @@ func (w *wrapperAnalyzer) anyReceiverDecls(pkgPath, name string) []funcDecl {
 	return matches
 }
 
-// bodyReachesSeam reports whether decl's body calls the seam, or a wrapper
+// bodyReachesSeam reports whether decl's body calls the seam, or a function
 // that reaches it at the next depth, and dispatches through nothing else.
-func (w *wrapperAnalyzer) bodyReachesSeam(pkgPath string, decl funcDecl, depth int) bool {
+func (w *wrapperAnalyzer) bodyReachesSeam(decl funcDecl, depth int) bool {
 	if decl.fn.Body == nil {
 		return false
 	}
@@ -148,27 +150,27 @@ func (w *wrapperAnalyzer) bodyReachesSeam(pkgPath string, decl funcDecl, depth i
 			return false
 		}
 
-		if callee, isSame := analyzer.SamePackageCallee(decl.gf, call); isSame {
-			reached = w.reachesSeam(pkgPath, callee, depth+1)
+		if callee, isFunc := analyzer.LoadedCallee(decl.gf, call, w.seam); isFunc {
+			reached = w.reachesSeam(callee.PkgPath, callee.Key, depth+1)
 		}
 
 		return !reached
 	})
 
-	return reached && w.dispatchesNothingElse(pkgPath, decl, depth)
+	return reached && w.dispatchesNothingElse(decl, depth)
 }
 
 // dispatchesNothingElse reports whether every dispatch site the write-path
-// resolver finds in decl goes through the seam or a wrapper reaching it;
+// resolver finds in decl goes through the seam or a function reaching it;
 // a wrapper that also hands commands to another dispatcher does not count.
-func (w *wrapperAnalyzer) dispatchesNothingElse(pkgPath string, decl funcDecl, depth int) bool {
+func (w *wrapperAnalyzer) dispatchesNothingElse(decl funcDecl, depth int) bool {
 	for _, path := range lintutil.AnalyzeWritePaths(w.ctx, decl.gf) {
 		if path.Body != decl.fn.Body {
 			continue
 		}
 
 		for _, site := range path.Dispatches {
-			if !w.siteReachesSeam(pkgPath, decl, site.Pos, depth) {
+			if !w.siteReachesSeam(decl, site.Pos, depth) {
 				return false
 			}
 		}
@@ -178,20 +180,21 @@ func (w *wrapperAnalyzer) dispatchesNothingElse(pkgPath string, decl funcDecl, d
 }
 
 // siteReachesSeam classifies one dispatch site of decl at pos.
-func (w *wrapperAnalyzer) siteReachesSeam(pkgPath string, decl funcDecl, pos token.Pos, depth int) bool {
+func (w *wrapperAnalyzer) siteReachesSeam(decl funcDecl, pos token.Pos, depth int) bool {
 	call := callAtPos(decl.fn.Body, pos)
 	if call == nil || analyzer.CallTargetsSeam(decl.gf, call, w.seam) {
 		return call != nil
 	}
 
-	callee, ok := analyzer.SamePackageCallee(decl.gf, call)
+	callee, ok := analyzer.LoadedCallee(decl.gf, call, w.seam)
 	if !ok {
 		return false
 	}
 
 	// A wrapper calling itself is the chain under evaluation, not a detour
 	// to another dispatcher.
-	return w.visiting[w.chainKey(pkgPath, callee)] || w.reachesSeam(pkgPath, callee, depth+1)
+	return w.visiting[w.chainKey(callee.PkgPath, callee.Key)] ||
+		w.reachesSeam(callee.PkgPath, callee.Key, depth+1)
 }
 
 // chainKey is the visiting-set key of a declaration, whatever its depth.
