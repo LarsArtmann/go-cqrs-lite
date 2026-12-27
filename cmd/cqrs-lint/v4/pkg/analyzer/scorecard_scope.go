@@ -11,6 +11,13 @@ import (
 	"strings"
 )
 
+// errGoWorkUnterminatedUseBlock rejects a go.work whose use block never closes.
+var errGoWorkUnterminatedUseBlock = errors.New("go.work: unterminated use block")
+
+// errGoWorkMalformedUse rejects a use directive or block entry that is not one
+// path. Guessing the member set would silently move scorecard rows.
+var errGoWorkMalformedUse = errors.New("go.work: malformed use")
+
 // EvidenceScope is the set of modules whose packages count as the analyzed
 // directory's own adoption evidence: the module at that directory plus, when
 // it holds a go.work, every workspace member. A nested module that is not a
@@ -152,7 +159,7 @@ func goWorkUseDirs(content, workspaceDir string) ([]string, error) {
 		}
 	}
 	if inBlock {
-		return nil, fmt.Errorf("go.work: unterminated use block")
+		return nil, errGoWorkUnterminatedUseBlock
 	}
 
 	return dirs, nil
@@ -166,7 +173,7 @@ func goWorkUseLine(line, workspaceDir string, dirs *[]string) (bool, error) {
 		return false, nil
 	}
 	if len(fields) != 2 {
-		return false, fmt.Errorf("go.work: malformed use directive %q", strings.TrimSpace(line))
+		return false, fmt.Errorf("%w directive %q", errGoWorkMalformedUse, strings.TrimSpace(line))
 	}
 	if fields[1] == "(" {
 		return true, nil
@@ -184,7 +191,7 @@ func goWorkBlockEntry(line, workspaceDir string, dirs *[]string) (bool, error) {
 		return true, nil
 	}
 	if len(fields) != 1 {
-		return false, fmt.Errorf("go.work: malformed use block entry %q", strings.TrimSpace(line))
+		return false, fmt.Errorf("%w block entry %q", errGoWorkMalformedUse, strings.TrimSpace(line))
 	}
 	*dirs = append(*dirs, resolveUsePath(fields[0], workspaceDir))
 
