@@ -17,6 +17,12 @@ import (
 // 26-zero IDs on audit panels — the constructor is the only place it can be
 // set for BasicCommand.
 //
+// One exception, declared by the project: rules.dispatch-seam names the
+// application's ONE dispatch entry, where the metadata is stamped instead.
+// A constructor whose command reaches that entry inside the same function
+// (see commandReachesDeclaredSeam) is not reported; without the key the
+// rule behaves exactly as before.
+//
 //nolint:ireturn // factory returns public interface
 func NewB032Detector(ctx *analyzer.AnalysisContext) finding.Detector {
 	return finding.NamedDetectorFunc(
@@ -29,48 +35,57 @@ func NewB032Detector(ctx *analyzer.AnalysisContext) finding.Detector {
 					continue
 				}
 
-				ast.Inspect(gf.AST, func(n ast.Node) bool {
-					call, ok := n.(*ast.CallExpr)
-					if !ok {
-						return true
+				for _, call := range untracedCommandConstructors(gf) {
+					if commandReachesDeclaredSeam(ctx, gf, call) {
+						continue
 					}
 
-					if !isCommandConstructor(call) {
-						return true
+					if f, err := b032Finding(ctx, call); err == nil {
+						findings = append(findings, f)
 					}
-
-					// A spread forwards the caller's option list: whether tracing
-					// reaches the command is decided at those call sites, not here.
-					if call.Ellipsis.IsValid() || hasTracingOption(call) {
-						return true
-					}
-
-					pos := ctx.Fset.Position(call.Pos())
-
-					f, err := findingTemplate.Builder(
-						"B032",
-						fmt.Sprintf("command built without tracing metadata — audit panels render zero Correlation/Causation/Request IDs (%s)", call.Fun),
-						finding.SeverityWarning,
-						finding.Pos(finding.FilePath(pos.Filename), pos.Line, pos.Column),
-					).
-						WithCategory(finding.CategoryBestPractice).
-						WithConfidence(finding.ConfidenceHigh).
-						WithSuggestion("pass command.WithCorrelationID (and WithRequestID), or WithCommandMetadata carrying them").
-						WithSnippet(ctx.SourceLine(pos.Filename, pos.Line)).
-						Build()
-					if err != nil {
-						return true
-					}
-
-					findings = append(findings, f)
-
-					return true
-				})
+				}
 			}
 
 			return findings, nil
 		},
 	)
+}
+
+// untracedCommandConstructors returns, in source order, the command
+// constructor calls of gf that carry no tracing option. A spread forwards
+// the caller's option list: whether tracing reaches the command is decided
+// at those call sites, not here.
+func untracedCommandConstructors(gf *analyzer.GoFile) []*ast.CallExpr {
+	var calls []*ast.CallExpr
+
+	ast.Inspect(gf.AST, func(n ast.Node) bool {
+		call, ok := n.(*ast.CallExpr)
+		if ok && isCommandConstructor(call) && !call.Ellipsis.IsValid() && !hasTracingOption(call) {
+			calls = append(calls, call)
+		}
+
+		return true
+	})
+
+	return calls
+}
+
+// b032Finding builds the finding for one command constructor without
+// tracing metadata.
+func b032Finding(ctx *analyzer.AnalysisContext, call *ast.CallExpr) (finding.Finding, error) {
+	pos := ctx.Fset.Position(call.Pos())
+
+	return findingTemplate.Builder(
+		"B032",
+		fmt.Sprintf("command built without tracing metadata — audit panels render zero Correlation/Causation/Request IDs (%s)", call.Fun),
+		finding.SeverityWarning,
+		finding.Pos(finding.FilePath(pos.Filename), pos.Line, pos.Column),
+	).
+		WithCategory(finding.CategoryBestPractice).
+		WithConfidence(finding.ConfidenceHigh).
+		WithSuggestion("pass command.WithCorrelationID (and WithRequestID), or WithCommandMetadata carrying them").
+		WithSnippet(ctx.SourceLine(pos.Filename, pos.Line)).
+		Build()
 }
 
 // isCommandConstructor reports whether the call targets command.New or
