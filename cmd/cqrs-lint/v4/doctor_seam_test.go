@@ -29,7 +29,11 @@ func (s *System) Dispatch(ctx context.Context, cmd RenameCmd) error {
 `,
 		"handler.go": `package handler
 
-import "context"
+import (
+	"context"
+
+	"test.example/app"
+)
 
 type Handler struct {
 	sys    *app.System
