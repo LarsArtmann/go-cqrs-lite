@@ -98,7 +98,8 @@ type RulesConfig struct {
 	// of two shapes: "<import path>.<Function>" or "<import path>.<Type>.<Method>".
 	// With it declared, B032 (command-without-tracing-metadata) stays silent
 	// for a command.New whose value reaches that entry inside the same
-	// function; every other command.New is reported as before. The doctor
+	// function, directly or through a wrapper of the same package that
+	// reaches it; every other command.New is reported as before. The doctor
 	// lists the dispatch sites through the seam and those bypassing it. An
 	// invalid value is dropped at load with a warning naming both shapes.
 	// Optional; no default.

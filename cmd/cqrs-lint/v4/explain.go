@@ -357,7 +357,7 @@ var ruleConfigKeys = []ruleConfigKey{
 	},
 	{
 		"dispatch-seam", "string",
-		"The application's ONE dispatch entry, where commands get their tracing ids; B032 skips a command.New that reaches it in the same function",
+		"The application's ONE dispatch entry, where commands get their tracing ids; B032 skips a command.New that reaches it in the same function, directly or through a same-package wrapper",
 		`"github.com/larsartmann/crm/internal/app.System.Dispatch"`,
 	},
 }

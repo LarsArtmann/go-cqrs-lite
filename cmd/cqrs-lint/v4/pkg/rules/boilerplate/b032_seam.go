@@ -8,8 +8,10 @@ import (
 )
 
 // seamSkipper decides, for one run, whether a command constructor reaches
-// the declared dispatch seam (rules.dispatch-seam). Without a declared seam
-// it answers no for everything, so the rule behaves exactly as before.
+// the declared dispatch seam (rules.dispatch-seam): in the function that
+// builds it, or through a same-package wrapper that reaches the seam.
+// Without a declared seam it answers no for everything, so the rule behaves
+// exactly as before.
 type seamSkipper struct {
 	seam     analyzer.DispatchSeam
 	wrappers *wrapperAnalyzer
