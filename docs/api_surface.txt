@@ -767,6 +767,7 @@ cmd/cqrs-lint/v4/pkg/analyzer/func LoadProjectConfig
 cmd/cqrs-lint/v4/pkg/analyzer/func LoadProjectConfigAt
 cmd/cqrs-lint/v4/pkg/analyzer/func LoadProjectPolicy
 cmd/cqrs-lint/v4/pkg/analyzer/func LoadProjectPolicyAt
+cmd/cqrs-lint/v4/pkg/analyzer/func LoadedCallee
 cmd/cqrs-lint/v4/pkg/analyzer/func ModuleDirs
 cmd/cqrs-lint/v4/pkg/analyzer/func NewCQRSRegistry
 cmd/cqrs-lint/v4/pkg/analyzer/func ParseDispatchSeam
@@ -791,7 +792,6 @@ cmd/cqrs-lint/v4/pkg/analyzer/func ResolvePresetDefinition
 cmd/cqrs-lint/v4/pkg/analyzer/func ResolveQualifierTyped
 cmd/cqrs-lint/v4/pkg/analyzer/func ResolveRegisteredTypeConsts
 cmd/cqrs-lint/v4/pkg/analyzer/func ResolveTransportAdapters
-cmd/cqrs-lint/v4/pkg/analyzer/func SamePackageCallee
 cmd/cqrs-lint/v4/pkg/analyzer/func SelectorFromExpr
 cmd/cqrs-lint/v4/pkg/analyzer/func SelectorNameAndPkg
 cmd/cqrs-lint/v4/pkg/analyzer/func SelectorPackage
@@ -853,6 +853,7 @@ cmd/cqrs-lint/v4/pkg/analyzer/method UnmarshalJSON
 cmd/cqrs-lint/v4/pkg/analyzer/method Validate
 cmd/cqrs-lint/v4/pkg/analyzer/struct AnalysisContext
 cmd/cqrs-lint/v4/pkg/analyzer/struct CQRSRegistry
+cmd/cqrs-lint/v4/pkg/analyzer/struct Callee
 cmd/cqrs-lint/v4/pkg/analyzer/struct Catalog
 cmd/cqrs-lint/v4/pkg/analyzer/struct CommandMetadata
 cmd/cqrs-lint/v4/pkg/analyzer/struct ConfigFeatures
