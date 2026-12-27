@@ -7,7 +7,8 @@ import (
 )
 
 // The wrapper hop of the declared dispatch seam: a command.New handed to a
-// function of the same package whose body reaches the seam counts too.
+// function of the run whose body reaches the seam counts too (the
+// cross-package cases live in b032_seam_cross_test.go).
 
 const wrapperHeader = `package handler
 
@@ -189,9 +190,10 @@ func (h *Handler) pong(ctx context.Context, cmd contact.CreateCmd) error {
 	ruletest.AssertRule(t, seamFindings(t, src, seamMethod), "B032", 1)
 }
 
-// TestB032_WrapperOfAnotherPackageDoesNotCount: only functions of the
-// command.New site's own package are followed.
-func TestB032_WrapperOfAnotherPackageDoesNotCount(t *testing.T) {
+// TestB032_UnloadedFunctionOfAnotherPackageDoesNotCount: a callee whose
+// declaration is not in the run (here: no file of its package) cannot vouch
+// for the command.
+func TestB032_UnloadedFunctionOfAnotherPackageDoesNotCount(t *testing.T) {
 	t.Parallel()
 
 	src := `package handler
