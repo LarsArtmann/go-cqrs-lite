@@ -187,23 +187,35 @@ func (h *Handler) rename(ctx context.Context, sys *app.System, sid string) error
 	ruletest.AssertRule(t, seamFindings(t, src, seamMethod), "B032", 1)
 }
 
-// TestB032_SeamCallInAnotherFunctionKeepsTheFinding: the seam must be
-// reached inside the same function as the constructor.
-func TestB032_SeamCallInAnotherFunctionKeepsTheFinding(t *testing.T) {
+// TestB032_CommandStoredForLaterKeepsTheFinding: a command parked in a
+// field and dispatched later by another function is handed to neither the
+// seam nor a wrapper in the function that builds it (the wrapper hop needs
+// a call carrying the command; see b032_seam_wrapper_test.go).
+func TestB032_CommandStoredForLaterKeepsTheFinding(t *testing.T) {
 	t.Parallel()
 
 	src := `package handler
 
-` + seamImports + `type Handler struct{}
+` + seamImports + `type Handler struct {
+	sys     *app.System
+	pending []contact.RenameCmd
+}
 
 func (h *Handler) rename(ctx context.Context, sid string) error {
 	bc, _ := command.New(contact.CmdRename, sid)
+	h.pending = append(h.pending, contact.RenameCmd{BasicCommand: bc})
 
-	return h.send(ctx, bc)
+	return nil
 }
 
-func (h *Handler) send(ctx context.Context, cmd contact.RenameCmd) error {
-	return h.sys.Dispatch(ctx, cmd)
+func (h *Handler) flush(ctx context.Context) error {
+	for _, cmd := range h.pending {
+		if err := h.sys.Dispatch(ctx, cmd); err != nil {
+			return err
+		}
+	}
+
+	return nil
 }
 `
 	ruletest.AssertRule(t, seamFindings(t, src, seamMethod), "B032", 1)
