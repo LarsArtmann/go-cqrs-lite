@@ -2,6 +2,8 @@ package analyzer
 
 import (
 	"go/types"
+
+	"golang.org/x/tools/go/packages"
 )
 
 // interfaceOf returns the interface behind t, a named or literal interface
@@ -42,35 +44,38 @@ func seamReceiverType(gf *GoFile, seam DispatchSeam) *types.Named {
 	}
 
 	pkg := importedPackage(gf.Pkg, seam.PkgPath)
-	if pkg == nil {
+	if pkg == nil || pkg.Types == nil {
 		return nil
 	}
 
-	obj := pkg.Scope().Lookup(seam.Type)
+	obj := pkg.Types.Scope().Lookup(seam.Type)
 	if obj == nil {
 		return nil
 	}
 
 	named, ok := types.Unalias(obj.Type()).(*types.Named)
+	if !ok {
+		return nil
+	}
 
-	return named, ok
+	return named
 }
 
 // importedPackage returns the package with path among pkg and the packages
 // it imports, transitively; nil when the checker did not load it.
-func importedPackage(pkg *types.Package, path string) *types.Package {
-	seen := map[*types.Package]bool{pkg: true}
-	queue := []*types.Package{pkg}
+func importedPackage(pkg *packages.Package, path string) *packages.Package {
+	seen := map[*packages.Package]bool{pkg: true}
+	queue := []*packages.Package{pkg}
 
 	for len(queue) > 0 {
 		next := queue[0]
 		queue = queue[1:]
 
-		if next.Path() == path {
+		if next.PkgPath == path {
 			return next
 		}
 
-		for _, imp := range next.Imports() {
+		for _, imp := range next.Imports {
 			if imp != nil && !seen[imp] {
 				seen[imp] = true
 				queue = append(queue, imp)
