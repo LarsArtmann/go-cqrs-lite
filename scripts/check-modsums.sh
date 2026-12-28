@@ -116,7 +116,7 @@ self_test() {
 		local over="$1"
 		shift
 		rc=0
-		OUT="$(CHECK_MODSUMS_ROOT="$over" GOFLAGS= GOPROXY=off GOSUMDB=off GOWORK=off GOTOOLCHAIN=local GOMODCACHE="$tmp/cache" GOCACHE="$tmp/gocache" bash "$self" "$@" 2>&1)" || rc=$?
+		OUT="$(CHECK_MODSUMS_ROOT="$over" GOFLAGS='' GOPROXY=off GOSUMDB=off GOWORK=off GOTOOLCHAIN=local GOMODCACHE="$tmp/cache" GOCACHE="$tmp/gocache" bash "$self" "$@" 2>&1)" || rc=$?
 	}
 	pass() { echo "  ✓ PASS: $1"; }
 	fail() { # fail <label> <detail>
