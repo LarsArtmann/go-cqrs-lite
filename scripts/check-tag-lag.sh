@@ -27,8 +27,13 @@
 # Trains on scripts/untagged-trains.txt (ADR-0152) no longer cut releases:
 # counted, skipped. A train that never tagged has no lag to measure: listed
 # apart. A tag whose commit is not on master (a release script's temp
-# commit, a moved branch) is marked and never fails the run. A directory
-# that was renamed since its tag is counted at its NEW path only.
+# commit, a moved branch) is marked and never fails the run.
+#
+# A train tagged BEFORE its directory moved (the 2026-11-10 /vN reorg:
+# middleware/ became middleware/v4/) is counted at both paths: commits under
+# the pre-move directory up to the move, then under today's directory. The
+# move commit itself is not counted. Such a train is marked (a `*` in the
+# table, moved_since_tag in --tsv and --json).
 #
 # Modes:
 #   bash scripts/check-tag-lag.sh                 # report, exit 0
@@ -124,13 +129,13 @@ self_test() {
 	check() { # check <label> <want-rc>
 		if [ "$rc" = "$2" ]; then pass "$1"; else fail "$1" "want rc=$2, got rc=$rc"; fi
 	}
-	row() { # row <train>: "tag module-commits repo-commits on-master status" of the TSV row
-		printf '%s\n' "$OUT" | awk -F'\t' -v m="$1" '$1 == m { print $2, $5, $6, $7, $8 }'
+	row() { # row <train>: "tag module-commits repo-commits on-master moved status" of the TSV row
+		printf '%s\n' "$OUT" | awk -F'\t' -v m="$1" '$1 == m { print $2, $5, $6, $7, $8, $9 }'
 	}
-	expect() { # expect <label> <train> <tag> <module-commits> <repo-commits> <on-master> <status>
+	expect() { # expect <label> <train> <tag> <module-commits> <repo-commits> <on-master> <moved> <status>
 		local got
 		got="$(row "$2")"
-		if [ "$got" = "$3 $4 $5 $6 $7" ]; then pass "$1"; else fail "$1" "want '$3 $4 $5 $6 $7', got '$got'"; fi
+		if [ "$got" = "$3 $4 $5 $6 $7 $8" ]; then pass "$1"; else fail "$1" "want '$3 $4 $5 $6 $7 $8', got '$got'"; fi
 	}
 	has() { if printf '%s\n' "$OUT" | grep -qF -- "$2"; then pass "$1"; else fail "$1" "missing '$2'"; fi; }
 	lacks() { if printf '%s\n' "$OUT" | grep -qF -- "$2"; then fail "$1" "unexpected '$2'"; else pass "$1"; fi; }
