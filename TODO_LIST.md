@@ -573,6 +573,7 @@ Routed, not minted (docs-health routing rule): native `[]Edge` fan-out (multi-va
 - [ ] **C-1219q** One line in `docs/agents/gotchas-tooling-build.md`: golines counts a tab as four columns at max-len 120, so a line that passes an `awk length > 120` precheck can still fail the lint.
 - [x] **C-1219s** DONE 2026-12-20: dropped without a copy, the scratch disk wiped the files the same day; the numbers live in CHANGELOG and the gotchas file. The raw #209 benchmark evidence sat on the volatile scratch disk (`/mnt/buildcache/go-tmp/issue209-bench-*.txt`, `deq/`, `issue209-repro/`).
 - [ ] **C-1219u** `nix run .#check-package-surface` printed "error (ignored): SQLite database ... eval-cache-v6 ... is busy" while two nix gates ran in parallel in the #209 session; make the gate retry on a busy nix eval cache instead of printing an ignored error.
+
 ## Harvest — 2026-12-20 issue #209 closed, patch tag pushed (docs-health HARVEST)
 
 > Source: the status report of 2026-12-20 16:47 (the #209 release session), section f, items 2 to 12;
@@ -589,7 +590,6 @@ Routed, not minted (docs-health routing rule): native `[]Edge` fan-out (multi-va
 - [ ] **R-1220j** (repo: pma) Make a push lag of more than a few hours between local master and origin visible on this repo; the gap was 17.5 hours after the `decider/v4.8.1` release.
 - [ ] **R-1220k** The bodies of the two GitHub Releases for `decider/v4.8.1` mislead: each holds only GitHub's generated link to `search/v4.0.0`, a tag of another module. Replace both with a correct note and make `release.yml` write the body from the annotated tag message.
 - [ ] **R-1220l** Drop the 12 fixed entries and the stale note about the `event/v4/eventtest` train from `scripts/audit-tag-baseline.txt`.
-
 
 ## Section index
 
