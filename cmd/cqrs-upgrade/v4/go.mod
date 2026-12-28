@@ -5,7 +5,7 @@ go 1.27
 require (
 	github.com/larsartmann/cmdguard/v5 v5.1.0
 	github.com/larsartmann/go-atomic-write v0.7.0
-	github.com/larsartmann/go-cqrs-lite/cmd/cqrs-lint/v4 v4.22.3
+	github.com/larsartmann/go-cqrs-lite/cmd/cqrs-lint/v4 v4.24.0
 	github.com/spf13/cobra v1.10.2
 	golang.org/x/mod v0.43.0
 )
