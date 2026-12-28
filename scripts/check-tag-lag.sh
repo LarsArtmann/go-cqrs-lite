@@ -369,6 +369,15 @@ pre_move_dir() {
 	dirname "${hits#*:}"
 }
 
+# old_form <module-dir>: the directory's path before the /vN reorg (middleware/v4 →
+# middleware, event/v4/eventtest → event/eventtest), or nothing for a path
+# without a /vN segment.
+old_form() {
+	if [[ "$1" =~ ^(.+)/v[0-9]+(/.+)?$ ]]; then
+		printf '%s\n' "${BASH_REMATCH[1]}${BASH_REMATCH[2]}"
+	fi
+}
+
 # pre_move_plan <module-dir> <module-path> <tag>: for a train tagged before its
 # /vN move, the move commit followed by the pathspecs of the train's PRE-MOVE
 # directory: the directory itself minus every module directory below it, at
@@ -378,12 +387,12 @@ pre_move_plan() {
 	added="$(git log --no-renames --diff-filter=A --format=%H -- "$dir/go.mod" | tail -n 1)"
 	[ -n "$added" ] || die 1 "$dir: $tag predates $dir/go.mod and no commit on master adds it"
 	old="$(pre_move_dir "$added" "$module_path")"
-	[ -n "$old" ] || old="${dir%/v[0-9]*}"
+	[ -n "$old" ] || old="$(old_form "$dir")"
 	printf '%s\n%s\n' "$added" "$old"
 	while IFS= read -r sub; do
 		printf ':(exclude)%s\n' "$sub"
-		if [ "$sub" != "$dir" ] && [[ "$sub" =~ ^(.+)/v[0-9]+(/.+)?$ ]]; then
-			printf ':(exclude)%s\n' "${BASH_REMATCH[1]}${BASH_REMATCH[2]}"
+		if [ "$sub" != "$dir" ]; then
+			while IFS= read -r pre; do printf ':(exclude)%s\n' "$pre"; done < <(old_form "$sub")
 		fi
 	done < <(module_dirs_below "$old")
 }
@@ -397,6 +406,10 @@ train_row() {
 	local -a pathspecs=("$dir")
 	while IFS= read -r sub; do
 		pathspecs+=(":(exclude)$sub")
+		if [ "$dir" = "." ]; then
+			# The root train owns no module file, at today's path or at a pre-move one.
+			while IFS= read -r pre; do pathspecs+=(":(exclude)$pre"); done < <(old_form "$sub")
+		fi
 	done < <(module_dirs_below "$dir")
 	local module_commits repo_commits age_days status
 	if [ "$dir" != "." ] && [[ "$dir" =~ /v[0-9]+$ ]] && ! git cat-file -e "$commit:$dir/go.mod" 2>/dev/null; then
