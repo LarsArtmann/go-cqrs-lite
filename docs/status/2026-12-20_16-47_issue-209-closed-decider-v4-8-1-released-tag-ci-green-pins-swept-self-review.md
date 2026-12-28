@@ -66,6 +66,7 @@
 2. **The tagged tree carries a wrong date.** The changelog section in `be5940155` says `2026-12-19`; the tag was cut on 2026-12-20 and master says so. Severity: cosmetic, and the root changelog is not part of the module zip. Root cause: I took the date from the session start instead of from `date`, then tagged from a HEAD that did not yet contain the correction (it sat uncommitted for the daemon). Tags are immutable, so it stays.
 3. **Master CI was red before this session and is still unresolved.** Six checks failed on `5bededa7d` and `6fac97415` (three ratchets, lint, a module leg, the flake check); the release was cut on the owner's explicit word over the rule "never tag while the release branch's latest run is red". Severity: the tag's own CI is green, so consumers are not hit; the branch is. Root cause: pre-existing (C-1219i and the 2026-12-15 rows). Mitigation: none applied here.
 4. **A wrong first reading of the release scope, caught late.** `git diff decider/v4.8.0..HEAD -- decider/v4` showed 51 files and 7,711 insertions, because the tag predates the directory move from `decider/` to `decider/v4/`. The true delta is 12 files and 837 insertions with no exported change. Severity: none, it was caught before the version was chosen. Root cause: no tool answers "what changed in this module since its last tag".
+5. **The raw benchmark evidence of #209 is lost.** The repro module and the four benchmark outputs stayed on the volatile scratch disk (`/mnt/buildcache/go-tmp/`), where I had left them on purpose after the fix; by 17:00 CET the disk held none of them and also removed a fresh scratch directory within minutes. Severity: low, the numbers that matter are in the changelog and the gotchas file, and a second measurement is a few minutes of work (C-1219f). Root cause: the scratch disk is cleaned by something that is not this session; I knew the rule (evidence belongs under `~/.cache/<topic>/`) and did not follow it. Mitigation: C-1219s is closed as dropped; later evidence goes to `~/.cache/go-cqrs-lite-*`.
 
 ## e) WHAT WE SHOULD IMPROVE
 
@@ -100,7 +101,7 @@ Ranked by impact. Items 13 to 20 are already rows in `TODO_LIST.md` (the 2026-12
 16. **C-1219b** The allocation cost of the lossless-clone comparison (existing row).
 17. **C-1219f** and **C-1219t** Re-measure the cache hit path at low load, then gate it with a bench ceiling (existing rows).
 18. **C-1219e** Audit types that implement `UnmarshalBinary` or `UnmarshalText` but encode as a CBOR map (existing row).
-19. **C-1219s** Move or drop the raw #209 benchmark evidence that still sits on the scratch disk, where this session left the repro and four benchmark outputs (existing row).
+19. **C-1219s** The raw #209 benchmark evidence is gone: the scratch disk wiped the repro and the four benchmark outputs within hours of the release (existing row, closed as dropped).
 20. **C-1219p** A format gate for the daemon's commits (existing row); the README table of this release is the same shape of miss.
 
 ## g) Questions I can not figure out myself
@@ -111,7 +112,7 @@ Ranked by impact. Items 13 to 20 are already rows in `TODO_LIST.md` (the 2026-12
 
 ## h) Self-review, the twelve questions
 
-1. **What did you forget?** The pin sweep right after the tag push (11.5 hours late). `date` before writing the release date. The README formatter run after the manifest script (caught before commit). That "master is unpushed" would be true for only minutes more when I wrote it.
+1. **What did you forget?** The pin sweep right after the tag push (11.5 hours late). `date` before writing the release date. The README formatter run after the manifest script (caught before commit). That "master is unpushed" would be true for only minutes more when I wrote it. To move the #209 benchmark evidence off the scratch disk before something wiped it.
 2. **What is stupid that we do anyway?** The release loop lives in three tools with no single command that closes it, and its strictest check (the hook) runs after the fact instead of at the cut.
 3. **What could you have done better?** Read the release and CI workflows before cutting, so the post-tag obligations were known; commit the release prep at the boundary instead of waiting for the daemon; finish the loop in the same turn.
 4. **What could you still improve?** Everything in (e): the tagger's handoff and guard, the manifest script's table, the API-delta helper, the written rule.
@@ -119,7 +120,7 @@ Ranked by impact. Items 13 to 20 are already rows in `TODO_LIST.md` (the 2026-12
 6. **How can we be less stupid?** Make the loop mechanical (R-1220c, R-1220e), write the rule down (R-1220h), take dates from `date`.
 7. **Ghost systems?** `tag-release.sh --audit` without a baseline exits 1 on nine legacy tags, so it is only useful with the baseline flag; `git-lag-metrics` measures the push lag nobody acted on; `tag-release.sh --smoke` is documented as no proof, and it is right. Nothing to integrate: the first two need a default that works, not wiring.
 8. **Scope creep?** Small: the `go.mod` comment fix, the daemon journal reading and the fleet census were diagnostics; the pin sweep was owed, not creep. The audit-baseline housekeeping I left.
-9. **Did we remove something useful?** No. Only scratch files were trashed; the repro and the four benchmark outputs stay as evidence.
+9. **Did we remove something useful?** Nothing by my hand: I trashed only scratch outputs. The scratch disk then wiped the repro and the four benchmark outputs on its own, so the raw evidence is gone and C-1219s closed as dropped.
 10. **Split brains?** Three: the release date (tag says 12-19, master says 12-20); the tagger's "non-fatal" and the hook's hard failure for one and the same pin state; the go.mod comment's "unreleased" against the published `snapshot/v4 v4.7.0` (fixed).
 11. **Tests?** Good on the release: tag CI with race and govulncheck, an empty-cache consumer proof, per-module standalone verification, consumer suites. Missing: a release-script test that pins the stale-pin handoff (R-1220c) and the composed gates on the released tree (R-1220d).
 12. **Re-verified inherited claims?** Yes for what the release stands on: the fix commit on origin, the twin-tag rule, the proxy list, the served `go.mod`, the workflow behavior. No for the six red checks (not re-read for the new head) and the daemon's push cause.
