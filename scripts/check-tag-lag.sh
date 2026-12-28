@@ -180,7 +180,7 @@ self_test() {
 	git -C "$repo" tag -a zeta/v4.1.0 -m zeta/v4.1.0
 	printf '# fixture 2\n' >"$repo/README.md"
 	# The /vN reorg: kappa/ becomes kappa/v4/, the sibling moves below kappa/sib/v4/.
-	mkdir -p "$repo/kappa/v4"
+	mkdir -p "$repo/kappa/v4" "$repo/kappa/sib/v4"
 	git -C "$repo" mv kappa/go.mod kappa/v4/go.mod
 	git -C "$repo" mv kappa/kappa.go kappa/v4/kappa.go
 	git -C "$repo" mv kappa/sib/go.mod kappa/sib/v4/go.mod
@@ -349,7 +349,11 @@ newest_tag() {
 module_dirs_below() {
 	local base="$1" m
 	for m in "${MODULE_DIRS[@]}"; do
-		[[ "$m" == "$base"/* ]] || continue
+		if [ "$base" = "." ]; then
+			[ "$m" != "." ] || continue
+		elif [[ "$m" != "$base"/* ]]; then
+			continue
+		fi
 		printf '%s\n' "$m"
 	done
 }
