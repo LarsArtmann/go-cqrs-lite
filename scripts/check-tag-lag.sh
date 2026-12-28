@@ -333,6 +333,17 @@ while IFS= read -r tag; do
 	ALL_TAGS+=("$tag")
 done < <(git tag --list | grep -E "$SEMVER_TAG_RE" || true)
 
+# GO_MOD_FIRST_ADD[<path>/go.mod] = the oldest commit on master that added the
+# file: where each train's directory began. One history walk for all trains.
+declare -A GO_MOD_FIRST_ADD=()
+while IFS= read -r line; do
+	case "$line" in
+	@*) add_commit="${line#@}" ;;
+	go.mod) ;;
+	*) [ -n "$line" ] && GO_MOD_FIRST_ADD["$line"]="$add_commit" ;;
+	esac
+done < <(git log --no-renames --diff-filter=A --format='@%H' --name-only -- '*/go.mod' go.mod)
+
 # newest_tag <module-dir> <module-path>: prints the train's newest tag, or
 # nothing when it never published a version the module path allows.
 newest_tag() {
@@ -369,10 +380,12 @@ module_dirs_below() {
 }
 
 # module_dirs_ever: every directory that ever held a go.mod on master, today's
-# module directories included.
+# module directories included (the keys of GO_MOD_FIRST_ADD).
 module_dirs_ever() {
-	git log --no-renames --format= --name-only --diff-filter=A -- '*/go.mod' |
-		sed -n -e 's|^\(.*\)/go\.mod$|\1|p' | LC_ALL=C sort -u
+	local p
+	for p in "${!GO_MOD_FIRST_ADD[@]}"; do
+		printf '%s\n' "${p%/go.mod}"
+	done
 }
 
 # pre_move_dir <move-commit> <module-path>: the directory that held the go.mod
@@ -402,7 +415,7 @@ old_form() {
 # commits).
 pre_move_plan() {
 	local dir="$1" module_path="$2" tag="$3" added old sub
-	added="$(git log --no-renames --diff-filter=A --format=%H -- "$dir/go.mod" | tail -n 1)"
+	added="${GO_MOD_FIRST_ADD[$dir/go.mod]:-}"
 	[ -n "$added" ] || die 1 "$dir: $tag predates $dir/go.mod and no commit on master adds it"
 	old="$(pre_move_dir "$added" "$module_path")"
 	[ -n "$old" ] || old="$(old_form "$dir")"
@@ -435,9 +448,9 @@ train_row() {
 	fi
 	local module_commits repo_commits age_days status
 	if [ "$dir" != "." ] && ! git cat-file -e "$commit:$dir/go.mod" 2>/dev/null; then
-		# Tagged before the /vN move (any depth: event/v4/eventtest moved with its
-		# parent): count the pre-move directory up to the move as well, and drop
-		# the move commit itself.
+		# Tagged before the directory's /vN move (any depth: a nested train such
+		# as testutil/pgtestcontainer/v4 moved with its parent): count the
+		# pre-move directory up to the move as well, and drop the move commit.
 		local plan move_commit spec old_commits new_commits
 		local -a ospecs=()
 		plan="$(pre_move_plan "$dir" "$module_path" "$tag")"
