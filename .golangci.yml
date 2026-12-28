@@ -501,7 +501,7 @@ linters:
       - path: queue/v4/conformance/
         linters:
           - mnd
-      - text: "embedlit: embedded field type can be removed from struct literal"
+      - text: 'embedlit: embedded field type can be removed from struct literal'
         linters:
           - modernize
       - path: testhelpers/fake.*\.go$
@@ -534,15 +534,15 @@ linters:
         linters:
           - contextcheck
       - path: (stack/v4|storage/v4|graph/v4|benchkit/v4|cmd/cqrs-bench/v4|example|integration/v4|record/v4|metadata/v4|event/v4|command/v4|query/v4|metaengine/v4|commandlifecycle/v4|decider/v4)/.*\.go$
-        text: "SA1019: .*removed in v5.*"
+        text: 'SA1019: .*removed in v5.*'
         linters:
           - staticcheck
       - path: (event/v4|metadata/v4)/.*_test\.go$
-        text: "SA1019: .*EnsureCustom.*is deprecated"
+        text: 'SA1019: .*EnsureCustom.*is deprecated'
         linters:
           - staticcheck
       - path: (middleware/v4|idempotency)/.*_test\.go$
-        text: "SA1019: .*(NewMemoryStore|MemoryStore) is deprecated"
+        text: 'SA1019: .*(NewMemoryStore|MemoryStore) is deprecated'
         linters:
           - staticcheck
       - path: idempotency/.*_test\.go$
@@ -583,7 +583,7 @@ linters:
         linters:
           - gochecknoglobals
       - path: core/v5/
-        text: "SA1019: .* is deprecated.*"
+        text: 'SA1019: .* is deprecated.*'
         linters:
           - staticcheck
       - path: cmd/cqrs-lint/v4/pkg/policy/violations\.go$
@@ -598,11 +598,11 @@ linters:
           - mnd
           - forbidigo
       - path: stack/[^/]+/v4/.*\.go$
-        text: "SA1019: .*(go-cqrs-lite/(stack|storage)/.*|stack/v4.*) is deprecated.*"
+        text: 'SA1019: .*(go-cqrs-lite/(stack|storage)/.*|stack/v4.*) is deprecated.*'
         linters:
           - staticcheck
       - path: storage/turso/v4/connector\.go$
-        text: "SA1019: .*go-cqrs-lite/storage/.* is deprecated.*"
+        text: 'SA1019: .*go-cqrs-lite/storage/.* is deprecated.*'
         linters:
           - staticcheck
       - path: id/v4/
