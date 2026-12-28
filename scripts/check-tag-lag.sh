@@ -152,6 +152,7 @@ self_test() {
 	printf '# fixture untag list\neps/v4\n' >"$tmp/untagged.txt"
 	comm "$old" t1
 	tagpair alpha/v4 v4.9.0
+	tagpair alpha/v4 v4.10.0-rc1
 	tagpair alpha/v4 v4.10.0
 	git -C "$repo" tag -a v1.0.0 -m v1.0.0
 	git -C "$repo" switch -q -c side
@@ -161,7 +162,6 @@ self_test() {
 	git -C "$repo" switch -q "$br"
 	printf 'package alpha // 2\n' >"$repo/alpha/v4/alpha.go"
 	comm "$old2" t2
-	tagpair alpha/v4 v4.11.0-rc1
 	tagpair beta/v4 v4.0.0
 	git -C "$repo" tag -a gamma/v1.2.3 -m gamma/v1.2.3
 	git -C "$repo" tag -a gamma/v3.0.0 -m gamma/v3.0.0
@@ -171,16 +171,17 @@ self_test() {
 	printf 'package alpha // 3\n' >"$repo/alpha/v4/alpha.go"
 	printf 'package sub // 2\n' >"$repo/beta/v4/sub/sub.go"
 	comm "$new" t4
+	git -C "$repo" tag -a zeta/v4.2.0-rc1 -m zeta/v4.2.0-rc1
 	printf 'package zeta // 2\n' >"$repo/zeta/v4/zeta.go"
 	comm "$new" t5
 
 	run --tsv
 	check "report exits 0" 0
 	has "tsv header" "# train${TAB}newest_tag${TAB}tagged_at${TAB}age_days${TAB}module_commits${TAB}repo_commits${TAB}tag_on_master${TAB}status"
-	expect "newest tag by version; a prerelease loses to the release" alpha/v4 alpha/v4/v4.10.0 2 4 yes stale
+	expect "newest tag by version; on a base tie the release beats its release candidate" alpha/v4 alpha/v4/v4.10.0 2 4 yes stale
 	expect "nested module changes are not the parent train's" beta/v4 beta/v4/v4.0.0 0 3 yes current
 	expect "a wrong-major tag is ignored on a suffix-less path" gamma gamma/v1.2.3 0 3 yes current
-	expect "the twin tag form is found without the release name" zeta/v4 zeta/v4.1.0 1 3 yes stale
+	expect "twin tag form only; a release candidate of a higher version is the newest tag" zeta/v4 zeta/v4.2.0-rc1 1 2 yes stale
 	expect "a tag off master is marked, not failed" eta/v4 eta/v4/v4.0.0 0 4 no current
 	expect "the root train counts root files only" . v1.0.0 1 4 yes stale
 	age="$(printf '%s\n' "$OUT" | awk -F'\t' '$1 == "alpha/v4" { print $4 }')"
@@ -229,10 +230,12 @@ self_test() {
 	tagpair alpha/v4 v4.12.0
 	tagpair zeta/v4 v4.2.0
 	git -C "$repo" tag -a v1.0.1 -m v1.0.1
-	run --fail-over 0
+	run --tsv --fail-over 0
 	check "green once every moved train is tagged" 0
-	has "no train left with unreleased changes" "6 tagged trains: 0 with unreleased changes, 6 current."
 	expect "the healed train reads its new tag" alpha/v4 alpha/v4/v4.12.0 0 0 yes current
+	expect "the release beats the release candidate on a base tie" zeta/v4 zeta/v4.2.0 0 0 yes current
+	run --fail-over 0
+	has "no train left with unreleased changes" "6 tagged trains: 0 with unreleased changes, 6 current."
 
 	if [ "$fails" -eq 0 ]; then
 		echo "check-tag-lag self-test passed."
