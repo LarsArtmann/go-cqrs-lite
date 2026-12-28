@@ -1470,8 +1470,11 @@
                 [
                   pkgs.bash
                   pkgs.coreutils
+                  pkgs.findutils
+                  pkgs.gawk
                   pkgs.git
                   pkgs.gnugrep
+                  pkgs.gnused
                   pkgs.python3
                   goPkg
                 ]
@@ -1497,6 +1500,7 @@
                   ${pkgs.bash}/bin/bash "$PWD/scripts/check-hook-sync.sh" --self-test
                   ${pkgs.bash}/bin/bash "$PWD/scripts/check-changelog-coverage.sh" --self-test
                   ${pkgs.bash}/bin/bash "$PWD/scripts/probe-proxy-tags.sh" --self-test
+                  ${pkgs.bash}/bin/bash "$PWD/scripts/check-tag-lag.sh" --self-test
                   ${pkgs.bash}/bin/bash "$PWD/scripts/check-nix-hashes.sh" --self-test
                   ${pkgs.bash}/bin/bash "$PWD/scripts/erraudit-sweep.sh" --self-test
                   CALIB_GATE_LOADAVG_FILE="$(mktemp)" CI=false ${pkgs.bash}/bin/bash -c 'printf "40.0 55.0 1.0 1/1 1\n" > "$CALIB_GATE_LOADAVG_FILE"; bash "$PWD/scripts/verify-load-guard.sh" >/dev/null 2>&1; rc=$?; if [ "$rc" -ne 12 ]; then echo "verify-load-guard self-test: loud load must refuse with rc=12, got $rc" >&2; exit 1; fi'
@@ -1513,6 +1517,27 @@
                 ]
                 ''
                   ${pkgs.bash}/bin/bash "$PWD/scripts/tag-release.sh" --audit --baseline "$PWD/scripts/audit-tag-baseline.txt"
+                '';
+
+            # check-tag-lag: per-train "newest tag vs master" report and gate
+            # (GitHub #210: tags 2 to 9 weeks behind master). A report by
+            # default; a gate through `--`: `nix run .#check-tag-lag -- --fail-over 10`
+            # exits 1 per train with more than 10 module commits since its newest
+            # tag. Needs the full history (refuses a shallow clone). The nightly
+            # runs the report-only leg; #check-release-scripts runs its self-test.
+            check-tag-lag =
+              mkApp "check-tag-lag"
+                [
+                  pkgs.bash
+                  pkgs.coreutils
+                  pkgs.findutils
+                  pkgs.gawk
+                  pkgs.git
+                  pkgs.gnugrep
+                  pkgs.gnused
+                ]
+                ''
+                  ${pkgs.bash}/bin/bash "$PWD/scripts/check-tag-lag.sh" "$@"
                 '';
 
             # check-error-taxonomy: drift gate between docs/error-taxonomy.md
