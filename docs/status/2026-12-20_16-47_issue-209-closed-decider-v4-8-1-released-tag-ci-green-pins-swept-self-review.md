@@ -1,6 +1,6 @@
 # Status 2026-12-20 16:47 CET: #209 closed, `decider/v4.8.1` released, pins swept; self-review
 
-> **Self-review in three lines.** I forgot the pin sweep after the tag push and left the release loop open for 11.5 hours. I wrote yesterday's date into the release section and tagged before the fix was committed, so the tagged tree keeps the wrong date. I judged the release's blast radius from one script's note instead of from the hook and the workflow that enforce it. Everything the release promises is done and verified now; the misses cost time and left that one cosmetic defect inside the tag.
+> **Self-review in three lines.** I forgot the pin sweep after the tag push and left the release loop open for 11.5 hours. I wrote yesterday's date into the release section and tagged before the fix was committed, so the tagged tree keeps the wrong date. I judged the release's blast radius from one script's note instead of from the hook and the workflow that enforce it. And I left the raw benchmark evidence on the scratch disk, which wiped it eight days later. Everything the release promises is done and verified now; the misses cost time and left that one cosmetic defect inside the tag.
 
 ## Scope line
 
