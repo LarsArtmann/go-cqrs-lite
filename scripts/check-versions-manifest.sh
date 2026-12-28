@@ -247,29 +247,8 @@ list_tags() {
 	fi | grep -E '^([A-Za-z0-9._/-]+/)?v[0-9]+(\.[0-9]+)*(-.*)?$' || true
 }
 
-# Semver-aware latest pick. Plain sort -V ranks v2.0.0-rc1 ABOVE v2.0.0 (it
-# treats the suffix as "later"), violating semver — compare base versions
-# first, then prefer the release (no prerelease suffix) on a base tie.
-newer_than() { # newer_than <candidate> <incumbent> → rc 0 iff candidate wins
-	local cand="$1" incumbent="$2" cand_base inc_base max_base
-	cand_base="${cand%%-*}"
-	inc_base="${incumbent%%-*}"
-	if [ "$cand_base" != "$inc_base" ]; then
-		max_base="$(printf '%s\n%s\n' "$cand_base" "$inc_base" | sort -V | tail -1)"
-		[ "$cand_base" = "$max_base" ]
-		return
-	fi
-	case "$cand" in
-	*-*) case "$incumbent" in
-		*-*) [ "$(printf '%s\n%s\n' "$cand" "$incumbent" | sort -V | tail -1)" = "$cand" ] ;; # both prereleases: -V orders rc1 < rc2
-		*) return 1 ;;                                                                        # candidate is the prerelease, incumbent the release
-		esac ;;
-	*) case "$incumbent" in
-		*-*) return 0 ;;                                                                    # candidate is the release, incumbent the prerelease
-		*) [ "$(printf '%s\n%s\n' "$cand" "$incumbent" | sort -V | tail -1)" = "$cand" ] ;; # both releases
-		esac ;;
-	esac
-}
+# newer_than (the semver-aware latest pick: sort -V alone ranks v2.0.0-rc1
+# above v2.0.0) lives in the shared release lib beside path_matches_major.
 
 # Latest tag per module train. "." = the root train (tags without a slash).
 declare -A latest

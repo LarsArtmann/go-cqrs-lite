@@ -5,6 +5,8 @@
 # this file so the issue-#20 guard and the smoke-probe helpers have ONE
 # implementation: the second copy of path_matches_major was a two-copy
 # lockstep risk (a fix in one copy silently missing the other).
+# check-versions-manifest.sh and check-tag-lag.sh source it for the same
+# reason: newer_than decides "which semver tag is the newest" once.
 
 # path_matches_major <module-path> <version>: v0/v1 tags require a module
 # path WITHOUT a /vN suffix (as the path's last segment); v2+ tags require
@@ -49,6 +51,33 @@ compat_twin_tag() {
 	if [[ "$dir" =~ /v[0-9]+$ ]]; then
 		printf '%s/%s\n' "${dir%/v[0-9]*}" "$version"
 	fi
+}
+
+# newer_than <candidate-version> <incumbent-version>: rc 0 iff candidate
+# wins — the semver-aware latest pick. Plain sort -V ranks v2.0.0-rc1 ABOVE
+# v2.0.0 (it treats the suffix as "later"), violating semver — compare base
+# versions first, then prefer the release (no prerelease suffix) on a base
+# tie. Lived in check-versions-manifest.sh until check-tag-lag.sh needed the
+# same answer (2026-12-28); its self-test still pins the ordering.
+newer_than() {
+	local cand="$1" incumbent="$2" cand_base inc_base max_base
+	cand_base="${cand%%-*}"
+	inc_base="${incumbent%%-*}"
+	if [ "$cand_base" != "$inc_base" ]; then
+		max_base="$(printf '%s\n%s\n' "$cand_base" "$inc_base" | sort -V | tail -1)"
+		[ "$cand_base" = "$max_base" ]
+		return
+	fi
+	case "$cand" in
+	*-*) case "$incumbent" in
+		*-*) [ "$(printf '%s\n%s\n' "$cand" "$incumbent" | sort -V | tail -1)" = "$cand" ] ;; # both prereleases: -V orders rc1 < rc2
+		*) return 1 ;;                                                                        # candidate is the prerelease, incumbent the release
+		esac ;;
+	*) case "$incumbent" in
+		*-*) return 0 ;;                                                                    # candidate is the release, incumbent the prerelease
+		*) [ "$(printf '%s\n%s\n' "$cand" "$incumbent" | sort -V | tail -1)" = "$cand" ] ;; # both releases
+		esac ;;
+	esac
 }
 
 # is_untagged <module-dir>: exits 0 iff the module is on the untag policy
