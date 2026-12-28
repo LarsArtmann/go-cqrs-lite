@@ -374,6 +374,93 @@ fi
 stale=0
 declare -a TRIPPED=()
 for line in "${SORTED[@]+"${SORTED[@]}"}"; do
-	IFS="$TAB" read -r module_commits _ age_days _ tag _ _ _ <<<"$line"
-	dir="${line%"$TAB"*}" # placeholder, replaced below
+	IFS="$TAB" read -r module_commits _ age_days _ tag _ dir _ <<<"$line"
+	if [ "$module_commits" -gt 0 ]; then
+		stale=$((stale + 1))
+	fi
+	reason=""
+	if [ -n "$FAIL_OVER" ] && [ "$module_commits" -gt "$FAIL_OVER" ]; then
+		reason="$module_commits module commits since $tag (limit $FAIL_OVER)"
+	fi
+	if [ -n "$OLDER_THAN" ] && [ "$module_commits" -gt 0 ] && [ "$age_days" -gt "$OLDER_THAN" ]; then
+		reason="${reason:+$reason; }tag $age_days days old with unreleased changes (limit $OLDER_THAN days)"
+	fi
+	if [ -n "$reason" ]; then
+		TRIPPED+=("$dir: $reason")
+	fi
 done
+
+head_short="$(git rev-parse --short HEAD)"
+head_at="$(git log -1 --format=%cI HEAD)"
+
+case "$FORMAT" in
+tsv)
+	printf '# train\tnewest_tag\ttagged_at\tage_days\tmodule_commits\trepo_commits\ttag_on_master\tstatus\n'
+	for line in "${SORTED[@]+"${SORTED[@]}"}"; do
+		printf '%s\n' "$line" | awk -F'\t' '{ print $7 "\t" $5 "\t" $6 "\t" $3 "\t" $1 "\t" $2 "\t" $4 "\t" $8 }'
+	done
+	;;
+json)
+	{
+		printf '{\n  "head": "%s",\n  "head_committed_at": "%s",\n' "$head_short" "$head_at"
+		printf '  "fail_over": %s,\n  "older_than": %s,\n' "${FAIL_OVER:-null}" "${OLDER_THAN:-null}"
+		printf '  "trains": ['
+		first=1
+		for line in "${SORTED[@]+"${SORTED[@]}"}"; do
+			IFS="$TAB" read -r module_commits repo_commits age_days on_master tag tagged_at dir status <<<"$line"
+			if [ "$first" = 1 ]; then first=0; else printf ','; fi
+			if [ "$on_master" = yes ]; then on_master=true; else on_master=false; fi
+			printf '\n    {"train": "%s", "newest_tag": "%s", "tagged_at": "%s", "age_days": %s, "module_commits": %s, "repo_commits": %s, "tag_on_master": %s, "status": "%s"}' \
+				"$dir" "$tag" "$tagged_at" "$age_days" "$module_commits" "$repo_commits" "$on_master" "$status"
+		done
+		if [ "$first" = 0 ]; then printf '\n  '; fi
+		printf '],\n'
+		printf '  "never_tagged": %s,\n' "$(json_array "${NEVER[@]+"${NEVER[@]}"}")"
+		printf '  "untagged_policy": %s,\n' "$(json_array "${POLICY[@]+"${POLICY[@]}"}")"
+		printf '  "tripped": %s\n}\n' "$(json_array "${TRIPPED[@]+"${TRIPPED[@]}"}")"
+	}
+	;;
+table)
+	echo "Tag lag: newest tag per train vs master (HEAD $head_short, $head_at)"
+	echo "commits = commits touching the train's own directory since its tag, nested modules excluded; repo = every commit since then."
+	if [ "${#SORTED[@]}" -gt 0 ]; then
+		printf '%s\n' "${SORTED[@]}" | awk -F'\t' '
+			{
+				n++
+				train[n] = $7; tag[n] = $5; when[n] = substr($6, 1, 10); age[n] = $3
+				mod[n] = $1; rep[n] = $2; on[n] = $4; st[n] = $8
+				if (length(train[n]) > w1) w1 = length(train[n])
+				if (length(tag[n]) > w2) w2 = length(tag[n])
+			}
+			END {
+				if (length("TRAIN") > w1) w1 = length("TRAIN")
+				if (length("NEWEST TAG") > w2) w2 = length("NEWEST TAG")
+				printf "%-*s  %-*s  %s  %3s  %7s  %5s  %s  %s\n", w1, "TRAIN", w2, "NEWEST TAG", "TAGGED", "AGE", "COMMITS", "REPO", "ON MASTER", "STATUS"
+				for (i = 1; i <= n; i++)
+					printf "%-*s  %-*s  %s  %3s  %7s  %5s  %-8s  %s\n", w1, train[i], w2, tag[i], when[i], age[i], mod[i], rep[i], on[i], st[i]
+			}'
+	fi
+	;;
+esac
+
+if [ "$FORMAT" = "table" ]; then
+	printf '%d tagged trains: %d with unreleased changes, %d current.' "${#SORTED[@]}" "$stale" "$(( ${#SORTED[@]} - stale ))"
+	if [ "${#NEVER[@]}" -gt 0 ]; then
+		printf ' Never tagged (no lag to measure): %s.' "$(join_by ', ' "${NEVER[@]}")"
+	fi
+	if [ "${#POLICY[@]}" -gt 0 ]; then
+		printf ' %d on the untag policy list (ADR-0152), skipped.' "${#POLICY[@]}"
+	fi
+	printf '\n'
+fi
+
+if [ -n "$FAIL_OVER" ] || [ -n "$OLDER_THAN" ]; then
+	if [ "${#TRIPPED[@]}" -gt 0 ]; then
+		for item in "${TRIPPED[@]}"; do
+			echo "::error::tag lag: $item"
+		done
+		echo "✗ check-tag-lag: ${#TRIPPED[@]} train(s) over the limit. Cut their release (scripts/tag-release.sh <dir> <version> \"<description>\", scripts/batch-release.sh for a wave) or raise the limit deliberately."
+		exit 1
+	fi
+	echo "✅ check-tag-lag: no train over the limit (--fail-over ${FAIL_OVER:-unset}, --older-than ${OLDER_THAN:-unset})."
+fi
