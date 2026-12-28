@@ -20,8 +20,10 @@ var scorecardStubs = []struct{ path, dir, pkg string }{ //nolint:gochecknoglobal
 	{"github.com/larsartmann/go-cqrs-lite/systemscenario/v4", "systemscenario", "systemscenario"},
 }
 
-const stubDgraphPath = "github.com/larsartmann/go-cqrs-lite/metaengine/dgraphengine/v4"
-const stubScenarioPath = "github.com/larsartmann/go-cqrs-lite/systemscenario/v4"
+const (
+	stubDgraphPath   = "github.com/larsartmann/go-cqrs-lite/metaengine/dgraphengine/v4"
+	stubScenarioPath = "github.com/larsartmann/go-cqrs-lite/systemscenario/v4"
+)
 
 // scorecardFixture is a consumer tree: an application module at Root whose only
 // go-cqrs-lite import is otel, plus a nested benchmarks module with its own
