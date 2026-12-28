@@ -461,9 +461,11 @@ if [ "${#ROWS[@]}" -gt 0 ]; then
 fi
 
 stale=0
+MOVED_ANY=no
 declare -a TRIPPED=()
 for line in "${SORTED[@]+"${SORTED[@]}"}"; do
-	IFS="$TAB" read -r module_commits _ age_days _ _ tag _ dir _ <<<"$line"
+	IFS="$TAB" read -r module_commits _ age_days _ moved tag _ dir _ <<<"$line"
+	if [ "$moved" = yes ]; then MOVED_ANY=yes; fi
 	if [ "$module_commits" -gt 0 ]; then
 		stale=$((stale + 1))
 	fi
@@ -513,11 +515,7 @@ json)
 table)
 	echo "Tag lag: newest tag per train vs master (HEAD $head_short, $head_at)"
 	echo "commits = commits touching the train's own directory since its tag, nested modules excluded; repo = every commit since then."
-	moved_any=no
-	for line in "${SORTED[@]+"${SORTED[@]}"}"; do
-		case "$line" in "$TAB"*"$TAB""$TAB"yes"$TAB"*) moved_any=yes ;; esac
-	done
-	if [ "$moved_any" = yes ]; then
+	if [ "$MOVED_ANY" = yes ]; then
 		echo "* tagged before the directory's /vN move: commits under the pre-move directory count too, the move commit does not."
 	fi
 	if [ "${#SORTED[@]}" -gt 0 ]; then
