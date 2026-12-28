@@ -8,6 +8,12 @@
 # check-versions-manifest.sh and check-tag-lag.sh source it for the same
 # reason: newer_than decides "which semver tag is the newest" once.
 
+# The version and tag shapes every release guard accepts: vX, vX.Y or
+# vX.Y.Z with an optional prerelease suffix; a tag carries it behind an
+# optional "<path>/" prefix (both forms of a /vN directory match).
+SEMVER_VERSION_RE='^v[0-9]+(\.[0-9]+)*(-.*)?$'
+SEMVER_TAG_RE='^([A-Za-z0-9._/-]+/)?v[0-9]+(\.[0-9]+)*(-.*)?$'
+
 # path_matches_major <module-path> <version>: v0/v1 tags require a module
 # path WITHOUT a /vN suffix (as the path's last segment); v2+ tags require
 # the path to END in the matching /vN. Mid-path /vN does NOT count: the

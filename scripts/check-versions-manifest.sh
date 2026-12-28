@@ -244,7 +244,7 @@ list_tags() {
 		git ls-remote --tags --refs origin | awk '{print $2}' | sed 's|^refs/tags/||'
 	else
 		git tag --list
-	fi | grep -E '^([A-Za-z0-9._/-]+/)?v[0-9]+(\.[0-9]+)*(-.*)?$' || true
+	fi | grep -E "$SEMVER_TAG_RE" || true
 }
 
 # newer_than (the semver-aware latest pick: sort -V alone ranks v2.0.0-rc1
