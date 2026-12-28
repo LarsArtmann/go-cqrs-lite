@@ -118,3 +118,65 @@ What a `cqrs-lint .` run at `warning` and above reports new, for the release not
 source scripts/go-env.sh && cd cmd/cqrs-lint/v4 && GOWORK=off go build -o ~/.cache/cqrs-lint-fleet/cqrs-lint-head .
 cd ~/projects/<repo> && ~/.cache/cqrs-lint-fleet/cqrs-lint-head . --only C045,E024,E025,E026,P016,F031,C046,F034 --min-confidence low --color never
 ```
+
+## v4.24.0 read (2026-12-28)
+
+The second release of the plan adds two architecture rules (E027 and E028), the return-aware E026 and the declared dispatch seam of B032. Their fleet read:
+
+- **Scope:** 222 repositories under `~/projects/` with a `go.mod` (templates and frozen snapshots included). 195 were linted with `--only E026,E027,E028`; 27 stop at `cqrs_lint.policy_check_violations` before any rule runs, because their config disables a locked rule of the owner policy without a waiver (among them go-appkit, go-taskqueue and cqrs-htmx). Their counts are not read.
+- **Three reads:** the first over all 222 repositories (`read-v424/`), the second over the 13 repositories with a finding before the tightenings (`read-v424b/`), the third over the seven the second read changed (`read-v424c/`). Raw outputs are under `~/.cache/cqrs-lint-fleet/` (not committed).
+- **Triage:** every finding was read at its site and classed by the rule's question (does the code own what the rule protects?). A false-positive class was fixed in the detector with a test that failed first, never waived.
+
+### Findings per repository (final read)
+
+Empty cells are zero. `True` and `False` count the findings of the three rules on that repository.
+
+| Repository                | E026 | E027   | E028             | True | False | Site and verdict                                                                                                                                                     |
+| ------------------------- | ---- | ------ | ---------------- | ---- | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| crm                       |      |        |                  |      |       | clean                                                                                                                                                                |
+| browser-history           | 2    |        |                  | 2    |       | a handler runs two processes (known since v4.23.0)                                                                                                                   |
+| go-cqrs-lite              | 1    |        | 0 (3 suppressed) | 4    |       | the taskmanager example (E026); the doc server imports the event catalog exporter, which also holds a static server (E028, frozen v4 surface, ignored inline)        |
+| dnsblockd                 |      | 12     |                  | 12   |       | `internal/journal/reader.go`: a read-only reader with its own SQL over `meta_stream_log`; the package carries `//cqrs-lint:ignore-start(E023)` for the same decision |
+| PapDashboard              |      | 13     |                  | 13   |       | `internal/systemroot`: indexes on `meta_planned_*` tables and a retention `DELETE FROM meta_planned_auditruns`                                                       |
+| timesheets                |      | 2      |                  | 2    |       | `migrate_maintenance.go`: `DELETE FROM meta_map` in a checkpoint and a projection reset                                                                              |
+| media-atlas               |      | 1      |                  | 1    |       | a schema probe on `meta_stream_log`                                                                                                                                  |
+| testing                   |      |        | 1                | 1    |       | `internal/handlers/web_handler.go` imports `internal/identity`, which owns the token handlers (`APITokenHandler.Create`, `Revoke`)                                   |
+| four frozen crm snapshots |      | 7 each |                  | 28   |       | stale copies of code the live repository no longer has                                                                                                               |
+| 187 other repositories    |      |        |                  |      |       | no finding                                                                                                                                                           |
+
+Totals: E026 2 true and 0 false on live repositories (plus 1 in this repository); E027 28 true and 0 false on 5 repositories (plus 28 in the snapshots); E028 1 true and 0 false (plus 3 in this repository). No rule is above the 20 percent line of plan L13.7.
+
+### The false-positive classes and their fixes
+
+| Rule | First read on live code               | False class                                                                                                                       | Fix                                                                                                                                            | Final read       |
+| ---- | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| E027 | 28 true, 1 false (6 repositories)     | a command's help text quoting the SQL it replaces (file-and-image-renamer, `cmd/file-renamer/rebuild_projection.go`)              | a string literal in a documentation position is exempt: a call argument or an assignment to a name like `Long`, `Description`, `Help`, `Usage` | 28 true, 0 false |
+| E028 | 4 true, 4 false (5 repositories)      | a package whose functions only read a request (timesheets `server/ui`); an auth middleware package (pbx-lens `internal/identity`) | a package is an adapter only when a declared function holds both handler parameters; a subpackage of the importer is the same adapter          | 4 true, 0 false  |
+| E028 | 4 true, 1 false (trial, 1 repository) | a handler-factory signal (a function that returns `http.Handler`) counted webphone's composition root (`internal/app/app.go:52`)  | the signal is removed: it found no true positive on the fleet; a package whose handlers exist only behind such a constructor is not seen       | 4 true, 0 false  |
+
+### B032 with a declared dispatch seam (crm)
+
+crm declares `internal/app.System.Dispatch` as its seam (`rules.dispatch-seam`). Findings of B032, one step at a time: 104 without the key, 72 with the seam alone, 22 after the wrapper hop and the carrier fix, 18 with sealed packages, 9 final. Seven of the nine sit in three packages that stay unsealed because 19 wrapper chains of three levels (`internal/app`, `internal/machineapi`, `internal/gcontacts`) are longer than the detector follows. The nine sites are listed in `TODO_LIST.md` (row sl9), together with the instruction that waits for crm's installed linter binary.
+
+### Candidates dropped by measurement
+
+| Candidate                                                | Measured                                           | Verdict                                                                                                                            |
+| -------------------------------------------------------- | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| C047 fold-aliasing (a fold reading its own output alias) | 14 findings on 17 repositories, 0 true             | removed before the release; `IMPROVEMENT_IDEAS.md` 212                                                                             |
+| D020 edge-only-invariant-validation                      | 7 candidates on 8 repositories, 0 true             | not built; `IMPROVEMENT_IDEAS.md` 219                                                                                              |
+| D021 stale-doc-counts                                    | 795 claims, 7 percent comparable, 25 percent stale | not built as a rule; this repository's `check-canonical-facts.sh` got the module-count pattern instead; `IMPROVEMENT_IDEAS.md` 218 |
+
+### Residual limits
+
+- 27 repositories are not read at all until their config passes the owner policy.
+- E027 skips packages without a go-cqrs-lite import and any package the loader cannot load.
+- E028 does not see handlers that exist only as function literals or behind a constructor that returns a handler; a composition root that mounts the server package is then silent, and so is a package whose handlers are all built that way.
+- B032 with a seam: chains of three levels or more do not count, a builder call around the command, a command bound to a second variable and an envelope reassigned in an `if` are not followed; a command built in a sealed package and dispatched elsewhere is not seen; the doctor still counts wrapper-mediated sites as bypass.
+- An event type emitted inside a dependency is not known to the consumer's scan.
+
+### Reproduce the v4.24.0 read
+
+```bash
+source scripts/go-env.sh && cd cmd/cqrs-lint/v4 && GOWORK=off go build -o ~/.cache/cqrs-lint-fleet/cqrs-lint-head .
+cd ~/projects/<repo> && ~/.cache/cqrs-lint-fleet/cqrs-lint-head . --only E026,E027,E028 --min-confidence low --color never
+```
