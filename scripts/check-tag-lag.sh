@@ -143,7 +143,9 @@ self_test() {
 	# Fixture trains: alpha (stale, prerelease tag must lose), beta (nested
 	# module changes must not count), gamma (a wrong-major tag must be
 	# ignored), delta (never tagged), eps (on the untag policy list), zeta
-	# (twin tag form only), eta (tag on an unmerged branch), "." (root).
+	# (twin tag form only), eta (tag on an unmerged branch), kappa (tagged at
+	# its pre-/v4 path, moved at t3: both paths count, the move does not, nor
+	# its sibling kappa/sib or the nested kappa/v4/extra), "." (root).
 	mod alpha/v4 example.com/x/alpha/v4 alpha
 	mod beta/v4 example.com/x/beta/v4 beta
 	mod beta/v4/sub example.com/x/beta/v4/sub sub
@@ -152,6 +154,8 @@ self_test() {
 	mod eps/v4 example.com/x/eps/v4 eps
 	mod zeta/v4 example.com/x/zeta/v4 zeta
 	mod eta/v4 example.com/x/eta/v4 eta
+	mod kappa example.com/x/kappa/v4 kappa
+	mod kappa/sib example.com/x/kappa/sib/v4 sib
 	printf 'module example.com/x\n\ngo 1.27\n' >"$repo/go.mod"
 	printf '# fixture\n' >"$repo/README.md"
 	printf '# fixture untag list\neps/v4\n' >"$tmp/untagged.txt"
