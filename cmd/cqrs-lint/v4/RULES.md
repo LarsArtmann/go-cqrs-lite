@@ -1377,7 +1377,7 @@ A multi-command process lives in the delivery layer: an HTTP handler (a function
 
 Severity: `warning` · Confidence: `high` · Auto-fix: no · Category: `architecture`
 
-A SQL string literal in application code names an engine-internal table (a name starting with meta_, such as meta_stream_log, meta_counter or meta_journal): the engine owns the meta_* layout and changes it between versions, so such SQL breaks the application silently (a renamed column, a moved counter) and bypasses the invariants the engine keeps. Read and write through the engine API (metaengine.Store, a typed reader, an Execute pattern), and for maintenance such as journal trimming call the engine's own method. Engine modules (metaengine and queue) and generated code are exempt
+A SQL string literal in application code names an engine-internal table (a name starting with meta_, such as meta_stream_log, meta_counter or meta_journal): the engine owns the meta_* layout and changes it between versions, so such SQL breaks the application silently (a renamed column, a moved counter) and bypasses the invariants the engine keeps. Read and write through the engine API (metaengine.Store, a typed reader, an Execute pattern), and for maintenance such as journal trimming call the engine's own method. Engine modules (metaengine and queue), generated code and documentation (a command's or flag's Long, Short, Usage, Description, Help or Example text, which may quote the SQL a command replaces) are exempt
 
 <a id="e028"></a>
 
@@ -1385,7 +1385,7 @@ A SQL string literal in application code names an engine-internal table (a name 
 
 Severity: `warning` · Confidence: `high` · Auto-fix: no · Category: `architecture`
 
-A package that holds request-handling functions (a *http.Request or http.ResponseWriter parameter) imports another package of the same module that holds them too: the two delivery adapters are one adapter with two names, and a handler change in one changes the other. Each adapter (HTTP, a machine API, a CLI) owns its handlers; code both need belongs in a package without handlers, such as the application system or a views package. Move the shared code there, or let one adapter call the other through the application layer; test files, generated files, importers without handlers, and packages of another module or outside the analyzed target are exempt
+A package that holds request handlers (a function with both http.ResponseWriter and *http.Request parameters, or one that returns a handler) imports another package of the same module that holds them too: the two delivery adapters are one adapter with two names, and a handler change in one changes the other. Each adapter (HTTP, a machine API, a CLI) owns its handlers; code both need belongs in a package without handlers, such as the application system or a views package. Move the shared code there, or let one adapter call the other through the application layer; test files, generated files, importers without handlers, subpackages of the importer (a routing package mounts the handlers of its own adapter), and packages of another module or outside the analyzed target are exempt. A package whose functions only read a request, or only wrap handlers (middleware), is no adapter
 
 
 ## Security
