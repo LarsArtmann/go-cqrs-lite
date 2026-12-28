@@ -184,7 +184,8 @@ case "${1:-}" in
 -h | --help)
 	usage
 	exit 0
-	*)
+	;;
+*)
 	echo "::error::unknown argument '$1'" >&2
 	usage >&2
 	exit 2
