@@ -193,8 +193,6 @@ self_test() {
 	git -C "$repo" mv kappa/kappa.go kappa/v4/kappa.go
 	git -C "$repo" mv kappa/sib/go.mod kappa/sib/v4/go.mod
 	git -C "$repo" mv kappa/sib/sib.go kappa/sib/v4/sib.go
-	git -C "$repo" mv kappa/mu/go.mod kappa/v4/mu/go.mod
-	git -C "$repo" mv kappa/mu/mu.go kappa/v4/mu/mu.go
 	git -C "$repo" mv kappa/nested/mu/go.mod kappa/v4/mu/go.mod
 	git -C "$repo" mv kappa/nested/mu/mu.go kappa/v4/mu/mu.go
 	mod kappa/v4/extra example.com/x/kappa/v4/extra extra
