@@ -39,11 +39,13 @@ type e028Package struct {
 // are one adapter with two names: a handler change in one changes the
 // other. The rule builds its package facts once per run: a package holds
 // request handlers when a non-test, non-generated file declares a function
-// whose parameters hold both *net/http.Request and net/http.ResponseWriter,
-// or one that returns a handler (by the type's string form; a function
-// literal is no declaration). A function that only reads a request or only
-// writes a response is a helper, and a package that only wraps handlers
-// (middleware) is infrastructure: neither makes a package an adapter. It
+// whose parameters hold both *net/http.Request and net/http.ResponseWriter
+// (by the type's string form; a function literal is no declaration). A
+// function that only reads a request or only writes a response is a
+// helper, and a package that only wraps handlers behind function literals
+// or constructors (middleware) is infrastructure: neither makes a package
+// an adapter, and a package whose handlers exist only behind a constructor
+// that returns one is not seen. It
 // then reports every import spec of a non-test, non-generated file of such
 // a package that reaches another one. Five shapes stay silent: a package
 // of another module or outside the run (a dependency), a subpackage of the
@@ -129,25 +131,10 @@ const (
 )
 
 // e028IsHandler reports whether the function declaration is a request
-// handler: its parameters hold both the response writer and the request,
-// or it returns a handler (a handler factory). A function that takes a
-// handler and returns one wraps handlers (middleware); one that only reads
-// a request or only writes a response is a helper.
+// handler: its parameters hold both the response writer and the request.
+// A function that only reads a request or only writes a response is a
+// helper; one that wraps handlers works through function literals.
 func e028IsHandler(gf *analyzer.GoFile, fn *ast.FuncDecl) bool {
-	for _, field := range fn.Type.Params.List {
-		if form, ok := e028TypeForm(gf, field.Type); ok && e028IsHandlerFactoryForm(form) {
-			return false
-		}
-	}
-
-	if fn.Type.Results != nil {
-		for _, field := range fn.Type.Results.List {
-			if form, ok := e028TypeForm(gf, field.Type); ok && e028IsHandlerFactoryForm(form) {
-				return true
-			}
-		}
-	}
-
 	var hasWriter, hasRequest bool
 
 	for _, field := range fn.Type.Params.List {
@@ -161,12 +148,6 @@ func e028IsHandler(gf *analyzer.GoFile, fn *ast.FuncDecl) bool {
 	}
 
 	return hasWriter && hasRequest
-}
-
-// e028IsHandlerFactoryForm reports whether the string form is that of a
-// handler a function returns: net/http's Handler or HandlerFunc.
-func e028IsHandlerFactoryForm(form string) bool {
-	return form == "net/http.Handler" || form == "net/http.HandlerFunc"
 }
 
 // e028TypeForm returns the string form of a parameter or result type: the

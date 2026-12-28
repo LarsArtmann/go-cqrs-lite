@@ -12,31 +12,11 @@ import (
 
 // The package fact of E028, measured on the fleet (2026-12-28): a package
 // whose functions only read a request (form helpers), a package that only
-// wraps handlers (an auth middleware), and a routing package that mounts
-// the handlers of its own subpackage are not two adapters importing each
-// other. A real handler holds both parameters, or the function returns a
-// handler.
-
-// e028FactorySrc is the machine API adapter whose handler is a factory: it
-// returns a handler.
-const e028FactorySrc = `package machineapi
-
-import "net/http"
-
-// API serves the machine API.
-type API struct{}
-
-// Lookup returns the lookup handler.
-func (a *API) Lookup() http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(http.StatusOK)
-	})
-}
-
-// Render writes the shared rendering.
-func Render(w http.ResponseWriter) {
-	w.WriteHeader(http.StatusOK)
-}`
+// wraps handlers behind function literals (an auth middleware), and a
+// routing package that mounts the handlers of its own subpackage are not
+// two adapters importing each other. A handler holds both parameters; a
+// package whose handlers exist only behind a constructor that returns one
+// is not seen (webphone's composition root mounts its server that way).
 
 // e028MiddlewareSrc is an auth middleware package: it wraps handlers and
 // only reads the request itself.
@@ -120,18 +100,6 @@ func (s *Server) routes() *http.ServeMux {
 
 	return mux
 }`
-
-// A function that returns a handler is a handler: the package is an
-// adapter, and the HTTP adapter importing it is reported.
-func TestE028_FiresOnHandlerFactory(t *testing.T) {
-	t.Parallel()
-
-	findings := e028Findings(t, map[string]string{
-		"httpapi/create.go": e028Importer("httpapi", e028MachineAPI),
-		"machineapi/api.go": e028FactorySrc,
-	}, nil)
-	ruletest.AssertRule(t, findings, "E028", 1)
-}
 
 // The imported package only reads requests: its functions are helpers, so
 // it is no adapter.
