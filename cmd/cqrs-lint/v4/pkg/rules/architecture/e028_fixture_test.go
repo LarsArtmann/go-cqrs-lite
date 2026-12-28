@@ -81,8 +81,8 @@ func Render(w http.ResponseWriter) {
 	w.WriteHeader(http.StatusOK)
 }`
 
-// e028RequestOnlySrc is the machine API adapter whose handler takes only
-// the request: no writer is needed to count.
+// e028RequestOnlySrc is the machine API package whose only function with
+// a request parameter reads the request: a helper, so no delivery adapter.
 const e028RequestOnlySrc = `package machineapi
 
 import "net/http"
@@ -261,9 +261,12 @@ import "net/http"
 // Request is the machine API's name for net/http's request.
 type Request = http.Request
 
-// Parse reads the lookup parameters of the request.
-func Parse(r *Request) error {
-	return r.ParseForm()
+// API serves the machine API.
+type API struct{}
+
+// list answers a lookup.
+func (a *API) list(w http.ResponseWriter, r *Request) {
+	w.WriteHeader(http.StatusOK)
 }`
 
 // e028TypedImporterSrc is the HTTP adapter of the typed fixture: it
@@ -276,9 +279,9 @@ import (
 	"test.example/machineapi"
 )
 
-// create parses the request through the machine API adapter.
+// create delegates its lookup to the machine API adapter.
 func create(w http.ResponseWriter, r *http.Request) {
-	_ = machineapi.Parse(r)
+	_ = machineapi.API{}
 }`
 
 // e028ReportAPISrc is the second adapter of the control pair.

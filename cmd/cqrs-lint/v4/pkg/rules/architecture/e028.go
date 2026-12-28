@@ -7,6 +7,7 @@ import (
 	"go/types"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"sync"
 
 	"github.com/larsartmann/go-finding"
@@ -38,13 +39,18 @@ type e028Package struct {
 // are one adapter with two names: a handler change in one changes the
 // other. The rule builds its package facts once per run: a package holds
 // request handlers when a non-test, non-generated file declares a function
-// with a parameter of type *net/http.Request or net/http.ResponseWriter
-// (by the type's string form; a function literal is no declaration). It
+// whose parameters hold both *net/http.Request and net/http.ResponseWriter,
+// or one that returns a handler (by the type's string form; a function
+// literal is no declaration). A function that only reads a request or only
+// writes a response is a helper, and a package that only wraps handlers
+// (middleware) is infrastructure: neither makes a package an adapter. It
 // then reports every import spec of a non-test, non-generated file of such
-// a package that reaches another one. Four shapes stay silent: a package
-// of another module or outside the run (a dependency), an importer without
-// handlers (a library may import an adapter), a test or generated importer,
-// and a package whose handlers sit only in test or generated files.
+// a package that reaches another one. Five shapes stay silent: a package
+// of another module or outside the run (a dependency), a subpackage of the
+// importer (a routing package mounts the handlers of its own subpackages:
+// one adapter in several directories), an importer without handlers (a
+// library may import an adapter), a test or generated importer, and a
+// package whose handlers sit only in test or generated files.
 //
 //nolint:ireturn // factory returns public interface
 func NewE028Detector(ctx *analyzer.AnalysisContext) finding.Detector {
@@ -115,34 +121,68 @@ func e028HasHandler(gf *analyzer.GoFile) bool {
 	return false
 }
 
-// e028IsHandler reports whether the function declaration has a parameter
-// of a request handler's type.
+// e028RequestForm and e028WriterForm are the type checker's string forms
+// of a request handler's two parameters.
+const (
+	e028RequestForm = "*net/http.Request"
+	e028WriterForm  = "net/http.ResponseWriter"
+)
+
+// e028IsHandler reports whether the function declaration is a request
+// handler: its parameters hold both the response writer and the request,
+// or it returns a handler (a handler factory). A function that takes a
+// handler and returns one wraps handlers (middleware); one that only reads
+// a request or only writes a response is a helper.
 func e028IsHandler(gf *analyzer.GoFile, fn *ast.FuncDecl) bool {
 	for _, field := range fn.Type.Params.List {
-		if e028IsHandlerType(gf, field.Type) {
-			return true
+		if form, ok := e028TypeForm(gf, field.Type); ok && e028IsHandlerFactoryForm(form) {
+			return false
 		}
 	}
 
-	return false
+	if fn.Type.Results != nil {
+		for _, field := range fn.Type.Results.List {
+			if form, ok := e028TypeForm(gf, field.Type); ok && e028IsHandlerFactoryForm(form) {
+				return true
+			}
+		}
+	}
+
+	var hasWriter, hasRequest bool
+
+	for _, field := range fn.Type.Params.List {
+		form, ok := e028TypeForm(gf, field.Type)
+		if !ok {
+			continue
+		}
+
+		hasWriter = hasWriter || form == e028WriterForm
+		hasRequest = hasRequest || form == e028RequestForm
+	}
+
+	return hasWriter && hasRequest
 }
 
-// e028IsHandlerType reports whether the parameter type is a request
-// handler's: the type checker's string form when the file carries type
-// information (so an alias of net/http's Request counts), else the source
-// form with the package qualifier resolved to its import path (so stubs
-// and aliased imports read *net/http.Request too).
-func e028IsHandlerType(gf *analyzer.GoFile, expr ast.Expr) bool {
+// e028IsHandlerFactoryForm reports whether the string form is that of a
+// handler a function returns: net/http's Handler or HandlerFunc.
+func e028IsHandlerFactoryForm(form string) bool {
+	return form == "net/http.Handler" || form == "net/http.HandlerFunc"
+}
+
+// e028TypeForm returns the string form of a parameter or result type: the
+// type checker's when the file carries type information (so an alias of
+// net/http's Request counts), else the source form with the package
+// qualifier resolved to its import path (so stubs and aliased imports read
+// *net/http.Request too). ok is false when neither names a form.
+func e028TypeForm(gf *analyzer.GoFile, expr ast.Expr) (string, bool) {
 	if gf.Pkg != nil && gf.Pkg.TypesInfo != nil {
 		typ := gf.Pkg.TypesInfo.TypeOf(expr)
-		if typ != nil && e028IsHandlerForm(e028TypedForm(typ)) {
-			return true
+		if typ != nil && typ != types.Typ[types.Invalid] {
+			return e028TypedForm(typ), true
 		}
 	}
 
-	form, ok := e028SourceForm(gf.AST, expr)
-
-	return ok && e028IsHandlerForm(form)
+	return e028SourceForm(gf.AST, expr)
 }
 
 // e028TypedForm returns the type checker's string form of a parameter type,
@@ -154,13 +194,6 @@ func e028TypedForm(typ types.Type) string {
 	}
 
 	return types.Unalias(typ).String()
-}
-
-// e028IsHandlerForm reports whether the string form is that of a request
-// handler's parameter: a pointer to net/http's Request, or net/http's
-// ResponseWriter.
-func e028IsHandlerForm(form string) bool {
-	return form == "*net/http.Request" || form == "net/http.ResponseWriter"
 }
 
 // e028SourceForm returns the source form of a type expression with the
@@ -241,12 +274,19 @@ func e028ReportImport(
 	}
 
 	target, inRun := index[path]
-	if !inRun || !target.handlers || target.module != e028ModuleOf(ctx, gf) {
+	if !inRun || !target.handlers || target.module != e028ModuleOf(ctx, gf) || e028IsSubpackage(path, gf.Pkg.PkgPath) {
 		return
 	}
 
 	f, buildErr := e028Finding(ctx, gf, path, imp)
 	lintutil.AppendBuild(findings, f, buildErr)
+}
+
+// e028IsSubpackage reports whether the imported package is a subpackage of
+// the importing one: a routing package that mounts the handlers of its own
+// subpackages is one adapter in several directories, not two adapters.
+func e028IsSubpackage(imported, importer string) bool {
+	return strings.HasPrefix(imported, importer+"/")
 }
 
 // e028Finding builds the finding for one import spec, anchored at the spec.
