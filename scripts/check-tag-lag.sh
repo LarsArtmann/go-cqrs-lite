@@ -250,8 +250,15 @@ while [ $# -gt 0 ]; do
 		if [ "$1" = "--fail-over" ]; then FAIL_OVER="$2"; else OLDER_THAN="$2"; fi
 		shift 2
 		;;
-	--tsv) FORMAT="tsv" && shift ;;
-	--json) FORMAT="json" && shift ;;
+	--tsv | --json)
+		if [ "$FORMAT" != "table" ]; then
+			echo "::error::--tsv and --json are alternatives, not a combination" >&2
+			usage >&2
+			exit 2
+		fi
+		FORMAT="${1#--}"
+		shift
+		;;
 	--self-test)
 		self_test
 		exit $?
@@ -267,6 +274,106 @@ while [ $# -gt 0 ]; do
 		;;
 	esac
 done
-if [ "$FORMAT" != "table" ] && { [ -n "$FAIL_OVER" ] && [ "$FAIL_OVER" = "$FORMAT" ]; }; then
-	:
+
+cd "$(git rev-parse --show-toplevel)"
+
+if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
+	die 2 "shallow clone: commit counts since a tag need the full history. Run: git fetch --tags --unshallow"
 fi
+
+declare -a ALL_TAGS=()
+while IFS= read -r tag; do
+	ALL_TAGS+=("$tag")
+done < <(git tag --list | grep -E "$SEMVER_TAG_RE" || true)
+
+# newest_tag <module-dir> <module-path>: prints the train's newest tag, or
+# nothing when it never published a version the module path allows.
+newest_tag() {
+	local dir="$1" module_path="$2" tag ver prefix best=""
+	local -a prefixes=()
+	if [ "$dir" = "." ]; then
+		prefixes=("")
+	elif [[ "$dir" =~ /v[0-9]+$ ]]; then
+		prefixes=("$dir/" "${dir%/v[0-9]*}/")
+	else
+		prefixes=("$dir/")
+	fi
+	for tag in "${ALL_TAGS[@]}"; do
+		for prefix in "${prefixes[@]}"; do
+			[[ "$tag" == "$prefix"* ]] || continue
+			ver="${tag#"$prefix"}"
+			[[ "$ver" =~ $SEMVER_VERSION_RE ]] || continue
+			path_matches_major "$module_path" "$ver" || continue
+			if [ -z "$best" ] || newer_than "$ver" "${best##*/}"; then
+				best="$tag"
+			fi
+		done
+	done
+	printf '%s' "$best"
+}
+
+# train_row <module-dir> <tag> → the TSV row, train-last for the sort:
+# module_commits, repo_commits, age_days, on_master, tag, tagged_at, dir, status.
+train_row() {
+	local dir="$1" tag="$2" commit sub on_master
+	commit="$(git rev-parse -q --verify "refs/tags/$tag^{commit}" 2>/dev/null)" ||
+		die 2 "tag $tag does not resolve to a commit (shallow clone? run: git fetch --tags --unshallow)"
+	local -a pathspecs=("$dir") nested=()
+	while IFS= read -r sub; do
+		nested+=(":(exclude)$sub")
+	done < <(find "$dir" -mindepth 2 -name go.mod -not -path '*/vendor/*' | sed -e 's|/go\.mod$||' -e 's|^\./||')
+	pathspecs+=("${nested[@]+"${nested[@]}"}")
+	local module_commits repo_commits age_days status
+	module_commits="$(git rev-list --count "$commit..HEAD" -- "${pathspecs[@]}")"
+	repo_commits="$(git rev-list --count "$commit..HEAD")"
+	age_days="$((( $(date +%s) - $(git log -1 --format=%ct "$commit")) / 86400))"
+	if git merge-base --is-ancestor "$commit" HEAD; then on_master=yes; else on_master=no; fi
+	if [ "$module_commits" -gt 0 ]; then status=stale; else status=current; fi
+	printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
+		"$module_commits" "$repo_commits" "$age_days" "$on_master" "$tag" \
+		"$(git log -1 --format=%cI "$commit")" "$dir" "$status"
+}
+
+json_array() { # json_array <items...>
+	local out="" item
+	for item in "$@"; do
+		out="${out:+$out, }\"$item\""
+	done
+	printf '[%s]' "$out"
+}
+
+declare -a ROWS=() NEVER=() POLICY=() MODULES=()
+while IFS= read -r gomod; do
+	MODULES+=("$gomod")
+done < <(find . -name go.mod -not -path './vendor/*' -not -path './build/*' | LC_ALL=C sort)
+
+for gomod in "${MODULES[@]}"; do
+	dir="$(dirname "$gomod")"
+	dir="${dir#./}"
+	[[ "$dir" =~ ^[A-Za-z0-9._/-]+$ ]] || die 1 "module directory '$dir' has unexpected characters"
+	if is_untagged "$dir"; then
+		POLICY+=("$dir")
+		continue
+	fi
+	module_path="$(sed -n -E '/^[[:space:]]*module[[:space:]]/ { s/^[[:space:]]*module[[:space:]]+"?([^"[:space:]]+)"?[[:space:]]*$/\1/; p; q; }' "$gomod")"
+	[ -n "$module_path" ] || die 1 "$gomod declares no module line"
+	tag="$(newest_tag "$dir" "$module_path")"
+	if [ -z "$tag" ]; then
+		NEVER+=("$dir")
+		continue
+	fi
+	ROWS+=("$(train_row "$dir" "$tag")")
+done
+
+# Stale trains first, most unreleased commits first, then by name.
+declare -a SORTED=()
+if [ "${#ROWS[@]}" -gt 0 ]; then
+	while IFS= read -r line; do SORTED+=("$line"); done < <(printf '%s\n' "${ROWS[@]}" | LC_ALL=C sort -t "$TAB" -k1,1nr -k7,7)
+fi
+
+stale=0
+declare -a TRIPPED=()
+for line in "${SORTED[@]+"${SORTED[@]}"}"; do
+	IFS="$TAB" read -r module_commits _ age_days _ tag _ _ _ <<<"$line"
+	dir="${line%"$TAB"*}" # placeholder, replaced below
+done
