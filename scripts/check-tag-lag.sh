@@ -414,8 +414,9 @@ old_form() {
 # it in the tree just before the move, and below it today (a move can span
 # commits).
 pre_move_plan() {
-	local dir="$1" module_path="$2" tag="$3" added old sub
-	added="${GO_MOD_FIRST_ADD[$dir/go.mod]:-}"
+	local dir="$1" module_path="$2" tag="$3" added old sub key
+	key="$dir/go.mod"
+	added="${GO_MOD_FIRST_ADD[$key]:-}"
 	[ -n "$added" ] || die 1 "$dir: $tag predates $dir/go.mod and no commit on master adds it"
 	old="$(pre_move_dir "$added" "$module_path")"
 	[ -n "$old" ] || old="$(old_form "$dir")"
