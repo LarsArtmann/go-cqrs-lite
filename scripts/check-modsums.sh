@@ -25,6 +25,7 @@ FIX=0
 UNCLEAN=0
 FIXED=0
 CHECKED=0
+SELF_TEST_TMP=""
 
 usage() {
 	cat <<'EOF'
@@ -97,7 +98,8 @@ self_test() {
 	local self tmp root broken sum_before fails=0 rc out
 	self="$SCRIPT_DIR/$(basename "$0")"
 	tmp="$(mktemp -d)"
-	trap 'rm -rf -- "$tmp"' EXIT
+	SELF_TEST_TMP="$tmp"
+	trap 'rm -rf -- "${SELF_TEST_TMP:-}"' EXIT
 	root="$tmp/repo"
 	broken="$tmp/broken"
 	mkdir -p "$root/a" "$root/b" "$root/vendor/v" "$root/build/skip" "$broken/c"
