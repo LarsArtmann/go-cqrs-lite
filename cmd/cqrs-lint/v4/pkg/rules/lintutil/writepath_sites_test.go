@@ -103,17 +103,17 @@ var dispatchFlagCases = []struct { //nolint:gochecknoglobals // constant fixture
 }{
 	{
 		name: "dispatch method", file: "update.go", src: updateSrc, fn: "updateContact",
-		line: "return a.sys.Dispatch(ctx, UpdateContactCmd{Email: view.Email})",
+		line:   "return a.sys.Dispatch(ctx, UpdateContactCmd{Email: view.Email})",
 		callee: "Dispatch", direct: true,
 	},
 	{
 		name: "wrapper call", file: "guard.go", src: guardSrc, fn: "addContact",
-		line: `a.dispatch(w, r, DealAddContactCmd{DealID: "d1", ContactID: "c1"})`,
+		line:   `a.dispatch(w, r, DealAddContactCmd{DealID: "d1", ContactID: "c1"})`,
 		callee: "dispatch",
 	},
 	{
 		name: "wrapper call in a loop", file: "loop.go", src: loopSrc, fn: "importContacts",
-		line: `a.dispatch(w, r, DealAddContactCmd{DealID: "d1", ContactID: id})`,
+		line:   `a.dispatch(w, r, DealAddContactCmd{DealID: "d1", ContactID: id})`,
 		callee: "dispatch", inLoop: true,
 	},
 }
