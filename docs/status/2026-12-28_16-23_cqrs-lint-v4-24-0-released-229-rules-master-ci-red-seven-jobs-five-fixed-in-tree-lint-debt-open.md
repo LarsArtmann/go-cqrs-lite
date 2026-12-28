@@ -94,45 +94,45 @@
 
 ## f) Things to get done next (37, ranked by impact)
 
-| # | Task | Impact | Effort | Category |
-| - | ---- | ------ | ------ | -------- |
-| 1 | Fix the 40 integration-tag lint findings in `cmd/cqrs-lint/v4` (list in c1); rerun the command until exit 0 | Critical | M | Bug |
-| 2 | Read the master CI runs for `6a24cc34d`, `29c77f297` and the next head; fix whatever is still red; get one green run | Critical | S | Bug |
-| 3 | Find the command that writes build-list hash lines into `watermill/v4/go.sum` and stop it (workspace-mode go command in the tree) | High | M | Bug |
-| 4 | Plan §11: L25 row and the v3 revision line | High | S | Documentation |
-| 5 | Harvest this section into `TODO_LIST.md` (rows beyond sl19: lint findings, package splits, checklist, gate runner) | High | S | Documentation |
-| 6 | Run `nix run .#verify` (or `scripts/verify-chain.sh`) plus `#check-coverage`, `#check-arch`, `#check-duplication`, `#check-gosec` on the final tree when nix is usable | High | M | Quality |
-| 7 | crm L21.5 (sl9): declare `rules.dispatch-seam`, drop `B032` from `rules.disable`, fix or class the nine sites | High | M | Feature |
-| 8 | Make go-appkit, go-taskqueue and cqrs-htmx pass the owner policy (waivers with true reasons, or the disables removed) (sl10) | High | M | Bug |
-| 9 | Owner decisions D53 to D57 and D46 (sl8, sl18) | High | S | Decision |
-| 10 | Add the integration-tag lint, `gofumpt -l`, the pinned `shfmt -d`, the package-surface gate in failing mode and `check-modsums.sh` to `docs/release-checklist.md` | High | S | Documentation |
-| 11 | Split `cmd/cqrs-lint/v4`'s root package (explain, doctor, scorecard, output) and remove its baseline row | High | L | Quality |
-| 12 | Explain why the default lint job passes on files the integration-tagged job reports | Medium | S | Investigation |
-| 13 | `scripts/gates-scripts.sh`: one command for the script gates, each in its failing mode, one line per gate | Medium | S | Quality |
-| 14 | `check-package-surface.sh --report`: state that it does not gate, or make it fail; add a self-test leg | Medium | S | Quality |
-| 15 | Count the package-surface symbols from source, or fail on a stale api golden | Medium | M | Quality |
-| 16 | Commit the fleet-read loop as `scripts/fleet-read-rules.sh` with the not-read reasons in its table | Medium | S | Quality |
-| 17 | `cqrs-lint` measurement flag that reads rules past the owner-policy stop | Medium | S | Feature |
-| 18 | Split `pkg/analyzer` (seam resolution, waiver evaluation, pushdown) with forwarders, or at v5 | Medium | L | Quality |
-| 19 | Bump BuildFlow's pin to `cmd/cqrs-lint/v4.24.0` (sl18) | Medium | S | Cleanup |
-| 20 | Re-tag `cmd/cqrs-upgrade/v4` in the next dependent wave (its pin moved to v4.24.0) (sl19) | Medium | S | Cleanup |
-| 21 | Fleet pin bumps where D46 allows (L24.6) | Medium | M | Cleanup |
-| 22 | Doctor: count wrapper-mediated dispatch sites as through the seam, as B032 does (sl15) | Medium | M | Bug |
-| 23 | E028: decide whether a composition root that mounts the server package is an adapter (sl16) | Medium | M | Feature |
-| 24 | E027 loader scope: read packages without a go-cqrs-lite import (sl12) | Medium | M | Feature |
-| 25 | `runScorecard` reads `AnalysisContext.LoadErrors` (sl13) | Medium | S | Bug |
-| 26 | Write-path resolver: intermediate locals, function-typed fields, method values (sl5) | Medium | L | Feature |
-| 27 | E018: event types emitted by a loaded dependency count as provided (sl3) | Medium | M | Feature |
-| 28 | crm: flatten the 26 wrapper chains of three levels so three packages seal and 7 of the 9 B032 sites go | Medium | M | Feature |
-| 29 | Scanner: an emission behind a helper that takes the event type as a variable (sl6) | Medium | M | Feature |
-| 30 | eventcatalog: split the static server out of the exporter at v5 (sl11) | Medium | M | Cleanup |
-| 31 | go.work parser: accept the one-line `use ( ./a )` form (sl14) | Low | S | Bug |
-| 32 | taskmanager example: register a catalog and regenerate the two goldens (sl4) | Low | M | Documentation |
-| 33 | F031 scope gate: projects that read only through `system.Find` (sl7) | Low | S | Feature |
-| 34 | Stale counts in crm and plugmarket documents (sl17) | Low | S | Documentation |
-| 35 | Read the two GitHub Release bodies of v4.24.0 | Low | S | Documentation |
-| 36 | pkg.go.dev: confirm the v4.24.0 page | Low | S | Documentation |
-| 37 | Resolve `scripts/lib/release_common.sh`: let the session that edits it finish, or ask before any commit that touches it | Low | S | Cleanup |
+| #  | Task                                                                                                                                                                   | Impact   | Effort | Category      |
+| -- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ------ | ------------- |
+| 1  | Fix the 40 integration-tag lint findings in `cmd/cqrs-lint/v4` (list in c1); rerun the command until exit 0                                                            | Critical | M      | Bug           |
+| 2  | Read the master CI runs for `6a24cc34d`, `29c77f297` and the next head; fix whatever is still red; get one green run                                                   | Critical | S      | Bug           |
+| 3  | Find the command that writes build-list hash lines into `watermill/v4/go.sum` and stop it (workspace-mode go command in the tree)                                      | High     | M      | Bug           |
+| 4  | Plan §11: L25 row and the v3 revision line                                                                                                                             | High     | S      | Documentation |
+| 5  | Harvest this section into `TODO_LIST.md` (rows beyond sl19: lint findings, package splits, checklist, gate runner)                                                     | High     | S      | Documentation |
+| 6  | Run `nix run .#verify` (or `scripts/verify-chain.sh`) plus `#check-coverage`, `#check-arch`, `#check-duplication`, `#check-gosec` on the final tree when nix is usable | High     | M      | Quality       |
+| 7  | crm L21.5 (sl9): declare `rules.dispatch-seam`, drop `B032` from `rules.disable`, fix or class the nine sites                                                          | High     | M      | Feature       |
+| 8  | Make go-appkit, go-taskqueue and cqrs-htmx pass the owner policy (waivers with true reasons, or the disables removed) (sl10)                                           | High     | M      | Bug           |
+| 9  | Owner decisions D53 to D57 and D46 (sl8, sl18)                                                                                                                         | High     | S      | Decision      |
+| 10 | Add the integration-tag lint, `gofumpt -l`, the pinned `shfmt -d`, the package-surface gate in failing mode and `check-modsums.sh` to `docs/release-checklist.md`      | High     | S      | Documentation |
+| 11 | Split `cmd/cqrs-lint/v4`'s root package (explain, doctor, scorecard, output) and remove its baseline row                                                               | High     | L      | Quality       |
+| 12 | Explain why the default lint job passes on files the integration-tagged job reports                                                                                    | Medium   | S      | Investigation |
+| 13 | `scripts/gates-scripts.sh`: one command for the script gates, each in its failing mode, one line per gate                                                              | Medium   | S      | Quality       |
+| 14 | `check-package-surface.sh --report`: state that it does not gate, or make it fail; add a self-test leg                                                                 | Medium   | S      | Quality       |
+| 15 | Count the package-surface symbols from source, or fail on a stale api golden                                                                                           | Medium   | M      | Quality       |
+| 16 | Commit the fleet-read loop as `scripts/fleet-read-rules.sh` with the not-read reasons in its table                                                                     | Medium   | S      | Quality       |
+| 17 | `cqrs-lint` measurement flag that reads rules past the owner-policy stop                                                                                               | Medium   | S      | Feature       |
+| 18 | Split `pkg/analyzer` (seam resolution, waiver evaluation, pushdown) with forwarders, or at v5                                                                          | Medium   | L      | Quality       |
+| 19 | Bump BuildFlow's pin to `cmd/cqrs-lint/v4.24.0` (sl18)                                                                                                                 | Medium   | S      | Cleanup       |
+| 20 | Re-tag `cmd/cqrs-upgrade/v4` in the next dependent wave (its pin moved to v4.24.0) (sl19)                                                                              | Medium   | S      | Cleanup       |
+| 21 | Fleet pin bumps where D46 allows (L24.6)                                                                                                                               | Medium   | M      | Cleanup       |
+| 22 | Doctor: count wrapper-mediated dispatch sites as through the seam, as B032 does (sl15)                                                                                 | Medium   | M      | Bug           |
+| 23 | E028: decide whether a composition root that mounts the server package is an adapter (sl16)                                                                            | Medium   | M      | Feature       |
+| 24 | E027 loader scope: read packages without a go-cqrs-lite import (sl12)                                                                                                  | Medium   | M      | Feature       |
+| 25 | `runScorecard` reads `AnalysisContext.LoadErrors` (sl13)                                                                                                               | Medium   | S      | Bug           |
+| 26 | Write-path resolver: intermediate locals, function-typed fields, method values (sl5)                                                                                   | Medium   | L      | Feature       |
+| 27 | E018: event types emitted by a loaded dependency count as provided (sl3)                                                                                               | Medium   | M      | Feature       |
+| 28 | crm: flatten the 26 wrapper chains of three levels so three packages seal and 7 of the 9 B032 sites go                                                                 | Medium   | M      | Feature       |
+| 29 | Scanner: an emission behind a helper that takes the event type as a variable (sl6)                                                                                     | Medium   | M      | Feature       |
+| 30 | eventcatalog: split the static server out of the exporter at v5 (sl11)                                                                                                 | Medium   | M      | Cleanup       |
+| 31 | go.work parser: accept the one-line `use ( ./a )` form (sl14)                                                                                                          | Low      | S      | Bug           |
+| 32 | taskmanager example: register a catalog and regenerate the two goldens (sl4)                                                                                           | Low      | M      | Documentation |
+| 33 | F031 scope gate: projects that read only through `system.Find` (sl7)                                                                                                   | Low      | S      | Feature       |
+| 34 | Stale counts in crm and plugmarket documents (sl17)                                                                                                                    | Low      | S      | Documentation |
+| 35 | Read the two GitHub Release bodies of v4.24.0                                                                                                                          | Low      | S      | Documentation |
+| 36 | pkg.go.dev: confirm the v4.24.0 page                                                                                                                                   | Low      | S      | Documentation |
+| 37 | Resolve `scripts/lib/release_common.sh`: let the session that edits it finish, or ask before any commit that touches it                                                | Low      | S      | Cleanup       |
 
 Most of these are already rows in `TODO_LIST.md` (sl3 to sl19); items 1 to 3, 5, 10 to 18 and 12 are new and belong there after this report.
 
