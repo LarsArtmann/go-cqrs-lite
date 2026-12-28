@@ -579,7 +579,7 @@ Routed, not minted (docs-health routing rule): native `[]Edge` fan-out (multi-va
 > Source: the status report of 2026-12-20 16:47 (the #209 release session), section f, items 2 to 12;
 > its items 13 to 20 are the open C-1219 rows above.
 
-- [ ] **R-1220b** Bump the fleet consumers of `decider/v4` to `v4.8.1`, Storbi first, and run there the three tests that exposed #209; 75 `go.mod` files elsewhere still name `v4.8.0` and 46 name `v4.8.1`. Waits on the owner's answer to question 1 of the 16:47 status update.
+- [ ] **R-1220b** Bump the fleet consumers of `decider/v4` to `v4.8.1`, Storbi first, and run there the three tests that exposed #209; 75 `go.mod` manifests elsewhere still name `v4.8.0` and 46 name `v4.8.1`. Waits on the owner's answer to question 1 of the 16:47 status update.
 - [ ] **R-1220c** `scripts/tag-release.sh`: once a cut is pushed, print how many sibling pins the new tag made outdated and point at `scripts/pin-sweep.sh`, or run the sweep in the same invocation; pin the printed sentence in the release-script tests.
 - [ ] **R-1220d** Run the composed proof on the tree that carries the `decider/v4.8.1` release (`nix run .#verify-fast`, then the coverage and arch gates) in a calm window.
 - [ ] **R-1220e** The tagger must refuse a cut while the root `CHANGELOG.md` in the working copy names the new version on a line that HEAD does not carry, a line left uncommitted.
