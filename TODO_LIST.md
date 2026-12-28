@@ -573,6 +573,23 @@ Routed, not minted (docs-health routing rule): native `[]Edge` fan-out (multi-va
 - [ ] **C-1219q** One line in `docs/agents/gotchas-tooling-build.md`: golines counts a tab as four columns at max-len 120, so a line that passes an `awk length > 120` precheck can still fail the lint.
 - [x] **C-1219s** DONE 2026-12-20: dropped without a copy, the scratch disk wiped the files the same day; the numbers live in CHANGELOG and the gotchas file. The raw #209 benchmark evidence sat on the volatile scratch disk (`/mnt/buildcache/go-tmp/issue209-bench-*.txt`, `deq/`, `issue209-repro/`).
 - [ ] **C-1219u** `nix run .#check-package-surface` printed "error (ignored): SQLite database ... eval-cache-v6 ... is busy" while two nix gates ran in parallel in the #209 session; make the gate retry on a busy nix eval cache instead of printing an ignored error.
+## Harvest — 2026-12-20 issue #209 closed, patch tag pushed (docs-health HARVEST)
+
+> Source: the status report of 2026-12-20 16:47 (the #209 release session), section f, items 2 to 12;
+> its items 13 to 20 are the open C-1219 rows above.
+
+- [ ] **R-1220b** Bump the fleet consumers of `decider/v4` to `v4.8.1`, Storbi first, and run there the three tests that exposed #209; 75 `go.mod` files elsewhere still name `v4.8.0` and 46 name `v4.8.1`. Waits on the owner's answer to question 1 of the 16:47 status update.
+- [ ] **R-1220c** `scripts/tag-release.sh`: once a cut is pushed, print how many sibling pins the new tag made outdated and point at `scripts/pin-sweep.sh`, or run the sweep in the same invocation; pin the printed sentence in the release-script tests.
+- [ ] **R-1220d** Run the composed proof on the tree that carries the `decider/v4.8.1` release (`nix run .#verify-fast`, then the coverage and arch gates) in a calm window.
+- [ ] **R-1220e** The tagger must refuse a cut while the root `CHANGELOG.md` in the working copy names the new version on a line that HEAD does not carry, a line left uncommitted.
+- [ ] **R-1220f** `scripts/check-versions-manifest.sh`: write the README table in the shape dprint keeps, so a cut never leaves the README unformatted.
+- [ ] **R-1220g** Add an exported-API-delta-since-last-tag helper for the semver call, the tag's tree against a module directory that moved since the tag.
+- [ ] **R-1220h** Record in `CONTRIBUTING.md` when a single-module tag may be cut while master CI is red for unrelated legs (`catalog/v4.16.1` and `decider/v4.8.1` were cut that way on the owner's word). Waits on the owner's answer to question 2 of the 16:47 status update.
+- [ ] **R-1220i** Settle whether `decider/v4/go.mod` keeps its sibling `replace` to `snapshot/v4` now that `snapshot/v4 v4.7.0` ships `StateShape`, then apply the answer.
+- [ ] **R-1220j** (repo: pma) Make a push lag of more than a few hours between local master and origin visible on this repo; the gap was 17.5 hours after the `decider/v4.8.1` release.
+- [ ] **R-1220k** The bodies of the two GitHub Releases for `decider/v4.8.1` mislead: each holds only GitHub's generated link to `search/v4.0.0`, a tag of another module. Replace both with a correct note and make `release.yml` write the body from the annotated tag message.
+- [ ] **R-1220l** Drop the 12 fixed entries and the stale note about the `event/v4/eventtest` train from `scripts/audit-tag-baseline.txt`.
+
 
 ## Section index
 
