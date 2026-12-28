@@ -144,8 +144,8 @@ self_test() {
 	# module changes must not count), gamma (a wrong-major tag must be
 	# ignored), delta (never tagged), eps (on the untag policy list), zeta
 	# (twin tag form only), eta (tag on an unmerged branch), kappa (tagged at
-	# its pre-/v4 path, moved at t3: both paths count, the move does not, nor
-	# its sibling kappa/sib or the nested kappa/v4/extra), "." (root).
+	# its pre-/v4 path, moved at t3 with its nested kappa/mu: both paths count,
+	# the move does not, nor the sibling kappa/sib or kappa/v4/extra), "." (root).
 	mod alpha/v4 example.com/x/alpha/v4 alpha
 	mod beta/v4 example.com/x/beta/v4 beta
 	mod beta/v4/sub example.com/x/beta/v4/sub sub
@@ -156,11 +156,13 @@ self_test() {
 	mod eta/v4 example.com/x/eta/v4 eta
 	mod kappa example.com/x/kappa/v4 kappa
 	mod kappa/sib example.com/x/kappa/sib/v4 sib
+	mod kappa/mu example.com/x/kappa/v4/mu mu
 	printf 'module example.com/x\n\ngo 1.27\n' >"$repo/go.mod"
 	printf '# fixture\n' >"$repo/README.md"
 	printf '# fixture untag list\neps/v4\n' >"$tmp/untagged.txt"
 	comm "$old" t1
 	git -C "$repo" tag -a kappa/v4.0.0 -m kappa/v4.0.0
+	git -C "$repo" tag -a kappa/v4/mu/v0.1.0 -m kappa/v4/mu/v0.1.0
 	tagpair alpha/v4 v4.9.0
 	tagpair alpha/v4 v4.10.0-rc1
 	tagpair alpha/v4 v4.10.0
@@ -172,25 +174,32 @@ self_test() {
 	git -C "$repo" switch -q "$br"
 	printf 'package alpha // 2\n' >"$repo/alpha/v4/alpha.go"
 	printf 'package kappa // 2\n' >"$repo/kappa/kappa.go"
-	printf 'package sib // 2\n' >"$repo/kappa/sib/sib.go"
 	comm "$old2" t2
 	tagpair beta/v4 v4.0.0
 	git -C "$repo" tag -a gamma/v1.2.3 -m gamma/v1.2.3
 	git -C "$repo" tag -a gamma/v3.0.0 -m gamma/v3.0.0
 	git -C "$repo" tag -a zeta/v4.1.0 -m zeta/v4.1.0
+	# The sibling and the nested module change while the train itself does not.
+	printf 'package sib // 2\n' >"$repo/kappa/sib/sib.go"
+	printf 'package mu // 2\n' >"$repo/kappa/mu/mu.go"
+	comm "$old2" t2b
 	printf '# fixture 2\n' >"$repo/README.md"
-	# The /vN reorg: kappa/ becomes kappa/v4/, the sibling moves below kappa/sib/v4/.
-	mkdir -p "$repo/kappa/v4" "$repo/kappa/sib/v4"
+	# The /vN reorg: kappa/ becomes kappa/v4/, the sibling moves below kappa/sib/v4/
+	# and the nested module below kappa/v4/mu/.
+	mkdir -p "$repo/kappa/v4" "$repo/kappa/sib/v4" "$repo/kappa/v4/mu"
 	git -C "$repo" mv kappa/go.mod kappa/v4/go.mod
 	git -C "$repo" mv kappa/kappa.go kappa/v4/kappa.go
 	git -C "$repo" mv kappa/sib/go.mod kappa/sib/v4/go.mod
 	git -C "$repo" mv kappa/sib/sib.go kappa/sib/v4/sib.go
+	git -C "$repo" mv kappa/mu/go.mod kappa/v4/mu/go.mod
+	git -C "$repo" mv kappa/mu/mu.go kappa/v4/mu/mu.go
 	mod kappa/v4/extra example.com/x/kappa/v4/extra extra
 	comm "$new" t3
 	printf 'package alpha // 3\n' >"$repo/alpha/v4/alpha.go"
 	printf 'package sub // 2\n' >"$repo/beta/v4/sub/sub.go"
 	printf 'package kappa // 3\n' >"$repo/kappa/v4/kappa.go"
 	printf 'package extra // 2\n' >"$repo/kappa/v4/extra/extra.go"
+	printf 'package mu // 3\n' >"$repo/kappa/v4/mu/mu.go"
 	comm "$new" t4
 	git -C "$repo" tag -a zeta/v4.2.0-rc1 -m zeta/v4.2.0-rc1
 	printf 'package zeta // 2\n' >"$repo/zeta/v4/zeta.go"
@@ -200,19 +209,20 @@ self_test() {
 	run --tsv
 	check "report exits 0" 0
 	has "tsv header" "# train${TAB}newest_tag${TAB}tagged_at${TAB}age_days${TAB}module_commits${TAB}repo_commits${TAB}tag_on_master${TAB}moved_since_tag${TAB}status"
-	expect "newest tag by version; on a base tie the release beats its release candidate" alpha/v4 alpha/v4/v4.10.0 2 4 yes no stale
-	expect "nested module changes are not the parent train's" beta/v4 beta/v4/v4.0.0 0 3 yes no current
-	expect "a wrong-major tag is ignored on a suffix-less path" gamma gamma/v1.2.3 0 3 yes no current
+	expect "newest tag by version; on a base tie the release beats its release candidate" alpha/v4 alpha/v4/v4.10.0 2 5 yes no stale
+	expect "nested module changes are not the parent train's" beta/v4 beta/v4/v4.0.0 0 4 yes no current
+	expect "a wrong-major tag is ignored on a suffix-less path" gamma gamma/v1.2.3 0 4 yes no current
 	expect "twin tag form only; a release candidate of a higher version is the newest tag" zeta/v4 zeta/v4.2.0-rc1 1 1 yes no stale
-	expect "a tag off master is marked, not failed" eta/v4 eta/v4/v4.0.0 0 4 no no current
-	expect "the root train counts root files only" . v1.0.0 1 4 yes no stale
-	expect "a train tagged before its /vN move counts both paths: not the move, the sibling, the nested module or a later file under the old directory" kappa/v4 kappa/v4.0.0 2 4 yes yes stale
+	expect "a tag off master is marked, not failed" eta/v4 eta/v4/v4.0.0 0 5 no no current
+	expect "the root train counts root files only" . v1.0.0 1 5 yes no stale
+	expect "a train tagged before its /vN move counts both paths: not the move, the sibling, the nested module or a later file under the old directory" kappa/v4 kappa/v4.0.0 2 5 yes yes stale
+	expect "a nested train without a /vN directory name moved with its parent counts both paths too" kappa/v4/mu kappa/v4/mu/v0.1.0 2 5 yes yes stale
 	age="$(printf '%s\n' "$OUT" | awk -F'\t' '$1 == "alpha/v4" { print $4 }')"
 	if [ "${age:-}" -ge 360 ] 2>/dev/null; then pass "age is days since the tagged commit (got $age)"; else fail "age is days since the tagged commit" "got '$age'"; fi
 
 	run
 	check "table report exits 0" 0
-	has "tagged train count" "7 tagged trains: 4 with unreleased changes, 3 current."
+	has "tagged train count" "8 tagged trains: 5 with unreleased changes, 3 current."
 	has "table marks a train tagged before its move" "kappa/v4*"
 	has "never-tagged trains are listed" "Never tagged (no lag to measure): beta/v4/sub, delta/v4, kappa/sib/v4, kappa/v4/extra."
 	has "untag policy trains are counted and skipped" "1 on the untag policy list (ADR-0152), skipped."
@@ -255,14 +265,16 @@ self_test() {
 	tagpair alpha/v4 v4.12.0
 	tagpair zeta/v4 v4.2.0
 	git -C "$repo" tag -a kappa/v4.0.1 -m kappa/v4.0.1
+	git -C "$repo" tag -a kappa/v4/mu/v0.1.1 -m kappa/v4/mu/v0.1.1
 	git -C "$repo" tag -a v1.0.1 -m v1.0.1
 	run --tsv --fail-over 0
 	check "green once every moved train is tagged" 0
 	expect "the healed train reads its new tag" alpha/v4 alpha/v4/v4.12.0 0 0 yes no current
 	expect "the release beats the release candidate on a base tie" zeta/v4 zeta/v4/v4.2.0 0 0 yes no current
 	expect "a tag cut after the move reads today's path only" kappa/v4 kappa/v4.0.1 0 0 yes no current
+	expect "the nested train reads today's path after its own cut" kappa/v4/mu kappa/v4/mu/v0.1.1 0 0 yes no current
 	run --fail-over 0
-	has "no train left with unreleased changes" "7 tagged trains: 0 with unreleased changes, 7 current."
+	has "no train left with unreleased changes" "8 tagged trains: 0 with unreleased changes, 8 current."
 
 	if [ "$fails" -eq 0 ]; then
 		echo "check-tag-lag self-test passed."
@@ -412,9 +424,10 @@ train_row() {
 		fi
 	done < <(module_dirs_below "$dir")
 	local module_commits repo_commits age_days status
-	if [ "$dir" != "." ] && [[ "$dir" =~ /v[0-9]+$ ]] && ! git cat-file -e "$commit:$dir/go.mod" 2>/dev/null; then
-		# Tagged before the /vN move: count the pre-move directory up to the move
-		# as well, and drop the move commit itself.
+	if [ "$dir" != "." ] && ! git cat-file -e "$commit:$dir/go.mod" 2>/dev/null; then
+		# Tagged before the /vN move (any depth: event/v4/eventtest moved with its
+		# parent): count the pre-move directory up to the move as well, and drop
+		# the move commit itself.
 		local plan move_commit spec old_commits new_commits
 		local -a ospecs=()
 		plan="$(pre_move_plan "$dir" "$module_path" "$tag")"
