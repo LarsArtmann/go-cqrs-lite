@@ -332,7 +332,7 @@ train_row() {
 	local module_commits repo_commits age_days status
 	module_commits="$(git rev-list --count "$commit..HEAD" -- "${pathspecs[@]}")"
 	repo_commits="$(git rev-list --count "$commit..HEAD")"
-	age_days="$((( $(date +%s) - $(git log -1 --format=%ct "$commit")) / 86400))"
+	age_days="$((($(date +%s) - $(git log -1 --format=%ct "$commit")) / 86400))"
 	if git merge-base --is-ancestor "$commit" HEAD; then on_master=yes; else on_master=no; fi
 	if [ "$module_commits" -gt 0 ]; then status=stale; else status=current; fi
 	printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
@@ -450,7 +450,7 @@ table)
 esac
 
 if [ "$FORMAT" = "table" ]; then
-	printf '%d tagged trains: %d with unreleased changes, %d current.' "${#SORTED[@]}" "$stale" "$(( ${#SORTED[@]} - stale ))"
+	printf '%d tagged trains: %d with unreleased changes, %d current.' "${#SORTED[@]}" "$stale" "$((${#SORTED[@]} - stale))"
 	if [ "${#NEVER[@]}" -gt 0 ]; then
 		printf ' Never tagged (no lag to measure): %s.' "$(join_by ', ' "${NEVER[@]}")"
 	fi
