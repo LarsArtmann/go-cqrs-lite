@@ -35,11 +35,10 @@ var evidenceScopeFieldCases = []evidenceScopeFieldCase{ //nolint:gochecknoglobal
 		inScope:    []string{".", "member"},
 		discovered: []string{".", "member", "sibling"},
 		attributed: map[string]string{
-			"main.go":          ".",
-			"plain/x.go":       ".",
-			"member/p/p.go":    "member",
-			"sibling/p/p.go":   "sibling",
-			"elsewhere/p/p.go": "",
+			"main.go":        ".",
+			"plain/x.go":     ".",
+			"member/p/p.go":  "member",
+			"sibling/p/p.go": "sibling",
 		},
 	},
 	{
@@ -104,6 +103,10 @@ func TestEvidenceScope_ResolvedFields(t *testing.T) {
 			for file, want := range tt.attributed {
 				assertAttributed(t, scope, filepath.Join(root, file), resolvedDir(root, want))
 			}
+
+			// A file outside every discovered module belongs to none.
+			outside := filepath.Join(filepath.Dir(root), "elsewhere", "p", "p.go")
+			assertAttributed(t, scope, outside, "")
 
 			assertSkipsOutsiders(t, scope, root, tt)
 		})
