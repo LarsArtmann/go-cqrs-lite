@@ -1501,6 +1501,7 @@
                   ${pkgs.bash}/bin/bash "$PWD/scripts/check-changelog-coverage.sh" --self-test
                   ${pkgs.bash}/bin/bash "$PWD/scripts/probe-proxy-tags.sh" --self-test
                   ${pkgs.bash}/bin/bash "$PWD/scripts/check-tag-lag.sh" --self-test
+                  ${pkgs.bash}/bin/bash "$PWD/scripts/check-modsums.sh" --self-test
                   ${pkgs.bash}/bin/bash "$PWD/scripts/check-nix-hashes.sh" --self-test
                   ${pkgs.bash}/bin/bash "$PWD/scripts/erraudit-sweep.sh" --self-test
                   CALIB_GATE_LOADAVG_FILE="$(mktemp)" CI=false ${pkgs.bash}/bin/bash -c 'printf "40.0 55.0 1.0 1/1 1\n" > "$CALIB_GATE_LOADAVG_FILE"; bash "$PWD/scripts/verify-load-guard.sh" >/dev/null 2>&1; rc=$?; if [ "$rc" -ne 12 ]; then echo "verify-load-guard self-test: loud load must refuse with rc=12, got $rc" >&2; exit 1; fi'
@@ -2163,8 +2164,10 @@
             # go.mod/go.sum pair must be exactly what the module graph/v4
             # requires. Kills the missing-go.sum-hash class (builds green
             # under a warm cache, red in cold-cache CI/consumer builds).
-            check-modsums = mkApp "check-modsums" [ goPkg pkgs.bash pkgs.findutils ] ''
-              ${pkgs.bash}/bin/bash "$PWD/scripts/check-modsums.sh"
+            # `-- --fix` is the repair for the workspace-mode go.sum wave:
+            # tidy each untidy module in place with this toolchain, commit nothing.
+            check-modsums = mkApp "check-modsums" [ goPkg pkgs.bash pkgs.findutils pkgs.coreutils pkgs.gnugrep ] ''
+              ${pkgs.bash}/bin/bash "$PWD/scripts/check-modsums.sh" "$@"
             '';
 
             # check-private-deps: no go.mod requires a proxy-invisible
