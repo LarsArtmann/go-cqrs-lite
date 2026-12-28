@@ -160,6 +160,7 @@ self_test() {
 	printf '# fixture\n' >"$repo/README.md"
 	printf '# fixture untag list\neps/v4\n' >"$tmp/untagged.txt"
 	comm "$old" t1
+	git -C "$repo" tag -a kappa/v4.0.0 -m kappa/v4.0.0
 	tagpair alpha/v4 v4.9.0
 	tagpair alpha/v4 v4.10.0-rc1
 	tagpair alpha/v4 v4.10.0
@@ -170,36 +171,50 @@ self_test() {
 	tagpair eta/v4 v4.0.0
 	git -C "$repo" switch -q "$br"
 	printf 'package alpha // 2\n' >"$repo/alpha/v4/alpha.go"
+	printf 'package kappa // 2\n' >"$repo/kappa/kappa.go"
+	printf 'package sib // 2\n' >"$repo/kappa/sib/sib.go"
 	comm "$old2" t2
 	tagpair beta/v4 v4.0.0
 	git -C "$repo" tag -a gamma/v1.2.3 -m gamma/v1.2.3
 	git -C "$repo" tag -a gamma/v3.0.0 -m gamma/v3.0.0
 	git -C "$repo" tag -a zeta/v4.1.0 -m zeta/v4.1.0
 	printf '# fixture 2\n' >"$repo/README.md"
+	# The /vN reorg: kappa/ becomes kappa/v4/, the sibling moves below kappa/sib/v4/.
+	mkdir -p "$repo/kappa/v4"
+	git -C "$repo" mv kappa/go.mod kappa/v4/go.mod
+	git -C "$repo" mv kappa/kappa.go kappa/v4/kappa.go
+	git -C "$repo" mv kappa/sib/go.mod kappa/sib/v4/go.mod
+	git -C "$repo" mv kappa/sib/sib.go kappa/sib/v4/sib.go
+	mod kappa/v4/extra example.com/x/kappa/v4/extra extra
 	comm "$new" t3
 	printf 'package alpha // 3\n' >"$repo/alpha/v4/alpha.go"
 	printf 'package sub // 2\n' >"$repo/beta/v4/sub/sub.go"
+	printf 'package kappa // 3\n' >"$repo/kappa/v4/kappa.go"
+	printf 'package extra // 2\n' >"$repo/kappa/v4/extra/extra.go"
 	comm "$new" t4
 	git -C "$repo" tag -a zeta/v4.2.0-rc1 -m zeta/v4.2.0-rc1
 	printf 'package zeta // 2\n' >"$repo/zeta/v4/zeta.go"
+	printf '# notes under the pre-move directory\n' >"$repo/kappa/notes.md"
 	comm "$new" t5
 
 	run --tsv
 	check "report exits 0" 0
-	has "tsv header" "# train${TAB}newest_tag${TAB}tagged_at${TAB}age_days${TAB}module_commits${TAB}repo_commits${TAB}tag_on_master${TAB}status"
-	expect "newest tag by version; on a base tie the release beats its release candidate" alpha/v4 alpha/v4/v4.10.0 2 4 yes stale
-	expect "nested module changes are not the parent train's" beta/v4 beta/v4/v4.0.0 0 3 yes current
-	expect "a wrong-major tag is ignored on a suffix-less path" gamma gamma/v1.2.3 0 3 yes current
-	expect "twin tag form only; a release candidate of a higher version is the newest tag" zeta/v4 zeta/v4.2.0-rc1 1 1 yes stale
-	expect "a tag off master is marked, not failed" eta/v4 eta/v4/v4.0.0 0 4 no current
-	expect "the root train counts root files only" . v1.0.0 1 4 yes stale
+	has "tsv header" "# train${TAB}newest_tag${TAB}tagged_at${TAB}age_days${TAB}module_commits${TAB}repo_commits${TAB}tag_on_master${TAB}moved_since_tag${TAB}status"
+	expect "newest tag by version; on a base tie the release beats its release candidate" alpha/v4 alpha/v4/v4.10.0 2 4 yes no stale
+	expect "nested module changes are not the parent train's" beta/v4 beta/v4/v4.0.0 0 3 yes no current
+	expect "a wrong-major tag is ignored on a suffix-less path" gamma gamma/v1.2.3 0 3 yes no current
+	expect "twin tag form only; a release candidate of a higher version is the newest tag" zeta/v4 zeta/v4.2.0-rc1 1 1 yes no stale
+	expect "a tag off master is marked, not failed" eta/v4 eta/v4/v4.0.0 0 4 no no current
+	expect "the root train counts root files only" . v1.0.0 1 4 yes no stale
+	expect "a train tagged before its /vN move counts both paths: not the move, the sibling, the nested module or a later file under the old directory" kappa/v4 kappa/v4.0.0 2 4 yes yes stale
 	age="$(printf '%s\n' "$OUT" | awk -F'\t' '$1 == "alpha/v4" { print $4 }')"
 	if [ "${age:-}" -ge 360 ] 2>/dev/null; then pass "age is days since the tagged commit (got $age)"; else fail "age is days since the tagged commit" "got '$age'"; fi
 
 	run
 	check "table report exits 0" 0
-	has "tagged train count" "6 tagged trains: 3 with unreleased changes, 3 current."
-	has "never-tagged trains are listed" "Never tagged (no lag to measure): beta/v4/sub, delta/v4."
+	has "tagged train count" "7 tagged trains: 4 with unreleased changes, 3 current."
+	has "table marks a train tagged before its move" "kappa/v4*"
+	has "never-tagged trains are listed" "Never tagged (no lag to measure): beta/v4/sub, delta/v4, kappa/sib/v4, kappa/v4/extra."
 	has "untag policy trains are counted and skipped" "1 on the untag policy list (ADR-0152), skipped."
 
 	run --fail-over 0
@@ -219,6 +234,7 @@ self_test() {
 	run --json
 	check "json exits 0" 0
 	has "json carries the counts" '"module_commits": 2'
+	has "json marks a train tagged before its move" '"moved_since_tag": true'
 	if command -v python3 >/dev/null 2>&1; then
 		if printf '%s\n' "$OUT" | python3 -m json.tool >/dev/null 2>&1; then pass "json parses"; else fail "json parses" "python3 rejected the document"; fi
 	fi
@@ -238,13 +254,15 @@ self_test() {
 
 	tagpair alpha/v4 v4.12.0
 	tagpair zeta/v4 v4.2.0
+	git -C "$repo" tag -a kappa/v4.0.1 -m kappa/v4.0.1
 	git -C "$repo" tag -a v1.0.1 -m v1.0.1
 	run --tsv --fail-over 0
 	check "green once every moved train is tagged" 0
-	expect "the healed train reads its new tag" alpha/v4 alpha/v4/v4.12.0 0 0 yes current
-	expect "the release beats the release candidate on a base tie" zeta/v4 zeta/v4/v4.2.0 0 0 yes current
+	expect "the healed train reads its new tag" alpha/v4 alpha/v4/v4.12.0 0 0 yes no current
+	expect "the release beats the release candidate on a base tie" zeta/v4 zeta/v4/v4.2.0 0 0 yes no current
+	expect "a tag cut after the move reads today's path only" kappa/v4 kappa/v4.0.1 0 0 yes no current
 	run --fail-over 0
-	has "no train left with unreleased changes" "6 tagged trains: 0 with unreleased changes, 6 current."
+	has "no train left with unreleased changes" "7 tagged trains: 0 with unreleased changes, 7 current."
 
 	if [ "$fails" -eq 0 ]; then
 		echo "check-tag-lag self-test passed."
@@ -327,25 +345,80 @@ newest_tag() {
 	printf '%s' "$best"
 }
 
-# train_row <module-dir> <tag> → the TSV row, train-last for the sort:
-# module_commits, repo_commits, age_days, on_master, tag, tagged_at, dir, status.
+# module_dirs_below <base-dir>: every module directory strictly below <base-dir>.
+module_dirs_below() {
+	local base="$1" m
+	for m in "${MODULE_DIRS[@]}"; do
+		[[ "$m" == "$base"/* ]] || continue
+		printf '%s\n' "$m"
+	done
+}
+
+# pre_move_dir <move-commit> <module-path>: the directory that held the go.mod
+# declaring <module-path> right before <move-commit> (its first parent's
+# tree); nothing when there is none.
+pre_move_dir() {
+	local escaped="${2//./\\.}" hits
+	hits="$(git grep -l -E -e "^module[[:space:]]+${escaped}[[:space:]]*$" "$1^" -- '*/go.mod' 2>/dev/null)" || true
+	[ -n "$hits" ] || return 0
+	hits="${hits%%$'\n'*}"
+	dirname "${hits#*:}"
+}
+
+# pre_move_plan <module-dir> <module-path> <tag>: for a train tagged before its
+# /vN move, the move commit followed by the pathspecs of the train's PRE-MOVE
+# directory: the directory itself minus every module directory below it, at
+# today's path and at its own pre-move path.
+pre_move_plan() {
+	local dir="$1" module_path="$2" tag="$3" added old sub
+	added="$(git log --no-renames --diff-filter=A --format=%H -- "$dir/go.mod" | tail -n 1)"
+	[ -n "$added" ] || die 1 "$dir: $tag predates $dir/go.mod and no commit on master adds it"
+	old="$(pre_move_dir "$added" "$module_path")"
+	[ -n "$old" ] || old="${dir%/v[0-9]*}"
+	printf '%s\n%s\n' "$added" "$old"
+	while IFS= read -r sub; do
+		printf ':(exclude)%s\n' "$sub"
+		if [ "$sub" != "$dir" ] && [[ "$sub" =~ ^(.+)/v[0-9]+(/.+)?$ ]]; then
+			printf ':(exclude)%s\n' "${BASH_REMATCH[1]}${BASH_REMATCH[2]}"
+		fi
+	done < <(module_dirs_below "$old")
+}
+
+# train_row <module-dir> <tag> <module-path> → the TSV row, train-last for the sort:
+# module_commits, repo_commits, age_days, on_master, moved, tag, tagged_at, dir, status.
 train_row() {
-	local dir="$1" tag="$2" commit sub on_master
+	local dir="$1" tag="$2" module_path="$3" commit sub on_master moved=no
 	commit="$(git rev-parse -q --verify "refs/tags/$tag^{commit}" 2>/dev/null)" ||
 		die 2 "tag $tag does not resolve to a commit (shallow clone? run: git fetch --tags --unshallow)"
-	local -a pathspecs=("$dir") nested=()
+	local -a pathspecs=("$dir")
 	while IFS= read -r sub; do
-		nested+=(":(exclude)$sub")
-	done < <(find "$dir" -mindepth 2 -name go.mod -not -path '*/vendor/*' | sed -e 's|/go\.mod$||' -e 's|^\./||')
-	pathspecs+=("${nested[@]+"${nested[@]}"}")
+		pathspecs+=(":(exclude)$sub")
+	done < <(module_dirs_below "$dir")
 	local module_commits repo_commits age_days status
-	module_commits="$(git rev-list --count "$commit..HEAD" -- "${pathspecs[@]}")"
+	if [ "$dir" != "." ] && [[ "$dir" =~ /v[0-9]+$ ]] && ! git cat-file -e "$commit:$dir/go.mod" 2>/dev/null; then
+		# Tagged before the /vN move: count the pre-move directory up to the move
+		# as well, and drop the move commit itself.
+		local plan move_commit spec old_commits new_commits
+		local -a ospecs=()
+		plan="$(pre_move_plan "$dir" "$module_path" "$tag")"
+		move_commit="${plan%%$'\n'*}"
+		while IFS= read -r spec; do
+			ospecs+=("$spec")
+		done <<<"${plan#*$'\n'}"
+		moved=yes
+		old_commits="$(git rev-list "$move_commit" "^$commit" -- "${ospecs[@]}")"
+		new_commits="$(git rev-list HEAD "^$commit" -- "${pathspecs[@]}")"
+		module_commits="$(printf '%s\n%s\n' "$old_commits" "$new_commits" |
+			LC_ALL=C sort -u | awk -v skip="$move_commit" 'NF && $0 != skip { n++ } END { print n + 0 }')"
+	else
+		module_commits="$(git rev-list --count "$commit..HEAD" -- "${pathspecs[@]}")"
+	fi
 	repo_commits="$(git rev-list --count "$commit..HEAD")"
 	age_days="$((($(date +%s) - $(git log -1 --format=%ct "$commit")) / 86400))"
 	if git merge-base --is-ancestor "$commit" HEAD; then on_master=yes; else on_master=no; fi
 	if [ "$module_commits" -gt 0 ]; then status=stale; else status=current; fi
-	printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
-		"$module_commits" "$repo_commits" "$age_days" "$on_master" "$tag" \
+	printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
+		"$module_commits" "$repo_commits" "$age_days" "$on_master" "$moved" "$tag" \
 		"$(git log -1 --format=%cI "$commit")" "$dir" "$status"
 }
 
@@ -357,9 +430,10 @@ json_array() { # json_array <items...>
 	printf '[%s]' "$out"
 }
 
-declare -a ROWS=() NEVER=() POLICY=() MODULES=()
+declare -a ROWS=() NEVER=() POLICY=() MODULES=() MODULE_DIRS=()
 while IFS= read -r gomod; do
 	MODULES+=("$gomod")
+	MODULE_DIRS+=("$(dirname "${gomod#./}")")
 done < <(find . -name go.mod -not -path './vendor/*' -not -path './build/*' | LC_ALL=C sort)
 
 for gomod in "${MODULES[@]}"; do
@@ -377,19 +451,19 @@ for gomod in "${MODULES[@]}"; do
 		NEVER+=("$dir")
 		continue
 	fi
-	ROWS+=("$(train_row "$dir" "$tag")")
+	ROWS+=("$(train_row "$dir" "$tag" "$module_path")")
 done
 
 # Stale trains first, most unreleased commits first, then by name.
 declare -a SORTED=()
 if [ "${#ROWS[@]}" -gt 0 ]; then
-	while IFS= read -r line; do SORTED+=("$line"); done < <(printf '%s\n' "${ROWS[@]}" | LC_ALL=C sort -t "$TAB" -k1,1nr -k7,7)
+	while IFS= read -r line; do SORTED+=("$line"); done < <(printf '%s\n' "${ROWS[@]}" | LC_ALL=C sort -t "$TAB" -k1,1nr -k8,8)
 fi
 
 stale=0
 declare -a TRIPPED=()
 for line in "${SORTED[@]+"${SORTED[@]}"}"; do
-	IFS="$TAB" read -r module_commits _ age_days _ tag _ dir _ <<<"$line"
+	IFS="$TAB" read -r module_commits _ age_days _ _ tag _ dir _ <<<"$line"
 	if [ "$module_commits" -gt 0 ]; then
 		stale=$((stale + 1))
 	fi
@@ -410,9 +484,9 @@ head_at="$(git log -1 --format=%cI HEAD)"
 
 case "$FORMAT" in
 tsv)
-	printf '# train\tnewest_tag\ttagged_at\tage_days\tmodule_commits\trepo_commits\ttag_on_master\tstatus\n'
+	printf '# train\tnewest_tag\ttagged_at\tage_days\tmodule_commits\trepo_commits\ttag_on_master\tmoved_since_tag\tstatus\n'
 	for line in "${SORTED[@]+"${SORTED[@]}"}"; do
-		printf '%s\n' "$line" | awk -F'\t' '{ print $7 "\t" $5 "\t" $6 "\t" $3 "\t" $1 "\t" $2 "\t" $4 "\t" $8 }'
+		printf '%s\n' "$line" | awk -F'\t' '{ print $8 "\t" $6 "\t" $7 "\t" $3 "\t" $1 "\t" $2 "\t" $4 "\t" $5 "\t" $9 }'
 	done
 	;;
 json)
@@ -422,11 +496,12 @@ json)
 		printf '  "trains": ['
 		first=1
 		for line in "${SORTED[@]+"${SORTED[@]}"}"; do
-			IFS="$TAB" read -r module_commits repo_commits age_days on_master tag tagged_at dir status <<<"$line"
+			IFS="$TAB" read -r module_commits repo_commits age_days on_master moved tag tagged_at dir status <<<"$line"
 			if [ "$first" = 1 ]; then first=0; else printf ','; fi
 			if [ "$on_master" = yes ]; then on_master=true; else on_master=false; fi
-			printf '\n    {"train": "%s", "newest_tag": "%s", "tagged_at": "%s", "age_days": %s, "module_commits": %s, "repo_commits": %s, "tag_on_master": %s, "status": "%s"}' \
-				"$dir" "$tag" "$tagged_at" "$age_days" "$module_commits" "$repo_commits" "$on_master" "$status"
+			if [ "$moved" = yes ]; then moved=true; else moved=false; fi
+			printf '\n    {"train": "%s", "newest_tag": "%s", "tagged_at": "%s", "age_days": %s, "module_commits": %s, "repo_commits": %s, "tag_on_master": %s, "moved_since_tag": %s, "status": "%s"}' \
+				"$dir" "$tag" "$tagged_at" "$age_days" "$module_commits" "$repo_commits" "$on_master" "$moved" "$status"
 		done
 		if [ "$first" = 0 ]; then printf '\n  '; fi
 		printf '],\n'
@@ -438,12 +513,20 @@ json)
 table)
 	echo "Tag lag: newest tag per train vs master (HEAD $head_short, $head_at)"
 	echo "commits = commits touching the train's own directory since its tag, nested modules excluded; repo = every commit since then."
+	moved_any=no
+	for line in "${SORTED[@]+"${SORTED[@]}"}"; do
+		case "$line" in "$TAB"*"$TAB""$TAB"yes"$TAB"*) moved_any=yes ;; esac
+	done
+	if [ "$moved_any" = yes ]; then
+		echo "* tagged before the directory's /vN move: commits under the pre-move directory count too, the move commit does not."
+	fi
 	if [ "${#SORTED[@]}" -gt 0 ]; then
 		printf '%s\n' "${SORTED[@]}" | awk -F'\t' '
 			{
 				n++
-				train[n] = $7; tag[n] = $5; when[n] = substr($6, 1, 10); age[n] = $3
-				mod[n] = $1; rep[n] = $2; on[n] = $4; st[n] = $8
+				train[n] = $8; tag[n] = $6; when[n] = substr($7, 1, 10); age[n] = $3
+				mod[n] = $1; rep[n] = $2; on[n] = $4; st[n] = $9
+				if ($5 == "yes") train[n] = train[n] "*"
 				if (length(train[n]) > w1) w1 = length(train[n])
 				if (length(tag[n]) > w2) w2 = length(tag[n])
 			}
