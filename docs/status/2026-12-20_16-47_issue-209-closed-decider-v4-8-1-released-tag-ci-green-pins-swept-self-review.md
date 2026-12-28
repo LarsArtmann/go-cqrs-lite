@@ -83,7 +83,7 @@
 
 Ranked by impact. Items 13 to 20 are already rows in `TODO_LIST.md` (the 2026-12-19 harvest) and are listed for completeness only.
 
-1. **R-1220a** Look at master CI run 50644867104 for head `e2923b1b2` when it finishes; set its failed legs beside the six checks that were red before and open a row for every leg that is red for the first time. Impact High · Effort S · Quality.
+1. **R-1220a** Look at master CI run 50644867104 for head `e2923b1b2` when it finishes; set its failed legs beside the six checks that were red before and open a row for every leg that is red for the first time. Impact High · Effort S · Quality. <!-- fresh:skip: done at 2026-12-28, run 50644867104 finished and no leg is newly red, see the last addendum -->
 2. **R-1220b** Bump the fleet consumers of `decider/v4` to `v4.8.1`, Storbi first, and run there the three tests that exposed #209; 55 `go.mod` files elsewhere still name `v4.8.0` (waits on g1). Impact High · Effort M · Feature.
 3. **R-1220c** `scripts/tag-release.sh`: after a cut, print how many sibling pins the new tag made outdated and point at `scripts/pin-sweep.sh`, or run the sweep in the same invocation; pin the printed sentence in the release-script tests. Impact High · Effort S · Quality.
 4. **R-1220d** Run the composed proof on the tree that carries the `decider/v4.8.1` release (`nix run .#verify-fast`, then the coverage and arch gates) in a calm window. Impact High · Effort M · Quality.
@@ -93,7 +93,7 @@ Ranked by impact. Items 13 to 20 are already rows in `TODO_LIST.md` (the 2026-12
 8. **R-1220h** Record in `CONTRIBUTING.md` when a single-module tag may be cut while master CI is red for unrelated legs (waits on g2). Impact Medium · Effort S · Documentation.
 9. **R-1220i** Settle whether `decider/v4/go.mod` keeps its sibling `replace` to `snapshot/v4` now that `snapshot/v4 v4.7.0` ships `StateShape`, then apply the answer. Impact Low · Effort S · Cleanup.
 10. **R-1220j** Make a push lag of more than a few hours between local master and origin visible on this repo (repo: pma). Impact Medium · Effort M · Infrastructure.
-11. **R-1220k** Look at the bodies of the two GitHub Releases for `decider/v4.8.1` and correct them if the generated text misleads. Impact Low · Effort S · Documentation.
+11. **R-1220k** The bodies of the two GitHub Releases for `decider/v4.8.1` mislead: each holds only GitHub's auto compare link against `search/v4.0.0`, an unrelated tag. Replace both with a correct note and make `release.yml` write the body from the annotated tag message. Impact Medium · Effort S · Documentation.
 12. **R-1220l** Drop the 12 fixed entries and the stale note about the `event/v4/eventtest` train from `scripts/audit-tag-baseline.txt`. Impact Low · Effort S · Cleanup.
 13. **C-1219i** Make the three red ratchets on master green again (existing row).
 14. **C-1219d** Write the failing snapshot test, then rule on it (existing row, g3).
@@ -124,3 +124,12 @@ Ranked by impact. Items 13 to 20 are already rows in `TODO_LIST.md` (the 2026-12
 10. **Split brains?** Three: the release date (tag says 12-19, master says 12-20); the tagger's "non-fatal" and the hook's hard failure for one and the same pin state; the go.mod comment's "unreleased" against the published `snapshot/v4 v4.7.0` (fixed).
 11. **Tests?** Good on the release: tag CI with race and govulncheck, an empty-cache consumer proof, per-module standalone verification, consumer suites. Missing: a release-script test that pins the stale-pin handoff (R-1220c) and the composed gates on the released tree (R-1220d).
 12. **Re-verified inherited claims?** Yes for what the release stands on: the fix commit on origin, the twin-tag rule, the proxy list, the served `go.mod`, the workflow behavior. No for the six red checks (not re-read for the new head) and the daemon's push cause.
+
+> **Addendum (2026-12-28 17:20 CET), the session resumed eight days later.** Nothing in the release itself changed: both tags, both GitHub Releases and the proxy state are as described above. What the eight days moved:
+>
+> - **Master CI for `e2923b1b2` (run 50644867104) finished with failure.** The red legs are File Size Check, Lint integration-tagged files, Nix Flake Check, Shell Format Drift, Verify (fast pre-merge gate) and Dependabot. The package-surface and erraudit ratchets and the metaengine module leg that were red on 2026-12-19 pass on this head. No pin, tidy, changelog or version-manifest gate is among the failures, so the release edits added no red leg; R-1220a is closed.
+> - **The fleet moved without this session.** Under `~/projects` 75 `go.mod` files now require `decider/v4 v4.8.0` and 46 require `v4.8.1` (census of 2026-12-28, depth 4); Storbi is still on `v4.8.0`. R-1220b stays open with the new count.
+> - **`scripts/check-versions-manifest.sh` learned a structure-comparing `--check`** (formatter stable, another session). Its `--update` output still needs the formatter, so R-1220f stays open. `scripts/tag-release.sh` is unchanged since `e2923b1b2`, so R-1220c and R-1220e stand.
+> - **Both GitHub Release bodies mislead (R-1220k).** Each holds only GitHub's generated compare link against `search/v4.0.0`, a tag of another module. Not corrected: a GitHub write needs the owner's word.
+> - **The raw #209 benchmark evidence is gone** (section d, item 5): the scratch disk wiped the repro and the four benchmark outputs.
+> - **The harvest of section f landed today** as rows R-1220b to R-1220l in `TODO_LIST.md`; C-1219s is closed as dropped. `origin/master` was 59 commits behind local master at 17:12.
