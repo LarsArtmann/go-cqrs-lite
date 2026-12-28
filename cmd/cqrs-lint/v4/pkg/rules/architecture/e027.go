@@ -70,11 +70,13 @@ var e027TablePattern = regexp.MustCompile(`\bmeta_[a-z][a-z0-9_]*`)
 // smallest literal that names the table. The verb counts only with its
 // continuation, select with a from, delete with a from next, update with a
 // set, so prose that begins with a verb, such as the description of a
-// command-line flag, stays silent. Four shapes stay silent: a string
-// that only mentions a table (an error text, a log line, a comment-like
+// command-line flag, stays silent. Six shapes stay silent: a string that
+// only mentions a table (an error text, a log line, a comment-like
 // literal), a name that merely contains meta_ (bicycle_meta_log,
-// metadata), generated code (a "// Code generated" header), and the engine
-// modules (metaengine and queue). A table name assembled at runtime from
+// metadata), documentation (the value of a command's or flag's Long,
+// Short, Usage, Description, Help or Example: it may quote the SQL a
+// command replaces), generated code (a "// Code generated" header), and
+// the engine modules (metaengine and queue). A table name assembled at runtime from
 // variables is not a literal and is not seen.
 //
 //nolint:ireturn // factory returns public interface
@@ -132,14 +134,20 @@ func e027IsGenerated(file *ast.File) bool {
 }
 
 // e027ReportFile walks the file and reports every string expression that
-// is SQL naming an engine table. Import paths are string literals too and
-// are skipped.
+// is SQL naming an engine table. Import paths and documentation are string
+// literals too and are skipped.
 func e027ReportFile(ctx *analyzer.AnalysisContext, gf *analyzer.GoFile, findings *[]finding.Finding) {
+	documented := e027DocLiterals(gf.AST)
+
 	ast.Inspect(gf.AST, func(n ast.Node) bool {
 		switch node := n.(type) {
 		case *ast.ImportSpec:
 			return false
 		case *ast.BasicLit, *ast.BinaryExpr:
+			if e027IsDocumented(node, documented) {
+				return false
+			}
+
 			return e027ReportExpr(ctx, gf, node, findings)
 		}
 
