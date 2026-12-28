@@ -83,18 +83,18 @@
 
 Ranked by impact. Items 13 to 20 are already rows in `TODO_LIST.md` (the 2026-12-19 harvest) and are listed for completeness only.
 
-1. **R-1220a** Read master CI run 50644867104 for head `e2923b1b2` when it finishes; compare the failing set with the six known checks and row any new red leg. Impact High · Effort S · Quality.
-2. **R-1220b** Bump the fleet consumers of `decider/v4` to `v4.8.1`, Storbi first, and run there the three tests that found #209 (waits on g1). Impact High · Effort M · Feature.
-3. **R-1220c** `scripts/tag-release.sh`: after a cut, report how many sibling pins the new tag made stale and name `scripts/pin-sweep.sh`, or run the sweep itself; pin the handoff line in the release-script tests. Impact High · Effort S · Quality.
-4. **R-1220d** Run the composed proof on the tree that carries the release (`nix run .#verify` or `#verify-fast`, then `#check-coverage` and `#check-arch`) in a calm window. Impact High · Effort M · Quality.
-5. **R-1220e** `scripts/tag-release.sh`: refuse a cut when `CHANGELOG.md` in the working tree names the tag on a line that is not in HEAD. Impact Medium · Effort S · Quality.
+1. **R-1220a** Look at master CI run 50644867104 for head `e2923b1b2` when it finishes; set its failed legs beside the six checks that were red before and open a row for every leg that is red for the first time. Impact High · Effort S · Quality.
+2. **R-1220b** Bump the fleet consumers of `decider/v4` to `v4.8.1`, Storbi first, and run there the three tests that exposed #209; 55 `go.mod` files elsewhere still name `v4.8.0` (waits on g1). Impact High · Effort M · Feature.
+3. **R-1220c** `scripts/tag-release.sh`: after a cut, print how many sibling pins the new tag made outdated and point at `scripts/pin-sweep.sh`, or run the sweep in the same invocation; pin the printed sentence in the release-script tests. Impact High · Effort S · Quality.
+4. **R-1220d** Run the composed proof on the tree that carries the `decider/v4.8.1` release (`nix run .#verify-fast`, then the coverage and arch gates) in a calm window. Impact High · Effort M · Quality.
+5. **R-1220e** The tagger must refuse a cut while the root `CHANGELOG.md` in the working tree names the new version on a line that HEAD does not carry, a line left uncommitted. Impact Medium · Effort S · Quality.
 6. **R-1220f** `scripts/check-versions-manifest.sh`: write the README table in the shape dprint keeps, so a cut never leaves the README unformatted. Impact Medium · Effort S · Quality.
-7. **R-1220g** Add an exported-API-delta-since-last-tag helper for the semver decision, comparing tag tree against moved module directory. Impact Medium · Effort M · Quality.
-8. **R-1220h** Record the rule for cutting a single-module tag while master CI is red for unrelated legs in `CONTRIBUTING.md` (waits on g2). Impact Medium · Effort S · Documentation.
-9. **R-1220i** Decide whether `decider/v4/go.mod` keeps its sibling `replace` to `snapshot/v4` now that `snapshot/v4 v4.7.0` publishes `StateShape`, and apply the decision. Impact Low · Effort S · Cleanup.
-10. **R-1220j** Signal a push lag above a few hours between local master and origin on this repo (repo: pma). Impact Medium · Effort M · Infrastructure.
-11. **R-1220k** Read the bodies of the two GitHub Releases for `decider/v4.8.1` and correct them if the generated text misleads. Impact Low · Effort S · Documentation.
-12. **R-1220l** Drop the 12 fixed entries and the stale `event/v4/eventtest/v0.4.0` note from `scripts/audit-tag-baseline.txt`. Impact Low · Effort S · Cleanup.
+7. **R-1220g** Add an exported-API-delta-since-last-tag helper for the semver call, the tag's tree against a module directory that moved since the tag. Impact Medium · Effort M · Quality.
+8. **R-1220h** Record in `CONTRIBUTING.md` when a single-module tag may be cut while master CI is red for unrelated legs (waits on g2). Impact Medium · Effort S · Documentation.
+9. **R-1220i** Settle whether `decider/v4/go.mod` keeps its sibling `replace` to `snapshot/v4` now that `snapshot/v4 v4.7.0` ships `StateShape`, then apply the answer. Impact Low · Effort S · Cleanup.
+10. **R-1220j** Make a push lag of more than a few hours between local master and origin visible on this repo (repo: pma). Impact Medium · Effort M · Infrastructure.
+11. **R-1220k** Look at the bodies of the two GitHub Releases for `decider/v4.8.1` and correct them if the generated text misleads. Impact Low · Effort S · Documentation.
+12. **R-1220l** Drop the 12 fixed entries and the stale note about the `event/v4/eventtest` train from `scripts/audit-tag-baseline.txt`. Impact Low · Effort S · Cleanup.
 13. **C-1219i** Make the three red ratchets on master green again (existing row).
 14. **C-1219d** Write the failing snapshot test, then rule on it (existing row, g3).
 15. **C-1219a** The cqrs-lint rule for State types the cache can never cache (existing row).
