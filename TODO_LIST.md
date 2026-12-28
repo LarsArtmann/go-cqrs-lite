@@ -131,6 +131,7 @@ The Declined section at the bottom is a do-not-re-litigate guard, not a backlog.
 - [ ] **sl16**: E028 limits: handlers that exist only as function literals or behind a constructor that returns `http.Handler` are not seen (the handler-factory signal was tried and removed on 2026-12-28: no true finding, one false on webphone's composition root); a command built in a sealed package and dispatched elsewhere is not seen by B032.
 - [ ] **sl17**: stale counts in fleet documents, read on 2026-12-28 and not edited (fleet repositories are read-only here): crm `FEATURES.md:332` (55 events + 52 commands; the code has 70 and 70), crm `docs/agent/ARCHITECTURE.md:16` (48 / 47 at 2026-11-26), plugmarket `docs/gotchas.md:166` and `:277` (16 event types; the code has 22).
 - [ ] **sl18**: plan L24.5 and L24.6: BuildFlow pins `cmd/cqrs-lint` one version behind (bump its pin to v4.24.0 in BuildFlow's own repository); fleet pin bumps wait on owner decision D46.
+- [ ] **sl19**: `cmd/cqrs-upgrade/v4` requires `cmd/cqrs-lint/v4` at v4.22.3 while v4.24.0 is tagged (advisory of the v4.24.0 tag run): run `scripts/pin-sweep.sh` and re-tag `cmd/cqrs-upgrade/v4` in the next dependent tag wave.
 
 ## Harvest — 2026-12-01 NATS JetStream research close-out (docs-health HARVEST)
 
