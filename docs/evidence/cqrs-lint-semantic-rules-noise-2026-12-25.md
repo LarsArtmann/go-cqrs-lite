@@ -123,7 +123,7 @@ cd ~/projects/<repo> && ~/.cache/cqrs-lint-fleet/cqrs-lint-head . --only C045,E0
 
 The second release of the plan adds two architecture rules (E027 and E028), the return-aware E026 and the declared dispatch seam of B032. Their fleet read:
 
-- **Scope:** 222 repositories under `~/projects/` with a `go.mod` (templates and frozen snapshots included). 195 were linted with `--only E026,E027,E028`; 27 stop at `cqrs_lint.policy_check_violations` before any rule runs, because their config disables a locked rule of the owner policy without a waiver (among them go-appkit, go-taskqueue and cqrs-htmx). Their counts are not read.
+- **Scope:** 222 repositories under `~/projects/` with a `go.mod` (templates and frozen snapshots included). 195 were linted with `--only E026,E027,E028`. The other 27 are not read: 16 stop at `cqrs_lint.policy_check_violations` before any rule runs, because their config disables a locked rule of the owner policy without a waiver (among them go-appkit, go-taskqueue and cqrs-htmx), and 11 do not load (a package that does not compile, among them templates and forks).
 - **Three reads:** the first over all 222 repositories (`read-v424/`), the second over the 13 repositories with a finding before the tightenings (`read-v424b/`), the third over the seven the second read changed (`read-v424c/`). Raw outputs are under `~/.cache/cqrs-lint-fleet/` (not committed).
 - **Triage:** every finding was read at its site and classed by the rule's question (does the code own what the rule protects?). A false-positive class was fixed in the detector with a test that failed first, never waived.
 
@@ -168,7 +168,7 @@ crm declares `internal/app.System.Dispatch` as its seam (`rules.dispatch-seam`).
 
 ### Residual limits
 
-- 27 repositories are not read at all until their config passes the owner policy.
+- 16 repositories are not read until their config passes the owner policy, and 11 do not load.
 - E027 skips packages without a go-cqrs-lite import and any package the loader cannot load.
 - E028 does not see handlers that exist only as function literals or behind a constructor that returns a handler; a composition root that mounts the server package is then silent, and so is a package whose handlers are all built that way.
 - B032 with a seam: chains of three levels or more do not count, a builder call around the command, a command bound to a second variable and an envelope reassigned in an `if` are not followed; a command built in a sealed package and dispatched elsewhere is not seen; the doctor still counts wrapper-mediated sites as bypass.
