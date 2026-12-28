@@ -143,12 +143,12 @@ func TestLoadedCallee_Syntactic(t *testing.T) {
 		},
 		{
 			name: "method on a written receiver type", gf: handler, arg: "param",
-			want: Callee{PkgPath: "test.example/app", Key: FuncKey{Receiver: "System", Name: "Dispatch"}},
+			want:   Callee{PkgPath: "test.example/app", Key: FuncKey{Receiver: "System", Name: "Dispatch"}},
 			wantOK: true,
 		},
 		{
 			name: "receiver type the source does not show", gf: app, arg: "opaque",
-			want: Callee{PkgPath: "test.example/app", Key: FuncKey{Receiver: AnyReceiver, Name: "Dispatch"}},
+			want:   Callee{PkgPath: "test.example/app", Key: FuncKey{Receiver: AnyReceiver, Name: "Dispatch"}},
 			wantOK: true,
 		},
 		{
@@ -240,22 +240,22 @@ func TestLoadedCallee_Typed(t *testing.T) {
 		},
 		{
 			name: "method on a parameter", gf: handler, arg: "param", seam: systemSeam,
-			want: Callee{PkgPath: "test.example/app", Key: FuncKey{Receiver: "System", Name: "Dispatch"}},
+			want:   Callee{PkgPath: "test.example/app", Key: FuncKey{Receiver: "System", Name: "Dispatch"}},
 			wantOK: true,
 		},
 		{
 			name: "same-named method on another type", gf: handler, arg: "other", seam: systemSeam,
-			want: Callee{PkgPath: "test.example/app", Key: FuncKey{Receiver: "Other", Name: "Dispatch"}},
+			want:   Callee{PkgPath: "test.example/app", Key: FuncKey{Receiver: "Other", Name: "Dispatch"}},
 			wantOK: true,
 		},
 		{
 			name: "generic receiver names its base type", gf: handler, arg: "generic", seam: systemSeam,
-			want: Callee{PkgPath: "test.example/app", Key: FuncKey{Receiver: "Box", Name: "Dispatch"}},
+			want:   Callee{PkgPath: "test.example/app", Key: FuncKey{Receiver: "Box", Name: "Dispatch"}},
 			wantOK: true,
 		},
 		{
 			name: "interface method the seam's receiver implements", gf: handler, arg: "iface", seam: systemSeam,
-			want: Callee{PkgPath: "test.example/app", Key: FuncKey{Receiver: "System", Name: "Dispatch"}},
+			want:   Callee{PkgPath: "test.example/app", Key: FuncKey{Receiver: "System", Name: "Dispatch"}},
 			wantOK: true,
 		},
 		{

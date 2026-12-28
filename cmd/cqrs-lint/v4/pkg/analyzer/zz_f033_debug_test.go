@@ -100,4 +100,3 @@ func foldCases(ctx *analyzer.AnalysisContext) []string {
 
 	return cases
 }
-
