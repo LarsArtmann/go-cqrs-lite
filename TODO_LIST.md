@@ -571,7 +571,7 @@ Routed, not minted (docs-health routing rule): native `[]Edge` fan-out (multi-va
 - [ ] **C-1219o** One home for the failing-shape list of the decider cache: keep it in the `NewStateCache` doc comment and make the decider README and the skill FAQ point there instead of restating it.
 - [ ] **C-1219r** Drop the nine explicit type arguments gopls flags as unnecessary in `decider/v4` tests (`benchmark_cache_test.go`, `decider_cache_test.go`, `ref_forms_test.go`, `typed_decider_test.go`).
 - [ ] **C-1219q** One line in `docs/agents/gotchas-tooling-build.md`: golines counts a tab as four columns at max-len 120, so a line that passes an `awk length > 120` precheck can still fail the lint.
-- [ ] **C-1219s** The raw #209 benchmark evidence sits on the volatile scratch disk (`/mnt/buildcache/go-tmp/issue209-bench-*.txt`, `deq/`, `issue209-repro/`); copy what should survive under `docs/evidence/` or drop it, the numbers live in CHANGELOG and the gotchas file.
+- [x] **C-1219s** DONE 2026-12-20: dropped without a copy, the scratch disk wiped the files the same day; the numbers live in CHANGELOG and the gotchas file. The raw #209 benchmark evidence sat on the volatile scratch disk (`/mnt/buildcache/go-tmp/issue209-bench-*.txt`, `deq/`, `issue209-repro/`).
 - [ ] **C-1219u** `nix run .#check-package-surface` printed "error (ignored): SQLite database ... eval-cache-v6 ... is busy" while two nix gates ran in parallel in the #209 session; make the gate retry on a busy nix eval cache instead of printing an ignored error.
 
 ## Section index
