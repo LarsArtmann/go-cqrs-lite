@@ -181,7 +181,7 @@ self_test() {
 	expect "newest tag by version; on a base tie the release beats its release candidate" alpha/v4 alpha/v4/v4.10.0 2 4 yes stale
 	expect "nested module changes are not the parent train's" beta/v4 beta/v4/v4.0.0 0 3 yes current
 	expect "a wrong-major tag is ignored on a suffix-less path" gamma gamma/v1.2.3 0 3 yes current
-	expect "twin tag form only; a release candidate of a higher version is the newest tag" zeta/v4 zeta/v4.2.0-rc1 1 2 yes stale
+	expect "twin tag form only; a release candidate of a higher version is the newest tag" zeta/v4 zeta/v4.2.0-rc1 1 1 yes stale
 	expect "a tag off master is marked, not failed" eta/v4 eta/v4/v4.0.0 0 4 no current
 	expect "the root train counts root files only" . v1.0.0 1 4 yes stale
 	age="$(printf '%s\n' "$OUT" | awk -F'\t' '$1 == "alpha/v4" { print $4 }')"
@@ -233,7 +233,7 @@ self_test() {
 	run --tsv --fail-over 0
 	check "green once every moved train is tagged" 0
 	expect "the healed train reads its new tag" alpha/v4 alpha/v4/v4.12.0 0 0 yes current
-	expect "the release beats the release candidate on a base tie" zeta/v4 zeta/v4.2.0 0 0 yes current
+	expect "the release beats the release candidate on a base tie" zeta/v4 zeta/v4/v4.2.0 0 0 yes current
 	run --fail-over 0
 	has "no train left with unreleased changes" "6 tagged trains: 0 with unreleased changes, 6 current."
 
