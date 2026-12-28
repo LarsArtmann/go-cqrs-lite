@@ -3,6 +3,7 @@ package analyzer
 import (
 	"go/ast"
 	"go/types"
+	"slices"
 )
 
 // findCollectionArgIndex is the system.Find argument carrying the collection
@@ -247,11 +248,5 @@ func metaenginePushdownAdopted(declared bool, reg *CQRSRegistry) bool {
 		return false
 	}
 
-	for _, query := range reg.MetaengineQueries {
-		if reg.HasAppliedPushdownRead(query) {
-			return true
-		}
-	}
-
-	return false
+	return slices.ContainsFunc(reg.MetaengineQueries, reg.HasAppliedPushdownRead)
 }

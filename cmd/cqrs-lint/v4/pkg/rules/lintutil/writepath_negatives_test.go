@@ -208,13 +208,11 @@ func TestWritePath_ConcurrentFirstCallsAgree(t *testing.T) {
 	var wg sync.WaitGroup
 
 	for i := range results {
-		wg.Add(1)
 
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 
 			results[i] = lintutil.AnalyzeWritePaths(ctx, handlerFile)
-		}()
+		})
 	}
 
 	wg.Wait()

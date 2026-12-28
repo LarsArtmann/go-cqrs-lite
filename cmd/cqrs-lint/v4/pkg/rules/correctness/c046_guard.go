@@ -33,8 +33,8 @@ func c046LookupGuards(
 // condition, tag, or case expressions hold the lookup directly. The search
 // stops at a closure boundary: a condition outside it does not read the lookup.
 func c046DecisionAround(idx *ast.IndexExpr, ancestors []ast.Node) (ast.Stmt, bool) {
-	for i := len(ancestors) - 1; i >= 0; i-- {
-		switch anc := ancestors[i].(type) {
+	for _, ancestor := range slices.Backward(ancestors) {
+		switch anc := ancestor.(type) {
 		case *ast.FuncLit:
 			return nil, false
 		case *ast.IfStmt:
@@ -114,8 +114,8 @@ func c046RefusesAny(gf *analyzer.GoFile, list []ast.Stmt) bool {
 // when the lookup is consumed in place (a return, an argument): it then
 // guards nothing.
 func c046BoundIdents(idx *ast.IndexExpr, ancestors []ast.Node) ([]*ast.Ident, token.Pos) {
-	for i := len(ancestors) - 1; i >= 0; i-- {
-		switch anc := ancestors[i].(type) {
+	for _, ancestor := range slices.Backward(ancestors) {
+		switch anc := ancestor.(type) {
 		case *ast.FuncLit:
 			return nil, token.NoPos
 		case *ast.AssignStmt:

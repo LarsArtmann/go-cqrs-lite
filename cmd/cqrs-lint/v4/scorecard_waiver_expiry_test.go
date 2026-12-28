@@ -2,6 +2,7 @@ package main
 
 import (
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -137,13 +138,7 @@ func assertGraphExpired(t *testing.T, result ScorecardResult) {
 
 // containsKey reports whether keys holds key.
 func containsKey(keys []string, key string) bool {
-	for _, k := range keys {
-		if k == key {
-			return true
-		}
-	}
-
-	return false
+	return slices.Contains(keys, key)
 }
 
 // TestComputeScorecardWithWaivers_ExpiredWaiverCountsAgain pins the grade
