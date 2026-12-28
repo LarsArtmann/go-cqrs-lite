@@ -144,8 +144,10 @@ self_test() {
 	# module changes must not count), gamma (a wrong-major tag must be
 	# ignored), delta (never tagged), eps (on the untag policy list), zeta
 	# (twin tag form only), eta (tag on an unmerged branch), kappa (tagged at
-	# its pre-/v4 path, moved at t3 with its nested kappa/mu: both paths count,
-	# the move does not, nor the sibling kappa/sib or kappa/v4/extra), "." (root).
+	# its pre-/v4 path, moved at t3 with its nested trains: both paths count, the
+	# move does not, nor the sibling kappa/sib or kappa/v4/extra. kappa's nested
+	# mu sits at a pre-move path no rule derives (kappa/nested/mu), so only the
+	# tree lookup finds it. "." (root).
 	mod alpha/v4 example.com/x/alpha/v4 alpha
 	mod beta/v4 example.com/x/beta/v4 beta
 	mod beta/v4/sub example.com/x/beta/v4/sub sub
@@ -156,7 +158,7 @@ self_test() {
 	mod eta/v4 example.com/x/eta/v4 eta
 	mod kappa example.com/x/kappa/v4 kappa
 	mod kappa/sib example.com/x/kappa/sib/v4 sib
-	mod kappa/mu example.com/x/kappa/v4/mu mu
+	mod kappa/nested/mu example.com/x/kappa/v4/mu mu
 	printf 'module example.com/x\n\ngo 1.27\n' >"$repo/go.mod"
 	printf '# fixture\n' >"$repo/README.md"
 	printf '# fixture untag list\neps/v4\n' >"$tmp/untagged.txt"
@@ -181,7 +183,7 @@ self_test() {
 	git -C "$repo" tag -a zeta/v4.1.0 -m zeta/v4.1.0
 	# The sibling and the nested module change while the train itself does not.
 	printf 'package sib // 2\n' >"$repo/kappa/sib/sib.go"
-	printf 'package mu // 2\n' >"$repo/kappa/mu/mu.go"
+	printf 'package mu // 2\n' >"$repo/kappa/nested/mu/mu.go"
 	comm "$old2" t2b
 	printf '# fixture 2\n' >"$repo/README.md"
 	# The /vN reorg: kappa/ becomes kappa/v4/, the sibling moves below kappa/sib/v4/
@@ -193,6 +195,8 @@ self_test() {
 	git -C "$repo" mv kappa/sib/sib.go kappa/sib/v4/sib.go
 	git -C "$repo" mv kappa/mu/go.mod kappa/v4/mu/go.mod
 	git -C "$repo" mv kappa/mu/mu.go kappa/v4/mu/mu.go
+	git -C "$repo" mv kappa/nested/mu/go.mod kappa/v4/mu/go.mod
+	git -C "$repo" mv kappa/nested/mu/mu.go kappa/v4/mu/mu.go
 	mod kappa/v4/extra example.com/x/kappa/v4/extra extra
 	comm "$new" t3
 	printf 'package alpha // 3\n' >"$repo/alpha/v4/alpha.go"
@@ -361,13 +365,16 @@ newest_tag() {
 module_dirs_below() {
 	local base="$1" m
 	for m in "${MODULE_DIRS[@]}"; do
-		if [ "$base" = "." ]; then
-			[ "$m" != "." ] || continue
-		elif [[ "$m" != "$base"/* ]]; then
-			continue
-		fi
+		[[ "$m" == "$base"/* ]] || continue
 		printf '%s\n' "$m"
 	done
+}
+
+# module_dirs_ever: every directory that ever held a go.mod on master, today's
+# module directories included.
+module_dirs_ever() {
+	git log --no-renames --format= --name-only --diff-filter=A -- '*/go.mod' |
+		sed -n -e 's|^\(.*\)/go\.mod$|\1|p' | LC_ALL=C sort -u
 }
 
 # pre_move_dir <move-commit> <module-path>: the directory that held the go.mod
@@ -391,9 +398,10 @@ old_form() {
 }
 
 # pre_move_plan <module-dir> <module-path> <tag>: for a train tagged before its
-# /vN move, the move commit followed by the pathspecs of the train's PRE-MOVE
-# directory: the directory itself minus every module directory below it, at
-# today's path and at its own pre-move path.
+# directory moved, the move commit followed by the pathspecs of the train's
+# PRE-MOVE directory: the directory itself minus every module directory below
+# it in the tree just before the move, and below it today (a move can span
+# commits).
 pre_move_plan() {
 	local dir="$1" module_path="$2" tag="$3" added old sub
 	added="$(git log --no-renames --diff-filter=A --format=%H -- "$dir/go.mod" | tail -n 1)"
@@ -402,10 +410,11 @@ pre_move_plan() {
 	[ -n "$old" ] || old="$(old_form "$dir")"
 	printf '%s\n%s\n' "$added" "$old"
 	while IFS= read -r sub; do
+		[ "$sub" != "$old" ] || continue
 		printf ':(exclude)%s\n' "$sub"
-		if [ "$sub" != "$dir" ]; then
-			while IFS= read -r pre; do printf ':(exclude)%s\n' "$pre"; done < <(old_form "$sub")
-		fi
+	done < <(git ls-tree -r --name-only "$added^" -- "$old" | sed -n -e 's|^\(.*\)/go\.mod$|\1|p')
+	while IFS= read -r sub; do
+		printf ':(exclude)%s\n' "$sub"
 	done < <(module_dirs_below "$old")
 }
 
@@ -416,13 +425,16 @@ train_row() {
 	commit="$(git rev-parse -q --verify "refs/tags/$tag^{commit}" 2>/dev/null)" ||
 		die 2 "tag $tag does not resolve to a commit (shallow clone? run: git fetch --tags --unshallow)"
 	local -a pathspecs=("$dir")
-	while IFS= read -r sub; do
-		pathspecs+=(":(exclude)$sub")
-		if [ "$dir" = "." ]; then
-			# The root train owns no module file, at today's path or at a pre-move one.
-			while IFS= read -r pre; do pathspecs+=(":(exclude)$pre"); done < <(old_form "$sub")
-		fi
-	done < <(module_dirs_below "$dir")
+	if [ "$dir" = "." ]; then
+		# The root train owns no module file, at today's path or at any earlier one.
+		while IFS= read -r sub; do
+			pathspecs+=(":(exclude)$sub")
+		done < <(module_dirs_ever)
+	else
+		while IFS= read -r sub; do
+			pathspecs+=(":(exclude)$sub")
+		done < <(module_dirs_below "$dir")
+	fi
 	local module_commits repo_commits age_days status
 	if [ "$dir" != "." ] && ! git cat-file -e "$commit:$dir/go.mod" 2>/dev/null; then
 		# Tagged before the /vN move (any depth: event/v4/eventtest moved with its
