@@ -11,7 +11,9 @@
 # The version and tag shapes every release guard accepts: vX, vX.Y or
 # vX.Y.Z with an optional prerelease suffix; a tag carries it behind an
 # optional "<path>/" prefix (both forms of a /vN directory match).
+# shellcheck disable=SC2034 # read by the scripts that source this file
 SEMVER_VERSION_RE='^v[0-9]+(\.[0-9]+)*(-.*)?$'
+# shellcheck disable=SC2034 # read by the scripts that source this file
 SEMVER_TAG_RE='^([A-Za-z0-9._/-]+/)?v[0-9]+(\.[0-9]+)*(-.*)?$'
 
 # path_matches_major <module-path> <version>: v0/v1 tags require a module

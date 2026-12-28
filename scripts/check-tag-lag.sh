@@ -51,6 +51,7 @@ FAIL_OVER=""
 OLDER_THAN=""
 FORMAT="table"
 TAB="$(printf '\t')"
+SELF_TEST_TMP=""
 
 usage() {
 	cat <<'EOF'
@@ -83,13 +84,15 @@ join_by() { # join_by <separator> <items...>
 # self_test: throwaway git repo, every leg pinned by exact exit codes and
 # rows. Dates are fixed in the past, so "age" assertions hold forever.
 self_test() {
-	local self="$SCRIPT_DIR/$(basename "$0")" tmp repo br fails=0 rc out age
+	local self tmp repo br fails=0 rc out age
 	tmp="$(mktemp -d)"
-	trap "rm -rf -- '$tmp'" EXIT
+	SELF_TEST_TMP="$tmp"
+	trap 'rm -rf -- "$SELF_TEST_TMP"' EXIT
 	repo="$tmp/repo"
 	git init -q "$repo"
 	git -C "$repo" config user.email t@t
 	git -C "$repo" config user.name t
+	self="$SCRIPT_DIR/$(basename "$0")"
 	br="$(git -C "$repo" symbolic-ref --short HEAD)"
 
 	local old="2026-01-01T00:00:00Z" old2="2026-01-01T12:00:00Z" new="2026-01-02T00:00:00Z"
