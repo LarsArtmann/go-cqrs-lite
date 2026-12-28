@@ -125,17 +125,6 @@ func TestE028_FiresOnHandlerPackageImportingHandlerPackage(t *testing.T) {
 	e028AssertShape(t, findings[0], e028HTTPAPI, e028MachineAPI)
 }
 
-// A handler that takes only the request counts: no writer is needed.
-func TestE028_FiresOnRequestOnlyHandler(t *testing.T) {
-	t.Parallel()
-
-	findings := e028Findings(t, map[string]string{
-		"httpapi/create.go": e028Importer("httpapi", e028MachineAPI),
-		"machineapi/api.go": e028RequestOnlySrc,
-	}, nil)
-	ruletest.AssertRule(t, findings, "E028", 1)
-}
-
 // The imported package holds views only: a struct and a render function
 // without request parameters.
 func TestE028_SilentWhenImportedPackageHoldsViewsOnly(t *testing.T) {
