@@ -1515,6 +1515,8 @@ replace-free — 10-25 §a2/§a3, now archived).
       `docs/agents/gotchas-module-management.md`). The cadence is decision D58.
       — issue #210 _(Effort: M, owner go-ahead)_
 
+- [ ] **tl8**: Run the module test suites over the changed set before that wave (`cd <module> && GOWORK=off go test ./... -count=1` per module): `verify=ok` in the release script builds, it does not test (Effort: M)
+
 > The full 39-tag v4 wave (B1–B7) was cut, pushed, and verify-ci-green on
 > 2026-08-29. The SUPERB wave tagged `otel/v4.4.0` + `cmd/cqrs-upgrade/v4.0.0`
 > (2026-09-07) and a coordinated release re-tagged 15 modules (2026-09-08).
