@@ -57,7 +57,7 @@ banner_lines="${DEPRECATED_BANNER_LINES:-12}"
 discover_symbols() {
 	find "$src_root" -name '*.go' -not -path '*/.git/*' \
 		-not -path '*/vendor/*' -not -path './build/*' -not -name '*_test.go' | while read -r f; do
-			awk -v abs="$f" '
+		awk -v abs="$f" '
 			/^package / { pkg = $2 }
 			/^\/\// { doc = doc "\n" $0; next }
 			/^func [A-Z]/ || /^func \([^)]*\) [A-Z]/ || /^type [A-Z]/ {
@@ -72,7 +72,7 @@ discover_symbols() {
 			}
 			{ doc = "" }
 		' "$f"
-		done | sort -u
+	done | sort -u
 }
 
 scan_readmes() {
@@ -85,12 +85,12 @@ scan_readmes() {
 
 	find "$readme_root" -name README.md -not -path '*/.git/*' \
 		-not -path '*/vendor/*' -not -path './build/*' -not -path '*/docs/*' 2>/dev/null | sort | while read -r f; do
-			# Bannered READMEs already warn the reader at the top.
-			if head -n "$banner_lines" "$f" | grep -qE '^> ?\*\*Deprecated|Deprecated: removed in'; then
-				continue
-			fi
-			dir="$(cd "$(dirname "$f")" && pwd)"
-			awk -v ROWS="$table" -v DIR="$dir" -v FILE="$f" '
+		# Bannered READMEs already warn the reader at the top.
+		if head -n "$banner_lines" "$f" | grep -qE '^> ?\*\*Deprecated|Deprecated: removed in'; then
+			continue
+		fi
+		dir="$(cd "$(dirname "$f")" && pwd)"
+		awk -v ROWS="$table" -v DIR="$dir" -v FILE="$f" '
 			BEGIN {
 				while ((getline row < ROWS) > 0) {
 					n = split(row, r, "\t")
@@ -132,7 +132,7 @@ scan_readmes() {
 				}
 			}
 		' "$f"
-		done
+	done
 }
 
 self_test() {
