@@ -71,8 +71,8 @@ tested_codes() { # $1=root $2=out
 	(cd "$1" &&
 		grep -rl --include='*_test.go' -F '"' . 2>/dev/null |
 		grep -v '/vendor/' | grep -v '/testdata/' | grep -v '/node_modules/' |
-			xargs grep -hoE '"[a-z][a-zA-Z0-9_]*(\.[a-zA-Z0-9_]+)+"' 2>/dev/null |
-			tr -d '"' | sort -u) >"$2"
+		xargs grep -hoE '"[a-z][a-zA-Z0-9_]*(\.[a-zA-Z0-9_]+)+"' 2>/dev/null |
+		tr -d '"' | sort -u) >"$2"
 }
 
 # compare DOC_CODES TESTED BASELINE — prints rows:
