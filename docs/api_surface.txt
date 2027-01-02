@@ -3374,6 +3374,7 @@ metaengine/projectionadapter/v4/func New
 metaengine/projectionadapter/v4/func NewTypeDecoder
 metaengine/projectionadapter/v4/func NewWithDecoder
 metaengine/projectionadapter/v4/func Register
+metaengine/projectionadapter/v4/func RegisterPlain
 metaengine/projectionadapter/v4/func RegisterString
 metaengine/projectionadapter/v4/func RegisterWithHost
 metaengine/projectionadapter/v4/func WithEventDecoder
