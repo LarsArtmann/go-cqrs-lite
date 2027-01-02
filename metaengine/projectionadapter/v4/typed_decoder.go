@@ -80,6 +80,24 @@ func Register[E any](eventType event.Type, _ E) EventRegistration {
 	}
 }
 
+func RegisterPlain[E any](eventType event.Type, _ E) EventRegistration {
+	t := string(eventType)
+	return EventRegistration{
+		eventType: t,
+		handler: func(evt event.Event) (any, error) {
+			var payload E
+			if len(evt.Payload()) == 0 {
+				return payload, nil
+			}
+			payload, err := event.DecodePayloadAuto[E](evt)
+			if err != nil {
+				return nil, fmt.Errorf("projectionadapter: decode %s: %w", t, err)
+			}
+			return payload, nil
+		},
+	}
+}
+
 // RegisterString is like Register but accepts a plain string event type,
 // for consumers that use string constants instead of event.Type.
 func RegisterString[E any](eventType string, _ E) EventRegistration {
