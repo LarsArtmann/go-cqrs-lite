@@ -86,7 +86,7 @@ queries that listen for that event type.
 ## Typed Decoder (recommended)
 
 For typed folds (`metaengine.OnRecordTyped`), build a `*TypeDecoder` from
-per-event-type registrations. Every registration wraps the decoded payload in
+per-event-type registrations. `Register` wraps the decoded payload in
 `EventWithID[E]`, so folds also see the stream ID:
 
 ```go
@@ -100,6 +100,9 @@ decoder := projectionadapter.NewTypeDecoder(
 ```
 
 `RegisterString("task.created", TaskCreated{})` accepts plain strings.
+Use `RegisterPlain(event.Type("task.created"), TaskCreated{})` instead when
+that fold accepts the payload directly; wrapped and plain registrations can
+coexist in one decoder. Empty payloads produce the payload type's zero value.
 Wire the decoder through `system.DomainConfig.ProjectionTypeDecoder` (see the
 skill's `references/recipes.md` §2.44 for the end-to-end path).
 

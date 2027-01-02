@@ -156,8 +156,8 @@ type TypeDecoder struct {
 
 // NewTypeDecoder creates a TypeDecoder from event registrations. Each
 // registration maps an event type to its payload Go type. The decoder
-// will JSON-decode each event payload, wrap it in EventWithID (with the
-// stream ID as the entity key), and pass it to the metaengine fold handlers.
+// decodes each event payload using its encoding. Register and RegisterString
+// wrap it in EventWithID; RegisterPlain returns the payload directly.
 func NewTypeDecoder(regs ...EventRegistration) *TypeDecoder {
 	d := &TypeDecoder{handlers: make(map[string]func(event.Event) (any, error), len(regs))}
 
@@ -168,9 +168,9 @@ func NewTypeDecoder(regs ...EventRegistration) *TypeDecoder {
 	return d
 }
 
-// Decode implements EventDecoder. It decodes the event's payload into the
-// registered Go type and wraps it in EventWithID. If the event type has no
-// registered handler, it returns ErrNoFoldForEventType.
+// Decode implements EventDecoder. It decodes the event's payload according to
+// its registration. If the event type has no registered handler, it returns
+// ErrNoFoldForEventType.
 func (d *TypeDecoder) Decode(evt event.Event) (any, error) {
 	h, ok := d.handlers[string(evt.Type())]
 	if !ok {
